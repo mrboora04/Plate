@@ -13,7 +13,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.CanadianFoods
 import com.mrboora.plate.data.FoodCatalog
@@ -64,7 +67,7 @@ class ThreeWaysTest {
             Meal.LUNCH, "Today", emptyList(),
             { emptyList() }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
             { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
-            mixIngredients = { foods }, onSaveMix = { f, _ -> saved = f }, parseMix = { MixParser.parse(it, foods, { q -> cnf.search(q, 1).firstOrNull() }) }, startQuery = text,
+            mixIngredients = { foods }, onSaveMix = { f, _ -> saved = f }, searchIngredients = { cnf.search(it, 12) }, parseMix = { MixParser.parse(it, foods, { q -> cnf.search(q, 1).firstOrNull() }) }, startQuery = text,
         )
     }
 
@@ -115,6 +118,31 @@ class ThreeWaysTest {
         rule.waitForIdle()
         assertEquals(626f, saved!!.kcal100, 1f)
         assertEquals("Rice, chicken breast, aloo & gajar", saved!!.name)
+    }
+
+    /** Very large text: the page scrolls as one, and the button can still be reached. */
+    @Test fun aHomeMealInLargeText() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
+        openMeal(dark = false)
+        shot("v2_meal_large_text")
+        rule.onNodeWithText("Add to lunch").performScrollTo().assertIsDisplayed()
+        shot("v2_meal_large_text_end")
+    }
+
+    @Test fun addSomethingToTheMeal() {
+        openMeal(dark = false)
+        rule.onNodeWithText("Add something").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Food").performTextInput("onion")
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("nion", substring = true).fetchSemanticsNodes().size > 1 }
+        shot("v2_add_something")
+    }
+
+    @Test fun askUsToAddItFromTheMeal() {
+        openMeal(dark = false)
+        rule.onNodeWithText("Ask us to add it").performClick()
+        waitFor("Write the email")
+        shot("v2_request")
     }
 
     @Test fun nothingFoundShowsTheThreeWays() {
