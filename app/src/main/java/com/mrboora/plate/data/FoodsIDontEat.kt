@@ -43,6 +43,14 @@ object FoodsIDontEat {
         return out.values.toList()
     }
 
+    /**
+     * A food or a home dish: [name], plus each of a dish's lines as (name, CNF group) pairs. A dish is
+     * hidden when any of its ingredients is, so "Not sure what to make?" never suggests a paneer dish
+     * to someone allergic to milk.
+     */
+    fun hidesFood(name: String, lines: List<Pair<String, String?>>, group: String?, tags: List<Tag>): Boolean =
+        hides(listOf(name), group, tags) || lines.any { (n, g) -> hides(listOf(n), g, tags) }
+
     private fun hasWord(name: String, w: String): Boolean {
         if (w.endsWith(' ') || w.contains(' ')) return name.contains(w)
         return Regex("(^|[^a-z])" + Regex.escape(w) + "(s|es)?([^a-z]|$)").containsMatchIn(name)

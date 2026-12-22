@@ -1,17 +1,17 @@
 tag,label,group,hides_if_name_has,hides_cnf_group_codes,also_hides_tags,note
-vegetarian,Vegetarian,diet,"beef|pork|ham|bacon|lamb|mutton|goat|veal|chicken|turkey|duck|quail|meat|sausage|salami|pepperoni|keema|qeema|fish|tuna|salmon|shrimp|prawn|crab|lobster|anchovy|gelatin",5|7|10|13|15|17,,eggs allowed; add no_eggs for an egg-free vegetarian
-vegan,Vegan,diet,"honey|ghee|butter|paneer|cheese|curd|yogurt|yogourt|milk|cream|whey|egg",1,vegetarian,
-no_eggs,No eggs,diet,"egg|mayonnaise|meringue",,,
-no_beef,No beef,diet,"beef|veal",13,,
-no_pork,No pork,diet,"pork|ham|bacon|lard|pepperoni|salami|chorizo|prosciutto",10,,
-no_seafood,No fish or seafood,diet,"fish|tuna|salmon|cod|tilapia|sardine|anchovy|shrimp|prawn|crab|lobster|clam|mussel|oyster|squid",15,,
-allergy_peanut,Peanuts,allergy,"peanut|groundnut",,,
-allergy_treenut,Tree nuts,allergy,"almond|cashew|walnut|pecan|pistachio|hazelnut|macadamia|brazil nut|pine nut|nutella",,,
-allergy_sesame,Sesame,allergy,"sesame|tahini|til ",,,
-allergy_milk,Milk,allergy,"milk|cheese|paneer|curd|yogurt|yogourt|butter|ghee|cream|whey|casein",1,,egg rows in that CNF group must not be hidden by this tag: match by name for those
-allergy_egg,Eggs,allergy,"egg|mayonnaise|meringue",,,
-allergy_fish,Fish,allergy,"fish|tuna|salmon|cod|tilapia|sardine|anchovy",15,,
-allergy_shellfish,Shellfish,allergy,"shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|scallop",,,
-allergy_soy,Soy,allergy,"soy|tofu|edamame|miso|tempeh",,,
-allergy_wheat,Wheat and gluten,allergy,"wheat|flour|bread|roti|chapati|naan|paratha|pasta|noodle|semolina|suji|rava|maida|atta|barley|rye|couscous|seitan",,,
-allergy_mustard,Mustard,allergy,"mustard",,,
+vegetarian,Vegetarian,diet,beef|pork|ham|bacon|lamb|mutton|goat|veal|chicken|turkey|duck|quail|meat|sausage|salami|pepperoni|keema|qeema|fish|tuna|salmon|shrimp|prawn|crab|lobster|anchovy|gelatin|gosht|murgh|murg|machli|machhi|jhinga|mince,5|7|10|13|15|17,,eggs allowed; add no_eggs for an egg-free vegetarian
+vegan,Vegan,diet,honey|ghee|butter|paneer|cheese|curd|yogurt|yogourt|milk|cream|whey|egg|dahi|khoya|khoa|mawa|malai|chenna|rabri|kheer|lassi|raita|kulfi|shrikhand,1,vegetarian,
+no_eggs,No eggs,diet,egg|mayonnaise|meringue|anda|omelette|omelet,,,
+no_beef,No beef,diet,beef|veal,13,,
+no_pork,No pork,diet,pork|ham|bacon|lard|pepperoni|salami|chorizo|prosciutto,10,,
+no_seafood,No fish or seafood,diet,fish|tuna|salmon|cod|tilapia|sardine|anchovy|shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|machli|machhi|jhinga,15,,
+allergy_peanut,Peanuts,allergy,peanut|groundnut|moongphali|mungfali|singdana,,,
+allergy_treenut,Tree nuts,allergy,almond|cashew|walnut|pecan|pistachio|hazelnut|macadamia|brazil nut|pine nut|nutella|kaju|badam|pista|akhrot,,,
+allergy_sesame,Sesame,allergy,sesame|tahini|til,,,
+allergy_milk,Milk,allergy,milk|cheese|paneer|curd|yogurt|yogourt|butter|ghee|cream|whey|casein|dahi|khoya|khoa|mawa|malai|chenna|rabri|kheer|lassi|raita|kulfi|shrikhand,1,,egg rows in that CNF group must not be hidden by this tag: match by name for those
+allergy_egg,Eggs,allergy,egg|mayonnaise|meringue|anda|omelette|omelet,,,
+allergy_fish,Fish,allergy,fish|tuna|salmon|cod|tilapia|sardine|anchovy|machli|machhi,15,,
+allergy_shellfish,Shellfish,allergy,shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|scallop|jhinga,,,
+allergy_soy,Soy,allergy,soy|tofu|edamame|miso|tempeh,,,
+allergy_wheat,Wheat and gluten,allergy,wheat|flour|bread|roti|chapati|naan|paratha|pasta|noodle|semolina|suji|rava|maida|atta|barley|rye|couscous|seitan|puri|poori|bhatura|samosa|upma|phulka,,,
+allergy_mustard,Mustard,allergy,mustard|sarson,,,

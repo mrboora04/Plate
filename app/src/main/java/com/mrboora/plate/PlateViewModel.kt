@@ -613,10 +613,24 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             proteinLow = targets.proteinG > 0 && targets.kcal > 0 && p / targets.proteinG < logged / targets.kcal - 0.1f
         }
         val pots = com.mrboora.plate.data.Leftovers.active(com.mrboora.plate.data.Leftovers.load(getApplication()), now)
+        val avoid = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
         I.rank(
             meal, history, com.mrboora.plate.data.Leftovers.asIdeaPots(pots),
             dishPortions(), food, budget, proteinLow, now,
-        )
+        ).filter { idea -> idea.usual.none { hiddenByAvoid(it.food, avoid) } }
+    }
+
+    /**
+     * Whether "Foods I don't eat" hides [f] (a food, or a home dish by any of its ingredients).
+     * Used by tips and by "Not sure what to make?", so an allergy can't be suggested anywhere.
+     */
+    private fun hiddenByAvoid(f: FoodItem, avoid: List<com.mrboora.plate.data.FoodsIDontEat.Tag>): Boolean {
+        if (avoid.isEmpty()) return false
+        val lines = dishPack.all().firstOrNull { it.name == f.name }?.lines.orEmpty().flatMap { l ->
+            val g = canadian.groupOf(l.plateFood)
+            listOf(l.ingredient to g, l.plateFood to g)
+        }
+        return com.mrboora.plate.data.FoodsIDontEat.hidesFood(f.name, lines, canadian.groupOf(f.name), avoid)
     }
 
     /** A diary row's food: the saved food if there is one, else the row itself (per unit eaten). */
@@ -706,7 +720,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val recent = dao.entriesIn(day - 1, day).filter { now - it.createdAt < 3 * 3_600_000L }.map { "${it.name.trim().lowercase()}|${it.brand.trim().lowercase()}" }.toSet()
         val avoid = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
         val foods = dao.allSaved().map { it.toItem() }.filter { it.micros.isNotEmpty() }
-            .filter { f -> avoid.isEmpty() || !com.mrboora.plate.data.FoodsIDontEat.hides(listOf(f.name), canadian.groupOf(f.name), avoid) }
+            .filter { f -> !hiddenByAvoid(f, avoid) }
             .map { f ->
             f to (dao.lastOf(f.name, f.brand)?.takeIf { it.grams > 0f }?.grams ?: com.mrboora.plate.data.Portions.usual(f).second)
         }

@@ -29,11 +29,23 @@ object Nutrition {
         val floor = if (p.sex == Sex.MALE) 1500f else 1200f
         val kcal = (max(raw, floor) / 10f).roundToInt() * 10
 
-        // Protein 1.6 g per kg (capped at 2.2 g/kg of goal weight), fat 28% of energy, carbs the rest.
-        val proteinG = minOf(1.6f * p.weightKg, 2.2f * p.goalWeightKg).roundToInt()
+        // Protein g per kg by the profile's activity (not the week's level, so it doesn't jump day to day),
+        // plus 0.2 when losing weight; capped at 2.2 g/kg of goal weight. Fat 28% of energy, carbs the rest.
+        val proteinG = minOf(proteinPerKg(p) * p.weightKg, 2.2f * p.goalWeightKg).roundToInt()
         val fatG = (kcal * 0.28f / 9f).roundToInt()
         val carbsG = max(0, ((kcal - proteinG * 4 - fatG * 9) / 4f).roundToInt())
         return Targets(kcal, proteinG, carbsG, fatG, bmr.roundToInt(), tdee.roundToInt())
+    }
+
+    /** Grams of protein per kg of body weight for the profile's activity level (+0.2 when losing). */
+    fun proteinPerKg(p: Profile): Float {
+        val base = when (p.activity) {
+            Activity.SEDENTARY -> 1.0f
+            Activity.LIGHT -> 1.2f
+            Activity.MODERATE -> 1.4f
+            Activity.VERY, Activity.EXTRA -> 1.6f
+        }
+        return if (p.goal == Goal.LOSE) base + 0.2f else base
     }
 
     fun bmi(weightKg: Float, heightCm: Float): Float {
