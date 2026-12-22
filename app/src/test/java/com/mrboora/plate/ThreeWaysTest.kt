@@ -86,12 +86,24 @@ class ThreeWaysTest {
         rule.waitForIdle()
         rule.onNodeWithText("Make it with 4 things").performClick()
         waitFor("HOME-COOKED DISH")
-        shot("ways_meal_builder" + if (dark) "_dark" else "")
+        shot("ways_meal_builder_no_carrot" + if (dark) "_dark" else "")
         assertTrue(rule.onAllNodesWithText("SHAKE BUILDER").fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText("Gajar (carrot):", substring = true).fetchSemanticsNodes().isEmpty())
     }
     @Test fun aHomeMealIsAListToTick() = meal(false)
     @Test fun aHomeMealIsAListToTickDark() = meal(true)
+
+    /** Every ticked thing arrives in the builder. */
+    @Test fun allFiveTickedThingsArriveInTheBuilder() {
+        search("rice with chicken breast and aloo and gajar", dark = true)
+        waitFor("Make it with 5 things")
+        rule.onNodeWithText("Make it with 5 things").performClick()
+        waitFor("HOME-COOKED DISH")
+        shot("ways_meal_builder_all_dark")
+        listOf("Rice:", "Chicken breast (chicken):", "Aloo (potato):", "Gajar (carrot):", "Oil:").forEach {
+            assertEquals(it, 1, rule.onAllNodesWithText(it, substring = true).fetchSemanticsNodes().size)
+        }
+    }
 
     @Test fun nothingFoundShowsTheThreeWays() {
         search("kachri chutney", dark = true)
