@@ -98,5 +98,6 @@ object AmountTiles {
 
     /** The tile and count that make [amount], for a food already logged. Null: show it as an exact amount. */
     fun match(tiles: List<Tile>, amount: Float): Pair<String, Int>? =
-        tiles.filter { it.each != null }.firstNotNullOfOrNull { t -> (1..4).firstOrNull { abs(t.each!! * it - amount) < 0.5f }?.let { t.key to it } }
+        // Fewest first: 500 ml is 2 × 1 cup, not 4 × ½ cup.
+        (1..4).firstNotNullOfOrNull { n -> tiles.firstOrNull { it.each != null && abs(it.each * n - amount) < 0.5f }?.let { it.key to n } }
 }
