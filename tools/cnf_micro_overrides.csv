@@ -1,0 +1,7 @@
+food,key,value,why
+"Milk, fluid, partly skimmed, 2% M.F.",vitB12,0.53,Health Canada CNF API food 61; file had 1.468
+"Milk, fluid, partly skimmed, 1% M.F.",vitB12,0.47,Health Canada CNF API food 63; file had 1.859
+"Milk, fluid, whole, pasteurized, homogenized, 3.25% M.F.",vitB12,0.45,Health Canada CNF API food 113; file had 1.61
+"Milk, fluid, skim, 0.1% M.F.",vitB12,0.5,"Health Canada CNF API food 114 (Milk, fluid, skim); file had 1.873"
+"Milk, fluid, flavours not chocolate or strawberry, 1% M.G.",vitB12,,blank = unknown; file had 1.464 and no second source
+"Milk, fluid, strawberry, 1% M.F.",vitB12,,blank = unknown; file had 1.27 and no second source

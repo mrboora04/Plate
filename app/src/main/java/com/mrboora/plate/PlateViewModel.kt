@@ -70,6 +70,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val freed = com.mrboora.plate.data.AppUpdates.cleanUpInstalled(getApplication())
         if (freed > 0) _notice.value = "Updated. Removed the old installer (%.0f MB freed)".format(freed / 1_048_576.0)
         viewModelScope.launch { _update.value = com.mrboora.plate.data.AppUpdates.check(getApplication()) }
+        // Milk logged or saved before 2.16.10 has too much B12; rows already right are left alone.
+        viewModelScope.launch(Dispatchers.Default) { com.mrboora.plate.data.MilkB12.correct(dao) }
         // Opening the app checks waiting requests too: Android may run the hourly check late.
         viewModelScope.launch {
             val app = getApplication<Application>()

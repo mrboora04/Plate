@@ -5,9 +5,11 @@ Canadian Nutrient File (CSV download), as the optional 9th column the app reads
 ("fibre=2.4;vitC=53.2", per 100 g, keys as in Micronutrients.kt).
 
     python tools/cnf_micros.py [CNF zip or folder] [--dry-run]
+    python tools/cnf_micros.py --overrides-only     (no download: only the corrections below)
 
 With no argument it downloads the CNF CSV zip from canada.ca. Foods are matched by their
-exact English description. Calories, macros and servings in the file are not changed.
+exact English description. Values known to be wrong are then corrected from
+tools/cnf_micro_overrides.csv (a blank value removes it, so the app says "No info"). Calories, macros and servings in the file are not changed.
 Contains information licensed under the Open Government Licence - Canada.
 """
 import csv, io, os, re, sys, urllib.request, zipfile
@@ -79,7 +81,40 @@ def open_cnf(src):
     return rows
 
 
+OVERRIDES = os.path.join(os.path.dirname(__file__), "cnf_micro_overrides.csv")
+
+
+def override(foods):
+    """Applies the corrections to rows whose 9th column is "key=value;…"."""
+    with open(OVERRIDES, encoding="utf-8", newline="") as f:
+        fixes = [r for r in csv.DictReader(f) if r["food"]]
+    by_name = {cols[0]: cols for cols in foods}
+    for r in fixes:
+        cols = by_name.get(r["food"])
+        if cols is None or len(cols) < 9:
+            sys.exit(f"Override for a food that isn't in the file: {r['food']}")
+        m = dict(p.split("=") for p in cols[8].split(";") if p)
+        m.pop(r["key"], None)
+        if r["value"].strip():
+            m[r["key"]] = f"{float(r['value']):g}"
+        cols[8] = ";".join(f"{k}={v}" for k, v in sorted(m.items()))
+    print(f"{len(fixes)} corrections applied")
+
+
+def write(foods):
+    with open(ASSET, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        for cols in foods:
+            w.writerow(cols if len(cols) > 8 and cols[8] else cols[:8])
+    print("Wrote", os.path.normpath(ASSET))
+
+
 def main():
+    if "--overrides-only" in sys.argv:
+        with open(ASSET, encoding="utf-8", newline="") as f:
+            foods = list(csv.reader(f))
+        override(foods)
+        return write(foods)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv
     rows = open_cnf(args[0] if args else None)
@@ -131,13 +166,9 @@ def main():
     print(f"{matched} of {len(out)} foods got vitamins and minerals")
     if matched < len(out) * 0.8:
         sys.exit("Fewer than 80% matched: names may have changed. Nothing written.")
-    if dry:
-        return
-    with open(ASSET, "w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        for cols in out:
-            w.writerow(cols if cols[8] else cols[:8])
-    print("Wrote", os.path.normpath(ASSET))
+    override(out)
+    if not dry:
+        write(out)
 
 
 if __name__ == "__main__":
