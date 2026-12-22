@@ -1,11 +1,11 @@
 {
-  "versionCode": 84,
-  "versionName": "2.16.10",
+  "versionCode": 85,
+  "versionName": "2.16.11",
   "notes": [
-    "Searching a word like \"milk\" shows the milks first; your dishes with milk in them come after",
-    "Home recipe sheets list what you need to cook them (\"What you need (for 4)\")",
-    "A banana or other fruit isn't offered under \"Not sure what to make?\" (it stays in favourites)"
+    "Type a home meal (\"rice with chicken and aloo\") and tick what's in it; it no longer opens the Shake builder",
+    "Food not in the list: Made at home, Has a label, or From a restaurant or shop, all on one page",
+    "Add food starts with your own foods; what you add lights up on Today, with Change and Remove"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "d90983a72212809cbfe7b0e32b28a59551eb70ee79fe53b8b15463667a19c077"
+  "sha256": "08db86f0b350e4cfc68182f8e3d3b3a32f8bd5cc2f1f6ec2a83e6ccadf426b9b"
 }
