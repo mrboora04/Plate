@@ -404,8 +404,12 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restoreEntry(entry: FoodEntry) = viewModelScope.launch { dao.addEntry(entry.copy(id = 0)) }
 
-    /** Undo right after adding: takes back everything added since [since] (an idea adds a few rows at once). */
-    fun undoAddsSince(since: Long) = viewModelScope.launch { dao.deleteSince(_day.value, since) }
+    /** The ✓ on an Add food row, tapped again: takes back that one food, nothing else added since. */
+    fun takeBack(food: FoodItem, since: Long) = viewModelScope.launch {
+        dao.entriesIn(_day.value, _day.value)
+            .filter { it.createdAt >= since && it.name == food.name && it.brand == food.brand }
+            .minByOrNull { it.createdAt }?.let { dao.deleteEntry(it) }
+    }
 
     /** "Add another": the same food and amount, logged now. */
     fun duplicateEntry(entry: FoodEntry) = viewModelScope.launch { dao.addEntry(entry.copy(id = 0, createdAt = System.currentTimeMillis())) }
@@ -777,10 +781,28 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         com.mrboora.plate.data.MyFoods.alreadyHave(restaurant, item, dao.allSaved())?.let(::current)
     }
 
-    /** Your homemade dishes, most logged first: chips on the add screen before you type. */
-    val myDishes: StateFlow<List<FoodItem>> = combine(dao.savedFoods(), dao.timesLogged()) { saved, counts ->
-        com.mrboora.plate.data.MyFoods.dishes(saved, counts.associate { it.name to it.n }).map(::current)
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** "Yours · usual around lunch" on Add food: your foods and dishes, the ones you have at [meal] first. */
+    suspend fun yours(meal: Meal): List<com.mrboora.plate.data.Yours.Row> = withContext(Dispatchers.Default) {
+        val t = today()
+        com.mrboora.plate.data.Yours.rows(
+            dao.allSaved().sortedByDescending { it.lastUsed }.map(::current),
+            dao.entriesIn(t - com.mrboora.plate.data.Yours.DAYS, t), meal,
+        )
+    }
+
+    /** How much of [food] was logged last time, in the unit it's measured in now. */
+    suspend fun lastAmount(food: FoodItem): Float? = withContext(Dispatchers.Default) {
+        val unit = if (food.perItem) "item" else if (com.mrboora.plate.data.Portions.isDrink(food)) "ml" else "g"
+        dao.lastOf(food.name, food.brand)?.takeIf { it.unit == unit }?.grams
+    }
+
+    /** The milks to switch between on the amount screen: yours, most logged first, then Health Canada's. */
+    suspend fun milkKinds(food: FoodItem): List<Pair<String, FoodItem>>? = withContext(Dispatchers.Default) {
+        val counts = dao.timesLogged().first().associate { it.name to it.n }
+        val mine = dao.allSaved().filter { it.name.contains("milk", ignoreCase = true) }.map(::current)
+            .sortedByDescending { counts["${it.brand.trim()}|${it.name.trim()}".lowercase()] ?: 0 }
+        com.mrboora.plate.data.MilkKinds.of(food, mine, canadian::byName)
+    }
 
     suspend fun searchOnline(query: String): Result<List<FoodItem>> = runCatching { com.mrboora.plate.data.OnlineFoods.search(query, _country.value) }
 

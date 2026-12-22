@@ -1,0 +1,52 @@
+package com.mrboora.plate.data
+
+/** "Tap the milk name to switch which milk" (board MilkFix): the kinds of milk, yours first. */
+object MilkKinds {
+    /** Other things called milk: plant drinks, other animals, tins and powder, and drinks made with milk. */
+    private val NOT = Regex(
+        """\b(almond|oat|soy|soya|coconut|rice|cashew|pea|hemp|goat|sheep|buffalo|camel|human|breast|buttermilk|shake|milkshake|""" +
+            """condensed|evaporated|dry|powder|powdered|strawberry|flavours|with|tea|chai|coffee|latte|badam|haldi|turmeric)\b""",
+    )
+    private val MILK = Regex("""\bmilk\b""")
+    private val PERCENT = Regex("""(\d+(?:\.\d+)?)\s*%""")
+
+    /** Health Canada's everyday milks, in the board's order. */
+    private val STANDARD = listOf(
+        "Milk, fluid, whole, pasteurized, homogenized, 3.25% M.F.", "Milk, fluid, skim, 0.1% M.F.",
+        "Milk, fluid, partly skimmed, 1% M.F.", "Milk, fluid, partly skimmed, 2% M.F.",
+        "Milk, fluid, chocolate, partly skimmed, 1% M.F.",
+    )
+    const val USUAL = ", your usual"
+
+    fun isMilk(food: FoodItem): Boolean {
+        val n = "${food.name} ${food.brand}".lowercase()
+        return !food.perItem && MILK.containsMatchIn(food.name.lowercase()) && !NOT.containsMatchIn(n) && Portions.isDrink(food)
+    }
+
+    /** "3.25% · Gay Lea", "Skim", "Chocolate 1%". */
+    fun label(food: FoodItem): String {
+        val n = food.name.lowercase()
+        val fat = PERCENT.find(n)?.groupValues?.get(1)
+        val kind = when {
+            "skim" in n && "partly" !in n -> "skim"
+            fat != null -> "$fat%"
+            "whole" in n -> "whole"
+            else -> null
+        }
+        val words = listOfNotNull("lactose-free".takeIf { "lactose" in n }, "chocolate".takeIf { "chocolate" in n }, kind)
+        val said = if (words.isEmpty()) food.name else words.joinToString(" ").replaceFirstChar { it.uppercase() }
+        return if (food.brand.isBlank() || Sources.platesOwn(food)) said else "$said · ${food.brand}"
+    }
+
+    /**
+     * The menu for [food], which stays first in the result (it's the one picked). [mine]: milks the
+     * person logged before, most used first. Null when it isn't milk.
+     */
+    fun of(food: FoodItem, mine: List<FoodItem>, byName: (String) -> FoodItem?): List<Pair<String, FoodItem>>? {
+        if (!isMilk(food)) return null
+        val yours = mine.filter(::isMilk)
+        val all = (listOf(food) + yours.take(3) + STANDARD.mapNotNull(byName)).distinctBy { label(it) }
+        val usual = yours.firstOrNull()?.let(::label)
+        return all.map { (label(it) + if (label(it) == usual) USUAL else "") to it }
+    }
+}

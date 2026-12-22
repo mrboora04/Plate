@@ -121,7 +121,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     val weights by vm.weights.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     val recent by vm.recentFoods.collectAsStateWithLifecycle()
-    val myDishes by vm.myDishes.collectAsStateWithLifecycle()
+    // Set after Add on an amount screen: Today shows what was logged since then lit (board AddedFlow).
+    var landedSince by remember { mutableStateOf<Long?>(null) }
     val country by vm.country.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
     val updateCardHidden by vm.updateCardHidden.collectAsStateWithLifecycle()
@@ -410,6 +411,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onSetEstimate = vm::setEstimateKcal,
                     foodFor = vm::foodFor,
                     onMove = { e, m -> vm.moveEntry(e, m) },
+                    landed = landedSince?.let { since ->
+                        com.mrboora.plate.ui.screens.Landed(since, onRemove = { vm.deleteEntry(it) }, onPutBack = { vm.restoreEntry(it) }, onDone = { landedSince = null })
+                    },
                     nutrients = {
                         val pad = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                         if (com.mrboora.plate.data.Premium.on.value) {
@@ -584,14 +588,20 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     parseMix = vm::parseMix,
                     onRemember = vm::rememberReading,
                     searchMine = vm::searchMine,
-                    myDishes = myDishes,
                     alreadyHave = vm::alreadyHave,
                     dishes = vm.dishes,
                     country = country,
                     onAddOnce = { food, n -> vm.addEntry(meal, food, n, remember = false) },
                     homemadeHelp = vm::homemadeHelp,
                     ideaHooks = remember(vm) { com.mrboora.plate.ui.screens.IdeaHooks(vm::mealIdeas, vm::addIdea, vm::cooked, vm::clearLeftover, vm::favourites, vm::lastNight, vm::favouriteListing, vm::saveFavourite) },
-                    onUndoSince = vm::undoAddsSince,
+                    flow = com.mrboora.plate.ui.screens.AddFlow(
+                        add = { food, amount, m -> vm.addEntry(m, food, amount) },
+                        landed = { since -> landedSince = since; nav.popBackStack(Tab.TODAY.route, false) },
+                        takeBack = { food, since -> vm.takeBack(food, since) },
+                    ),
+                    yours = vm::yours,
+                    lastAmount = vm::lastAmount,
+                    milkKinds = vm::milkKinds,
                     onCreateFromLabel = vm::createFromLabel,
                 )
             }

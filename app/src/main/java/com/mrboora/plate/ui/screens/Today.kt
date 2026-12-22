@@ -13,6 +13,7 @@ import com.mrboora.plate.data.mlFrom
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.verticalScroll
@@ -136,12 +137,18 @@ fun TodayScreen(
     onDuplicate: (FoodEntry) -> Unit = {},
     /** The Nutrients card under the meals (premium); empty to leave it out. */
     nutrients: @Composable () -> Unit = {},
+    /** Just back from adding a food: its row is lit, with Change and Remove (board AddedFlow). */
+    landed: Landed? = null,
 ) {
     val c = Plate.colors
     val eaten = entries.sumOf { it.kcal.toDouble() }.toFloat()
     val isToday = day == LocalDate.now().toEpochDay()
 
-    LazyColumn(contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // The new row can take a moment to reach the diary; then bring the meals up.
+    val arrived = landed != null && entries.any { it.createdAt >= landed.since }
+    androidx.compose.runtime.LaunchedEffect(landed?.since, arrived) { if (arrived) list.animateScrollToItem(MEALS_ITEM) }
+    LazyColumn(state = list, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { banner() }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -191,12 +198,15 @@ fun TodayScreen(
         item { WaterCard(waterMl, profile.waterGoalMl, onWater, waterContainers, onSaveContainers, Modifier.padding(horizontal = 16.dp)) }
         item(key = "selfie") { selfie() }
         item(key = "meals") {
-            MealsCard(entries, { onAdd(Meal.forNow()) }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate)
+            MealsCard(entries, { onAdd(Meal.forNow()) }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed)
         }
         item(key = "nutrients") { nutrients() }
         item { Spacer(Modifier.height(12.dp)) }
     }
 }
+
+/** Where the meals card sits in the list above. */
+private const val MEALS_ITEM = 6
 
 private fun greeting(): String = when (LocalTime.now().hour) {
     in 5..11 -> "Good morning"
@@ -396,6 +406,13 @@ private fun ContainersDialog(
     )
 }
 
+private const val LIT_MS = 5_000L
+
+/** "1:12 PM", when it was logged. */
+private fun clock(e: FoodEntry): String =
+    java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a"))
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun MealsCard(
     items: List<FoodEntry>,
@@ -408,8 +425,23 @@ private fun MealsCard(
     foodFor: (suspend (FoodEntry) -> com.mrboora.plate.data.FoodItem)? = null,
     onMove: (FoodEntry, Meal) -> Unit = { _, _ -> },
     onDuplicate: (FoodEntry) -> Unit = {},
+    landed: Landed? = null,
 ) {
     val c = Plate.colors
+    /** Which meal was it? for a row that was just added. */
+    var asking by remember(landed?.since) { mutableStateOf<Long?>(null) }
+    var removed by remember(landed?.since) { mutableStateOf<FoodEntry?>(null) }
+    val lit = if (landed == null) emptyList() else items.filter { it.createdAt >= landed.since && it.unit != com.mrboora.plate.data.MissedDays.UNIT }
+    val access = androidx.compose.ui.platform.LocalAccessibilityManager.current
+    // Fades after about 5 s, longer when the phone asks for more time to act; it waits while a meal is being picked.
+    androidx.compose.runtime.LaunchedEffect(landed?.since, lit.isNotEmpty(), asking, removed) {
+        if (landed == null || asking != null || (lit.isEmpty() && removed == null)) return@LaunchedEffect
+        kotlinx.coroutines.delay(access?.calculateRecommendedTimeoutMillis(LIT_MS, containsIcons = true, containsText = true, containsControls = true) ?: LIT_MS)
+        landed.onDone()
+    }
+    items.firstOrNull { it.id == asking }?.let { e ->
+        WhichMealSheet(e.name, clock(e), e.meal, onPick = { onMove(e, it) }, onDismiss = { asking = null })
+    }
     var editing by remember { mutableStateOf<FoodEntry?>(null) }
     editing?.let { e ->
         if (e.unit == com.mrboora.plate.data.MissedDays.UNIT) EstimateDialog(e, onDismiss = { editing = null }) { onSetEstimate(e, it); editing = null }
@@ -446,7 +478,13 @@ private fun MealsCard(
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.line)
             if (e.unit == com.mrboora.plate.data.MissedDays.UNIT) {
                 EstimateRow(e, onEdit = { editing = e }, onLogReal = onAdd)
-            } else Row(verticalAlignment = Alignment.CenterVertically) {
+            } else {
+                val isLit = lit.any { it.id == e.id }
+                val glow by androidx.compose.animation.animateColorAsState(if (isLit) c.good.copy(alpha = 0.14f) else c.good.copy(alpha = 0f), androidx.compose.animation.core.tween(400), label = "just added")
+                val into = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                androidx.compose.runtime.LaunchedEffect(isLit) { if (isLit) { kotlinx.coroutines.delay(500); into.bringIntoView() } }
+                Column(Modifier.bringIntoViewRequester(into).clip(RoundedCornerShape(16.dp)).background(glow).padding(vertical = if (isLit) 6.dp else 0.dp, horizontal = if (isLit) 6.dp else 0.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                 IndexLabel(i + 1, Modifier.padding(start = 4.dp, end = 10.dp).widthIn(min = 20.dp))
                 Column(Modifier.weight(1f).clickable { editing = e }) {
                     MenuLine(e.name, "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp))
@@ -467,7 +505,14 @@ private fun MealsCard(
                     }
                     IconButton({ onDelete(e) }) { Icon(Icons.Rounded.Close, "Remove ${e.name}", tint = c.muted) }
                 }
+                }
+                if (isLit && landed != null) JustAddedLine(e.meal, onChange = { asking = e.id }, onRemove = { removed = e; landed.onRemove(e) })
+                }
             }
+        }
+        removed?.let { r ->
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.line)
+            RemovedLine(r.name) { removed = null; landed?.onPutBack?.invoke(r) }
         }
     }
 }

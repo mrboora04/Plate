@@ -46,10 +46,12 @@ class AddFoodBackTest {
     private fun frames(n: Int) = repeat(n) { rule.mainClock.advanceTimeByFrame() }
 
     private fun listIsBack() =
-        rule.onAllNodesWithText("Food groups", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
+        rule.onAllNodesWithText("Other ways to add", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test fun systemBackOutOfAFoodGroupFrameByFrame() {
         open()
+        rule.onNodeWithText("Browse foods").performClick()
+        rule.waitForIdle()
         rule.onNodeWithText("Drinks").performClick()
         rule.waitForIdle()
         // Step through every frame after Back, where the stale shelf list used to be laid out.
@@ -77,6 +79,8 @@ class AddFoodBackTest {
 
     @Test fun backPressedTwiceQuicklyLeavesTheScreenOnce() {
         open()
+        rule.onNodeWithText("Browse foods").performClick()
+        rule.waitForIdle()
         rule.onNodeWithText("Drinks").performClick()
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false

@@ -80,7 +80,7 @@ class FoodPageTest {
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
         // The list is back (the search box), and nothing was logged.
-        assertTrue(rule.onAllNodesWithText("Recent and your foods", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodesWithText("Yours · ", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty())
         assertEquals(null, added)
     }
 
