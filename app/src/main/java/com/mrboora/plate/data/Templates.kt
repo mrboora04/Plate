@@ -305,12 +305,46 @@ object Templates {
         ),
     )
 
+    /** What a home meal's usual amount is called and weighs: "1 cup" of cooked rice, "1 medium" potato. */
+    private val MEAL_USUAL: Map<String, Pair<String, Float>> = mapOf(
+        "Rice" to ("1 cup" to 160f), "Dal" to ("1 cup" to 250f), "Rajma" to ("1 cup" to 250f), "Chana" to ("1 cup" to 250f), "Curd" to ("½ cup" to 125f),
+        "Chicken" to ("1 piece" to 120f), "Mutton" to ("1 serving" to 100f), "Mince" to ("1 serving" to 100f), "Fish" to ("1 piece" to 115f),
+        "Prawns" to ("1 serving" to 85f), "Egg" to ("1 egg" to 50f), "Tofu" to ("1 serving" to 100f), "Paneer" to ("1 serving" to 80f),
+        "Potato" to ("1 medium" to 150f), "Carrot" to ("1 medium" to 60f), "Onion" to ("½ medium" to 55f), "Tomato" to ("1 medium" to 120f),
+        "Oil" to ("2 tsp" to 9f), "Ghee" to ("1 tsp" to 5f),
+    )
+
+    /**
+     * A home meal typed with no dish word: "rice with chicken breast and aloo and gajar". The same
+     * ingredients as [DISH], but each in its own usual amount on a plate, not shares of one cup.
+     * No words open it by themselves; [MixParser.namesDish] does.
+     */
+    val MEAL = DISH.copy(
+        id = "meal", subtitle = "What's in it, worked out from Health Canada and Plate's numbers",
+        triggers = emptyList(),
+        chips = listOf(
+            "Rice" to "Basmati rice, cooked", "Chicken" to "Chicken breast, cooked", "Dal" to "Dal (lentil curry)",
+            "Rajma" to "Rajma (kidney bean curry)", "Chana" to "Chana masala", "Curd" to "Curd / dahi",
+        ) + DISH.chips.filter { it.first != "Rice" && it.first != "Chicken" },
+        aliases = listOf(
+            "dal" to "Dal", "daal" to "Dal", "dhal" to "Dal", "rajma" to "Rajma", "beans" to "Rajma",
+            "chana" to "Chana", "chole" to "Chana", "curd" to "Curd", "dahi" to "Curd",
+        ) + DISH.aliases.filter { it.first != "beans" },
+        usual = DISH.chips.associate { it.first to 80f } + MEAL_USUAL.mapValues { it.value.second },
+        quick = MEAL_USUAL.mapValues { (_, v) -> listOf("Half" to v.second / 2, v, "Double" to v.second * 2) },
+        unit = "plate", dishName = "Home meal", spoonIsTeaspoon = true,
+        reasoned = false, parts = emptyList(), leads = emptyMap(),
+    )
+
+    /** Ready to eat as they are: a plate of only these needs no cooking oil added. */
+    val NO_OIL = setOf("Rice", "Dal", "Rajma", "Chana", "Curd", "Oil", "Ghee")
+
     /**
      * In the order they're checked: a "rice bowl" is a bowl, not a roti meal with rice; a meal
      * ("chicken curry with roti") comes before the dish in it; "masala chai" is chai; an "egg
      * curry" is a dish, not an omelette.
      */
-    val ALL = listOf(BOWL, ROTI, CHAI, SANDWICH, DISH, EGGS)
+    val ALL = listOf(BOWL, ROTI, CHAI, SANDWICH, DISH, EGGS, MEAL)
 
     /** Every food name any template uses, for loading. */
     val foodNames: Set<String> get() = ALL.flatMap { t -> t.chips.map { it.second } }.toSet()

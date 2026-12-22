@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -351,7 +352,7 @@ private fun AddFoodBody(
                     if (found != null) { scanMsg = null; picked = found }
                     else { unknownCode = code; scanMsg = notFound(code) }
                 },
-                onFailure = { scanMsg = "Couldn't look up barcode $code. Check your connection." },
+                onFailure = { unknownCode = code; scanMsg = OFFLINE },
             )
         }
     }
@@ -372,7 +373,7 @@ private fun AddFoodBody(
             .addOnSuccessListener { barcode -> barcode.rawValue?.let(::lookupScanned) }
             .addOnFailureListener { showBarcode = true }
             // Backed out of the camera (often because it wouldn't read): offer typing next.
-            .addOnCanceledListener { scanMsg = "Camera couldn't read it? Type the 12 or 13 digits printed under the bars." }
+            .addOnCanceledListener { unknownCode = null; scanMsg = "Camera couldn't read it? Type the 12 or 13 digits printed under the bars." }
     }
 
     // Browsing: a shelf title ("Drinks", "Restaurants") and, for restaurants, a chain.
@@ -588,15 +589,13 @@ private fun AddFoodBody(
                             Text("Looking up barcode…", style = MaterialTheme.typography.bodyMedium, color = c.muted)
                         }
                     } else {
-                        PlateCard(padding = 14.dp) {
-                            Text(msg, style = MaterialTheme.typography.bodyMedium)
-                            Row {
-                                TextButton({ scanMsg = null; showCreate = true }) { Text("Add this food") }
-                                // (with a code: the label form below, not the restaurant form)
-                                TextButton({ scanMsg = null; showBarcode = true }) { Text(if (unknownCode == null) "Type the number" else "Fix the number") }
-                                TextButton({ scanMsg = null }) { Text("Dismiss") }
-                            }
-                        }
+                        ScanFailedCard(
+                            msg, unknownCode,
+                            onLabel = { scanMsg = null; showCreate = true },
+                            onNumber = { scanMsg = null; showBarcode = true },
+                            onRequest = { scanMsg = null; showRequest = true },
+                            onDismiss = { scanMsg = null; unknownCode = null },
+                        )
                     }
                 }
             }
@@ -725,9 +724,13 @@ private fun AddFoodBody(
                         }
                     }
                 }
+                // A home-cooked dish or meal: tick what's in it (board ThreeWays).
+                val checklist = mixDraft?.takeIf { it.template?.nameFromParts == true && !menuHit && reading == null }
                 item {
                     // Typed what's in it: show how it was read and open the builder filled in.
-                if (mixDraft != null && !menuHit && reading == null) {
+                if (checklist != null) {
+                    HomemadeChecklist(checklist) { d -> chipDraft = d; useDraft = true; showShake = true }
+                } else if (mixDraft != null && !menuHit && reading == null) {
                     PlateCard(Modifier.padding(top = 12.dp).clickable { useDraft = true; showShake = true }, padding = 14.dp) {
                         Text(
                             when {
@@ -781,7 +784,7 @@ private fun AddFoodBody(
                 item {
                     when (val st = onlineState) {
                         "loading" -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                        null -> if (online.isEmpty()) TextButton({ runOnline() }) { Text("Search packaged foods online for \"${query.trim()}\"") }
+                        null -> if (online.isEmpty() && checklist == null && (local.isNotEmpty() || mine.isNotEmpty())) SearchOnlineLink(::runOnline)
                         "none" -> Text("No packaged products online match \"${query.trim()}\".", style = MaterialTheme.typography.bodyMedium, color = c.muted)
                         else -> Column {
                             Text(st, style = MaterialTheme.typography.bodyMedium, color = c.muted)
@@ -800,22 +803,15 @@ private fun AddFoodBody(
                     items(local, key = { "l" + it.key }) { FoodRow(it, "l" + it.key, { pickedFrom = "l" + it.key; picked = it }, onForget, ::quickAdd) }
                 }
                 item {
-                    // Nothing (or not the right thing) found: ask where it's from. Home first, since
-                    // that's the usual answer and it's logged in a minute; a request comes last.
+                    // Nothing (or not the right thing) found: the three ways to add it (board ThreeWays).
                     val nothing = mine.isEmpty() && local.isEmpty() && online.isEmpty() && mixDraft == null
-                    PlateCard(padding = 16.dp) {
-                        Text(
-                            (if (nothing) "Nothing found for this" else "Not what you ate?").uppercase(),
-                            style = PosterType.section,
+                    Column {
+                        ThreeWaysCard(
+                            title = when { checklist != null -> null; nothing -> "Not in Plate yet"; else -> "Not what you ate?" },
+                            onHome = if (checklist != null) null else ({ buildHomemade(query) }),
+                            onLabel = ::scan, onRequest = { showRequest = true },
                         )
-                        Text("Where's it from?", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 4.dp))
-                        Button({ buildHomemade(query) }, Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Made at home: build it now") }
-                        Text(
-                            "Opens the homemade builder with \u201c${query.trim()}\u201d filled in. You log it in a minute and it's saved for next time.",
-                            style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp),
-                        )
-                        FilledTonalButton(::scan, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Has a label: scan or type it") }
-                        TextButton({ showRequest = true }) { Text("From a restaurant or shop? Request it") }
+                        if (nothing && onlineState == null) SearchOnlineLink(::runOnline)
                     }
                 }
             }
@@ -850,7 +846,7 @@ private fun AddFoodBody(
         }
     }
     if (showBarcode) {
-        BarcodeDialog(lookupBarcode, onDismiss = { showBarcode = false }, onMissing = { code ->
+        BarcodeDialog(lookupBarcode, onDismiss = { showBarcode = false }, onOffline = { code -> showBarcode = false; unknownCode = code; scanMsg = OFFLINE }, onMissing = { code ->
             // Same next step as a scan that found nothing: add it from the label, barcode kept.
             showBarcode = false; unknownCode = code; scanMsg = notFound(code)
         }) { found ->
@@ -885,8 +881,8 @@ private fun AddFoodBody(
         }
     }
     if (showRequest) {
-        RequestDialog(query, onDismiss = { showRequest = false }, onBuildShake = { showRequest = false; showShake = true }) { restaurant, item, details ->
-            showRequest = false
+        RequestDialog(query, unknownCode?.let { "Barcode $it" }.orEmpty(), onDismiss = { showRequest = false; unknownCode = null }, onBuildShake = { showRequest = false; showShake = true }) { restaurant, item, details ->
+            showRequest = false; unknownCode = null
             scope.launch {
                 // Asking for something you already made? Show yours first; you can still send it.
                 val yours = alreadyHave(restaurant, item)
@@ -1371,23 +1367,32 @@ internal fun AmountSheet(
                     },
                 )
             }
-            if (editing != null) FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                // The same food again, same amount (Design 1.2 audit, Dec 15).
-                editing.onAnother?.let { another -> TextButton(another, contentPadding = PaddingValues(0.dp)) { Text("Add another", color = c.ink) } }
-                Box {
-                    var moving by remember { mutableStateOf(false) }
-                    TextButton({ moving = true }, contentPadding = PaddingValues(0.dp)) { Text("Move to another meal", color = c.ink) }
-                    androidx.compose.material3.DropdownMenu(
-                        moving, { moving = false }, shape = RoundedCornerShape(16.dp), containerColor = c.track,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, c.muted.copy(alpha = 0.4f)),
-                    ) {
-                        Meal.entries.filter { it != editing.meal }.forEach { m ->
-                            androidx.compose.material3.DropdownMenuItem({ Text(m.label) }, { moving = false; editing.onMove(m) })
+            if (editing != null) {
+                // The meal list opens here, under Save, instead of over it (board SmallFixes).
+                var moving by remember { mutableStateOf(false) }
+                if (!moving) {
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val half = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                        // The same food again, same amount (Design 1.2 audit, Dec 15).
+                        editing.onAnother?.let { another ->
+                            androidx.compose.material3.OutlinedButton(another, half, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("+ Add another", color = c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                         }
+                        androidx.compose.material3.OutlinedButton({ moving = true }, half, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Move to another meal", color = c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                     }
-                }
-                TextButton(editing.onRemove, contentPadding = PaddingValues(0.dp)) {
-                    Text("Remove from ${editing.meal.label.lowercase()}", color = c.over)
+                    TextButton(editing.onRemove, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 48.dp)) {
+                        Text("Remove from ${editing.meal.label.lowercase()}", color = c.over)
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Move to", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        TextButton({ moving = false }) { Text("Cancel") }
+                    }
+                    Meal.entries.filter { it != editing.meal }.forEach { m ->
+                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { moving = false; editing.onMove(m) }.padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
+                            Text(m.label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                        HorizontalDivider(color = c.line)
+                    }
                 }
             }
             // Drinks: one plain line in place of the long ml note and the source table; the table opens on tap.
@@ -1402,7 +1407,7 @@ internal fun AmountSheet(
     }
 }
 
-/** The vitamins and minerals this amount gives most of, as % of the daily value ("Vitamin C 35%"). */
+/** The vitamins and minerals this amount gives most of, as % of a day's worth ("Vitamin C 35%"). */
 @Composable
 private fun MicroLine(food: FoodItem, grams: Float) {
     if (food.micros.isEmpty()) return
@@ -1413,7 +1418,7 @@ private fun MicroLine(food: FoodItem, grams: Float) {
     }.filter { it.second >= 5f }.sortedByDescending { it.second }.take(4)
     if (top.isEmpty()) return
     Text(
-        top.joinToString(" · ") { (m, pct) -> "${m.label} ${pct.roundToInt()}%" } + " of daily value",
+        top.joinToString(" · ") { (m, pct) -> "${m.label} ${pct.roundToInt()}%" } + " of a day's worth",
         style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted, modifier = Modifier.padding(top = 8.dp),
     )
 }
@@ -1426,14 +1431,13 @@ private fun Num(label: String, v: Float, unit: String = "", unknown: Boolean = f
     }
 }
 
-private fun notFound(code: String) = "Barcode $code isn't in Open Food Facts yet. You can add it from its label."
+private fun notFound(code: String) = "$code. Copy the label once and it's saved for next time."
 
 @Composable
-private fun BarcodeDialog(lookup: suspend (String) -> Result<FoodItem?>, onDismiss: () -> Unit, onMissing: (String) -> Unit, onFound: (FoodItem) -> Unit) {
+private fun BarcodeDialog(lookup: suspend (String) -> Result<FoodItem?>, onDismiss: () -> Unit, onOffline: (String) -> Unit, onMissing: (String) -> Unit, onFound: (FoodItem) -> Unit) {
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var msg by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Look up a barcode") },
@@ -1445,18 +1449,17 @@ private fun BarcodeDialog(lookup: suspend (String) -> Result<FoodItem?>, onDismi
                     code, { code = it.filter(Char::isDigit) }, label = { Text("Barcode number") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
-                msg?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = code.length >= 6 && !busy,
                 onClick = {
-                    busy = true; msg = null
+                    busy = true
                     scope.launch {
                         lookup(code).fold(
                             onSuccess = { if (it != null) onFound(it) else onMissing(code) },
-                            onFailure = { msg = "Couldn't reach Open Food Facts." },
+                            onFailure = { onOffline(code) },
                         )
                         busy = false
                     }
@@ -1528,16 +1531,16 @@ private fun Small(label: String, v: String, on: (String) -> Unit, modifier: Modi
 }
 
 @Composable
-private fun RequestDialog(initial: String, onDismiss: () -> Unit, onBuildShake: () -> Unit, onSend: (String, String, String) -> Unit) {
+private fun RequestDialog(initial: String, initialDetails: String, onDismiss: () -> Unit, onBuildShake: () -> Unit, onSend: (String, String, String) -> Unit) {
     var restaurant by remember { mutableStateOf("") }
     var item by remember { mutableStateOf(initial) }
-    var details by remember { mutableStateOf("") }
+    var details by remember { mutableStateOf(initialDetails) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Request a food") },
+        title = { Text("Ask us to add it") },
         text = { RequestForm(restaurant, item, details, { restaurant = it }, { item = it }, { details = it }, onBuildShake) },
         confirmButton = {
-            TextButton({ onSend(restaurant, item, details) }, enabled = com.mrboora.plate.data.Requests.problem(restaurant, item, details) == null) { Text("Send request") }
+            TextButton({ onSend(restaurant, item, details) }, enabled = com.mrboora.plate.data.Requests.problem(restaurant, item, details) == null) { Text("Open email to send") }
         },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
@@ -1551,10 +1554,10 @@ internal fun RequestForm(
     onBuildShake: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("This opens your email app with the request filled in. Tap Send there. Plate lets you know when it's added.", style = MaterialTheme.typography.bodySmall)
+        Text("Your email app opens with this filled in. Tap Send there. Back in Plate it asks \u201cDid you send it?\u201d", style = MaterialTheme.typography.bodySmall)
         // The food comes first: plain foods (a banana skin, a fruit, a spice) matter to everyone.
-        OutlinedTextField(item, onItem, label = { Text("Food, e.g. banana skin or a menu item") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(restaurant, onRestaurant, label = { Text("Restaurant (only if it's from one)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(item, onItem, label = { Text("Food") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(restaurant, onRestaurant, label = { Text("Restaurant or shop (if any)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(
             details, onDetails, label = { Text("Anything specific? (optional)") },
             placeholder = { Text("A size, a flavour, a brand, or how it's made") },

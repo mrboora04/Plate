@@ -57,6 +57,17 @@ class CanadianFoods(private val context: Context) {
 
         fun parseLine(line: String): FoodItem? = parseEntry(line)?.first
 
+        private val COOKED = Regex("""\b(boiled|cooked|baked|steamed|roasted|broiled|toasted|braised)\b""")
+
+        /** For a builder: cooked forms before raw ones. Fruit (food group 9) is eaten raw, so it keeps its order. */
+        fun cookedFirst(foods: List<FoodItem>, query: String, groupOf: (String) -> String?): List<FoodItem> {
+            val first = query.lowercase().split(' ', ',').firstOrNull { it.isNotBlank() } ?: return foods
+            return foods.sortedBy { f ->
+                val n = f.name.lowercase()
+                (if (n.startsWith(first)) 0 else 2) + (if (groupOf(f.name) == "9" || COOKED.containsMatchIn(n)) 0 else 1)
+            }
+        }
+
         /**
          * Every query word, or all but one for 3+ words (full matches first). Foods whose name starts with the first word rank first,
          * then raw/plain foods, then shorter (more general) names.

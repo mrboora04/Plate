@@ -284,7 +284,10 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     var awaitingEmail by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<List<String>?>(null) }
     fun requestLabel(restaurant: String, item: String, details: String) =
         listOf(item, restaurant).filter { it.isNotBlank() }.joinToString(" from ").ifBlank { details.take(40) }
+    /** A saved request being sent again: it's already in the list, so it isn't added twice. */
+    var resending by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<Long?>(null) }
     fun keepRequest(restaurant: String, item: String, details: String) {
+        if (resending != null) { resending = null; return }
         vm.saveRequest(restaurant, item, details)
         askNotify("requests", "Want a heads-up when “${requestLabel(restaurant, item, details)}” is in Plate? You'll see it straight away and can add it in one tap.")
     }
@@ -298,13 +301,13 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     }
     sentCheck?.let { (restaurant, item, details) ->
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { sentCheck = null },
-            title = { Text("Did the request go?") },
+            onDismissRequest = { sentCheck = null; resending = null },
+            title = { Text("Did you send it?") },
             text = { Text("Plate can't see your email app. If you sent it, Plate keeps “${requestLabel(restaurant, item, details)}” under Your requests on Profile and watches for it.") },
             confirmButton = {
                 androidx.compose.material3.TextButton({ sentCheck = null; keepRequest(restaurant, item, details) }) { Text("Yes, I sent it") }
             },
-            dismissButton = { androidx.compose.material3.TextButton({ sentCheck = null }) { Text("No") } },
+            dismissButton = { androidx.compose.material3.TextButton({ sentCheck = null; resending = null }) { Text("No") } },
         )
     }
 
@@ -327,7 +330,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             // No email app: nothing was sent, but keep the request so the phone still watches for it.
             awaitingEmail = null
             keepRequest(restaurant, item, details)
-            scope.launch { snackbar.showSnackbar("No email app found. Request saved; email ${com.mrboora.plate.data.Requests.EMAIL}.") }
+            scope.launch { snackbar.showSnackbar("No email app found. Saved under Your requests on Profile; send it later.") }
         }
     }
 
@@ -514,7 +517,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onUnits = vm::setUnits,
                     country = country,
                     onCountry = vm::setCountry,
-                    requests = requests, requestFood = vm::requestFood, onLogRequest = { r, f -> vm.logRequest(r, f) }, onCheckRequests = { vm.checkRequests() }, onDeleteRequest = vm::deleteRequest,
+                    requests = requests, requestFood = vm::requestFood, onLogRequest = { r, f -> vm.logRequest(r, f) }, onCheckRequests = { vm.checkRequests() }, onDeleteRequest = vm::deleteRequest, onResendRequest = { r -> resending = r.id; sendRequest(r.restaurant, r.item, r.details) },
                     burnFactor = burnFactor, onUndoBurn = vm::clearBurnFactor,
                     onCleanInstallers = {
                         runCatching { pickInstallers.launch(arrayOf("application/vnd.android.package-archive")) }

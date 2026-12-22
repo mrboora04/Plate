@@ -54,6 +54,8 @@ object MixParser {
         val sizeLabel: String? = null,
         /** The dish word as typed ("sabzi", "stew"), for its name. */
         val word: String? = null,
+        /** Some of what was read was unticked ("Is this what's in it?"). */
+        val trimmed: Boolean = false,
     ) {
         /** The base is the liquid there's most of; any other milk, yogurt or drink is an ingredient. */
         val base: Item? get() = items.filter { it.isBase }.maxByOrNull { it.ml ?: 0f }
@@ -264,7 +266,14 @@ object MixParser {
         if (Mix.isShake(t) || PIZZA.containsMatchIn(t)) return false
         fun has(word: String) = Regex("""\b${Regex.escape(word)}\b""").containsMatchIn(t)
         if (ALIASES.any { (a, l) -> (l in NOT_A_DISH || l == "Milk") && has(a) }) return false
-        return Templates.DISH.aliases.filter { (a, l) -> l !in HomeDish.BASE && has(a) }.map { it.second }.distinct().size >= 2
+        // Longest names first, each taken out once read: "green beans" isn't also "beans".
+        var rest = t
+        val found = mutableSetOf<String>()
+        for ((a, l) in Templates.MEAL.aliases.sortedByDescending { it.first.length }) {
+            val word = Regex("""\b${Regex.escape(a)}\b""")
+            if (word.containsMatchIn(rest)) { if (l !in HomeDish.BASE) found += l; rest = word.replace(rest, "|") }
+        }
+        return found.size >= 2
     }
 
     /**
@@ -302,7 +311,7 @@ object MixParser {
         val text = Numbers.ascii(typed)
         val pizza = pizzaSize(text)
         // A template (chai, roti meal, sandwich, eggs, rice bowl) brings its own words and amounts.
-        val tpl = if (pizza == null && !Mix.isShake(text)) Templates.forText(text) ?: Templates.DISH.takeIf { namesDish(text) } else null
+        val tpl = if (pizza == null && !Mix.isShake(text)) Templates.forText(text) ?: Templates.MEAL.takeIf { namesDish(text) } else null
         val labels = (Mix.FRUITS + Mix.EXTRAS + Mix.BASES + Mix.TOPPINGS).toMap() + (tpl?.chips?.toMap() ?: emptyMap())
         val tplAliases = tpl?.aliases.orEmpty().sortedByDescending { it.first.length }
         val crust = pizzaCrust(text)
@@ -313,7 +322,7 @@ object MixParser {
         val unknown = mutableListOf<String>()
 
         // "aloo gajar ki sabji", "carrot potato stew": the vegetables are separate items; the dish word is just the dish.
-        val source = if (tpl?.reasoned == true) HomeDish.separate(clean(text), tpl.aliases.map { it.first } + tpl.triggers) else clean(text)
+        val source = if (tpl?.nameFromParts == true) HomeDish.separate(clean(text), tpl.aliases.map { it.first } + tpl.triggers) else clean(text)
         for (raw in source.split(SPLIT)) {
             var piece = raw.trim()
             if (piece.isBlank()) continue
@@ -370,7 +379,11 @@ object MixParser {
             val mine = usual[said] ?: usual[name]
             val isUsual = mine != null && labels[mine] != null && !(label?.startsWith("Milk") == true && fat != null)
             if (isUsual) label = mine
-            val food = label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.takeIf { really(it, name) }?.also { label = it.name.substringBefore(',').trim() }
+            // "roti with aloo": a plain Indian name any builder should know, before searching for it.
+            val known = if (label == null) Templates.MEAL.aliases.firstOrNull { it.first == name }?.second else null
+            val knownFood = known?.let { k -> Templates.MEAL.chips.firstOrNull { it.first == k } }?.let { foods[it.second] }
+            if (knownFood != null) label = known
+            val food = knownFood ?: label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.takeIf { really(it, name) }?.also { label = it.name.substringBefore(',').trim() }
             if (food == null || label == null) {
                 unknown += raw.trim()
                 continue
@@ -433,6 +446,10 @@ object MixParser {
         }
         // "omelette with 3 eggs": the dish word and "3 eggs" both mean eggs; keep the one with the amount.
         items.removeAll { a -> guessed.any { it === a } && items.any { b -> b !== a && b.label == a.label && guessed.none { it === b } } }
+        // A cooked home meal: a usual 2 tsp of oil, listed like the rest so it can be taken off.
+        if (tpl === Templates.MEAL && items.none { it.label == "Oil" || it.label == "Ghee" } && items.any { it.label !in Templates.NO_OIL }) {
+            labels["Oil"]?.let { foods[it] }?.let { items += Item("Oil", it, HomeDish.OIL_G, null, false, "a usual 2 tsp for cooking = ${fmt(HomeDish.OIL_G)} g; change it if you used more or less") }
+        }
         // A vegetable dish: the app reasons the amounts for one cup, like a home cook would.
         if (tpl?.reasoned == true) reasonVeg(items, guessed, labels, foods, tpl)
         // A bare "chai" or "omelette": start from the template's usual recipe.

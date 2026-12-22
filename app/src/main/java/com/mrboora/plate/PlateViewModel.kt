@@ -464,12 +464,12 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun searchIngredients(query: String): List<FoodItem> =
         withContext(Dispatchers.Default) {
             val q = query.trim()
-            // "aloo", "gajar": show the potato and the carrot the builders use, not look-alike words.
-            val dish = com.mrboora.plate.data.Templates.DISH
-            val label = dish.aliases.firstOrNull { it.first == q.lowercase() }?.second
-            if (label == null) canadian.search(q, 12)
-            else (listOfNotNull(dish.chips.firstOrNull { it.first == label }?.second?.let { n -> canadian.byName(n) ?: mixIngredients()[n] }) +
-                canadian.search(label.lowercase(), 12)).distinctBy { it.name }
+            // "aloo", "gajar": search the potato and the carrot, not look-alike words.
+            val meal = com.mrboora.plate.data.Templates.MEAL
+            val label = meal.aliases.firstOrNull { it.first == q.lowercase() }?.second
+            val own = meal.chips.firstOrNull { it.first == label }?.second?.let { mixIngredients()[it] }?.takeIf { !it.name.contains("raw", true) }
+            val found = com.mrboora.plate.data.CanadianFoods.cookedFirst(canadian.search(label?.lowercase() ?: q, 60), label?.lowercase() ?: q, canadian::groupOf)
+            (listOfNotNull(own) + found).distinctBy { it.name }.take(12)
         }
 
     /** Reads a homemade mix typed in plain English ("1 banana with 30 g berries and 400 ml milk"). */

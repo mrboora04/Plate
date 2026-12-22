@@ -108,6 +108,7 @@ fun ProfileScreen(
     onLogRequest: (com.mrboora.plate.data.FoodRequest, com.mrboora.plate.data.FoodItem) -> Unit = { _, _ -> },
     onCheckRequests: suspend () -> Unit = {},
     onDeleteRequest: (Long) -> Unit = {},
+    onResendRequest: (com.mrboora.plate.data.FoodRequest) -> Unit = {},
     /** Daily-burn adjustment applied from "your log vs your scale" (1 = none), and its undo. */
     burnFactor: Float = 1f,
     onUndoBurn: () -> Unit = {},
@@ -221,7 +222,7 @@ fun ProfileScreen(
         }
 
         if (requests.isNotEmpty()) item {
-            RequestsCard(requests, requestFood, onLogRequest, onCheckRequests, onDeleteRequest, Modifier.padding(horizontal = 16.dp))
+            RequestsCard(requests, requestFood, onLogRequest, onCheckRequests, onDeleteRequest, onResendRequest, Modifier.padding(horizontal = 16.dp))
         }
 
         item { UnitsCard(u, onUnits, Modifier.padding(horizontal = 16.dp)) }
@@ -463,6 +464,7 @@ private fun RequestsCard(
     onLog: (com.mrboora.plate.data.FoodRequest, com.mrboora.plate.data.FoodItem) -> Unit,
     onCheck: suspend () -> Unit,
     onDelete: (Long) -> Unit,
+    onResend: (com.mrboora.plate.data.FoodRequest) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -496,6 +498,11 @@ private fun RequestsCard(
                     else -> "Sent" to c.muted
                 }
                 Text(word, style = MaterialTheme.typography.labelLarge, color = color)
+            }
+            if (r.done && !r.logged) Text("Search for it now.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            if (!r.done && !r.logged) Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                TextButton({ onResend(r) }, contentPadding = PaddingValues(0.dp)) { Text("Send again") }
+                TextButton({ onDelete(r.id) }, contentPadding = PaddingValues(0.dp)) { Text("Delete") }
             }
         }
         if (sorted.size > 5) TextButton({ all = !all }, contentPadding = PaddingValues(0.dp)) { Text(if (all) "Show fewer" else "Show all ${sorted.size}") }

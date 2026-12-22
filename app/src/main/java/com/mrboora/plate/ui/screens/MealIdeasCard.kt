@@ -207,7 +207,7 @@ fun RepeatSection(meal: Meal, onMore: () -> Unit, onDone: (name: String, since: 
             Text("Your favourites", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 favs.forEach { f ->
-                    Fav(f.name.replaceFirstChar { it.uppercase() }) { add(f, f.usual) }
+                    Fav(f.name.replaceFirstChar { it.uppercase() }, icon = com.mrboora.plate.ui.components.FoodKind.of(f).icon) { add(f, f.usual) }
                 }
                 Fav("More", plus = true, onClick = { more = true })
             }
@@ -368,7 +368,7 @@ private fun FavRow(idea: MealIdeas.Idea, pinned: Boolean, onEdit: () -> Unit, on
 }
 
 @Composable
-private fun Fav(label: String, plus: Boolean = false, onClick: () -> Unit) {
+private fun Fav(label: String, plus: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector = com.mrboora.plate.ui.components.FoodKind.BOWL.icon, onClick: () -> Unit) {
     val c = Plate.colors
     Column(
         Modifier.width(84.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
@@ -380,7 +380,7 @@ private fun Fav(label: String, plus: Boolean = false, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             if (plus) Text("+", style = MaterialTheme.typography.headlineSmall, color = c.muted)
-            else Icon(Icons.Rounded.RiceBowl, null, tint = c.accent, modifier = Modifier.size(30.dp))
+            else Icon(icon, null, tint = c.accent, modifier = Modifier.size(30.dp))
         }
         Text(label, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2,
             modifier = Modifier.padding(top = 6.dp), overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
