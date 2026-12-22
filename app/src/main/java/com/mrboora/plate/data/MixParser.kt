@@ -207,6 +207,8 @@ object MixParser {
     /** True when the text reads like something made from ingredients, not one food's name. */
     fun looksLikeMix(text: String): Boolean {
         val t = clean(text)
+        // "aloo and gajar", "rice with chicken and aloo": a home dish, with no amounts typed.
+        if (namesDish(t) && t.split(SPLIT).count { it.isNotBlank() } >= 2) return true
         if (t.split(' ').size < 4) return false
         val pieces = t.split(SPLIT).filter { it.isNotBlank() }
         if (PIZZA.containsMatchIn(t)) return pieces.size >= 2
@@ -248,6 +250,32 @@ object MixParser {
         }
     }
 
+    /** Words that make it a shake or a breakfast, not a cooked dish. Spinach goes in both, so it doesn't count. */
+    private val NOT_A_DISH: Set<String> by lazy {
+        (Mix.FRUITS + Mix.BASES + Mix.EXTRAS).map { it.first }.toSet() - "Spinach" - "Yogurt"
+    }
+
+    /**
+     * True when the text names two or more things that are cooked together ("rice with chicken and
+     * aloo"), even without "sabji" or "stew": it's a home-cooked dish, never a shake (2.16.9 test).
+     */
+    fun namesDish(text: String): Boolean {
+        val t = clean(text)
+        if (Mix.isShake(t) || PIZZA.containsMatchIn(t)) return false
+        fun has(word: String) = Regex("""\b${Regex.escape(word)}\b""").containsMatchIn(t)
+        if (ALIASES.any { (a, l) -> (l in NOT_A_DISH || l == "Milk") && has(a) }) return false
+        return Templates.DISH.aliases.filter { (a, l) -> l !in HomeDish.BASE && has(a) }.map { it.second }.distinct().size >= 2
+    }
+
+    /**
+     * A food found by searching counts only if it really has the word: a one-letter-off guess
+     * read "aloo" as "also" and added an English muffin (2.16.9 test).
+     */
+    private fun really(food: FoodItem, name: String): Boolean {
+        val hay = food.name.lowercase()
+        return Spelling.words(name).all { w -> Spelling.containsTerm(hay, w.removeSuffix("s")) || (w.length >= 6 && Spelling.words(hay).any { Spelling.close(w, it) }) }
+    }
+
     private fun clean(text: String): String {
         var t = text.lowercase().replace('-', ' ').replace(Regex("""\s+"""), " ").trim()
         TYPOS.forEach { (k, v) -> t = t.replace(Regex("""\b$k\b"""), v) }
@@ -274,7 +302,7 @@ object MixParser {
         val text = Numbers.ascii(typed)
         val pizza = pizzaSize(text)
         // A template (chai, roti meal, sandwich, eggs, rice bowl) brings its own words and amounts.
-        val tpl = if (pizza == null && !Mix.isShake(text)) Templates.forText(text) else null
+        val tpl = if (pizza == null && !Mix.isShake(text)) Templates.forText(text) ?: Templates.DISH.takeIf { namesDish(text) } else null
         val labels = (Mix.FRUITS + Mix.EXTRAS + Mix.BASES + Mix.TOPPINGS).toMap() + (tpl?.chips?.toMap() ?: emptyMap())
         val tplAliases = tpl?.aliases.orEmpty().sortedByDescending { it.first.length }
         val crust = pizzaCrust(text)
@@ -342,7 +370,7 @@ object MixParser {
             val mine = usual[said] ?: usual[name]
             val isUsual = mine != null && labels[mine] != null && !(label?.startsWith("Milk") == true && fat != null)
             if (isUsual) label = mine
-            val food = label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.also { label = it.name.substringBefore(',').trim() }
+            val food = label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.takeIf { really(it, name) }?.also { label = it.name.substringBefore(',').trim() }
             if (food == null || label == null) {
                 unknown += raw.trim()
                 continue

@@ -455,7 +455,11 @@ private fun AddFoodBody(
             val typed = text.trim().lowercase()
             // "bhindi thing": read it as a home-cooked dish, so okra is in it; nothing read starts
             // empty and named as typed, never with a guessed potato (2.15.28 test).
-            chipDraft = parseMix(typed)?.takeIf { it.template != null || it.items.isNotEmpty() }
+            // Never the shake builder unless it reads like a shake: a fruit, or something to blend it in.
+            chipDraft = parseMix(typed)?.takeIf { d ->
+                d.template != null || d.dish != null || com.mrboora.plate.data.Mix.isShake(typed) ||
+                    d.items.any { i -> i.isBase || com.mrboora.plate.data.Mix.FRUITS.any { it.first == i.label } }
+            }
                 ?: parseMix("$typed sabji")?.takeIf { typed.isNotBlank() && it.items.any { i -> i.said.isNotBlank() && i.said.lowercase() in typed } }
                 ?: parseMix("sabji")?.let { if (typed.isBlank()) it else it.copy(items = emptyList(), word = typed) }
             useDraft = true; showShake = true

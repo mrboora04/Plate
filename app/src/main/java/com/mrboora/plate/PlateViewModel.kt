@@ -462,7 +462,15 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Any Health Canada food as an ingredient (per 100 g, so restaurant items are left out). */
     suspend fun searchIngredients(query: String): List<FoodItem> =
-        withContext(Dispatchers.Default) { canadian.search(query.trim(), 12) }
+        withContext(Dispatchers.Default) {
+            val q = query.trim()
+            // "aloo", "gajar": show the potato and the carrot the builders use, not look-alike words.
+            val dish = com.mrboora.plate.data.Templates.DISH
+            val label = dish.aliases.firstOrNull { it.first == q.lowercase() }?.second
+            if (label == null) canadian.search(q, 12)
+            else (listOfNotNull(dish.chips.firstOrNull { it.first == label }?.second?.let { n -> canadian.byName(n) ?: mixIngredients()[n] }) +
+                canadian.search(label.lowercase(), 12)).distinctBy { it.name }
+        }
 
     /** Reads a homemade mix typed in plain English ("1 banana with 30 g berries and 400 ml milk"). */
     suspend fun parseMix(text: String): com.mrboora.plate.data.MixParser.Draft {

@@ -228,6 +228,7 @@ object Templates {
         ),
         chips = listOf(
             "Potato" to "Potato, flesh and skin, raw",
+            "Rice" to "Basmati rice, cooked",
             "Carrot" to "Carrot, raw",
             "Cauliflower" to "Cauliflower, raw",
             "Peas" to "Peas, green, frozen, unprepared",
@@ -260,6 +261,7 @@ object Templates {
         // Labels in English so everyone can read them; Hindi and other names point to them
         // (the dish's name keeps the user's own word: "Aloo gajar sabji").
         aliases = listOf(
+            "rice" to "Rice", "chawal" to "Rice",
             "aloo" to "Potato", "alu" to "Potato", "aaloo" to "Potato", "batata" to "Potato", "potato" to "Potato", "potatoes" to "Potato",
             "gajar" to "Carrot", "carrot" to "Carrot", "carrots" to "Carrot",
             "gobhi" to "Cauliflower", "gobi" to "Cauliflower", "phool gobhi" to "Cauliflower", "cauliflower" to "Cauliflower",
@@ -278,7 +280,7 @@ object Templates {
             "mushroom" to "Mushroom", "mushrooms" to "Mushroom", "saag" to "Mustard greens", "sarson" to "Mustard greens", "mustard greens" to "Mustard greens",
             "onion" to "Onion", "pyaz" to "Onion", "pyaaz" to "Onion", "tomato" to "Tomato", "tamatar" to "Tomato",
             "oil" to "Oil", "tel" to "Oil", "ghee" to "Ghee",
-            "chicken" to "Chicken", "murgh" to "Chicken", "murg" to "Chicken",
+            "chicken breast" to "Chicken", "chicken" to "Chicken", "murgh" to "Chicken", "murg" to "Chicken",
             "mutton" to "Mutton", "lamb" to "Mutton", "goat" to "Mutton", "gosht" to "Mutton", "bakra" to "Mutton",
             "keema" to "Mince", "kheema" to "Mince", "qeema" to "Mince", "mince" to "Mince", "ground beef" to "Mince", "ground meat" to "Mince", "beef" to "Mince",
             "fish" to "Fish", "machhi" to "Fish", "macchi" to "Fish", "machli" to "Fish", "meen" to "Fish",
@@ -294,7 +296,7 @@ object Templates {
         leads = mapOf(
             "Chicken" to Lead(0.6f, gravy = true), "Mutton" to Lead(0.6f, gravy = true), "Mince" to Lead(0.6f, gravy = true),
             "Fish" to Lead(0.6f, gravy = true), "Prawns" to Lead(0.6f, gravy = true), "Egg" to Lead(0.5f, gravy = true),
-            "Paneer" to Lead(0.3f), "Tofu" to Lead(0.4f),
+            "Paneer" to Lead(0.3f), "Tofu" to Lead(0.4f), "Rice" to Lead(0.4f),
         ),
         quick = mapOf(
             "Onion" to HomeDish.BASE_PARTS, "Tomato" to HomeDish.BASE_PARTS,
@@ -405,7 +407,7 @@ object HomeDish {
     }
 
     /** Words that join other words and are never food: "aloo ki sabji", "aloo or gajar", "aloo aur matar". */
-    val HELPERS = setOf("ki", "ka", "ke", "wali", "wala", "vali", "or", "aur", "ya", "and", "n", "with", "plus", "of", "the", "some", "my")
+    val HELPERS = setOf("ki", "ka", "ke", "wali", "wala", "vali", "or", "aur", "ya", "and", "n", "with", "plus", "of", "the", "some", "my", "home", "made", "homemade", "cooked")
 
     /** Words that are part of an amount: numbers, units and sizes, kept with the ingredient after them. */
     private val AMOUNT = Regex("""^(\d+(?:[.,]\d+)?|a|an|one|two|three|four|five|half|quarter|g|gm|gms|gram|grams|kg|ml|l|cups?|tbsp|tsp|spoons?|tablespoons?|teaspoons?|pieces?|pcs|small|big|large|medium|little|heaped|handful|\d+(?:[.,]\d+)?(g|ml|kg))$""")
