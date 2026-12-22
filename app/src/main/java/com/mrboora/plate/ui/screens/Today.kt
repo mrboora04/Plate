@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -491,7 +492,10 @@ private fun MealsCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 IndexLabel(i + 1, Modifier.padding(start = 4.dp, end = 10.dp).widthIn(min = 20.dp))
                 Column(Modifier.weight(1f).clickable { editing = e }) {
-                    MenuLine(e.name, "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp))
+                    MenuLine(
+                        e.name, "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
+                        background = glow.compositeOver(c.card),
+                    )
                     val brand = if (e.brand.isNotBlank() && e.brand != com.mrboora.plate.data.Sources.PLATE_LIST) "${e.brand} · " else ""
                     val time = java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault())
                         .format(DateTimeFormatter.ofPattern("h:mm a"))

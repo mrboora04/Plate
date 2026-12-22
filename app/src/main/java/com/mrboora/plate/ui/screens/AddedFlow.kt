@@ -89,7 +89,10 @@ internal fun MealRow(pick: MealPick, modifier: Modifier = Modifier) {
             Icon(Icons.Rounded.Schedule, null, Modifier.size(20.dp), tint = c.ink)
             Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp)) {
                 Text("For ${pick.meal.label}", style = MaterialTheme.typography.titleSmall)
-                Text(whyMeal(pick.picked), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                Text(
+                    // Opened before the hour changed over, or for a set meal: the time isn't the reason.
+                    if (!pick.picked && pick.meal != Meal.forNow()) "Not right? Change it" else whyMeal(pick.picked),
+                    style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
             TextButton({ open = !open }) { Text(if (open) "Done" else "Change") }
         }
