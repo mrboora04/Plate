@@ -1,11 +1,11 @@
 {
-  "versionCode": 83,
-  "versionName": "2.16.9",
+  "versionCode": 84,
+  "versionName": "2.16.10",
   "notes": [
-    "Nutrients card counts the foods you logged before, and home recipes now have vitamins and minerals",
-    "Scrolling the Add food list puts the keyboard away so you can see the results",
-    "No \"Did you mean\" when the results already have what you typed (\"mong dal\")"
+    "Searching a word like \"milk\" shows the milks first; your dishes with milk in them come after",
+    "Home recipe sheets list what you need to cook them (\"What you need (for 4)\")",
+    "A banana or other fruit isn't offered under \"Not sure what to make?\" (it stays in favourites)"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "3d17f609dea99391ee7b60a045b21a4064eef9b9c8cbe6a5394fa2af9e55ae4a"
+  "sha256": "d90983a72212809cbfe7b0e32b28a59551eb70ee79fe53b8b15463667a19c077"
 }
