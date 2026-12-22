@@ -124,6 +124,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     // Set after Add on an amount screen: Today shows what was logged since then lit (board AddedFlow).
     var landedSince by remember { mutableStateOf<Long?>(null) }
     val country by vm.country.collectAsStateWithLifecycle()
+    val packs by vm.packs.collectAsStateWithLifecycle()
+    val askPlace by vm.askPlace.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
     val updateCardHidden by vm.updateCardHidden.collectAsStateWithLifecycle()
     val currentKg = vm.currentWeight.collectAsStateWithLifecycle().value ?: profile.weightKg
@@ -460,12 +462,20 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         update?.takeIf { !updateCardHidden }?.let { info ->
                             com.mrboora.plate.ui.components.UpdateCard(info, onLater = vm::dismissUpdate, modifier = Modifier.padding(horizontal = 16.dp))
                         }
+                        com.mrboora.plate.ui.screens.PackLine(packs, pill = true, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     },
                 )
+                // India's first open: which foods are yours (board Food packs). Anything but a place means the common foods.
+                if (askPlace) com.mrboora.plate.data.Packs.places.first().let { place ->
+                    com.mrboora.plate.ui.screens.WhichFoodsSheet(
+                        place, onPick = { vm.addPlace(place.id) }, onCommon = vm::placeAsked,
+                        onAskFor = { state -> vm.placeAsked(); sendRequest("", "Foods from $state", "") },
+                    )
+                }
                 // Unlogged days in the last week (mockup "Missed a day?"): asked once, on today's page.
                 val today0 = PlateViewModel.today()
                 val missed = remember(history, skippedDays) { com.mrboora.plate.data.MissedDays.missed(history, today0, skippedDays) }
-                if (!missedLater && day == today0 && missed.isNotEmpty() && !com.mrboora.plate.data.MissedDays.putOffToday(context, today0)) {
+                if (!askPlace && !missedLater && day == today0 && missed.isNotEmpty() && !com.mrboora.plate.data.MissedDays.putOffToday(context, today0)) {
                     com.mrboora.plate.ui.screens.MissedDaysSheet(
                         missed, history, com.mrboora.plate.data.Forecast.halfLoggedBelow(profile, currentKg),
                         onSkip = vm::skipDay,
@@ -517,6 +527,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onUnits = vm::setUnits,
                     country = country,
                     onCountry = vm::setCountry,
+                    packs = packs, onAddPlace = vm::addPlace, onRemovePlace = vm::removePlace, onCanada = vm::setCanada,
                     requests = requests, requestFood = vm::requestFood, onLogRequest = { r, f -> vm.logRequest(r, f) }, onCheckRequests = { vm.checkRequests() }, onDeleteRequest = vm::deleteRequest, onResendRequest = { r -> resending = r.id; sendRequest(r.restaurant, r.item, r.details) },
                     burnFactor = burnFactor, onUndoBurn = vm::clearBurnFactor,
                     onCleanInstallers = {
@@ -595,6 +606,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     dishes = vm.dishes,
                     country = country,
                     onAddOnce = { food, n -> vm.addEntry(meal, food, n, remember = false) },
+                    onAddWith = { plain, logged, n -> vm.addWith(meal, plain, logged, n) },
                     homemadeHelp = vm::homemadeHelp,
                     // No recipe hook: "What you need" (board WhatYouNeed) waits for Boora's OK.
                     ideaHooks = remember(vm) { com.mrboora.plate.ui.screens.IdeaHooks(vm::mealIdeas, vm::addIdea, vm::cooked, vm::clearLeftover, vm::favourites, vm::lastNight, vm::favouriteListing, vm::saveFavourite) },

@@ -115,6 +115,11 @@ fun ProfileScreen(
     /** Country for restaurant and packaged-food results ([com.mrboora.plate.data.Country]), and its change. */
     country: String = "",
     onCountry: (String) -> Unit = {},
+    /** The places whose foods are in search ([com.mrboora.plate.data.Packs]), and changing them. */
+    packs: com.mrboora.plate.data.Packs.State = com.mrboora.plate.data.Packs.State(),
+    onAddPlace: (String) -> Unit = {},
+    onRemovePlace: (String) -> Unit = {},
+    onCanada: (Boolean) -> Unit = {},
 ) {
     val c = Plate.colors
     val u = LocalUnits.current
@@ -227,6 +232,7 @@ fun ProfileScreen(
 
         item { UnitsCard(u, onUnits, Modifier.padding(horizontal = 16.dp)) }
         item { CountryCard(country, onCountry, Modifier.padding(horizontal = 16.dp)) }
+        item { YourFoodsCard(packs, onAddPlace, onRemovePlace, onCanada, Modifier.padding(horizontal = 16.dp)) }
         if (com.mrboora.plate.data.Premium.testBuild()) item { PremiumCard(Modifier.padding(horizontal = 16.dp)) }
 
         item { extra() }

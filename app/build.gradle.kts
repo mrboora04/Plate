@@ -68,6 +68,9 @@ android {
             it.systemProperty("screenshots.dir", rootProject.file("docs/screenshots").absolutePath)
             // Screenshots through Android's hardware copy, so layers (shared transitions) are drawn too.
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            // Robolectric downloads Android itself: from the same mirror as settings.gradle.kts.
+            it.systemProperty("robolectric.dependency.repo.id", "central-mirror")
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         }
     }
 }

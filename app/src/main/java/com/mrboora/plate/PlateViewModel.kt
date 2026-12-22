@@ -54,6 +54,33 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         com.mrboora.plate.data.Country.set(getApplication(), code)
         _country.value = com.mrboora.plate.data.Country.get(getApplication())
         restaurants.country = _country.value
+        com.mrboora.plate.data.Packs.load(getApplication())
+    }
+
+    // ---- Food packs: a place's own foods ([com.mrboora.plate.data.Packs]) ----
+
+    val packs: StateFlow<com.mrboora.plate.data.Packs.State> = com.mrboora.plate.data.Packs.state
+    private val _askPlace = MutableStateFlow(com.mrboora.plate.data.Packs.shouldAsk(app, _country.value))
+    /** The first open in India: "Which foods are yours?". */
+    val askPlace: StateFlow<Boolean> = _askPlace
+    fun placeAsked() { com.mrboora.plate.data.Packs.asked(getApplication()); _askPlace.value = false }
+    fun addPlace(id: String) { _askPlace.value = false; com.mrboora.plate.data.Packs.add(getApplication(), id); syncPacks() }
+    fun removePlace(id: String) = com.mrboora.plate.data.Packs.remove(getApplication(), id)
+    fun setCanada(on: Boolean) = com.mrboora.plate.data.Packs.setCanada(getApplication(), on)
+
+    /** Gets missing or newer packs now; what can't be had yet is left to a job that waits for internet. */
+    private fun syncPacks() = viewModelScope.launch {
+        if (!com.mrboora.plate.data.Packs.sync(getApplication())) com.mrboora.plate.data.Packs.later(getApplication())
+    }
+
+    /** Menus and beers from Canada and the US are hidden when "Canada" is off; home dishes and Plate's own list stay. */
+    private fun shown(food: FoodItem): Boolean = com.mrboora.plate.data.Packs.state.value.canada ||
+        food.brand == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES || com.mrboora.plate.data.Sources.platesOwn(food)
+
+    /** A pack's food with something on it is logged as one row, and only the plain food is kept as yours. */
+    fun addWith(meal: Meal, plain: FoodItem, logged: FoodItem, amount: Float) = viewModelScope.launch {
+        addEntry(meal, logged, amount, remember = false).join()
+        rememberFood(plain)
     }
 
     /** A newer Plate release, if there is one. Checked when the app opens. */
@@ -70,6 +97,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val freed = com.mrboora.plate.data.AppUpdates.cleanUpInstalled(getApplication())
         if (freed > 0) _notice.value = "Updated. Removed the old installer (%.0f MB freed)".format(freed / 1_048_576.0)
         viewModelScope.launch { _update.value = com.mrboora.plate.data.AppUpdates.check(getApplication()) }
+        com.mrboora.plate.data.Packs.load(getApplication())
+        syncPacks()
         // Milk logged or saved before 2.16.10 has too much B12; rows already right are left alone.
         viewModelScope.launch(Dispatchers.Default) { com.mrboora.plate.data.MilkB12.correct(dao) }
         // Opening the app checks waiting requests too: Android may run the hourly check late.
@@ -153,7 +182,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         reloadRequests()
     }
 
-    suspend fun restaurantChains(): List<com.mrboora.plate.data.Chain> = withContext(Dispatchers.Default) { restaurants.chains() }
+    suspend fun restaurantChains(): List<com.mrboora.plate.data.Chain> = withContext(Dispatchers.Default) {
+        restaurants.chains().filter { packs.value.canada || it.name == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES || it.name == com.mrboora.plate.data.Sources.PLATE_LIST }
+    }
 
     suspend fun restaurantMenu(chain: String): List<FoodItem> = withContext(Dispatchers.Default) { restaurants.menu(chain) }
 
@@ -233,7 +264,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private fun current(saved: SavedFood): FoodItem {
         val item = saved.toItem()
         if (saved.custom) return item
-        return restaurants.find(saved.key)?.copy(source = FoodItem.Source.SAVED) ?: item
+        return (restaurants.find(saved.key) ?: com.mrboora.plate.data.Packs.find(saved.key)?.food)?.copy(source = FoodItem.Source.SAVED) ?: item
     }
 
     /** The latest logged weight, falling back to the profile's weight. */
@@ -545,8 +576,17 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         if (q.isEmpty()) return emptyList()
         val variants = com.mrboora.plate.data.Spelling.twins(q, twinGroups)
         val seen = HashSet<String>()
+        // Your place's own foods first; one that only has the word in its English name comes a little lower.
+        val local = withContext(Dispatchers.Default) { variants.map(com.mrboora.plate.data.Packs::search) }
+        val top = local.flatMap { it.foods.take(it.first) }.filter { seen.add(it.key) }
+        val lower = local.flatMap { it.foods.drop(it.first) }.filter { seen.add(it.key) }
+        val rest = searchCommon(q, variants, seen)
+        return top + rest.take(PACK_AFTER) + lower + rest.drop(PACK_AFTER)
+    }
+
+    private suspend fun searchCommon(q: String, variants: List<String>, seen: HashSet<String>): List<FoodItem> {
         val found = com.mrboora.plate.data.Spelling.exactFirst(variants.flatMap { searchOne(it) }.filter { seen.add(it.key) }, variants)
-        if (!com.mrboora.plate.data.Premium.on.value) return found
+        if (!com.mrboora.plate.data.Premium.on.value || !packs.value.canada) return found
         // Brands first (Busch Ice, Keith's), Health Canada's plain beer after them (BrandSearch board).
         val brands = withContext(Dispatchers.Default) { beers.search(q) }.filter { seen.add(it.key) }
         if (brands.isEmpty()) return found
@@ -559,7 +599,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val saved = withContext(Dispatchers.Default) { dao.searchSaved(q).map(::current) }
         val keys = saved.map { it.key }.toMutableSet()
         val everyday = FoodCatalog.search(q).filter { keys.add(it.key) }
-        val (chains, canada) = withContext(Dispatchers.Default) { restaurants.search(q) to canadian.search(q) }
+        val (chains, canada) = withContext(Dispatchers.Default) { restaurants.search(q).filter(::shown) to canadian.search(q) }
         // A vegetable dish, however it's named ("potato and carrot sabji", "aloo gajar ki sabzi",
         // "carrot potato stew"): a chart row with exactly those vegetables comes first.
         val dish = if (com.mrboora.plate.data.Templates.forText(q)?.reasoned == true) withContext(Dispatchers.Default) {
@@ -645,6 +685,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun hiddenByAvoid(f: FoodItem, avoid: List<com.mrboora.plate.data.FoodsIDontEat.Tag>): Boolean {
         if (avoid.isEmpty()) return false
+        // A food pack doesn't say what its dishes are made of, so none is suggested to someone with an allergy.
+        if (com.mrboora.plate.data.Packs.places.any { it.name == f.brand }) return true
         val lines = dishPack.all().firstOrNull { it.name == f.name }
             ?.let { com.mrboora.plate.data.FoodsIDontEat.linesOf(it, canadian::groupOf) }.orEmpty()
         return com.mrboora.plate.data.FoodsIDontEat.hidesFood(f.name, lines, canadian.groupOf(f.name), avoid)
@@ -891,6 +933,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     )
 
     companion object {
+        /** Where pack foods found only by their English name go: after this many of the common ones. */
+        private const val PACK_AFTER = 5
         fun today(): Long = LocalDate.now().toEpochDay()
     }
 }

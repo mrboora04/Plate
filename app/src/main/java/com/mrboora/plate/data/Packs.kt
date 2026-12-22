@@ -1,0 +1,326 @@
+package com.mrboora.plate.data
+
+import android.content.Context
+import android.net.ConnectivityManager
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.mrboora.plate.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.text.Normalizer
+import java.util.concurrent.TimeUnit
+
+/** One food of a place's pack. [food] is what gets logged; the rest is how people there know it. */
+data class PackFood(
+    val id: String,
+    val food: FoodItem,
+    val hindi: String,
+    val english: String,
+    /** Local names and spellings, only for finding it. */
+    val names: List<String>,
+    /** "1 bowl": the number and the word, so amounts can be counted in the food's own serving. */
+    val serving: String,
+    val servingG: Float,
+    val drink: Boolean,
+    /** Goes on these foods instead of being eaten alone (ghee on a roti). */
+    val addTo: Set<String> = emptySet(),
+) {
+    val isAddOn: Boolean get() = addTo.isNotEmpty()
+
+    /** "½ bowl", "1½ bowls", "3 rotis", "12 pieces" for [servings] of it. */
+    fun amountText(servings: Float): String {
+        val n = serving.substringBefore(' ').toFloatOrNull() ?: return serving
+        val unit = serving.substringAfter(' ')
+        val q = n * servings
+        val word = when {
+            q <= 1f || n != 1f || unit in UNCOUNTED -> unit
+            unit.endsWith("s") -> unit + "es"
+            else -> unit + "s"
+        }
+        val whole = q.toInt()
+        val half = q - whole >= 0.5f
+        return (if (whole == 0 && half) "½" else if (half) "$whole½" else "$whole") + " " + word
+    }
+
+    private companion object { val UNCOUNTED = setOf("tsp", "tbsp", "medium") }
+}
+
+/**
+ * Food packs: a place's own foods, downloaded when the person picks the place (board "Food packs",
+ * Boora's OK Dec 22). The files live in the repository's packs/ folder, on the branch this build gets
+ * its updates from, so new foods arrive without an app update. What's on the phone keeps working
+ * offline, and a bad or half download never replaces it.
+ */
+object Packs {
+    /** A place that has a pack. [sample] is for its tile, before anything is downloaded. */
+    data class Place(val id: String, val name: String, val country: String, val sample: String)
+
+    val places = listOf(Place("IN-HR", "Haryana", "IN", "Bajre ki roti, saag, churma and 32 more"))
+    fun place(id: String) = places.first { it.id == id }
+
+    enum class Status { OFF, GETTING, WAITING, READY }
+
+    data class State(
+        val status: Map<String, Status> = emptyMap(),
+        val foods: List<PackFood> = emptyList(),
+        /** Arrived since the app was opened: say so once. */
+        val arrived: Set<String> = emptySet(),
+        /** Canadian and US menus and beers. */
+        val canada: Boolean = true,
+    ) {
+        val chosen: List<Place> get() = places.filter { (status[it.id] ?: Status.OFF) != Status.OFF }
+        val waiting: Place? get() = places.firstOrNull { status[it.id] == Status.GETTING || status[it.id] == Status.WAITING }
+
+        /** "Getting Haryana foods…", and that they're here; null when there's nothing to say. */
+        val line: String? get() = waiting?.let {
+            if (status[it.id] == Status.GETTING) "Getting ${it.name} foods…" else "${it.name} foods will arrive when you're online."
+        } ?: places.firstOrNull { it.id in arrived }?.let { "${it.name} foods are ready" }
+
+        /** "Common, Haryana, Canada". */
+        val summary: String get() = (listOf("Common") + chosen.map { it.name } + listOfNotNull("Canada".takeIf { canada })).joinToString(", ")
+    }
+
+    private val _state = MutableStateFlow(State())
+    val state: StateFlow<State> = _state
+
+    private const val PREFS = "plate_packs"
+    private const val CHOSEN = "chosen"
+    private const val ASKED = "asked"
+    private const val CANADA = "canada"
+    private const val WORK = "packs"
+    private val BASE get() = "https://raw.githubusercontent.com/mrboora04/Plate/${BuildConfig.UPDATE_BRANCH}/packs/"
+
+    /** One download at a time. */
+    private val busy = Mutex()
+
+    /** Reads one file under packs/. Throws when it can't. Swapped in tests. */
+    internal var fetch: (String) -> ByteArray = ::download
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun chosen(context: Context): Set<String> =
+        prefs(context).getStringSet(CHOSEN, emptySet()).orEmpty().filter { id -> places.any { it.id == id } }.toSet()
+
+    /** Reads what's on the phone. Call when the app opens; [sync] then gets what's missing. */
+    fun load(context: Context) {
+        val on = chosen(context)
+        val foods = on.associateWith { read(context, it) }
+        val canada = prefs(context).let { p -> if (p.contains(CANADA)) p.getBoolean(CANADA, true) else Country.get(context) != "IN" }
+        _state.update { was ->
+            State(
+                on.associateWith { if (foods[it] != null) Status.READY else if (online(context)) Status.GETTING else Status.WAITING },
+                on.flatMap { foods[it].orEmpty() }, was.arrived.intersect(on), canada,
+            )
+        }
+    }
+
+    /** The first open in India asks which foods are yours, once. */
+    fun shouldAsk(context: Context, country: String): Boolean =
+        !prefs(context).getBoolean(ASKED, false) && chosen(context).isEmpty() && places.any { it.country == country }
+
+    fun asked(context: Context) = prefs(context).edit().putBoolean(ASKED, true).apply()
+
+    /** Adds a place. [sync] downloads it; the queued work does it later when the phone is offline. */
+    fun add(context: Context, id: String) {
+        prefs(context).edit().putStringSet(CHOSEN, chosen(context) + id).putBoolean(ASKED, true).apply()
+        load(context)
+    }
+
+    /** Takes a place's foods out of search. What's in the diary stays as it was logged. */
+    fun remove(context: Context, id: String) {
+        prefs(context).edit().putStringSet(CHOSEN, chosen(context) - id).apply()
+        folder(context, id).deleteRecursively()
+        load(context)
+    }
+
+    fun setCanada(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(CANADA, on).apply()
+        _state.update { it.copy(canada = on) }
+    }
+
+    fun seen() = _state.update { it.copy(arrived = emptySet()) }
+
+    /** Downloads chosen packs that are missing or have a newer version. True when nothing is left to get. */
+    suspend fun sync(context: Context): Boolean = withContext(Dispatchers.IO) {
+        busy.withLock {
+            val want = chosen(context)
+            if (want.isEmpty()) return@withLock true
+            val done = runCatching {
+                val packs = JSONObject(fetch("manifest.json").decodeToString()).getJSONArray("packs")
+                (0 until packs.length()).map { packs.getJSONObject(it) }.filter { it.getString("id") in want }.map { p ->
+                    p.getInt("minApp") > BuildConfig.VERSION_CODE || p.getInt("version") <= version(context, p.getString("id")) ||
+                        runCatching { install(context, p) }.getOrDefault(false)
+                }.all { it }
+            }.getOrDefault(false)
+            val before = _state.value.waiting
+            load(context)
+            if (before != null && _state.value.status[before.id] == Status.READY) _state.update { it.copy(arrived = it.arrived + before.id) }
+            done
+        }
+    }
+
+    /** Tries again by itself when the phone is online, even with Plate closed. */
+    fun later(context: Context) {
+        val work = OneTimeWorkRequestBuilder<Worker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.KEEP, work)
+    }
+
+    class Worker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): Result = if (sync(applicationContext)) Result.success() else Result.retry()
+    }
+
+    fun find(key: String): PackFood? = _state.value.foods.firstOrNull { it.food.key == key }
+
+    /** What can go on [food]: ghee on a roti, dal or khichdi. */
+    fun addOnFor(food: PackFood): PackFood? = _state.value.foods.firstOrNull { food.id in it.addTo && it.food.brand == food.food.brand }
+
+    /** Foods with every typed word in their names, best first. The [first] ones have it in a name people there use. */
+    data class Hits(val foods: List<FoodItem>, val first: Int)
+
+    fun search(query: String): Hits {
+        val q = plain(query)
+        val words = q.split(' ').filter { it.isNotEmpty() }
+        if (q.length < 2) return Hits(emptyList(), 0)
+        val ranked = _state.value.foods.mapNotNull { f ->
+            val own = (listOf(f.food.name, f.hindi) + f.names).map(::plain)
+            val english = plain(f.english)
+            val rank = when {
+                own.any { it == q } -> 0
+                (own + english).any { it.startsWith(q) } -> 1
+                own.any { n -> has(n, words) } -> 2
+                has(english, words) -> 3
+                // A word typed a little wrong, or an English word with a local one ("mustard saag").
+                has((own + english).joinToString(" "), words, loose = true) -> 4
+                else -> return@mapNotNull null
+            }
+            f to rank
+        }.sortedWith(compareBy({ it.second }, { it.first.isAddOn }))
+        return Hits(ranked.map { it.first.food }, ranked.count { it.second <= 2 })
+    }
+
+    private fun has(name: String, words: List<String>, loose: Boolean = false): Boolean {
+        val own = name.split(' ')
+        return words.all { w -> own.any { it.startsWith(w) || (loose && Spelling.close(w, it)) } }
+    }
+
+    /** Letters and digits only, with Hindi spelling differences (nukta, chandrabindu) evened out. */
+    internal fun plain(text: String): String =
+        Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
+            .replace("\u093C", "").replace('\u0901', '\u0902')
+            .replace(Regex("[^a-z0-9\u0900-\u097F]+"), " ").trim()
+
+    /** What's logged for [grams] of [food] with [addOnG] of [addOn] on it: one row, the two added up. */
+    fun with(food: PackFood, grams: Float, addOn: PackFood, addOnG: Float): FoodItem {
+        val parts = listOf(Mix.Part(food.food, grams), Mix.Part(addOn.food, addOnG))
+        val t = Mix.totals(parts)
+        val per = 100f / t.grams
+        return food.food.copy(
+            name = "${food.food.name} with ${addOn.food.name.lowercase()}",
+            kcal100 = t.kcal * per, protein100 = t.protein * per, carbs100 = t.carbs * per, fat100 = t.fat * per,
+            servingG = t.grams, servingLabel = "",
+            micros = Mix.micros(parts).mapValues { it.value * per },
+        )
+    }
+
+    // ---- Files ----
+
+    private fun folder(context: Context, id: String) = File(context.filesDir, "packs/$id")
+
+    private fun version(context: Context, id: String): Int =
+        if (read(context, id) == null) 0 else File(folder(context, id), "version").takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() ?: 0
+
+    private fun read(context: Context, id: String): List<PackFood>? = runCatching {
+        val dir = folder(context, id)
+        val old = File(dir.path + ".old")
+        // Stopped halfway through swapping in a new version: the last good one is still here.
+        if (!dir.exists() && old.exists()) old.renameTo(dir)
+        if (!dir.exists()) null else parse(place(id).name, File(dir, "foods.csv").readText(), File(dir, "names.csv").readText()).ifEmpty { null }
+    }.getOrNull()
+
+    /** Checks the files against the manifest before they replace what's here. */
+    private fun install(context: Context, pack: JSONObject): Boolean {
+        val id = pack.getString("id")
+        fun get(kind: String): ByteArray? = pack.getJSONObject(kind).let { f -> fetch(f.getString("path")).takeIf { sha(it) == f.getString("sha256") } }
+        val foods = get("foods") ?: return false
+        val names = get("names") ?: return false
+        if (parse(place(id).name, foods.decodeToString(), names.decodeToString()).size != pack.getInt("foodCount")) return false
+        // Removed while it was downloading.
+        if (id !in chosen(context)) return true
+        val dir = folder(context, id)
+        val new = File(dir.path + ".new").apply { deleteRecursively(); mkdirs() }
+        val old = File(dir.path + ".old").apply { if (dir.exists()) deleteRecursively() }
+        File(new, "foods.csv").writeBytes(foods)
+        File(new, "names.csv").writeBytes(names)
+        File(new, "version").writeText(pack.getInt("version").toString())
+        if (dir.exists() && !dir.renameTo(old)) return false
+        if (!new.renameTo(dir)) { old.renameTo(dir); return false }
+        old.deleteRecursively()
+        return true
+    }
+
+    /** Columns are found by name, so a later pack can add some without breaking this version. */
+    internal fun parse(place: String, foodsCsv: String, namesCsv: String): List<PackFood> {
+        val names = table(namesCsv).groupBy({ it["food_id"].orEmpty() }, { it["search_name"].orEmpty() })
+        return table(foodsCsv).mapNotNull { r ->
+            fun number(column: String) = r[column]?.toFloatOrNull()
+            val id = r["id"]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val name = r["name"]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val grams = number("serving_g")?.takeIf { it > 0f } ?: return@mapNotNull null
+            val serving = r["serving"].orEmpty()
+            val drink = r["category"] == "Drinks"
+            PackFood(
+                id,
+                FoodItem(
+                    name, place,
+                    kcal100 = number("kcal_100g") ?: return@mapNotNull null, protein100 = number("protein_100g") ?: return@mapNotNull null,
+                    carbs100 = number("carbs_100g") ?: return@mapNotNull null, fat100 = number("fat_100g") ?: return@mapNotNull null,
+                    servingG = grams, servingLabel = serving, estimated = "k", drink = drink,
+                    micros = Micro.decode(r["micros_100g"].orEmpty()), origin = Sources.PACK,
+                ),
+                r["hindi"].orEmpty(), r["english"].orEmpty(), names[id].orEmpty(), serving, grams, drink,
+                r["add_to"].orEmpty().split('|').filter { it.isNotBlank() }.toSet(),
+            )
+        }
+    }
+
+    private fun table(csv: String): List<Map<String, String>> {
+        val lines = csv.lines().filter { it.isNotBlank() }
+        val columns = splitCsv(lines.firstOrNull() ?: return emptyList())
+        return lines.drop(1).map { columns.zip(splitCsv(it)).toMap() }
+    }
+
+    private fun sha(data: ByteArray) = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+
+    private fun online(context: Context): Boolean =
+        runCatching { context.getSystemService(ConnectivityManager::class.java).activeNetwork != null }.getOrDefault(true)
+
+    private fun download(path: String): ByteArray {
+        val conn = URL(BASE + path).openConnection() as HttpURLConnection
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 30_000
+        try {
+            check(conn.responseCode == 200) { "HTTP ${conn.responseCode}" }
+            return conn.inputStream.use { it.readBytes() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+}

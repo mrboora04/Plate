@@ -1,0 +1,318 @@
+package com.mrboora.plate
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.mrboora.plate.data.FoodItem
+import com.mrboora.plate.data.Meal
+import com.mrboora.plate.data.Packs
+import com.mrboora.plate.data.Portions
+import com.mrboora.plate.ui.screens.AddFoodScreen
+import com.mrboora.plate.ui.screens.PackLine
+import com.mrboora.plate.ui.screens.WhichFoodsSheet
+import com.mrboora.plate.ui.screens.YourFoodsCard
+import com.mrboora.plate.ui.theme.Plate
+import com.mrboora.plate.ui.theme.PlateTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.io.IOException
+
+/** Food packs, with the real files from packs/ standing in for the download. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+class PacksTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val app: Context = ApplicationProvider.getApplicationContext()
+    private val realFetch = Packs.fetch
+    private val files = File("../packs")
+    private fun fromRepo(path: String) = File(files, path).readBytes()
+    private val manifest get() = fromRepo("manifest.json").decodeToString()
+    private val version get() = org.json.JSONObject(manifest).getJSONArray("packs").getJSONObject(0).getInt("version")
+    /** The repository's pack is made for the next build; the test's version may still be this one. */
+    private fun served(path: String): ByteArray =
+        if (path == "manifest.json") manifest.replace(Regex("\"minApp\": \\d+"), "\"minApp\": 1").toByteArray() else fromRepo(path)
+
+    @Before fun start() { Packs.fetch = ::served; Packs.remove(app, "IN-HR"); Packs.setCanada(app, true); Packs.seen() }
+    @After fun stop() { Packs.remove(app, "IN-HR"); Packs.setCanada(app, true); Packs.seen(); Packs.fetch = realFetch }
+
+    private fun haryana() { Packs.add(app, "IN-HR"); assertTrue(runBlocking { Packs.sync(app) }) }
+    private fun names(q: String) = Packs.search(q).foods.map { it.name }
+
+    // ---- Download ----
+
+    @Test fun aPlaceIsDownloadedOnceAndKept() {
+        Packs.add(app, "IN-HR")
+        assertEquals("Getting Haryana foods…", Packs.state.value.line)
+        assertTrue(runBlocking { Packs.sync(app) })
+        assertEquals("Haryana foods are ready", Packs.state.value.line)
+        assertEquals(35, Packs.state.value.foods.size)
+        // Offline later, and after a restart: still here, nothing to say.
+        Packs.fetch = { throw IOException("offline") }
+        Packs.seen(); Packs.load(app)
+        assertEquals(35, Packs.state.value.foods.size)
+        assertNull(Packs.state.value.line)
+        assertFalse(runBlocking { Packs.sync(app) })
+        assertEquals(35, Packs.state.value.foods.size)
+    }
+
+    @Test fun offlineItWaitsAndThenArrives() {
+        Packs.fetch = { throw IOException("offline") }
+        val cm = app.getSystemService(android.net.ConnectivityManager::class.java)
+        org.robolectric.Shadows.shadowOf(cm).setDefaultNetworkActive(false)
+        org.robolectric.Shadows.shadowOf(cm).setActiveNetworkInfo(null)
+        Packs.add(app, "IN-HR")
+        assertEquals("Haryana foods will arrive when you're online.", Packs.state.value.line)
+        assertFalse(runBlocking { Packs.sync(app) })
+        Packs.fetch = ::served
+        assertTrue(runBlocking { Packs.sync(app) })
+        assertEquals("Haryana foods are ready", Packs.state.value.line)
+    }
+
+    /** A cut-off or changed file is refused, and the copy on the phone stays. */
+    @Test fun aBadDownloadNeverReplacesAGoodOne() {
+        haryana()
+        val newer = { path: String -> if (path == "manifest.json") served(path).decodeToString().replace("\"version\": $version", "\"version\": ${version + 1}").toByteArray() else served(path) }
+        Packs.fetch = { p -> if (p.endsWith("foods.csv")) newer(p).copyOf(900) else newer(p) }
+        assertFalse(runBlocking { Packs.sync(app) })
+        assertEquals(35, Packs.state.value.foods.size)
+        assertTrue(names("saag").isNotEmpty())
+        // The whole file next time: taken, and not announced as if it were new.
+        Packs.seen(); Packs.fetch = newer
+        assertTrue(runBlocking { Packs.sync(app) })
+        assertNull(Packs.state.value.line)
+    }
+
+    @Test fun aPackForANewerPlateIsLeftAlone() {
+        Packs.fetch = { p -> if (p == "manifest.json") manifest.replace(Regex("\"minApp\": \\d+"), "\"minApp\": 9999").toByteArray() else served(p) }
+        Packs.add(app, "IN-HR")
+        assertTrue(runBlocking { Packs.sync(app) })
+        assertTrue(Packs.state.value.foods.isEmpty())
+    }
+
+    @Test fun removingAPlaceTakesItsFoodsOut() {
+        haryana()
+        Packs.remove(app, "IN-HR")
+        assertTrue(names("saag").isEmpty())
+        assertEquals("Common, Canada", Packs.state.value.summary)
+    }
+
+    @Test fun indiaIsAskedOnce() {
+        app.getSharedPreferences("plate_packs", Context.MODE_PRIVATE).edit().clear().commit()
+        assertFalse(Packs.shouldAsk(app, "CA"))
+        assertTrue(Packs.shouldAsk(app, "IN"))
+        Packs.asked(app)
+        assertFalse(Packs.shouldAsk(app, "IN"))
+    }
+
+    // ---- Search ----
+
+    @Test fun foundByEveryName() {
+        haryana()
+        assertEquals("Sarson ka saag", names("saag").first())
+        assertEquals("Sarson ka saag", names("सरसों का साग").first())
+        assertEquals("Sarson ka saag", names("mustard greens").first())
+        assertEquals("Bajre ki roti", names("bajra roti").first())
+        assertTrue("chapati" + names("chapati"), "Gehu ki roti" in names("chapati"))
+        assertTrue(names("pizza").isEmpty())
+        // "milk" is only in the English name of buffalo milk, so the everyday milks stay above it.
+        assertEquals(0, Packs.search("milk").first)
+        assertTrue("Bhains ka doodh" in names("milk"))
+    }
+
+    /** Hindi typed with another keyboard: a separate nukta, or chandrabindu for the dot. */
+    @Test fun hindiSpellingsAreTheSame() {
+        assertEquals(Packs.plain("राब\u095Cी"), Packs.plain("राब\u0921\u093Cी"))
+        assertEquals(Packs.plain("मूँग"), Packs.plain("मूंग"))
+    }
+
+    // ---- Amounts ----
+
+    @Test fun drinksAreInMlAndTheRestInGrams() {
+        haryana()
+        Packs.state.value.foods.forEach { assertEquals(it.food.name, it.drink, Portions.isDrink(it.food)) }
+        Packs.state.value.foods.forEach { assertEquals(it.food.name, it.serving to it.servingG, Portions.usual(it.food)) }
+    }
+
+    @Test fun amountsInWords() {
+        haryana()
+        val all = Packs.state.value.foods.associateBy { it.id }
+        assertEquals("½ bowl", all.getValue("sarson_saag").amountText(0.5f))
+        assertEquals("1½ bowls", all.getValue("sarson_saag").amountText(1.5f))
+        assertEquals("2 rotis", all.getValue("bajra_roti").amountText(2f))
+        assertEquals("2 glasses", all.getValue("lassi").amountText(2f))
+        assertEquals("3 pieces", all.getValue("golgappa").amountText(0.5f))
+        assertEquals("3 tsp", all.getValue("ghee").amountText(3f))
+    }
+
+    @Test fun gheeIsAddedIntoOneRow() {
+        haryana()
+        val all = Packs.state.value.foods.associateBy { it.id }
+        val saag = all.getValue("sarson_saag"); val ghee = Packs.addOnFor(saag)!!
+        assertNull(Packs.addOnFor(all.getValue("lassi")))
+        val both = Packs.with(saag, 200f, ghee, 5f)
+        assertEquals("Sarson ka saag with ghee", both.name)
+        assertEquals(saag.food.kcalFor(200f) + 45f, both.kcalFor(205f), 0.5f)
+        assertEquals(saag.food.fatFor(200f) + 5f, both.fatFor(205f), 0.05f)
+        assertEquals(saag.food.micros.getValue("satfat") * 2 + 3f, both.micros.getValue("satfat") * 2.05f, 0.05f)
+    }
+
+    // ---- Screens ----
+
+    private fun show(dark: Boolean = false, content: @Composable () -> Unit) {
+        rule.setContent { PlateTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Plate.colors.ground)) { content() } } }
+        rule.waitForIdle()
+    }
+
+    private fun shot(name: String) {
+        rule.mainClock.advanceTimeBy(600)
+        rule.waitForIdle()
+        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun waitFor(text: String) =
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    private var logged: Pair<FoodItem, Float>? = null
+    private var kept: FoodItem? = null
+
+    private fun search(text: String, dark: Boolean = false) = show(dark) {
+        AddFoodScreen(
+            Meal.LUNCH, "Today", emptyList(),
+            { Packs.search(it).foods }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
+            { null }, { _, _, _ -> }, {}, {}, { f, g -> logged = f to g }, {},
+            onAddWith = { plain, f, g -> kept = plain; logged = f to g }, startQuery = text,
+        )
+    }
+
+    private fun openSaag(dark: Boolean, name: String) {
+        haryana()
+        search("saag", dark)
+        waitFor("Sarson ka saag")
+        shot("packs_search$name")
+        rule.onNodeWithText("Sarson ka saag").performClick()
+        waitFor("Ghee on top")
+    }
+
+    private fun aFood(dark: Boolean, name: String) {
+        openSaag(dark, name)
+        rule.onNodeWithText("Estimate, not checked yet").assertExists()
+        rule.onNodeWithText("1 tsp").performScrollTo().performClick()
+        shot("packs_food$name")
+        rule.onNodeWithText("Add to lunch").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals("Sarson ka saag", kept!!.name)
+        assertEquals("Sarson ka saag with ghee", logged!!.first.name)
+        assertEquals(205f, logged!!.second, 0.01f)
+    }
+    @Test fun aFoodWithGhee() = aFood(false, "")
+    @Test fun aFoodWithGheeDark() = aFood(true, "_dark")
+    @Test fun aFoodWithGheeInLargeText() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); aFood(false, "_large_text") }
+
+    @Test fun halfABowlIsTheLeast() {
+        openSaag(false, "")
+        rule.onNodeWithContentDescription("Less").performClick()
+        rule.onNodeWithText("½ bowl").assertIsDisplayed()
+        rule.onNodeWithText("Add to lunch").performClick()
+        rule.waitForIdle()
+        assertEquals("Sarson ka saag" to 100f, logged!!.first.name to logged!!.second)
+        assertNull(kept)
+    }
+
+    @Test fun nothingFoundWhileThePackIsComing() {
+        Packs.fetch = { throw IOException("offline") }
+        Packs.add(app, "IN-HR")
+        search("saag")
+        waitFor("Haryana foods are on the way. Yours may be in there.")
+        rule.onNodeWithText("Getting Haryana foods…").assertExists()
+        shot("packs_on_the_way")
+    }
+
+    private fun ask(dark: Boolean, name: String) {
+        var picked = false
+        show(dark) { WhichFoodsSheet(Packs.places.first(), { picked = true }, {}, {}) }
+        waitFor("WHICH FOODS ARE YOURS?")
+        shot("packs_ask$name")
+        rule.onNodeWithText("HARYANA").performScrollTo().performClick()
+        assertTrue(picked)
+    }
+    @Test fun whichFoods() = ask(false, "")
+    @Test fun whichFoodsDark() = ask(true, "_dark")
+    @Test fun whichFoodsInLargeText() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); ask(false, "_large_text") }
+
+    @Test fun anotherState() {
+        var asked = ""
+        show { WhichFoodsSheet(Packs.places.first(), {}, {}, { asked = it }) }
+        rule.onNodeWithText("Another state").performClick()
+        waitFor("YOUR STATE")
+        rule.onNodeWithText("Ask for my state").assertIsNotEnabled()
+        rule.onNodeWithText("Type your state").performTextInput("Punjab")
+        shot("packs_state")
+        rule.onNodeWithText("Ask for my state").performClick()
+        assertEquals("Punjab", asked)
+    }
+
+    private fun places(dark: Boolean, name: String) {
+        show(dark) {
+            val packs by Packs.state.collectAsState()
+            Column(Modifier.padding(16.dp)) {
+                PackLine(packs, pill = true)
+                YourFoodsCard(packs, { Packs.add(app, it) }, { Packs.remove(app, it) }, { Packs.setCanada(app, it) })
+            }
+        }
+        rule.onNodeWithText("Common, Canada").assertExists()
+        rule.onNodeWithText("Change").performClick()
+        waitFor("YOUR FOODS")
+        rule.onNodeWithText("+ Haryana").performScrollTo().performClick()
+        waitFor("✓ Haryana")
+        rule.onNodeWithText("✓ Canada").performScrollTo().performClick()
+        waitFor("+ Canada")
+        shot("packs_places$name")
+        rule.onNodeWithText("Done").performScrollTo().performClick()
+        waitFor("Common, Haryana")
+    }
+    @Test fun places() = places(false, "")
+    @Test fun placesDark() = places(true, "_dark")
+    @Test fun placesInLargeText() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); places(false, "_large_text") }
+
+    @Test fun thePillOnToday() {
+        Packs.add(app, "IN-HR")
+        show { val packs by Packs.state.collectAsState(); Column(Modifier.padding(16.dp)) { PackLine(packs, pill = true) } }
+        rule.onNodeWithText("Getting Haryana foods…").assertIsDisplayed()
+        shot("packs_pill")
+    }
+}

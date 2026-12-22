@@ -451,6 +451,8 @@ object Portions {
 
     fun usual(food: FoodItem): Pair<String, Float> {
         if (food.perItem) return food.servingLabel.ifBlank { "1 item" } to 1f
+        // A pack's own serving, in its own words ("1 bowl", "1 pinni").
+        if (food.origin == Sources.PACK && food.servingLabel.isNotBlank()) return food.servingLabel to food.servingG
         if (spoonFood(food)) picks(food)?.let { return "1 tablespoon · ${it[1].each.roundToInt()} g" to it[1].each }
         val u = if (isDrink(food)) "ml" else "g"
         val serving = servingAmount(food)

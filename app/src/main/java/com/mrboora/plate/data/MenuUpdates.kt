@@ -213,6 +213,7 @@ object MenuUpdates {
     class Worker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             notify(applicationContext, refresh(applicationContext))
+            if (!Packs.sync(applicationContext)) Packs.later(applicationContext)
             AppUpdates.cleanUpInstalled(applicationContext)
             AppUpdates.check(applicationContext)?.let { AppUpdates.notify(applicationContext, it) }
             return Result.success()

@@ -8,6 +8,8 @@ object Sources {
     const val HEALTH_CANADA = "Health Canada"
     const val MENU = "menu"
     const val PLATE = "Plate"
+    /** A place's food pack ([Packs]): worked out from recipes, waiting for someone from there to check. */
+    const val PACK = "Food pack"
 
     /**
      * Answered requests that aren't from a restaurant (a 6% beer, banana skin) sit in the menu file
@@ -23,6 +25,7 @@ object Sources {
         food.origin == MENU && food.isEstimate -> "Estimated from the dish"
         food.origin == MENU -> "${food.brand} menu"
         food.origin == PLATE -> "Plate's estimate"
+        food.origin == PACK -> "Estimate, not checked yet"
         food.origin.isNotBlank() -> food.origin
         else -> null
     }
@@ -35,6 +38,7 @@ object Sources {
     fun numbersLine(food: FoodItem): String? = when {
         food.origin == "Label" -> "From the label"
         food.source == FoodItem.Source.CUSTOM -> "Your recipe"
+        food.origin == PACK -> "Estimate, not checked yet"
         food.isEstimate || food.origin == PLATE -> "Plate's estimate"
         food.origin == MENU -> "From the restaurant's menu"
         food.origin == "Open Food Facts" -> "From the label (Open Food Facts)"

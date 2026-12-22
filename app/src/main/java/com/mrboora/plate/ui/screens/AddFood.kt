@@ -82,6 +82,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -168,6 +169,8 @@ fun AddFoodScreen(
     dishes: List<com.mrboora.plate.data.YourWay.Dish> = emptyList(),
     /** Logs without keeping it among your foods ("Just this once"). */
     onAddOnce: (FoodItem, Float) -> Unit = onAdd,
+    /** A pack's food with ghee on it: the plain food to keep, and the row to log. */
+    onAddWith: (plain: FoodItem, logged: FoodItem, amount: Float) -> Unit = { _, logged, amount -> onAddOnce(logged, amount) },
     /** The person's country: a row from another country's menu says so ("US version"). */
     country: String = "",
     /** For a homemade dish: the last amount you had and what fits the rest of this meal's day. */
@@ -196,7 +199,7 @@ fun AddFoodScreen(
     AddFoodBody(
         meal, dayText, recent, searchLocal, searchOnline, lookupBarcode, restaurantChains, restaurantMenu, shelfFoods, didYouMean,
         onRequest, onCreate, onForget, onAdd, onBack, mixIngredients, searchIngredients, onSaveMix, parseMix, onRemember, startQuery,
-        foodTypes, searchMine, alreadyHave, dishes, onAddOnce, yours,
+        foodTypes, searchMine, alreadyHave, dishes, onAddOnce, onAddWith, yours,
     )
     }
 }
@@ -267,6 +270,7 @@ private fun AddFoodBody(
     alreadyHave: suspend (restaurant: String, item: String) -> FoodItem?,
     dishes: List<com.mrboora.plate.data.YourWay.Dish>,
     onAddOnce: (FoodItem, Float) -> Unit,
+    onAddWith: (FoodItem, FoodItem, Float) -> Unit,
     yours: (suspend (Meal) -> List<com.mrboora.plate.data.Yours.Row>)?,
 ) {
     val c = Plate.colors
@@ -400,7 +404,9 @@ private fun AddFoodBody(
         }
     }
 
-    LaunchedEffect(query, browsing) {
+    val packs by com.mrboora.plate.data.Packs.state.collectAsState()
+    // A pack that arrives while a word is typed is searched straight away.
+    LaunchedEffect(query, browsing, packs.foods, packs.canada) {
         if (browsing) return@LaunchedEffect
         delay(150)
         mine = if (query.isBlank()) emptyList() else searchMine(query)
@@ -409,7 +415,7 @@ private fun AddFoodBody(
         val words = com.mrboora.plate.data.MixParser.foodWords(query)
         if (com.mrboora.plate.data.MixParser.hasAmount(query) && words.isNotBlank()) {
             // "peanut butter 2 spoon": search the food, and put plain foods before restaurant items.
-            local = (searchLocal(words) + local).distinctBy { it.key }.sortedBy { it.brand.isNotBlank() }
+            local = (searchLocal(words) + local).distinctBy { it.key }.sortedBy { it.brand.isNotBlank() && it.origin != com.mrboora.plate.data.Sources.PACK }
         } else if (local.size < 3 && words.isNotBlank() && words != query.trim().lowercase()) {
             local = (local + searchLocal(words)).distinctBy { it.key }
         }
@@ -429,7 +435,7 @@ private fun AddFoodBody(
         // A description of a homemade mix isn't a typo: don't "correct" it.
         // Not when a result already has the words, even typed a little wrong (2.16.8 test: "mong dal"
         // found Moong Dal and still asked "Did you mean long dal?").
-        suggestion = if (query.trim().length >= 3 && mine.isEmpty() && local.size < 3 && !com.mrboora.plate.data.MixParser.looksLikeMix(query) &&
+        suggestion = if (query.trim().length >= 3 && mine.isEmpty() && local.size < 3 && local.none { it.origin == com.mrboora.plate.data.Sources.PACK } && !com.mrboora.plate.data.MixParser.looksLikeMix(query) &&
             !com.mrboora.plate.data.Spelling.foundAll(query, local.map { "${it.brand} ${it.name}" })) didYouMean(query)
             // Not just the query with its last letters cut off ("zqxv bhindi thin" for "... thing").
             ?.takeUnless { query.trim().lowercase().startsWith(it.trim().lowercase()) } else null
@@ -499,7 +505,7 @@ private fun AddFoodBody(
         label = "food page",
     ) { open ->
     CompositionLocalProvider(LocalShared provides SharedScopes(this@SharedTransitionLayout, this@AnimatedContent)) {
-    if (open != null && !isBeerSheet(open)) {
+    if (open != null && !isBeerSheet(open) && com.mrboora.plate.data.Packs.find(open.key) == null) {
         FoodPage(
             open, pickedFrom, onBack = { picked = null; pickedAmount = null; mealPicked = null },
             // Only dishes have parts to change (Dec 10 words).
@@ -582,6 +588,8 @@ private fun AddFoodBody(
                 LaunchedEffect(Unit) { if (startQuery.isBlank()) runCatching { searchFocus.requestFocus() } }
             }
 
+            if (!browsing && packs.line != null) item(key = "packs") { PackLine(packs, pill = false, Modifier.padding(horizontal = 4.dp)) }
+
             scanMsg?.let { msg ->
                 item {
                     if (msg == "loading") {
@@ -609,7 +617,7 @@ private fun AddFoodBody(
                 if (s?.restaurants == true && chain == null) {
                     item {
                         Text(
-                            "Canadian menus come from each chain's official nutrition information. Estimated menus are for restaurants that publish none: numbers are estimated from the dish and serving size. US menus use USDA data for US recipes. Missing a place? Request it.",
+                            if (!packs.canada) "Restaurant menus are off. Turn on Canada under Your foods in Profile." else "Canadian menus come from each chain's official nutrition information. Estimated menus are for restaurants that publish none: numbers are estimated from the dish and serving size. US menus use USDA data for US recipes. Missing a place? Request it.",
                             style = MaterialTheme.typography.bodySmall, color = c.muted,
                         )
                     }
@@ -816,7 +824,7 @@ private fun AddFoodBody(
                     val nothing = mine.isEmpty() && local.isEmpty() && online.isEmpty() && mixDraft == null
                     Column {
                         ThreeWaysCard(
-                            title = when { checklist != null -> null; nothing -> "Not in Plate yet"; else -> "Not what you ate?" },
+                            title = when { checklist != null -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
                             onHome = if (checklist != null) null else ({ buildHomemade(query) }),
                             onLabel = ::scan, onRequest = { showRequest = true },
                         )
@@ -914,6 +922,15 @@ private fun AddFoodBody(
             val since = System.currentTimeMillis()
             onAdd(beer, ml)
             picked = null
+            landed(since)
+        }
+    }
+    // A pack's food opens over the list too (board Food packs).
+    picked?.let { f -> com.mrboora.plate.data.Packs.find(f.key) }?.let { f ->
+        PackFoodSheet(f, com.mrboora.plate.data.Packs.addOnFor(f), meal, pickedAmount, onDismiss = { picked = null; pickedAmount = null }) { logged, amount ->
+            val since = System.currentTimeMillis()
+            if (logged.key == f.food.key) onAdd(f.food, amount) else onAddWith(f.food, logged, amount)
+            picked = null; pickedAmount = null
             landed(since)
         }
     }
@@ -1061,20 +1078,23 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                     food.name, "$approx${food.kcalFor(Portions.weight(food, usualAmount)).roundToInt()}", unit = "KCAL",
                     numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp), maxLines = 2,
                 )
+                val pack = food.origin == com.mrboora.plate.data.Sources.PACK
                 val parts = buildList {
                     // Beer brands: the strength, and a dot for the one you had last time (BrandSearch board).
                     com.mrboora.plate.data.BeerList.abvOf(food)?.let { add(com.mrboora.plate.data.BeerList.abvText(it)) }
                     if (food.key in LocalRecentKeys.current && com.mrboora.plate.data.BeerList.abvOf(food) != null) add("you had it last time")
                     add(usualLabel)
-                    if (food.brand.isNotBlank() && !com.mrboora.plate.data.Sources.namesBrand(food)) add(food.brand)
+                    if (!pack && food.brand.isNotBlank() && !com.mrboora.plate.data.Sources.namesBrand(food)) add(food.brand)
                     // The ≈ and the line below already say it's an estimate.
                     if (food.isEstimate && com.mrboora.plate.data.Sources.line(food) == null) add("estimate")
                 }
-                Text(added?.let { "Added to ${it.meal.low}" } ?: parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // A pack's food: its name in Hindi, then the serving ("सरसों का साग, 1 bowl").
+                val local = if (pack) com.mrboora.plate.data.Packs.find(food.key)?.hindi?.takeIf { it.isNotBlank() }?.let { "$it, $usualLabel" } else null
+                Text(added?.let { "Added to ${it.meal.low}" } ?: local ?: parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // Who measured it, in plain words; a tag only when something is different from normal.
                 val version = com.mrboora.plate.data.Country.versionLabel(food, LocalCountry.current)
                 val off = com.mrboora.plate.data.Sources.looksOff(food)
-                val line = com.mrboora.plate.data.Sources.line(food)
+                val line = if (pack) null else com.mrboora.plate.data.Sources.line(food)
                 if (version != null || off || line != null) {
                     Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (off) SourceTag("Numbers look off", SourceColors.offInk, SourceColors.offBg)
