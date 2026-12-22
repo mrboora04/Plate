@@ -224,8 +224,11 @@ private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: M
     val status = com.mrboora.plate.data.History.status(eaten, t.kcal)
     val fill = if (status == com.mrboora.plate.data.DayStatus.OVER) com.mrboora.plate.ui.components.StatusColors.soft(status, c) else c.card
     Box(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(fill)) {
-        MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(190.dp).align(Alignment.TopEnd).offset(95.dp, (-70).dp).alpha(0.8f))
-        MorphBlob(listOf(c.sky, c.skyDeep), Modifier.size(90.dp).align(Alignment.CenterEnd).offset(50.dp, (-10).dp).alpha(0.7f), periodMs = 12000, seed = 1.7f, reverse = true)
+        // Big text reaches the right edge: keep the shapes out from under the numbers.
+        val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+        if (bigText) MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(90.dp).align(Alignment.TopEnd).offset(56.dp, (-56).dp).alpha(0.8f))
+        else MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(190.dp).align(Alignment.TopEnd).offset(95.dp, (-70).dp).alpha(0.8f))
+        if (!bigText) MorphBlob(listOf(c.sky, c.skyDeep), Modifier.size(90.dp).align(Alignment.CenterEnd).offset(50.dp, (-10).dp).alpha(0.7f), periodMs = 12000, seed = 1.7f, reverse = true)
         Column {
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -307,9 +310,10 @@ private fun WaterCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Eyebrow("Water")
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(u.volumeNumber(ml), style = PosterType.number)
-                    Text(" / ${u.volume(goal).uppercase()}", style = PosterType.index, color = c.muted, modifier = Modifier.padding(bottom = 2.dp))
+                // At the biggest text the goal goes under the amount, so neither is cut off.
+                androidx.compose.foundation.layout.FlowRow(verticalArrangement = Arrangement.Bottom) {
+                    Text(u.volumeNumber(ml), style = PosterType.number, maxLines = 1, softWrap = false)
+                    Text(" / ${u.volume(goal).uppercase()}", style = PosterType.index, color = c.muted, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Bottom).padding(bottom = 2.dp))
                 }
             }
             // Before any water it shows the glass it would take back (greyed out), not "−0 ml".

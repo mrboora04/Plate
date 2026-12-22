@@ -48,6 +48,8 @@ class AmountTilesTest {
         assertEquals(listOf("½ cup", "1 cup", "My glass", "Exact amount"), m.map { it.name })
         assertEquals("300 ml · yours", m[2].sub)
         assertEquals("2 glasses", AmountTiles.say(m[2], 2, null, "ml"))
+        // No size of their own yet: no tile that repeats 1 cup.
+        assertEquals(listOf("half", "cup", "exact"), AmountTiles.milk(WaterContainers.defaults).map { it.key })
         assertEquals("cup" to 2, AmountTiles.match(m, 500f))
         assertNull(AmountTiles.match(m, 330f))
     }

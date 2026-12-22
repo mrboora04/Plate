@@ -47,14 +47,12 @@ object AmountTiles {
 
     /** ½ cup, 1 cup, your own glass or mug (from Water on Today), exact ml. */
     fun milk(mine: List<WaterContainers.Container>): List<Tile> {
-        val glass = WaterContainers.drinks(mine).firstOrNull { c -> c.ml > 0 && NOT_A_GLASS.none { it in c.name.lowercase() } }
-            ?: WaterContainers.defaults.first()
-        val word = glass.name.trim().lowercase().removePrefix("my ")
-        val own = glass != WaterContainers.defaults.first()
-        return listOf(
+        // Only once it's their own size: a 125 or 250 ml glass would just repeat ½ cup or 1 cup.
+        val glass = WaterContainers.drinks(mine).firstOrNull { c -> c.ml > 0 && c.ml != 125 && c.ml != 250 && NOT_A_GLASS.none { it in c.name.lowercase() } }
+        return listOfNotNull(
             Tile("half", "½ cup", "125 ml", 125f, "cup", 0.5f),
             Tile("cup", "1 cup", "250 ml", 250f, "cup"),
-            Tile("glass", "My $word", "${glass.ml} ml" + if (own) " · yours" else "", glass.ml.toFloat(), word),
+            glass?.let { g -> g.name.trim().lowercase().removePrefix("my ").let { Tile("glass", "My $it", "${g.ml} ml · yours", g.ml.toFloat(), it) } },
             Tile(EXACT, "Exact amount", "type or tap ml", null),
         )
     }
