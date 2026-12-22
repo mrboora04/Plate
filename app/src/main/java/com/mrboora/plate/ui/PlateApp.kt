@@ -619,6 +619,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     lastAmount = vm::lastAmount,
                     milkKinds = vm::milkKinds,
                     onCreateFromLabel = vm::createFromLabel,
+                    targets = targets,
                 )
             }
             composable("edit") {

@@ -200,8 +200,9 @@ object Packs {
         val words = q.split(' ').filter { it.isNotEmpty() }
         if (q.length < 2) return Hits(emptyList(), 0)
         val ranked = _state.value.foods.mapNotNull { f ->
-            val own = (listOf(f.food.name, f.hindi) + f.names).map(::plain)
             val english = plain(f.english)
+            // The English name is listed among the names too ("buffalo milk"): it isn't what people there call it.
+            val own = (listOf(f.food.name, f.hindi) + f.names).map(::plain).filter { n -> ' ' !in n || !english.split(' ').containsAll(n.split(' ')) }
             val rank = when {
                 own.any { it == q } -> 0
                 (own + english).any { it.startsWith(q) } -> 1

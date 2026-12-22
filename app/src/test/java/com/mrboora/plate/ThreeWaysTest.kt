@@ -68,6 +68,7 @@ class ThreeWaysTest {
             { emptyList() }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
             { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
             mixIngredients = { foods }, onSaveMix = { f, _ -> saved = f }, searchIngredients = { cnf.search(it, 12) }, parseMix = { MixParser.parse(it, foods, { q -> cnf.search(q, 1).firstOrNull() }) }, startQuery = text,
+            targets = com.mrboora.plate.data.Targets(2000, 115, 227, 59, 1500, 2000),
         )
     }
 
@@ -81,11 +82,12 @@ class ThreeWaysTest {
     private fun waitFor(text: String) =
         rule.waitUntil(10_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun openMeal(dark: Boolean) {
+    private fun openMeal(dark: Boolean, card: String = if (dark) "_dark" else "") {
         search("rice with chicken breast and aloo and gajar", dark)
-        waitFor("See amounts")
-        shot("v2_card" + if (dark) "_dark" else "")
-        rule.onNodeWithText("See amounts", substring = true).performClick()
+        waitFor("Homemade")
+        rule.onNodeWithText("\u2248626", substring = true).assertExists()
+        shot("v2_card$card")
+        rule.onNodeWithText("Homemade", substring = true).performClick()
         waitFor("Usual amounts. Change any that differ.")
     }
 
@@ -95,7 +97,8 @@ class ThreeWaysTest {
         listOf("Rice", "Chicken breast", "Aloo", "Oil", "Gajar", "Add something", "Scan a label", "Ask us to add it").forEach {
             rule.onNodeWithText(it).assertExists()
         }
-        rule.onNodeWithText("\u2248626").assertExists()
+        // On the card in search and on the meal itself.
+        assertEquals(2, rule.onAllNodesWithText("\u2248626").fetchSemanticsNodes().size)
     }
     @Test fun aHomeMealIsOneScreen() = meal(false)
     @Test fun aHomeMealIsOneScreenDark() = meal(true)
@@ -123,7 +126,7 @@ class ThreeWaysTest {
     /** Very large text: the page scrolls as one, and the button can still be reached. */
     @Test fun aHomeMealInLargeText() {
         org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
-        openMeal(dark = false)
+        openMeal(dark = false, card = "_large_text")
         shot("v2_meal_large_text")
         rule.onNodeWithText("Add to lunch").performScrollTo().assertIsDisplayed()
         shot("v2_meal_large_text_end")
@@ -131,8 +134,9 @@ class ThreeWaysTest {
 
     @Test fun addSomethingToTheMeal() {
         openMeal(dark = false)
+        rule.mainClock.autoAdvance = false // a text field over the full-screen meal never goes idle by itself
         rule.onNodeWithText("Add something").performClick()
-        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("Food").performTextInput("onion")
         rule.waitUntil(10_000) { rule.onAllNodesWithText("nion", substring = true).fetchSemanticsNodes().size > 1 }
         shot("v2_add_something")
@@ -140,7 +144,9 @@ class ThreeWaysTest {
 
     @Test fun askUsToAddItFromTheMeal() {
         openMeal(dark = false)
+        rule.mainClock.autoAdvance = false // a text field over the full-screen meal never goes idle by itself
         rule.onNodeWithText("Ask us to add it").performClick()
+        rule.mainClock.advanceTimeBy(500)
         waitFor("Write the email")
         shot("v2_request")
     }

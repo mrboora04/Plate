@@ -23,9 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.MixParser
-import com.mrboora.plate.ui.components.PlateCard
 import com.mrboora.plate.ui.theme.Plate
-import kotlin.math.roundToInt
 
 /*
  * A food that isn't in the list (board ThreeWays, Boora's OK Dec 22): made at home, has a label,
@@ -38,13 +36,8 @@ internal const val OFFLINE = "Can't look it up offline. You can still type the l
 /** A typed home meal: what it comes to, and a tap to its one screen. */
 @Composable
 internal fun HomemadeCard(draft: MixParser.Draft, onOpen: () -> Unit) {
-    val c = Plate.colors
-    val kcal = mealTotals(mealRows(draft)).kcal.roundToInt()
-    PlateCard(Modifier.padding(top = 12.dp).clickable(role = Role.Button, onClick = onOpen), padding = 16.dp) {
-        Text("Homemade", style = MaterialTheme.typography.labelMedium, color = c.muted)
-        Text(draft.items.joinToString(", ") { it.said.ifBlank { it.label }.lowercase() }.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyMedium)
-        Button(onOpen, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp)) { Text("See amounts \u00b7 \u2248%,d kcal".format(kcal)) }
-    }
+    val names = draft.items.joinToString(", ") { it.said.ifBlank { it.label }.lowercase() }.replaceFirstChar { it.uppercase() }
+    HomemadeTotals(mealTotals(mealRows(draft)), names, Modifier.padding(top = 12.dp), onOpen)
 }
 
 /** The ways to add a food that isn't in the list. No [onHome] under a homemade card, which is that way already. */

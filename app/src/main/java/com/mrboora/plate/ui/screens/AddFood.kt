@@ -185,9 +185,12 @@ fun AddFoodScreen(
     milkKinds: (suspend (FoodItem) -> List<Pair<String, FoodItem>>?)? = null,
     /** "Not found yet": a food copied from the label, kept with its barcode. */
     onCreateFromLabel: ((FoodItem, String) -> Unit)? = null,
+    /** The day's goals, for the bars on a home meal. */
+    targets: com.mrboora.plate.data.Targets? = null,
 ) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalCountry provides country,
+        LocalDayGoals provides targets,
         LocalIdeas provides ideaHooks,
         LocalAddFlow provides flow,
         LocalLastAmount provides lastAmount,

@@ -1,6 +1,5 @@
 package com.mrboora.plate.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,13 +42,16 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,13 +62,15 @@ import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.Mix
 import com.mrboora.plate.data.MixParser
+import com.mrboora.plate.data.Targets
+import com.mrboora.plate.ui.components.PlateCard
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PosterType
 import kotlin.math.roundToInt
 
 /*
  * A typed home meal on one screen (board "Not in the list, version 2", Boora's OK Dec 22): a small
- * label with the totals, then every food with its usual amount, which can be changed.
+ * card with the totals, then every food with its usual amount, which can be changed.
  */
 
 /** One food on the plate. [usual] is where it started; [usualName] what that amount is called. */
@@ -104,6 +109,52 @@ internal fun mealRows(draft: MixParser.Draft): List<MealRow> = draft.items.map {
 /** The totals of what's on the plate now. */
 internal fun mealTotals(rows: List<MealRow>): Mix.Totals = Mix.totals(rows.filter { it.grams > 0f }.map { Mix.Part(it.food, it.grams) })
 
+/** The day's protein, carbs and fat, so a meal's bars mean what Today's do. */
+internal val LocalDayGoals = staticCompositionLocalOf<Targets?> { null }
+
+/**
+ * What a home meal comes to, on one small card (board "small card", Boora's OK Dec 22). The bars are
+ * its share of the day's goal, as on Today. With [onOpen] the whole card is the button.
+ */
+@Composable
+internal fun HomemadeTotals(t: Mix.Totals, names: String?, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null) {
+    val c = Plate.colors
+    val goals = LocalDayGoals.current
+    PlateCard(modifier.then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = "See amounts", onClick = onOpen) else Modifier), padding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("Homemade", style = MaterialTheme.typography.titleMedium)
+                if (names != null) Text(names, style = MaterialTheme.typography.bodyMedium, color = c.muted)
+            }
+            Row {
+                Text("\u2248%,d".format(t.kcal.roundToInt()), Modifier.alignByBaseline(), style = PosterType.number)
+                Text("kcal", Modifier.alignByBaseline().padding(start = 4.dp), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            if (onOpen != null) Text("\u203a", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge, color = c.accent)
+        }
+        @Composable
+        fun macro(name: String, grams: Float, goal: Int?, colour: Color, modifier: Modifier) = Column(modifier) {
+            Row {
+                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                Text("${grams.roundToInt()} g", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.track)) {
+                if (goal != null && goal > 0) Box(Modifier.fillMaxWidth((grams / goal).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colour))
+            }
+        }
+        // Three across, or one under the other when large text wouldn't fit.
+        if (LocalDensity.current.fontScale > 1.25f) Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            macro("Protein", t.protein, goals?.proteinG, c.protein, Modifier.fillMaxWidth())
+            macro("Carbs", t.carbs, goals?.carbsG, c.carbs, Modifier.fillMaxWidth())
+            macro("Fat", t.fat, goals?.fatG, c.fat, Modifier.fillMaxWidth())
+        } else Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            macro("Protein", t.protein, goals?.proteinG, c.protein, Modifier.weight(1f))
+            macro("Carbs", t.carbs, goals?.carbsG, c.carbs, Modifier.weight(1f))
+            macro("Fat", t.fat, goals?.fatG, c.fat, Modifier.weight(1f))
+        }
+    }
+}
+
 @Composable
 internal fun HomeMealScreen(
     typed: String,
@@ -131,29 +182,7 @@ internal fun HomeMealScreen(
     }
 
     val label: @Composable () -> Unit = {
-        Column(
-            Modifier.fillMaxWidth().padding(top = 12.dp).background(c.card, RoundedCornerShape(14.dp))
-                .border(BorderStroke(1.5.dp, c.ink), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
-            Text("Homemade", style = MaterialTheme.typography.titleSmall)
-            Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(5.dp).background(c.ink))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Calories", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text("\u2248%,d".format(t.kcal.roundToInt()), style = PosterType.title)
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.ink))
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                @Composable
-                fun macro(name: String, grams: Float, colour: Color, modifier: Modifier) = Column(modifier) {
-                    Box(Modifier.fillMaxWidth().height(4.dp).background(colour))
-                    Text(name, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp))
-                    Text("${grams.roundToInt()} g", style = MaterialTheme.typography.titleMedium)
-                }
-                macro("Protein", t.protein, c.protein, Modifier.weight(1f))
-                macro("Carbs", t.carbs, c.carbs, Modifier.weight(1f))
-                macro("Fat", t.fat, c.fat, Modifier.weight(1f))
-            }
-        }
+        HomemadeTotals(t, null, Modifier.padding(top = 12.dp))
         Text("Usual amounts. Change any that differ.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 12.dp))
         if (draft.unknown.isNotEmpty()) Text(
             "Plate doesn't know " + draft.unknown.joinToString(", ") { "\u201c$it\u201d" } + ". Add something close if it's in the dish.",
