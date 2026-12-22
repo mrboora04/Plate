@@ -616,8 +616,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val avoid = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
         I.rank(
             meal, history, com.mrboora.plate.data.Leftovers.asIdeaPots(pots),
-            dishPortions(), food, budget, proteinLow, now,
-        ).filter { idea -> idea.usual.none { hiddenByAvoid(it.food, avoid) } }
+            dishPortions(), food, budget, proteinLow, now, hidden = { hiddenByAvoid(it, avoid) },
+        )
     }
 
     /**
@@ -626,10 +626,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun hiddenByAvoid(f: FoodItem, avoid: List<com.mrboora.plate.data.FoodsIDontEat.Tag>): Boolean {
         if (avoid.isEmpty()) return false
-        val lines = dishPack.all().firstOrNull { it.name == f.name }?.lines.orEmpty().flatMap { l ->
-            val g = canadian.groupOf(l.plateFood)
-            listOf(l.ingredient to g, l.plateFood to g)
-        }
+        val lines = dishPack.all().firstOrNull { it.name == f.name }
+            ?.let { com.mrboora.plate.data.FoodsIDontEat.linesOf(it, canadian::groupOf) }.orEmpty()
         return com.mrboora.plate.data.FoodsIDontEat.hidesFood(f.name, lines, canadian.groupOf(f.name), avoid)
     }
 

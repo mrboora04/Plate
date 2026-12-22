@@ -1,5 +1,6 @@
 package com.mrboora.plate
 
+import com.mrboora.plate.data.CanadianFoods
 import com.mrboora.plate.data.DishPack
 import com.mrboora.plate.data.FoodsIDontEat
 import org.junit.Assert.assertEquals
@@ -15,7 +16,31 @@ class AllergyIdeasTest {
         java.io.File("src/main/assets/dishes/dish_lines_pack1.csv").readLines().drop(1),
     )
 
-    private fun lines(d: DishPack.Dish) = d.lines.flatMap { l -> listOf(l.ingredient to null, l.plateFood to null) }
+    private val groups = java.io.File("src/main/assets/cnf_foods.csv").readLines().mapNotNull { CanadianFoods.parseEntry(it) }
+        .associate { it.first.name to it.second }
+    private fun lines(d: DishPack.Dish) = FoodsIDontEat.linesOf(d) { groups[it] }
+
+    @Test fun eggsAreNotMilk() {
+        val milk = FoodsIDontEat.expand(setOf("allergy_milk"), all)
+        val egg = DishPack.Line("boiled_eggs", 4f, "each", 200f, "Egg, chicken, whole, cooked, boiled in shell, hard-cooked", 282f)
+        val d = dishes.first().copy(name = "Egg curry", lines = listOf(egg))
+        assertFalse(FoodsIDontEat.hidesFood(d.name, lines(d), null, milk))
+        assertTrue(FoodsIDontEat.hidesFood(d.name, lines(d), null, FoodsIDontEat.expand(setOf("allergy_egg"), all)))
+    }
+
+    @Test fun ideasLeaveOutWhatYouDontEat() {
+        val milk = FoodsIDontEat.expand(setOf("allergy_milk"), all)
+        val byName = dishes.associateBy { it.name }
+        fun hidden(f: com.mrboora.plate.data.FoodItem) =
+            FoodsIDontEat.hidesFood(f.name, byName[f.name]?.let(::lines).orEmpty(), groups[f.name], milk)
+        fun ideas(h: (com.mrboora.plate.data.FoodItem) -> Boolean) = com.mrboora.plate.data.MealIdeas.rank(
+            com.mrboora.plate.data.Meal.DINNER, emptyList(), emptyList(), dishes.map { it.portion() }, { null }, null, false, 0L, hidden = h,
+        ).map { it.usual.first().food.name }
+        val shown = ideas(::hidden)
+        assertTrue(shown.isNotEmpty())
+        assertTrue(shown.size < ideas { false }.size)
+        assertTrue(shown.none { n -> byName.getValue(n).lines.any { it.plateFood.startsWith("Yogourt") || it.plateFood.startsWith("Butter") } })
+    }
 
     @Test fun milkAllergyHidesAPaneerIdea() {
         val milk = FoodsIDontEat.expand(setOf("allergy_milk"), all)
@@ -27,9 +52,6 @@ class AllergyIdeasTest {
         val milk = FoodsIDontEat.expand(setOf("allergy_milk"), all)
         val yogurtDish = dishes.first { d -> d.lines.any { it.plateFood.startsWith("Yogourt") } }
         assertTrue(FoodsIDontEat.hidesFood(yogurtDish.name, lines(yogurtDish), null, milk))
-        // A dish with no dairy line stays.
-        val noDairy = dishes.first { d -> d.lines.none { it.plateFood.contains("Yogourt") || it.plateFood.startsWith("Butter") || it.plateFood.contains("milk", true) } }
-        assertFalse(FoodsIDontEat.hidesFood(noDairy.name, lines(noDairy), null, milk))
     }
 
     @Test fun sesameAllergyStillAllowsLentilCurry() {

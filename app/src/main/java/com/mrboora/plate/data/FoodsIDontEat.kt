@@ -51,6 +51,13 @@ object FoodsIDontEat {
     fun hidesFood(name: String, lines: List<Pair<String, String?>>, group: String?, tags: List<Tag>): Boolean =
         hides(listOf(name), group, tags) || lines.any { (n, g) -> hides(listOf(n), g, tags) }
 
+    /**
+     * A dish's lines for [hidesFood]. The food group goes only with the Health Canada name: "boiled_eggs"
+     * doesn't start with "egg", so with a group the milk tag would hide it (eggs share milk's group).
+     */
+    fun linesOf(dish: DishPack.Dish, groupOf: (String) -> String?): List<Pair<String, String?>> =
+        dish.lines.flatMap { l -> listOf(l.ingredient.replace('_', ' ') to null, l.plateFood to groupOf(l.plateFood)) }
+
     private fun hasWord(name: String, w: String): Boolean {
         if (w.endsWith(' ') || w.contains(' ')) return name.contains(w)
         return Regex("(^|[^a-z])" + Regex.escape(w) + "(s|es)?([^a-z]|$)").containsMatchIn(name)

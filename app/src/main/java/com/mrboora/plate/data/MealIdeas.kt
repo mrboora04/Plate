@@ -225,6 +225,8 @@ object MealIdeas {
         budget: Float?,
         proteinLow: Boolean,
         now: Long,
+        /** "Foods I don't eat": an idea with one of these is left out before same-dish ideas are merged. */
+        hidden: (FoodItem) -> Boolean = { false },
     ): List<Idea> {
         val real = realHistory(history)
         val plates = usualPlates(real, meal, cookedOnly = true, food = food)
@@ -248,14 +250,14 @@ object MealIdeas {
             return Idea(nameOf(parts), kind, parts, sized, fits, reason, s)
         }
 
-        val ideas = buildList {
+        val ideas = buildList<Idea> {
             pots.filter { it.left > 0f }.forEach { p ->
                 add(score(listOf(Part(p.food, minOf(1f, p.left))), 1f, ready = true, Kind.LEFTOVER))
             }
             plates.forEach { (parts, n) -> add(score(parts, n.toFloat() / maxSeen, ready = false, Kind.USUAL)) }
             val start = plates.isEmpty() && pots.isEmpty()
             dishes.forEach { d -> add(score(listOf(Part(d, 1f)), 0f, ready = false, if (start) Kind.START else Kind.DISH)) }
-        }
+        }.filter { i -> i.usual.none { hidden(it.food) } }
         // Best first; ties keep a fixed order (by name) so the list doesn't shuffle.
         val sorted = ideas.sortedWith(compareByDescending<Idea> { it.score }.thenBy { it.name })
         val out = ArrayList<Idea>()
