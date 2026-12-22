@@ -67,7 +67,7 @@ class AllergyIdeasTest {
 
     @Test fun proteinFollowsTheProfileActivity() {
         val p = com.mrboora.plate.data.Profile(name = "P", sex = com.mrboora.plate.data.Sex.MALE, age = 30, heightCm = 180f,
-            weightKg = 80f, goalWeightKg = 80f, activity = com.mrboora.plate.data.Activity.SEDENTARY, goal = com.mrboora.plate.data.Goal.MAINTAIN)
+            weightKg = 80f, goalWeightKg = 80f, activity = com.mrboora.plate.data.Activity.SEDENTARY, goal = com.mrboora.plate.data.Goal.MAINTAIN, paceKgPerWeek = 0f)
         val N = com.mrboora.plate.data.Nutrition
         assertEquals(80, N.targets(p).proteinG)                                                     // sedentary 1.0 g/kg
         assertEquals(112, N.targets(p.copy(activity = com.mrboora.plate.data.Activity.MODERATE)).proteinG) // 1.4 g/kg
