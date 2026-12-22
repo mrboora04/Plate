@@ -62,6 +62,8 @@ class IdeaHooks(
     /** All usual plates for a meal with the person's edits (board FavMore). */
     val favouriteListing: suspend (Meal) -> com.mrboora.plate.data.Favourites.Listing? = { null },
     val saveFavourite: (String, com.mrboora.plate.data.Favourites.Edit) -> Unit = { _, _ -> },
+    /** The home recipe behind a dish idea, for "What you need". */
+    val recipe: suspend (FoodItem) -> com.mrboora.plate.data.DishPack.Dish? = { null },
 )
 
 val LocalIdeas = compositionLocalOf<IdeaHooks?> { null }
@@ -125,7 +127,7 @@ private fun IdeaSheet(idea: MealIdeas.Idea, onDismiss: () -> Unit, onClear: (() 
     val onFits = idea.fits && parts.map { it.amount } == idea.sized.map { it.amount }
     val onUsual = parts.map { it.amount } == idea.usual.map { it.amount }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
-        Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.RiceBowl, null, tint = c.accent, modifier = Modifier.size(40.dp))
                 Spacer(Modifier.width(14.dp))
@@ -178,7 +180,34 @@ private fun IdeaSheet(idea: MealIdeas.Idea, onDismiss: () -> Unit, onClear: (() 
                 style = MaterialTheme.typography.bodySmall, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             if (onClear != null) TextButton(onClear, Modifier.align(Alignment.CenterHorizontally)) { Text("None left, clear it") }
+            // A home recipe: what to buy and cook (2.16.8 test: "I don't know what I need to make this").
+            if (idea.kind == MealIdeas.Kind.DISH || idea.kind == MealIdeas.Kind.START) {
+                val hooks = LocalIdeas.current
+                val dish = produceState<com.mrboora.plate.data.DishPack.Dish?>(null, idea) { value = hooks?.recipe?.invoke(idea.usual.first().food) }.value
+                if (dish != null && dish.lines.isNotEmpty()) RecipeLines(dish)
+            }
         }
+    }
+}
+
+/** "What you need (for 4)": the recipe's ingredients, biggest first, as the recipe says them. */
+@Composable
+private fun RecipeLines(dish: com.mrboora.plate.data.DishPack.Dish) {
+    val c = Plate.colors
+    var all by remember(dish) { mutableStateOf(false) }
+    val lines = dish.lines.sortedByDescending { it.grams }
+    val shown = if (all || lines.size <= 8) lines else lines.take(6)
+    Column(Modifier.padding(top = 20.dp).fillMaxWidth()) {
+        Text("What you need (for ${dish.servings})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        shown.forEach { l ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(l.what, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(l.howMuch, style = MaterialTheme.typography.bodyLarge, color = c.muted)
+            }
+        }
+        if (shown.size < lines.size) TextButton({ all = true }) { Text("Show all ${lines.size}") }
+        Text("Amounts are for the whole pot.",
+            style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

@@ -1,6 +1,6 @@
 # Notes for the next test build (shown in the Update card on test builds)
 
-- Nutrients card counts the foods you logged before, and home recipes now have vitamins and minerals
-- Scrolling the Add food list puts the keyboard away so you can see the results
-- No "Did you mean" when the results already have what you typed ("mong dal")
-- Recipe ideas you've never had don't show "Your usual"; "2½ medium bananas"
+- Searching a word like "milk" shows the milks first; your dishes with milk in them come after
+- Home recipe sheets list what you need to cook them ("What you need (for 4)")
+- A banana or other fruit isn't offered under "Not sure what to make?" (it stays in favourites)
+- Profile setup: Save jumps to the field that needs fixing and says which one

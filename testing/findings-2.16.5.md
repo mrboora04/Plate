@@ -56,7 +56,27 @@ Found while testing the fixes (fix-batch-2 unless noted):
 - A dal logged before 2.16.6 (counted "1 ×") would come back in ideas as 1 g. Now read as 1 cup.
 - Home dishes like Moong Dal showed "CA version" for US users. Removed.
 - Status bar icons were white on cream on the full-screen pages. Now dark on the light theme.
-- Setup: "Check the highlighted fields" when the empty field (name) is scrolled off the top. Not fixed (small; UI/UX).
+- Setup: "Check the highlighted fields" when the empty field (name) is scrolled off the top. 2.16.10: Save scrolls to the first wrong field and names it.
+
+## Boora's retest on 2.16.8 (Dec 18)
+
+Passed on the phone: typed barcode → "Add this food" (V); label form "Save and add" on screen and
+"per 100 g / ml" (U, V); Molson opens on Bottle 341 ml, no "melon" (S, T); Moong Dal 1 cup 250 g,
+Katori, "+ Bowl" stays (J, L, N, O); milk sheet; favourites named (B); Forecast maths matches the scale.
+Already fixed in 2.16.9 when found: "mong dal" → "Did you mean long dal?", keyboard covering results,
+"Your usual" chip on recipes, "2½ medium banana".
+
+| | Finding | Status |
+|---|---|---|
+| Z | Search: "Made by you" dishes first even when the word is only an ingredient ("milk") | 2.16.10: first only when the name starts with it or has every word; otherwise after the main matches |
+| AA | Home recipe sheet doesn't say what you need to cook it | 2.16.10: "What you need (for 4)" list |
+| AB | Banana under "Not sure what to make?" as "your usual" | 2.16.10: fruit and raw foods on their own left out of ideas, kept in favourites |
+| AC | "Not sure what to make?" looks tappable but is a heading | UI/UX (Q) |
+| AD | Dal (lentil curry) "1 bowl · 200 g" next to "1 cup · 250 g" | UI/UX (M) |
+| AE | Milk kinds as a drop-down on the milk sheet | #justthinking (F) |
+
+Still to test on the phone: 4 homemade builder bottom, 6 Move menu / Remove in dark mode (H, I),
+7 Nutrients card, 9 idea − / + and Undo, 10–13, burger lettuce wrap, fill missed days.
 
 ## Phone test steps for the build after 2.16.7
 

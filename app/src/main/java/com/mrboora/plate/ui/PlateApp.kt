@@ -590,7 +590,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     country = country,
                     onAddOnce = { food, n -> vm.addEntry(meal, food, n, remember = false) },
                     homemadeHelp = vm::homemadeHelp,
-                    ideaHooks = remember(vm) { com.mrboora.plate.ui.screens.IdeaHooks(vm::mealIdeas, vm::addIdea, vm::cooked, vm::clearLeftover, vm::favourites, vm::lastNight, vm::favouriteListing, vm::saveFavourite) },
+                    ideaHooks = remember(vm) { com.mrboora.plate.ui.screens.IdeaHooks(vm::mealIdeas, vm::addIdea, vm::cooked, vm::clearLeftover, vm::favourites, vm::lastNight, vm::favouriteListing, vm::saveFavourite, vm::recipeOf) },
                     onUndoSince = vm::undoAddsSince,
                     onCreateFromLabel = vm::createFromLabel,
                 )

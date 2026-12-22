@@ -587,6 +587,11 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         .map { d -> d.portion(potMicros = d.potMicros { canadian.byName(it) }) }
         .also { dishPortionsCache = it }
 
+    /** The home recipe a dish portion came from, for "What you need" on its sheet (2.16.8 test). */
+    suspend fun recipeOf(food: FoodItem): com.mrboora.plate.data.DishPack.Dish? = withContext(Dispatchers.Default) {
+        dishPack.all().firstOrNull { it.name == food.name && it.region == food.brand }
+    }
+
     /**
      * "Not sure what to make?" for [meal] (premium, Dec 15): leftovers, your usual plates, then
      * home dishes, sized to what's left of today. Worked out from the diary on the phone.

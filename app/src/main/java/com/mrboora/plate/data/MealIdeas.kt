@@ -187,8 +187,24 @@ object MealIdeas {
                 add(Part(mainFood, mainAmt))
                 partnerRows.firstOrNull()?.let { food(it) }?.let { add(Part(it, median(partnerRows.map { r -> r.grams }))) }
             }
+            // A banana or an apple on its own isn't something to make (2.16.8 test: "Banana · your
+            // usual" under "Not sure what to make?"). It stays in favourites.
+            if (cookedOnly && parts.size == 1 && readyToEat(mainFood)) return@mapNotNull null
             parts to rows.size
         }
+    }
+
+    private val FRUIT = setOf(
+        "banana", "bananas", "apple", "apples", "orange", "oranges", "pear", "pears", "grapes", "mango", "kiwi",
+        "peach", "plum", "clementine", "clementines", "mandarin", "cherries", "strawberries", "blueberries",
+        "raspberries", "watermelon", "melon", "cantaloupe", "pineapple", "papaya", "guava", "dates", "berries",
+    )
+
+    /** A food eaten as it comes, with no cooking: a fruit, or what Health Canada names "…, raw". */
+    fun readyToEat(food: FoodItem): Boolean {
+        if (Regex(""",\s*raw\b""", RegexOption.IGNORE_CASE).containsMatchIn(food.name)) return true
+        val words = food.name.lowercase().split(Regex("""[^a-z]+""")).filter { it.isNotEmpty() }
+        return words.size <= 2 && words.firstOrNull() in FRUIT
     }
 
     // ---- Choosing ----------------------------------------------------------------------------
