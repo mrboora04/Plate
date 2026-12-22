@@ -138,7 +138,7 @@ private fun WhichFoods(place: Packs.Place, onPick: () -> Unit, onOther: () -> Un
 }
 
 @Composable
-private fun YourState(place: Packs.Place, onPick: () -> Unit, onCommon: () -> Unit, onAskFor: (String) -> Unit) {
+private fun ColumnScope.YourState(place: Packs.Place, onPick: () -> Unit, onCommon: () -> Unit, onAskFor: (String) -> Unit) {
     var typed by rememberSaveable { mutableStateOf("") }
     val here = typed.trim().length >= 4 && Spelling.close(typed.trim().lowercase(), place.name.lowercase())
     Text("YOUR STATE", style = PosterType.section)
