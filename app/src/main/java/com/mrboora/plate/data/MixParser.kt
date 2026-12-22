@@ -54,8 +54,6 @@ object MixParser {
         val sizeLabel: String? = null,
         /** The dish word as typed ("sabzi", "stew"), for its name. */
         val word: String? = null,
-        /** Some of what was read was unticked ("Is this what's in it?"). */
-        val trimmed: Boolean = false,
     ) {
         /** The base is the liquid there's most of; any other milk, yogurt or drink is an ingredient. */
         val base: Item? get() = items.filter { it.isBase }.maxByOrNull { it.ml ?: 0f }

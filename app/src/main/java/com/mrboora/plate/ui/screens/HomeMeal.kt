@@ -1,0 +1,259 @@
+package com.mrboora.plate.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.mrboora.plate.data.FoodItem
+import com.mrboora.plate.data.Meal
+import com.mrboora.plate.data.Mix
+import com.mrboora.plate.data.MixParser
+import com.mrboora.plate.ui.theme.Plate
+import com.mrboora.plate.ui.theme.PosterType
+import kotlin.math.roundToInt
+
+/*
+ * A typed home meal on one screen (board "Not in the list, version 2", Boora's OK Dec 22): a small
+ * label with the totals, then every food with its usual amount, which can be changed.
+ */
+
+/** One food on the plate. [usual] is where it started; [usualName] what that amount is called. */
+internal class MealRow(val label: String, val said: String, val food: FoodItem, val usual: Float, private val usualName: String) {
+    var text by mutableStateOf(gramsText(usual))
+    val grams: Float get() = text.replace(',', '.').toFloatOrNull()?.coerceIn(0f, 2000f) ?: 0f
+    val name: String get() = said.ifBlank { label }.replaceFirstChar { it.uppercase() }
+    val note: String
+        get() = when {
+            grams == 0f -> "Left out"
+            gramsText(grams) != gramsText(usual) -> "Your amount"
+            else -> usualName
+        }
+    /** A quarter of the usual amount, to the nearest 5 g; half for spoons of oil and ghee. */
+    val step: Float = if (label == "Oil" || label == "Ghee") (usual / 2).coerceAtLeast(2.5f) else ((usual / 20).roundToInt() * 5f).coerceAtLeast(5f)
+    fun add(by: Float) { text = gramsText((grams + by).coerceIn(0f, 2000f)) }
+}
+
+private fun gramsText(g: Float): String = ((g * 10).roundToInt() / 10f).let { if (it % 1f == 0f) "${it.toInt()}" else "$it" }
+
+private fun raw(food: FoodItem): String = when {
+    Regex("\\bcooked\\b|\\bboiled\\b", RegexOption.IGNORE_CASE).containsMatchIn(food.name) -> ", cooked"
+    Regex("\\braw\\b", RegexOption.IGNORE_CASE).containsMatchIn(food.name) -> ", raw"
+    else -> ""
+}
+
+internal fun mealRows(draft: MixParser.Draft): List<MealRow> = draft.items.map { i ->
+    val called = draft.template?.takeIf { !it.reasoned }?.quick?.get(i.label)?.getOrNull(1)?.takeIf { it.second == i.grams }?.first
+    MealRow(i.label, i.said, i.food, i.grams, when {
+        called != null -> called + raw(i.food)
+        i.reasoned -> "Usual share" + raw(i.food)
+        else -> "As you typed it"
+    })
+}
+
+/** The totals of what's on the plate now. */
+internal fun mealTotals(rows: List<MealRow>): Mix.Totals = Mix.totals(rows.filter { it.grams > 0f }.map { Mix.Part(it.food, it.grams) })
+
+@Composable
+internal fun HomeMealScreen(
+    typed: String,
+    draft: MixParser.Draft,
+    meal: Meal,
+    searchIngredients: suspend (String) -> List<FoodItem>,
+    onDismiss: () -> Unit,
+    onSave: (FoodItem) -> Unit,
+    onLabel: () -> Unit,
+    onRequest: () -> Unit,
+    /** Tests and screenshots: draw in place, without the dialog window. */
+    inline: Boolean = false,
+) {
+    val c = Plate.colors
+    val rows = remember(draft) { mutableStateListOf<MealRow>().apply { addAll(mealRows(draft)) } }
+    var adding by remember { mutableStateOf(false) }
+    val t = mealTotals(rows)
+    // With very large text the label and buttons would leave the list no room: scroll it all together.
+    val big = LocalDensity.current.fontScale >= 1.5f
+
+    fun save() {
+        val used = rows.filter { it.grams > 0f }
+        val name = MixNames.home(draft, used.map { it.label to it.said })
+        onSave(Mix.build(name, used.map { Mix.Part(it.food, it.grams) }, 1, unit = draft.template?.unit ?: "plate"))
+    }
+
+    val label: @Composable () -> Unit = {
+        Column(
+            Modifier.fillMaxWidth().padding(top = 12.dp).background(c.card, RoundedCornerShape(14.dp))
+                .border(BorderStroke(1.5.dp, c.ink), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text("Homemade", style = MaterialTheme.typography.titleSmall)
+            Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(5.dp).background(c.ink))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Calories", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text("\u2248%,d".format(t.kcal.roundToInt()), style = PosterType.title)
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.ink))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                @Composable
+                fun macro(name: String, grams: Float, colour: Color, modifier: Modifier) = Column(modifier) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).background(colour))
+                    Text(name, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp))
+                    Text("${grams.roundToInt()} g", style = MaterialTheme.typography.titleMedium)
+                }
+                macro("Protein", t.protein, c.protein, Modifier.weight(1f))
+                macro("Carbs", t.carbs, c.carbs, Modifier.weight(1f))
+                macro("Fat", t.fat, c.fat, Modifier.weight(1f))
+            }
+        }
+        Text("Usual amounts. Change any that differ.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 12.dp))
+        if (draft.unknown.isNotEmpty()) Text(
+            "Plate doesn't know " + draft.unknown.joinToString(", ") { "\u201c$it\u201d" } + ". Add something close if it's in the dish.",
+            style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+
+    val list: @Composable () -> Unit = {
+        rows.forEach { r ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).alpha(if (r.grams == 0f) 0.6f else 1f)) {
+                    Text(r.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(r.note, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+                Stepper("\u2212", "Less ${r.name}", r.grams > 0f) { r.add(-r.step) }
+                Row(
+                    Modifier.width(78.dp).heightIn(min = 44.dp).background(c.card, RoundedCornerShape(12.dp))
+                        .border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicTextField(
+                        r.text, { new -> r.text = new.filter { it.isDigit() || it == '.' || it == ',' }.take(6) }, singleLine = true,
+                        textStyle = MaterialTheme.typography.titleMedium.copy(color = c.ink, textAlign = TextAlign.End),
+                        cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f).semantics { contentDescription = "Grams of ${r.name}" },
+                    )
+                    Text("g", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(start = 3.dp))
+                }
+                Stepper("+", "More ${r.name}", true) { r.add(r.step) }
+            }
+            HorizontalDivider(color = c.line)
+        }
+        TextButton({ adding = true }, contentPadding = PaddingValues(0.dp)) { Text("Add something") }
+    }
+
+    val foot: @Composable () -> Unit = {
+        Button(::save, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp), enabled = t.grams > 0f) {
+            Text(if (t.grams > 0f) "Add to ${meal.label.lowercase()}" else "Add something first")
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onLabel) { Text("Scan a label") }
+            TextButton(onRequest) { Text("Ask us to add it") }
+        }
+    }
+
+    val content: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize().background(c.ground).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                IconButton(onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                Text(typed, style = MaterialTheme.typography.bodyLarge, color = c.muted, maxLines = 2)
+            }
+            HorizontalDivider(color = c.line)
+            if (big) Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { label(); list(); foot() }
+            else {
+                label()
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { list() }
+                foot()
+            }
+        }
+        if (adding) AddSomething(searchIngredients, onDismiss = { adding = false }) { food ->
+            rows.add(MealRow(food.name.substringBefore(',').trim(), "", food, food.servingG.takeIf { it > 0f } ?: 100f, food.servingLabel + raw(food)))
+            adding = false
+        }
+    }
+    if (inline) content()
+    else com.mrboora.plate.ui.components.FullScreenDialog(onDismiss) { content() }
+}
+
+@Composable
+private fun Stepper(sign: String, says: String, enabled: Boolean, onClick: () -> Unit) {
+    val c = Plate.colors
+    Box(
+        Modifier.size(44.dp).alpha(if (enabled) 1f else 0.35f).background(c.track, CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = says },
+        contentAlignment = Alignment.Center,
+    ) { Text(sign, style = MaterialTheme.typography.titleLarge, color = c.accent, fontWeight = FontWeight.Bold) }
+}
+
+/** The ingredient search, over the meal. */
+@Composable
+private fun AddSomething(search: suspend (String) -> List<FoodItem>, onDismiss: () -> Unit, onPick: (FoodItem) -> Unit) {
+    val c = Plate.colors
+    var q by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<List<FoodItem>>(emptyList()) }
+    LaunchedEffect(q) { found = if (q.isBlank()) emptyList() else search(q) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add something") },
+        text = {
+            Column {
+                OutlinedTextField(q, { q = it }, label = { Text("Food") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    found.take(12).forEach { f ->
+                        Text(f.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onPick(f) }.padding(vertical = 12.dp))
+                        HorizontalDivider(color = c.line)
+                    }
+                    if (q.isNotBlank() && found.isEmpty()) Text("Nothing found. Try another word.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        },
+        confirmButton = { TextButton(onDismiss) { Text("Cancel") } },
+    )
+}

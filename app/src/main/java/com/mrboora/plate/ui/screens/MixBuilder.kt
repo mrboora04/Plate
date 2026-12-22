@@ -128,8 +128,6 @@ fun ShakeBuilder(
             if (Mix.BASES.any { it.first == b.label }) { base = b.label; baseMl = "${(b.ml ?: 250f).roundToInt()}" }
             else rows += MixRow(b.label, b.food, g(b.grams))
         } ?: run { base = "Water"; baseMl = "0" }
-        // Something was unticked before opening: what's left shares the cup again.
-        if (draft.trimmed && tpl?.reasoned == true) reshare(rows, tpl)
     }
     LaunchedEffect(foods) {
         if (rows.isEmpty() && preview == null && draft == null) foods?.get("Banana, raw")?.let { rows += MixRow("Banana", it, g(it.servingG)) }
@@ -149,15 +147,8 @@ fun ShakeBuilder(
         val tops = rows.filter { it.food.name !in Mix.CRUST_FOODS }.map { it.label.lowercase() }
         "${size.label} ${if (crust.label == "Regular") "" else crust.label.lowercase() + " crust "}cheese pizza" +
             if (tops.isEmpty()) "" else " with " + tops.joinToString(" & ")
-    } else if (tpl?.id == "meal") {
-        // "Rice, chicken breast, aloo & gajar": just what's in it.
-        val parts = rows.filter { it.label !in com.mrboora.plate.data.HomeDish.BASE }.map { it.said.ifBlank { it.label }.lowercase() }.distinct()
-        (if (parts.size < 2) parts.firstOrNull() ?: "home meal" else parts.dropLast(1).joinToString(", ") + " & " + parts.last()).replaceFirstChar { it.uppercase() }
     } else if (tpl?.nameFromParts == true) {
-        // "Aloo gajar sabji", "Carrot potato stew": what's in it, then the user's own word for it.
-        val word = draft?.word ?: tpl.dishName.lowercase()
-        val parts = rows.filter { it.label !in com.mrboora.plate.data.HomeDish.BASE }.map { it.said.ifBlank { it.label }.lowercase() }
-        (if (word in parts) parts else parts + word).joinToString(" ").replaceFirstChar { it.uppercase() }
+        MixNames.home(draft!!, rows.map { it.label to it.said })
     } else if (tpl != null) {
         val main = if (tpl.id == "chai" && rows.any { it.label == "Coffee" }) "Coffee" else tpl.dishName
         val rest = rows.map { it.label }.filter { it != main && it !in tpl.main }.map { it.lowercase() } +
@@ -578,4 +569,20 @@ private fun reshare(rows: MutableList<MixRow>, tpl: com.mrboora.plate.data.Templ
     val room = (H.CUP_G - fixed).coerceAtLeast(H.CUP_G * 0.3f)
     val split = H.split(open.map { it.label }, room, tpl.leads)
     open.forEach { r -> split[r.label]?.let { r.grams = "%.0f".format(java.util.Locale.US, it) } }
+}
+
+/** What a home-cooked dish or meal is called, from what's in it. */
+internal object MixNames {
+    fun home(draft: com.mrboora.plate.data.MixParser.Draft, rows: List<Pair<String, String>>): String {
+        val tpl = draft.template
+        val parts = rows.filter { it.first !in com.mrboora.plate.data.HomeDish.BASE }.map { (label, said) -> said.ifBlank { label }.lowercase() }
+        if (tpl?.id == "meal") {
+            // "Rice, chicken breast, aloo & gajar": just what's in it.
+            val d = parts.distinct()
+            return (if (d.size < 2) d.firstOrNull() ?: "home meal" else d.dropLast(1).joinToString(", ") + " & " + d.last()).replaceFirstChar { it.uppercase() }
+        }
+        // "Aloo gajar sabji", "Carrot potato stew": what's in it, then the user's own word for it.
+        val word = draft.word ?: tpl?.dishName?.lowercase() ?: "dish"
+        return (if (word in parts) parts else parts + word).joinToString(" ").replaceFirstChar { it.uppercase() }
+    }
 }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -56,12 +57,14 @@ class ThreeWaysTest {
         rule.waitForIdle()
     }
 
+    private var saved: FoodItem? = null
+
     private fun search(text: String, dark: Boolean = false) = show(dark) {
         AddFoodScreen(
             Meal.LUNCH, "Today", emptyList(),
             { emptyList() }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
             { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
-            mixIngredients = { foods }, parseMix = { MixParser.parse(it, foods, { q -> cnf.search(q, 1).firstOrNull() }) }, startQuery = text,
+            mixIngredients = { foods }, onSaveMix = { f, _ -> saved = f }, parseMix = { MixParser.parse(it, foods, { q -> cnf.search(q, 1).firstOrNull() }) }, startQuery = text,
         )
     }
 
@@ -75,41 +78,50 @@ class ThreeWaysTest {
     private fun waitFor(text: String) =
         rule.waitUntil(10_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun meal(dark: Boolean) {
+    private fun openMeal(dark: Boolean) {
         search("rice with chicken breast and aloo and gajar", dark)
-        waitFor("Is this what's in it?")
-        shot("ways_meal" + if (dark) "_dark" else "")
-        rule.onNodeWithText("Make it with 5 things").assertExists()
-        rule.onNodeWithText("Has a label").assertExists()
-        // Untick one: it isn't in the dish that opens.
-        rule.onNodeWithText("Gajar (carrot)").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Make it with 4 things").performClick()
-        waitFor("HOME-COOKED DISH")
-        shot("ways_meal_builder_no_carrot" + if (dark) "_dark" else "")
-        assertTrue(rule.onAllNodesWithText("SHAKE BUILDER").fetchSemanticsNodes().isEmpty())
-        assertTrue(rule.onAllNodesWithText("Gajar (carrot):", substring = true).fetchSemanticsNodes().isEmpty())
+        waitFor("See amounts")
+        shot("v2_card" + if (dark) "_dark" else "")
+        rule.onNodeWithText("See amounts", substring = true).performClick()
+        waitFor("Usual amounts. Change any that differ.")
     }
-    @Test fun aHomeMealIsAListToTick() = meal(false)
-    @Test fun aHomeMealIsAListToTickDark() = meal(true)
 
-    /** Every ticked thing arrives in the builder. */
-    @Test fun allFiveTickedThingsArriveInTheBuilder() {
-        search("rice with chicken breast and aloo and gajar", dark = true)
-        waitFor("Make it with 5 things")
-        rule.onNodeWithText("Make it with 5 things").performClick()
-        waitFor("HOME-COOKED DISH")
-        shot("ways_meal_builder_all_dark")
-        listOf("Rice:", "Chicken breast (chicken):", "Aloo (potato):", "Gajar (carrot):", "Oil:").forEach {
-            assertEquals(it, 1, rule.onAllNodesWithText(it, substring = true).fetchSemanticsNodes().size)
+    private fun meal(dark: Boolean) {
+        openMeal(dark)
+        shot("v2_meal" + if (dark) "_dark" else "")
+        listOf("Rice", "Chicken breast", "Aloo", "Oil", "Gajar", "Add something", "Scan a label", "Ask us to add it").forEach {
+            rule.onNodeWithText(it).assertExists()
         }
+        rule.onNodeWithText("\u2248626").assertExists()
+    }
+    @Test fun aHomeMealIsOneScreen() = meal(false)
+    @Test fun aHomeMealIsOneScreenDark() = meal(true)
+
+    /** Taking a food to 0 g leaves it out of the dish that is logged. */
+    @Test fun aFoodAtZeroIsLeftOut() {
+        openMeal(dark = true)
+        repeat(4) { rule.onNodeWithContentDescription("Less Gajar").performClick() }
+        rule.onNodeWithText("Left out").assertExists()
+        shot("v2_meal_left_out_dark")
+        rule.onNodeWithText("Add to lunch").performClick()
+        rule.waitForIdle()
+        assertEquals("Rice, chicken breast & aloo", saved!!.name)
+    }
+
+    /** As typed, everything on the list is logged at the total shown. */
+    @Test fun addingLogsTheWholePlate() {
+        openMeal(dark = false)
+        rule.onNodeWithText("Add to lunch").performClick()
+        rule.waitForIdle()
+        assertEquals(626f, saved!!.kcal100, 1f)
+        assertEquals("Rice, chicken breast, aloo & gajar", saved!!.name)
     }
 
     @Test fun nothingFoundShowsTheThreeWays() {
         search("kachri chutney", dark = true)
         waitFor("Not in Plate yet")
         shot("ways_nothing_dark")
-        listOf("Made at home", "Has a label", "From a restaurant or shop", "Search packaged foods online").forEach { rule.onNodeWithText(it).assertExists() }
+        listOf("Made at home", "Has a label", "Restaurant or shop", "Search packaged foods online").forEach { rule.onNodeWithText(it).assertExists() }
     }
 
     @Test fun anUnknownBarcode() {
@@ -120,7 +132,7 @@ class ThreeWaysTest {
             }
         }
         shot("ways_barcode_dark")
-        rule.onNodeWithText("No label on it").performClick()
+        rule.onNodeWithText("Ask us to add it").performClick()
         assertTrue(asked)
     }
 

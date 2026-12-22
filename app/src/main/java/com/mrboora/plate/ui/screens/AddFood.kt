@@ -302,6 +302,8 @@ private fun AddFoodBody(
         }
     }.value
     var useDraft by remember { mutableStateOf(false) }
+    /** A typed home meal, open on its one screen. */
+    var homeMeal by remember { mutableStateOf<com.mrboora.plate.data.MixParser.Draft?>(null) }
     /** A builder opened from a chip rather than from typing. */
     var chipDraft by remember { mutableStateOf<com.mrboora.plate.data.MixParser.Draft?>(null) }
     if (showShake) {
@@ -732,7 +734,7 @@ private fun AddFoodBody(
                 item {
                     // Typed what's in it: show how it was read and open the builder filled in.
                 if (checklist != null) {
-                    HomemadeChecklist(checklist) { d -> chipDraft = d; useDraft = true; showShake = true }
+                    HomemadeCard(checklist) { homeMeal = checklist }
                 } else if (mixDraft != null && !menuHit && reading == null) {
                     PlateCard(Modifier.padding(top = 12.dp).clickable { useDraft = true; showShake = true }, padding = 14.dp) {
                         Text(
@@ -886,6 +888,14 @@ private fun AddFoodBody(
                 TextButton({ have = null; onRequest(restaurant, item, details) }, Modifier.fillMaxWidth()) { Text("Send the request anyway") }
             }
         }
+    }
+    homeMeal?.let { d ->
+        HomeMealScreen(
+            query.trim(), d, meal, searchIngredients, onDismiss = { homeMeal = null },
+            onSave = { food -> homeMeal = null; val since = System.currentTimeMillis(); onSaveMix(food, 1f); landed(since) },
+            onLabel = { homeMeal = null; scan() },
+            onRequest = { homeMeal = null; showRequest = true },
+        )
     }
     if (showRequest) {
         RequestDialog(query, unknownCode?.let { "Barcode $it" }.orEmpty(), onDismiss = { showRequest = false; unknownCode = null }, onBuildShake = { showRequest = false; showShake = true }) { restaurant, item, details ->
@@ -1547,7 +1557,7 @@ private fun RequestDialog(initial: String, initialDetails: String, onDismiss: ()
         title = { Text("Ask us to add it") },
         text = { RequestForm(restaurant, item, details, { restaurant = it }, { item = it }, { details = it }, onBuildShake) },
         confirmButton = {
-            TextButton({ onSend(restaurant, item, details) }, enabled = com.mrboora.plate.data.Requests.problem(restaurant, item, details) == null) { Text("Open email to send") }
+            TextButton({ onSend(restaurant, item, details) }, enabled = com.mrboora.plate.data.Requests.problem(restaurant, item, details) == null) { Text("Write the email") }
         },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
@@ -1561,15 +1571,15 @@ internal fun RequestForm(
     onBuildShake: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Your email app opens with this filled in. Tap Send there. Back in Plate it asks \u201cDid you send it?\u201d", style = MaterialTheme.typography.bodySmall)
         // The food comes first: plain foods (a banana skin, a fruit, a spice) matter to everyone.
         OutlinedTextField(item, onItem, label = { Text("Food") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(restaurant, onRestaurant, label = { Text("Restaurant or shop (if any)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(restaurant, onRestaurant, label = { Text("From (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(
             details, onDetails, label = { Text("Anything specific? (optional)") },
             placeholder = { Text("A size, a flavour, a brand, or how it's made") },
             minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth(),
         )
+        Text("Then tap Send in your email.", style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
         // A homemade shake doesn't need a request: the builder makes it now.
         if (restaurant.isBlank() && com.mrboora.plate.data.Mix.isShake(item)) {
             Text("Homemade shake? You don't need to wait for it:", style = MaterialTheme.typography.bodyMedium)
