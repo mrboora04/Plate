@@ -429,7 +429,8 @@ object MixParser {
                 isBase -> fromMl(250f, "no amount given, so 1 glass")
                 tpl != null && tpl.usual[label] != null -> {
                     val gr = tpl.usual.getValue(label!!)
-                    gr to "no amount given: a usual amount in a ${tpl.unit} ≈ ${fmt(gr)} g (change it if yours had more)"
+                    val said1 = tpl.quick[label]?.getOrNull(1)?.takeIf { tpl === Templates.MEAL }?.first
+                    gr to if (said1 != null) "no amount given, so $said1 ≈ ${fmt(gr)} g" else "no amount given: a usual amount in a ${tpl.unit} ≈ ${fmt(gr)} g (change it if yours had more)"
                 }
                 pizza != null -> {
                     val gr = Mix.toppingGrams(if (label in toppingLabels) label!! else "", pizza)

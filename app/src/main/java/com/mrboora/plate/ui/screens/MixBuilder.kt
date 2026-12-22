@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -213,7 +214,8 @@ fun ShakeBuilder(
                 .verticalScroll(rememberScrollState()).padding(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                // Takes the first focus, so the page opens at its top and not down at the search field.
+                Column(Modifier.weight(1f).focusTarget()) {
                     Text(if (dishMode) "PIZZA BUILDER" else tpl?.title ?: "SHAKE BUILDER", style = PosterType.title)
                     Text(
                         if (dishMode) "Pizza + toppings, worked out from Health Canada numbers"

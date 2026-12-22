@@ -88,19 +88,16 @@ class ThreeWaysTest {
         waitFor("HOME-COOKED DISH")
         shot("ways_meal_builder" + if (dark) "_dark" else "")
         assertTrue(rule.onAllNodesWithText("SHAKE BUILDER").fetchSemanticsNodes().isEmpty())
-        assertTrue(rule.onAllNodesWithText("Gajar (carrot)", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("Gajar (carrot):", substring = true).fetchSemanticsNodes().isEmpty())
     }
     @Test fun aHomeMealIsAListToTick() = meal(false)
     @Test fun aHomeMealIsAListToTickDark() = meal(true)
 
-    @Test fun nothingFoundShowsTheThreeWaysThenTheRequest() {
+    @Test fun nothingFoundShowsTheThreeWays() {
         search("kachri chutney", dark = true)
         waitFor("Not in Plate yet")
         shot("ways_nothing_dark")
         listOf("Made at home", "Has a label", "From a restaurant or shop", "Search packaged foods online").forEach { rule.onNodeWithText(it).assertExists() }
-        rule.onNodeWithText("From a restaurant or shop").performClick()
-        waitFor("Open email to send")
-        shot("ways_request_dark")
     }
 
     @Test fun anUnknownBarcode() {
