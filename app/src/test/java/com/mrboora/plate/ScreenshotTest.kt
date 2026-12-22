@@ -618,3 +618,17 @@ internal fun capture(activity: android.app.Activity): Bitmap {
     return bmp
 }
 
+/** [capture] plus whatever floats over the activity (menus, sheets), drawn where the phone would put it. */
+internal fun captureWithPopups(activity: android.app.Activity): Bitmap {
+    val bmp = capture(activity)
+    val global = Class.forName("android.view.WindowManagerGlobal")
+    val instance = global.getMethod("getInstance").invoke(null)
+    fun list(field: String) = global.getDeclaredField(field).apply { isAccessible = true }.get(instance) as List<*>
+    val views = list("mViews").map { it as android.view.View }
+    val params = list("mParams").map { it as android.view.WindowManager.LayoutParams }
+    val canvas = android.graphics.Canvas(bmp)
+    views.zip(params).filter { (v, _) -> v !== activity.window.decorView && v.width > 0 }.forEach { (v, lp) ->
+        canvas.save(); canvas.translate(lp.x.toFloat(), lp.y.toFloat()); v.draw(canvas); canvas.restore()
+    }
+    return bmp
+}

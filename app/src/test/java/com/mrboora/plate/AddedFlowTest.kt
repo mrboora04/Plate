@@ -57,7 +57,7 @@ class AddedFlowTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val cnf by lazy { CanadianFoods(ApplicationProvider.getApplicationContext()) }
-    private val sabji = FoodItem("Aloo gajar matar sabji with paneer", "Homemade", 290f, 9f, 30f, 14f, 200f, perItem = true, estimated = setOf('k'), source = FoodItem.Source.CUSTOM)
+    private val sabji = FoodItem("Aloo gajar matar sabji with paneer", "Homemade", 290f, 9f, 30f, 14f, 200f, perItem = true, estimated = "k", source = FoodItem.Source.CUSTOM)
     private val dal by lazy {
         File("src/main/assets/canada_restaurants.csv").readLines().mapNotNull { com.mrboora.plate.data.RestaurantFoods.parseCanadianLine(it) }.first { it.name == "Moong Dal" }
     }
@@ -90,7 +90,7 @@ class AddedFlowTest {
         rule.mainClock.advanceTimeBy(600)
         rule.waitForIdle()
         val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use { capture(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun has(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
@@ -142,7 +142,7 @@ class AddedFlowTest {
         rule.onNodeWithText(milk.name).performClick()
         rule.waitForIdle(); shot("milk_amount")
         rule.onNodeWithContentDescription("Change the milk", useUnmergedTree = true).performClick()
-        rule.waitForIdle()
+        rule.waitForIdle(); shot("milk_kinds")
         rule.onNodeWithText("Skim").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Exact amount").performClick()
@@ -209,6 +209,20 @@ class AddedFlowTest {
         assertTrue(!has("Added to lunch"))
         assertEquals(2, rows.value.size)
     }
+
+    /** For the design review: a logged food being changed, with "Move to another meal" open. */
+    private fun editSheet(dark: Boolean) {
+        open(dark) {
+            com.mrboora.plate.ui.screens.AmountSheet(
+                plain("Banana"), initial = 118f, onDismiss = {}, inline = true,
+                editing = com.mrboora.plate.ui.screens.LoggedEdit("Breakfast · 8:10 AM", Meal.BREAKFAST, onMove = {}, onRemove = {}, onAnother = {}),
+            ) { _, _ -> }
+        }
+        rule.onNodeWithText("Move to another meal").performClick()
+        rule.waitForIdle(); shot("edit_sheet_move" + if (dark) "_dark" else "")
+    }
+    @Test fun editSheetLight() = editSheet(false)
+    @Test fun editSheetDark() = editSheet(true)
 
     @Test fun theReasonFitsTheMealItPicked() {
         (0..23).forEach { h ->
