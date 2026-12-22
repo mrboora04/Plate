@@ -700,9 +700,12 @@ private fun AddFoodBody(
                         else YourWayDraft(reading.dish, reading.dish.title, reading.dish.unit, null, reading.choice)
                     YourWayCard(draft, onAdd = { keeping = draft }, onChange = { changing = draft }, Modifier.padding(top = 4.dp))
                 }
-                if (mine.isNotEmpty()) {
+                // Yours first only when it's what was typed; a dish that only has the word as an
+                // ingredient comes after the main matches (2.16.8 test: "milk").
+                val (mineTop, mineAfter) = mine.partition { com.mrboora.plate.data.MyFoods.leads(query, it.name) || local.isEmpty() }
+                if (mineTop.isNotEmpty()) {
                     item { Eyebrow("Made by you", Modifier.padding(top = 4.dp)) }
-                    items(mine, key = { "m" + it.key }) { FoodRow(it, "m" + it.key, { pickedFrom = "m" + it.key; picked = it }, null, ::quickAdd) }
+                    items(mineTop, key = { "m" + it.key }) { FoodRow(it, "m" + it.key, { pickedFrom = "m" + it.key; picked = it }, null, ::quickAdd) }
                 }
                 // Typed a food with an amount ("peanut butter two spoon", "4 eggs"): add it in one tap.
                 val quick = if (!isMix && com.mrboora.plate.data.MixParser.hasAmount(query)) local.asSequence()
@@ -801,6 +804,10 @@ private fun AddFoodBody(
                         item { PlateCard(padding = 12.dp) { Text(note, style = MaterialTheme.typography.bodySmall, color = c.muted) } }
                     }
                     items(local, key = { "l" + it.key }) { FoodRow(it, "l" + it.key, { pickedFrom = "l" + it.key; picked = it }, onForget, ::quickAdd) }
+                }
+                if (mineAfter.isNotEmpty()) {
+                    item { Eyebrow("Made by you, with \u201c${query.trim()}\u201d in it", Modifier.padding(top = 8.dp)) }
+                    items(mineAfter, key = { "m" + it.key }) { FoodRow(it, "m" + it.key, { pickedFrom = "m" + it.key; picked = it }, null, ::quickAdd) }
                 }
                 item {
                     // Nothing (or not the right thing) found: the three ways to add it (board ThreeWays).

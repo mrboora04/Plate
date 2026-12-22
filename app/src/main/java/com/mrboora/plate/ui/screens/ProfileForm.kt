@@ -1,5 +1,8 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,6 +25,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -64,7 +68,7 @@ fun Float.clean(): String = "%.2f".format(java.util.Locale.US, this).trimEnd('0'
  * Shared by onboarding and "Edit profile". Calls [onSave] only with valid values. Weight, height
  * and water are typed in the user's units ([onUnits] changes them right here) and saved metric.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> Unit = {}, onSave: (Profile) -> Unit) {
     val u = LocalUnits.current
@@ -118,6 +122,11 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     }
     var tried by rememberSaveable { mutableStateOf(false) }
     fun err(k: String) = if (tried) errors[k] else null
+    // Save with a field wrong: scroll to the first one (2.16.8 test: the name box was off the top).
+    val order = listOf("name", "age", "height", "weight", "goal", "water")
+    val bring = remember { order.associateWith { androidx.compose.foundation.relocation.BringIntoViewRequester() } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun at(k: String, m: Modifier = Modifier.fillMaxWidth()) = m.bringIntoViewRequester(bring.getValue(k))
 
     val preview = if (errors.isEmpty()) Profile(
         name = name.trim(), sex = sex, age = ageN!!, heightCm = heightN!!, weightKg = weightN!!,
@@ -126,7 +135,7 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     ) else null
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Field("Your name", name, { name = it }, err("name"), KeyboardType.Text)
+        Field("Your name", name, { name = it }, err("name"), KeyboardType.Text, at("name"))
 
         UnitsCard(u, ::switch)
 
@@ -138,17 +147,17 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Field("Age", age, { age = it }, err("age"), KeyboardType.Number, Modifier.weight(1f))
+            Field("Age", age, { age = it }, err("age"), KeyboardType.Number, at("age", Modifier.weight(1f)))
             if (u.height == Units.Height.CM) {
-                Field("Height (cm)", height, { height = it }, err("height"), KeyboardType.Decimal, Modifier.weight(1f))
+                Field("Height (cm)", height, { height = it }, err("height"), KeyboardType.Decimal, at("height", Modifier.weight(1f)))
             } else {
-                Field("Feet", feet, { feet = it }, err("height"), KeyboardType.Number, Modifier.weight(0.5f))
+                Field("Feet", feet, { feet = it }, err("height"), KeyboardType.Number, at("height", Modifier.weight(0.5f)))
                 Field("Inches", inches, { inches = it }, null, KeyboardType.Decimal, Modifier.weight(0.5f))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Field("Weight (${u.weight.label})", weight, { weight = it }, err("weight"), KeyboardType.Decimal, Modifier.weight(1f))
-            Field("Goal weight (${u.weight.label})", goalWeight, { goalWeight = it }, err("goal"), KeyboardType.Decimal, Modifier.weight(1f))
+            Field("Weight (${u.weight.label})", weight, { weight = it }, err("weight"), KeyboardType.Decimal, at("weight", Modifier.weight(1f)))
+            Field("Goal weight (${u.weight.label})", goalWeight, { goalWeight = it }, err("goal"), KeyboardType.Decimal, at("goal", Modifier.weight(1f)))
         }
 
         Eyebrow("Goal")
@@ -188,7 +197,7 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
             }
         }
 
-        Field("Daily water goal (${u.volume.label})", water, { water = it }, err("water"), KeyboardType.Number)
+        Field("Daily water goal (${u.volume.label})", water, { water = it }, err("water"), KeyboardType.Number, at("water"))
 
         if (preview != null) {
             val t = Nutrition.targets(preview, com.mrboora.plate.data.BurnFactor.get(androidx.compose.ui.platform.LocalContext.current))
@@ -211,11 +220,17 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         }
 
         Button(
-            onClick = { tried = true; preview?.let(onSave) },
+            onClick = {
+                tried = true
+                if (preview != null) onSave(preview)
+                else order.firstOrNull { it in errors }?.let { k -> scope.launch { bring.getValue(k).bringIntoView() } }
+            },
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text(saveLabel) }
         if (tried && errors.isNotEmpty()) {
-            Text("Check the highlighted fields.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            val first = order.firstOrNull { it in errors }
+            val label = mapOf("name" to "your name", "age" to "age", "height" to "height", "weight" to "weight", "goal" to "goal weight", "water" to "water goal")
+            Text("Check ${first?.let(label::get) ?: "the highlighted fields"}: ${first?.let(errors::get) ?: ""}".trimEnd(' ', ':') + ".", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

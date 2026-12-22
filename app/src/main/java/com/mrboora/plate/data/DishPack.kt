@@ -18,7 +18,22 @@ class DishPack(private val context: Context) {
         }.also { dishes = it }
     }
 
-    data class Line(val ingredient: String, val amount: Float, val unit: String, val grams: Float, val plateFood: String, val kcal: Float)
+    data class Line(val ingredient: String, val amount: Float, val unit: String, val grams: Float, val plateFood: String, val kcal: Float) {
+        /** "Green lentils", from the recipe's own word for it ("green_lentils"). */
+        val what: String get() = ingredient.replace('_', ' ').trim().replaceFirstChar { it.uppercase() }
+
+        /** "⅓ cup", "4", "500 g": as the recipe says it, for "What you need". */
+        val howMuch: String get() {
+            val n = qty(amount)
+            if (n == "0") return "a little"
+            return when (unit.lowercase()) {
+                "each", "" -> n
+                "clove" -> if (amount > 1f) "$n cloves" else "$n clove"
+                "cup" -> if (amount > 1f) "$n cups" else "$n cup"
+                else -> "$n $unit"
+            }
+        }
+    }
 
     data class Dish(
         val id: Int,
@@ -69,6 +84,20 @@ class DishPack(private val context: Context) {
     }
 
     companion object {
+        /** 0.333 → "⅓", 1.5 → "1½", 250 → "250": the nearest quarter or third. */
+        fun qty(x: Float): String {
+            val whole = x.toInt()
+            val rest = x - whole
+            val parts = listOf(0f to "", 0.25f to "¼", 1f / 3 to "⅓", 0.5f to "½", 2f / 3 to "⅔", 0.75f to "¾", 1f to "")
+            val (f, sign) = parts.minBy { kotlin.math.abs(it.first - rest) }
+            val w = if (f == 1f) whole + 1 else whole
+            return when {
+                sign.isEmpty() -> "$w"
+                w == 0 -> sign
+                else -> "$w$sign"
+            }
+        }
+
         const val DISHES = "dishes_pack1.csv"
         const val LINES = "dish_lines_pack1.csv"
 

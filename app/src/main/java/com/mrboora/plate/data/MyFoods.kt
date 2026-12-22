@@ -19,6 +19,19 @@ object MyFoods {
     private fun terms(query: String): List<String> = Spelling.words(Numbers.ascii(query))
 
     /**
+     * Whether your own food [name] is what was typed, so it goes above everything: the name starts
+     * with the first word ("chicken" → "Chicken rice sabji"), or two or more words all match. A word
+     * that is only an ingredient ("milk" → "Coffee with sugar, milk 3.25%") puts it after the main
+     * matches instead (2.16.8 test: your dishes came before the milk you searched for).
+     */
+    fun leads(query: String, name: String): Boolean {
+        val t = terms(query).ifEmpty { return false }
+        val w = Spelling.words(name).ifEmpty { return false }
+        if (MenuUpdates.closeName(t[0], w[0])) return true
+        return t.size >= 2 && t.all { q -> w.any { MenuUpdates.closeName(q, it) } }
+    }
+
+    /**
      * Saved foods matching [query]: more matched words first, then foods the person made, then the
      * most recently used. [saved] is every saved food (a few hundred at most).
      */
