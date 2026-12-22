@@ -928,7 +928,7 @@ private fun YoursRow(row: com.mrboora.plate.data.Yours.Row, rowKey: String, onCl
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(food.name, style = MaterialTheme.typography.titleMedium)
+            Text(com.mrboora.plate.data.MilkKinds.shortName(food), style = MaterialTheme.typography.titleMedium)
             Text(added?.let { "Added to ${it.meal.low}" } ?: row.sub, style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
         Text("${if (food.isEstimate) "≈" else ""}${food.kcalFor(Portions.weight(food, row.amount)).roundToInt()}", style = MaterialTheme.typography.titleMedium.merge(tab))
@@ -1237,15 +1237,17 @@ internal fun AmountSheet(
                 com.mrboora.plate.ui.components.DrinkSizePicker(drinks, drinkIdx, drinkCount, onChange = { i, n -> pour(i, n) })
                 TextButton({ exact = true }, contentPadding = PaddingValues(0.dp)) { Text("Enter exact ml") }
             } else if (picks != null && !exact && !homemadeMode) {
+                val fits = g == null || kotlin.math.abs(picks[sizeIdx].each * count - g) < 1f
                 SizeCountPicker(
                     picks, sizeIdx, count, onChange = { i, n -> pick(picks, i, n) },
-                    types = types?.map { it.first }, type = typeIdx, things = Portions.things(chosen),
+                    types = types?.map { it.first }, type = typeIdx, things = Portions.things(chosen), fits = fits,
                     onType = { t -> typeIdx = t; Portions.picks(types!![t].second)?.let { pick(it, sizeIdx, count) } },
                 )
                 // What's counted: "egg", "roti", or the food itself when its serving is just "1 medium" (banana).
                 val noun = (Portions.noun(chosen) ?: chosen.name.substringBefore(',').substringBefore('(').trim().lowercase().takeIf { !Portions.spoonFood(chosen) && it.isNotBlank() })?.let { n -> if (typeIdx > 0) "$n ${types!![typeIdx].first.lowercase()}" else n }
                 Text(
-                    if (noun != null) "$count ${picks[sizeIdx].label.lowercase()} $noun${if (count > 1) "s" else ""} = ${(g ?: 0f).clean()} g"
+                    if (!fits) "${(g ?: 0f).clean()} g"
+                    else if (noun != null) "$count ${picks[sizeIdx].label.lowercase()} $noun${if (count > 1) "s" else ""} = ${(g ?: 0f).clean()} g"
                     else "$count ${picks[sizeIdx].hint}${if (count > 1) "s" else ""} = ${(g ?: 0f).clean()} g",
                     style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp),
                 )

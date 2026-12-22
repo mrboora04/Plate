@@ -139,7 +139,7 @@ class AddedFlowTest {
 
     @Test fun milkSwitchesKindAndTakesExactMl() {
         open()
-        rule.onNodeWithText(milk.name).performClick()
+        rule.onNodeWithText("Milk · 3.25%").performClick()
         rule.waitForIdle(); shot("milk_amount")
         rule.onNodeWithContentDescription("Change the milk", useUnmergedTree = true).performClick()
         rule.waitForIdle(); shot("milk_kinds")
@@ -155,7 +155,7 @@ class AddedFlowTest {
 
     @Test fun milkInDark() {
         open(dark = true)
-        rule.onNodeWithText(milk.name).performClick()
+        rule.onNodeWithText("Milk · 3.25%").performClick()
         rule.waitForIdle(); shot("milk_amount_dark")
     }
 
@@ -218,6 +218,8 @@ class AddedFlowTest {
                 editing = com.mrboora.plate.ui.screens.LoggedEdit("Breakfast · 8:10 AM", Meal.BREAKFAST, onMove = {}, onRemove = {}, onAnother = {}),
             ) { _, _ -> }
         }
+        // 118 g is none of the sizes: it says so instead of lighting "Regular 120 g".
+        rule.onNodeWithText("118 g").assertExists()
         rule.onNodeWithText("Move to another meal").performClick()
         rule.waitForIdle(); shot("edit_sheet_move" + if (dark) "_dark" else "")
     }

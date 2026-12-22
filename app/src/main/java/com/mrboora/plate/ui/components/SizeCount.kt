@@ -36,6 +36,8 @@ fun SizeCountPicker(
     onType: (Int) -> Unit = {},
     /** What's counted, plural: "eggs", "slices", "spoons". */
     things: String? = null,
+    /** False when the amount isn't one of the sizes (a logged 118 g banana): none is lit. */
+    fits: Boolean = true,
 ) {
     val c = Plate.colors
     Column(modifier) {
@@ -47,7 +49,7 @@ fun SizeCountPicker(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             picks.forEachIndexed { i, p ->
                 FilterChip(
-                    size == i, { onChange(i, count) }, modifier = Modifier.weight(1f),
+                    fits && size == i, { onChange(i, count) }, modifier = Modifier.weight(1f),
                     label = {
                         Column(Modifier.padding(vertical = 6.dp)) {
                             Text(p.label, style = MaterialTheme.typography.labelLarge)

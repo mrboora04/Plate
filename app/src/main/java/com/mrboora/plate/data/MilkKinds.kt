@@ -23,8 +23,15 @@ object MilkKinds {
         return !food.perItem && MILK.containsMatchIn(food.name.lowercase()) && !NOT.containsMatchIn(n) && Portions.isDrink(food)
     }
 
+    /** "Milk · 3.25%" in a list of foods; anything that isn't plain milk keeps its own name. */
+    fun shortName(food: FoodItem): String =
+        if (!isMilk(food)) food.name else kind(food).let { if (it == food.name) it else "Milk · $it" }
+
     /** "3.25% · Gay Lea", "Skim", "Chocolate 1%". */
-    fun label(food: FoodItem): String {
+    fun label(food: FoodItem): String =
+        if (food.brand.isBlank() || Sources.platesOwn(food)) kind(food) else "${kind(food)} · ${food.brand}"
+
+    private fun kind(food: FoodItem): String {
         val n = food.name.lowercase()
         val fat = PERCENT.find(n)?.groupValues?.get(1)
         val kind = when {
@@ -34,8 +41,7 @@ object MilkKinds {
             else -> null
         }
         val words = listOfNotNull("lactose-free".takeIf { "lactose" in n }, "chocolate".takeIf { "chocolate" in n }, kind)
-        val said = if (words.isEmpty()) food.name else words.joinToString(" ").replaceFirstChar { it.uppercase() }
-        return if (food.brand.isBlank() || Sources.platesOwn(food)) said else "$said · ${food.brand}"
+        return if (words.isEmpty()) food.name else words.joinToString(" ").replaceFirstChar { it.uppercase() }
     }
 
     /**
