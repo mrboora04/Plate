@@ -95,7 +95,10 @@ object MyFoods {
         val t = terms(query).singleOrNull() ?: return foods
         fun same(w: String?) = w != null && (w == t || w == t + "s" || t == w + "s")
         // The name's first word, or the first word after a group ("Alcohol, beer, regular").
-        fun isIt(name: String) = name.lowercase().split(',').take(2).let { parts -> parts.any { same(Spelling.words(it).firstOrNull()) } }
+        // Not "Shake and bake": that's a coating mix, not a shake.
+        fun isIt(name: String) = name.lowercase().split(',').take(2).any { part ->
+            Spelling.words(part).let { w -> same(w.firstOrNull()) && w.getOrNull(1) != "and" }
+        }
         val typo = t.length >= 4 && foods.none { t in it.name.lowercase() }
         fun isJustIt(name: String) = name.trim().lowercase().let { n -> same(n) || (typo && Spelling.distance(t, n) <= 1) }
         val (just, others) = foods.partition { f -> isJustIt(f.name) }
