@@ -1,5 +1,7 @@
 package com.mrboora.plate.ui
 
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -354,7 +356,25 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     val addKind = androidx.compose.runtime.produceState(0, hourNow, route, entries.size) { value = vm.addIcon(hourNow) }.value
     Scaffold(
         containerColor = Plate.colors.ground,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            // The app's own dark card with a green edge and green Undo (Boora's card pick, Dec 23).
+            val c = Plate.colors
+            SnackbarHost(snackbar) { data ->
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                androidx.compose.material3.Snackbar(
+                    modifier = Modifier.padding(12.dp).border(1.dp, c.good, shape),
+                    shape = shape, containerColor = c.card, contentColor = c.ink,
+                    action = data.visuals.actionLabel?.let { label ->
+                        { androidx.compose.material3.TextButton({ data.performAction() }) { androidx.compose.material3.Text(label, color = c.good) } }
+                    },
+                    dismissAction = if (!data.visuals.withDismissAction) null else ({
+                        androidx.compose.material3.IconButton({ data.dismiss() }) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, "Dismiss", tint = c.muted)
+                        }
+                    }),
+                ) { androidx.compose.material3.Text(data.visuals.message) }
+            }
+        },
         bottomBar = {
             if (showBar) {
                 // Today, Add food, Progress, Profile (boards "One tab to the next" + "Tab icons").
