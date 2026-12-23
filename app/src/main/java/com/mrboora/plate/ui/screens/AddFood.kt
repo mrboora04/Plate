@@ -60,6 +60,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -600,8 +601,11 @@ private fun AddFoodBody(
                     onValueChange = { query = it },
                     placeholder = { Text(if (browsing) "Filter $title" else "Search food, dish or brand") },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    // Scan is one of the four tiles below (board AddHome).
-                    trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear") } },
+                    // Scan is in the search box too (Boora, Dec 23); a typed search shows Clear instead.
+                    trailingIcon = {
+                        if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear") }
+                        else if (!browsing) IconButton(::scan) { Icon(Icons.Rounded.QrCodeScanner, "Scan a barcode", tint = c.accent) }
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); if (!browsing) runOnline() }),
