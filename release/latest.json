@@ -1,11 +1,11 @@
 {
-  "versionCode": 86,
-  "versionName": "2.16.12",
+  "versionCode": 87,
+  "versionName": "2.16.13",
   "notes": [
-    "Haryana foods: turn them on in Profile, Your foods, then search by the names you use",
-    "Recipe ideas show what you need, for the whole pot or for what you'll eat",
-    "A home meal that isn't in the list: one small card, with grams for every food"
+    "Today has a Nutrients tab beside Meals: pick what's low, see what one food would add",
+    "New Profile: your first and latest photo, one goal date, and a pop-up behind every row",
+    "Progress: swipe the calendar for nutrients by month and the last 7 days"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "2cca5bec134a2cee1bc39583b581b1cbc9235958f2af2866dc2f0e3871ab7ebb"
+  "sha256": "3f998ce3f35786353bffc014ef1fd365b67b929ed9a7ea17707b32d26fb31090"
 }
