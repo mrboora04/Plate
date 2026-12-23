@@ -127,7 +127,7 @@ class PacksTest {
         haryana()
         Packs.remove(app, "IN-HR")
         assertTrue(names("saag").isEmpty())
-        assertEquals("Common, Canada", Packs.state.value.summary)
+        assertEquals("Canada", Packs.state.value.summary)
     }
 
     @Test fun indiaIsAskedOnce() {
@@ -294,7 +294,7 @@ class PacksTest {
                 YourFoodsCard(packs, { Packs.add(app, it) }, { Packs.remove(app, it) }, { Packs.setCanada(app, it) })
             }
         }
-        rule.onNodeWithText("Common, Canada").assertExists()
+        rule.onNodeWithText("Canada").assertExists()
         rule.onNodeWithText("Change").performClick()
         waitFor("YOUR FOODS")
         rule.onNodeWithText("+ Haryana").performScrollTo().performClick()
@@ -303,7 +303,9 @@ class PacksTest {
         waitFor("+ Canada")
         shot("packs_places$name")
         rule.onNodeWithText("Done").performScrollTo().performClick()
-        waitFor("Common, Haryana")
+        waitFor("Haryana")
+        rule.onNodeWithText("Haryana").assertExists()
+        rule.onNodeWithText("Common", substring = true).assertDoesNotExist()
     }
     @Test fun places() = places(false, "")
     @Test fun placesDark() = places(true, "_dark")

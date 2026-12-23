@@ -280,7 +280,6 @@ internal fun YourFoodsCard(
     if (open) PackSheet({ open = false }) {
         Text("YOUR FOODS", style = PosterType.section)
         FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlaceChip("Common, always here", true, onClick = null)
             Packs.places.forEach { p ->
                 val on = p in packs.chosen
                 PlaceChip("${if (on) "✓" else "+"} ${p.name}", on) { if (on) onRemove(p.id) else onAdd(p.id) }

@@ -92,8 +92,8 @@ object Packs {
             if (status[it.id] == Status.GETTING) "Getting ${it.name} foods…" else "${it.name} foods will arrive when you're online."
         } ?: places.firstOrNull { it.id in arrived }?.let { "${it.name} foods are ready" }
 
-        /** "Common, Haryana, Canada". */
-        val summary: String get() = (listOf("Common") + chosen.map { it.name } + listOfNotNull("Canada".takeIf { canada })).joinToString(", ")
+        /** "Haryana, Canada". The common foods are always there, so they aren't listed (Dec 22 test). */
+        val summary: String get() = (chosen.map { it.name } + listOfNotNull("Canada".takeIf { canada })).joinToString(", ").ifEmpty { "No places added" }
     }
 
     private val _state = MutableStateFlow(State())
