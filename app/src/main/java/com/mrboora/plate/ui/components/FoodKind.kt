@@ -34,12 +34,15 @@ enum class FoodKind(private vararg val paths: String) {
         /** "Banana bread" is bread, "mango pickle" and "apple pie" aren't fruit. */
         private val MADE = Regex("""\b(pie|cake|muffin|pickle|chutney|jam|curry|sandwich|chips|ice cream|bar|yogh?urt|yogourt|cereal|butter)\b""")
 
+        /** A saved "Beer 6%" is counted by the can, so it doesn't pass as a drink by weight. */
+        private val ALCOHOL = Regex("""\b(beer|lager|cider|wine)\b""")
+
         /** By the food there's most to say about: the first part of the plate. */
         fun of(idea: MealIdeas.Idea): FoodKind {
             val food = idea.usual.firstOrNull()?.food ?: return BOWL
             val n = food.name.lowercase()
             return when {
-                Portions.isDrink(food) || n.startsWith("chai") || n.startsWith("coffee with") || n.startsWith("tea with") -> CUP
+                Portions.isDrink(food) || (ALCOHOL.containsMatchIn(n) && !MADE.containsMatchIn(n) && "batter" !in n) || n.startsWith("chai") || n.startsWith("coffee with") || n.startsWith("tea with") -> CUP
                 BREAD.containsMatchIn(n) && "sandwich" !in n -> ROTI
                 FRUITS.containsMatchIn(n) && !MADE.containsMatchIn(n) -> FRUIT
                 else -> BOWL
