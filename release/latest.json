@@ -1,11 +1,11 @@
 {
-  "versionCode": 85,
-  "versionName": "2.16.11",
+  "versionCode": 86,
+  "versionName": "2.16.12",
   "notes": [
-    "Type a home meal (\"rice with chicken and aloo\") and tick what's in it; it no longer opens the Shake builder",
-    "Food not in the list: Made at home, Has a label, or From a restaurant or shop, all on one page",
-    "Add food starts with your own foods; what you add lights up on Today, with Change and Remove"
+    "Haryana foods: turn them on in Profile, Your foods, then search by the names you use",
+    "Recipe ideas show what you need, for the whole pot or for what you'll eat",
+    "A home meal that isn't in the list: one small card, with grams for every food"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "08db86f0b350e4cfc68182f8e3d3b3a32f8bd5cc2f1f6ec2a83e6ccadf426b9b"
+  "sha256": "2cca5bec134a2cee1bc39583b581b1cbc9235958f2af2866dc2f0e3871ab7ebb"
 }
