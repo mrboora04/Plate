@@ -78,20 +78,22 @@ class ProfileV2Test {
     }
 
     private var unlocks = 0
-    private fun show(days: List<Long>, dark: Boolean = true, goal: Goal = Goal.LOSE) {
+    private fun show(days: List<Long>, dark: Boolean = true, goal: Goal = Goal.LOSE, home: String = "CA", now: Float = 109.5f) {
         days.forEachIndexed { i, d -> selfie(d, if (i == 0) 0xFFB7A3D9.toInt() else 0xFFF3C6B4.toInt()) }
         val p = profile.copy(goal = goal)
         rule.setContent {
             var unlocked by androidx.compose.runtime.remember { mutableStateOf(false) }
+            var extra by androidx.compose.runtime.remember { mutableStateOf("") }
             var low by androidx.compose.runtime.remember { mutableStateOf(false) }
             var avoid by androidx.compose.runtime.remember { mutableStateOf(setOf<String>()) }
             PlateTheme(dark = dark) {
                 Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
                     ProfileScreen(
-                        p, Nutrition.targets(p), 109.5f, 110.4f, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {},
+                        p, Nutrition.targets(p), now, 110.4f, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {},
                         photos = ProfilePhotos(days, 0, unlocked, false) { unlocks++; unlocked = true },
                         selfieSettings = { SelfieSettings(days.size, false, true, false, 9, {}, { _, _ -> }, {}) },
                         forecast = ForecastInput(emptyList(), 0, emptyList(), weights, today, { _, _, _ -> }, {}, history = history, includeLow = low, onIncludeLow = { low = it }),
+                        country = home, phoneCountry = home, extraCountry = extra, onExtraCountry = { extra = it },
                         avoid = avoid, onAvoid = { avoid = it }, onCleanInstallers = {},
                         requests = listOf(FoodRequest(1, "Osmow's", "mango lassi", 2, false)),
                     )
@@ -155,7 +157,25 @@ class ProfileV2Test {
 
     @Test fun targetPopup() { show(listOf(today)); openRow("Daily target"); rule.onNodeWithText("Your target").assertExists(); save("profile_v2_target") }
     @Test fun selfiesPopup() { show(listOf(today - 9, today)); openRow("Selfies"); rule.onNodeWithText("Compare two days").assertExists(); save("profile_v2_selfies") }
-    @Test fun foodsPopup() { show(listOf(today)); openRow("Your foods"); rule.onNodeWithText("+ Add one more country").performClick(); rule.onNodeWithText("India").assertExists(); save("profile_v2_foods") }
+    @Test fun foodsPopup() {
+        show(listOf(today)); openRow("Your foods")
+        rule.onNodeWithText("+ Add one more country").performClick(); settle()
+        rule.onNodeWithText("United States").assertExists()
+        save("profile_v2_foods_pick")
+        rule.onNodeWithText("India").performClick(); settle()
+        rule.onNodeWithText("+ Haryana").assertExists()
+        save("profile_v2_foods")
+    }
+    /** No country from the phone: Canada's foods are on, so Canada isn't offered as one more. */
+    @Test fun foodsPopupWithoutACountry() {
+        show(listOf(today), home = ""); openRow("Your foods")
+        rule.onNodeWithText("+ Add one more country").performClick(); settle()
+        assertEquals(1, rule.onAllNodesWithText("Canada").fetchSemanticsNodes().size) // The row behind the pop-up.
+        save("profile_v2_foods_no_country")
+    }
+    @Test fun ringWhenGaining() { show(listOf(today - 9, today), goal = Goal.GAIN); rule.onNodeWithText("100%").assertExists(); save("profile_v2_gain") }
+    @Test fun ringWhenStaying() { show(listOf(today - 9, today), goal = Goal.MAINTAIN); save("profile_v2_maintain") }
+    @Test fun goalReached() { show(listOf(today - 9, today), dark = false, now = 99.5f); rule.onNodeWithText("100%").assertExists(); save("profile_v2_reached") }
     @Test fun unitsPopup() { show(listOf(today)); openRow("Units"); rule.onNodeWithText("Body weight").assertExists(); save("profile_v2_units") }
     @Test fun numbersPopup() { show(listOf(today)); openRow("BMI"); rule.onNodeWithText("Started at").assertExists(); save("profile_v2_numbers") }
     @Test fun moreAsksBeforeErasing() {

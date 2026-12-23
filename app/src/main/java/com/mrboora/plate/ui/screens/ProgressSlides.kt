@@ -35,7 +35,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -151,7 +156,7 @@ private fun ColumnScope.CalorieSlide(
             Text(line, style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
     }
-    MonthHeader(ym, onTargetLine(ym, byDay), onMonth)
+    MonthHeader(ym, onTargetLine(ym, byDay), headerLines(), onMonth)
     CalorieGrid(ym, byDay, onOpenDay, sixRows = true)
     StatusKey(Modifier.padding(top = 8.dp))
     if (!now.empty) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -187,7 +192,7 @@ private fun NutrientSlide(
         }
     }
     val said = nutrientWord(m)
-    MonthHeader(ym, if (known(m) == 0) "Not enough info on $said yet" else "Enough on ${NutrientsDay.ofDays(enough(m), known(m))} of $said", onMonth)
+    MonthHeader(ym, if (known(m) == 0) "Not enough info on $said yet" else "Enough on ${NutrientsDay.ofDays(enough(m), known(m))} of $said", headerLines(), onMonth)
     MonthGrid(ym, sixRows = true, chosen = LocalDate.ofEpochDay(chosen), onDay = onChoose) { date ->
         when (days[date.toEpochDay()]?.mark(m, goals) ?: NutrientsDay.Mark.NOT_LOGGED) {
             NutrientsDay.Mark.ENOUGH -> DayLook(StatusColors.soft(DayStatus.ON_TARGET, c), c.good, "enough")
@@ -240,8 +245,23 @@ private fun WeekSlide(goals: NutrientGoals, week: Map<Long, NutrientsDay.DayInfo
                 marks.forEach { (date, mark) ->
                     val shape = RoundedCornerShape(14.dp)
                     Box(
-                        Modifier.weight(1f).clip(shape)
-                            .background(if (mark == NutrientsDay.Mark.ENOUGH) StatusColors.soft(DayStatus.ON_TARGET, c) else Color.Transparent)
+                        // Today's outline sits just outside, so every day stays the same size.
+                        Modifier.weight(1f).drawBehind {
+                            if (date == today) {
+                                val out = 2.dp.toPx()
+                                drawRoundRect(
+                                    c.ink, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out), CornerRadius(16.dp.toPx()),
+                                    style = Stroke(1.5.dp.toPx()),
+                                )
+                            }
+                        }.clip(shape)
+                            .background(
+                                when (mark) {
+                                    NutrientsDay.Mark.ENOUGH -> StatusColors.soft(DayStatus.ON_TARGET, c)
+                                    NutrientsDay.Mark.UNDER -> StatusColors.soft(DayStatus.UNDER, c)
+                                    else -> Color.Transparent
+                                },
+                            )
                             .let {
                                 when {
                                     mark == NutrientsDay.Mark.UNDER -> it.border(1.5.dp, c.water, shape)
@@ -260,8 +280,12 @@ private fun WeekSlide(goals: NutrientGoals, week: Map<Long, NutrientsDay.DayInfo
             }
         }
     }
-    Text("Filled green: enough. Blue ring: under. Grey: not enough info.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp))
+    Text("Green: enough. Blue: under. Dashed: estimated. Plain: no info.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp))
 }
+
+/** With large text the line under the month wraps: both months keep room for it, so they start at one height. */
+@Composable
+private fun headerLines() = LocalDensity.current.fontScale.let { if (it > 1.7f) 3 else if (it > 1.15f) 2 else 1 }
 
 /** "vitamin D", "iron": the name inside a sentence. */
 private fun nutrientWord(m: Micro) = NutrientsDay.name(m).replaceFirstChar { it.lowercase() }

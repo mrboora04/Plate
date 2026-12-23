@@ -51,10 +51,11 @@ class NutrientsCardTest {
     private val goals = NutrientGoals.forPerson(
         File("src/main/assets/dri_targets.csv").readLines().asSequence().let { NutrientGoals.parse(it) }, Sex.MALE, 35, 2200,
     )
+    private var logged by androidx.compose.runtime.mutableStateOf(entries)
     private fun hooks(hour: Int = 20, multi: Boolean = false, avoid: Set<String> = emptySet()) = NutrientHooks(
         range = { d, g -> NutrientsDay.range(entries, 20_000L, d, g) },
         tip = { m, t, left, g -> NutrientsDay.tip(m, t, listOf(milk to 250f), left, g = g) },
-        onAddTip = {}, multiOn = multi, avoid = avoid, hour = { hour }, bottle = mapOf("vitD" to 15f, "iron" to 10f, "folate" to 1020f, "calcium" to 200f, "zinc" to 7.5f),
+        onAddTip = { logged = logged + e("Milk, 3.25%", "vitD=4.8;calcium=283") }, onUndoTip = { _, _ -> logged = logged.dropLast(1) }, multiOn = multi, avoid = avoid, hour = { hour }, bottle = mapOf("vitD" to 15f, "iron" to 10f, "folate" to 1020f, "calcium" to 200f, "zinc" to 7.5f),
     )
 
     private fun save(name: String) {
@@ -65,6 +66,7 @@ class NutrientsCardTest {
     }
 
     private fun show(list: List<FoodEntry>, h: NutrientHooks, scale: Float = 1f, premium: Boolean = true, dark: Boolean = false) {
+        logged = list
         rule.setContent {
             val d = androidx.compose.ui.platform.LocalDensity.current
             androidx.compose.runtime.CompositionLocalProvider(
@@ -72,7 +74,7 @@ class NutrientsCardTest {
             ) {
                 PlateTheme(dark = dark) {
                     Box(Modifier.fillMaxSize().background(Plate.colors.ground).padding(16.dp_)) {
-                        if (premium) NutrientsCard(list, isToday = true, kcalLeft = 700f, goals = goals, hooks = h)
+                        if (premium) NutrientsCard(logged, isToday = true, kcalLeft = 700f, goals = goals, hooks = h)
                         else com.mrboora.plate.ui.screens.NutrientsTeaser({}, {})
                     }
                 }
@@ -88,6 +90,34 @@ class NutrientsCardTest {
         rule.onNodeWithText("Added. Undo").performClick()
         rule.onNodeWithText("Add, +283 mg").assertExists()
     }
+    /** The whole Today: the switch with its blue dot, and both sides of it. */
+    private fun today(dark: Boolean) {
+        val p = com.mrboora.plate.data.Profile(
+            name = "Vishal", sex = Sex.MALE, age = 28, heightCm = 175f, weightKg = 80f, goalWeightKg = 75f,
+            activity = com.mrboora.plate.data.Activity.entries[1], goal = com.mrboora.plate.data.Goal.LOSE, paceKgPerWeek = 0.5f, waterGoalMl = 2500,
+        )
+        val h = hooks()
+        val name = if (dark) "_dark" else ""
+        rule.setContent {
+            PlateTheme(dark = dark) {
+                Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
+                    com.mrboora.plate.ui.screens.TodayScreen(
+                        p, com.mrboora.plate.data.Nutrition.targets(p), java.time.LocalDate.now().toEpochDay(), logged, 1250,
+                        androidx.compose.foundation.layout.PaddingValues(top = 24.dp_, bottom = 16.dp_), {}, {}, {}, {}, {},
+                        nutrientsTab = { NutrientsCard(logged, isToday = true, kcalLeft = 700f, goals = goals, hooks = h) },
+                        nutrientsLow = com.mrboora.plate.ui.screens.nutrientsLow(logged, true, goals, h), dayLine = true, pictures = true,
+                    )
+                }
+            }
+        }
+        save("today_switch_meals$name")
+        rule.onNodeWithText("Nutrients").performClick()
+        rule.mainClock.advanceTimeBy(600)
+        save("today_switch_nutrients$name")
+    }
+    @Test @Config(qualifiers = "w411dp-h1700dp-xxhdpi") fun todaySwitch() = today(false)
+    @Test @Config(qualifiers = "w411dp-h1700dp-xxhdpi") fun todaySwitchDark() = today(true)
+
     @Test fun allThenBottle() {
         show(entries, hooks(multi = true))
         rule.onNodeWithText("All 11").performClick(); save("nutrients_all")

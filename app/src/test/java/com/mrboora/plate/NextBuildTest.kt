@@ -284,6 +284,30 @@ class NextBuildTest {
         shot("shake_india")
     }
 
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun fruitHadBeforeHasAGoldEdge() {
+        val had: suspend () -> Set<String> = { setOf("Mango", "Blueberries") }
+        show { CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalFruitsHad provides had) { ShakeBuilder({ parts }, { emptyList() }, {}, { _, _ -> }, preview = parts) } }
+        shot("shake_gold_edge")
+    }
+
+    /** One frame from the middle of a food's row growing into its page. */
+    @Test fun aFoodGrowsIntoItsPage() {
+        show {
+            AddFoodScreen(
+                Meal.SNACK, "Today", listOf(FoodCatalog.foods.first { it.name == "Banana" }),
+                { emptyList() }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
+                { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
+            )
+        }
+        shot("food_grows_1_before")
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Banana").performClick()
+        repeat(10) { rule.mainClock.advanceTimeByFrame() }
+        shot("food_grows_2_middle", settle = false)
+        rule.mainClock.autoAdvance = true
+        shot("food_grows_3_after")
+    }
+
     @Test fun oneMoreCountryComesAfterYours() {
         fun f(n: String, vararg c: String) = FoodItem(n, kcal100 = 1f, protein100 = 0f, carbs100 = 0f, fat100 = 0f, servingG = 1f, servingLabel = "", countries = c.toSet())
         val list = listOf(f("a", "US"), f("b", "IN"), f("c", "CA"))

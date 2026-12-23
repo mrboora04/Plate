@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -55,7 +56,7 @@ class ProgressSlidesTest {
     private val weights = listOf(WeightEntry(today - 21, 110.4f), WeightEntry(today, 109.5f))
     private val goals = NutrientGoals.forPerson(File("src/main/assets/dri_targets.csv").readLines().asSequence().let { NutrientGoals.parse(it) }, Sex.MALE, 27, targets.kcal)
 
-    private val entries = (0L..40L).filter { it != 5L }.map { back ->
+    private val entries = (0L..220L).filter { it != 5L }.map { back ->
         val good = back % 3 == 0L
         FoodEntry(
             day = today - back, meal = Meal.LUNCH, name = "Dal and rice", brand = "", grams = 400f,
@@ -98,6 +99,18 @@ class ProgressSlidesTest {
 
     @Test fun light() { show(); walk("progress_slides") }
     @Test fun dark() { show(dark = true); walk("progress_slides_dark") }
+    /** A month that needs six rows fits the same card. */
+    @Test fun sixRowMonth() {
+        show()
+        rule.waitForIdle()
+        var m = java.time.YearMonth.now()
+        while (m.atDay(1).dayOfWeek.value % 7 + m.lengthOfMonth() <= 35) {
+            m = m.minusMonths(1)
+            rule.onAllNodesWithContentDescription("Previous month")[0].performClick()
+            rule.waitForIdle()
+        }
+        save("progress_slides_six_rows")
+    }
     @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun largeText() {
         org.robolectric.RuntimeEnvironment.setFontScale(1.5f); show(); walk("progress_slides_large")
     }

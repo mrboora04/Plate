@@ -567,7 +567,9 @@ private fun MealsCard(
                     Text(
                         "$time · $brand${e.amountText} · " + if (e.protein == 0f && e.carbs == 0f && e.fat == 0f && e.kcal > 20f) "calories only"
                         else "P ${e.protein.roundToInt()} · C ${e.carbs.roundToInt()} · F ${e.fat.roundToInt()}",
-                        style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, overflow = TextOverflow.Ellipsis,
+                        // Large text: carbs and fat go to the next line instead of being cut.
+                        maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 3 else 1,
                     )
                 }
                 // No + or × on the row: tap the food to change, move or remove it (Dec 10).

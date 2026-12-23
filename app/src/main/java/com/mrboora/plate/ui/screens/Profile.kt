@@ -249,7 +249,7 @@ fun ProfileScreen(
         }
         Popup.TARGET -> ProfileSheet("Daily target", close) { TargetBody(profile, targets, burnFactor, onUndoBurn, u) }
         Popup.FOODS -> ProfileSheet("Your foods", close) {
-            CountryChoice(country, phoneCountry, extraCountry, onCountry, onExtraCountry)
+            CountryChoice(country, phoneCountry, extraCountry, packs.canada, onCountry, onExtraCountry)
             Spacer(Modifier.height(18.dp))
             YourFoodsChoices(packs, onAddPlace, onRemovePlace, onCanada, setOf(country, extraCountry))
         }
@@ -461,14 +461,16 @@ private fun ExtraSwitch(title: String, says: String, on: Boolean, onChange: (Boo
  * One chosen by hand in an earlier version stays until they go back to the phone's.
  */
 @Composable
-private fun CountryChoice(country: String, phone: String, extra: String, onCountry: (String) -> Unit, onExtra: (String) -> Unit) {
+private fun CountryChoice(country: String, phone: String, extra: String, canadaOn: Boolean, onCountry: (String) -> Unit, onExtra: (String) -> Unit) {
     val c = Plate.colors
     val name = com.mrboora.plate.data.Country::name
     var picking by remember { mutableStateOf(false) }
+    // A place whose foods are already on isn't offered again.
+    val offered = com.mrboora.plate.data.Country.ADDABLE.filter { it != country && !(it == com.mrboora.plate.data.Country.CA && canadaOn) }
     Column(Modifier.fillMaxWidth().animateContentSize()) {
         Eyebrow("Your country")
         Text(name(country), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
-        if (country == phone || phone.isEmpty()) Text(if (country.isEmpty()) "Your phone doesn't say" else "From your phone", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        if (country == phone || phone.isEmpty()) Text(if (country.isNotEmpty()) "From your phone" else "Your phone doesn't say" + if (canadaOn) ", so Canada's foods are on" else "", style = MaterialTheme.typography.bodySmall, color = c.muted)
         else Row(verticalAlignment = Alignment.CenterVertically) {
             Text("You chose this. Your phone says ${name(phone)}.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
             TextButton({ onCountry(phone) }) { Text("Use phone") }
@@ -480,10 +482,11 @@ private fun CountryChoice(country: String, phone: String, extra: String, onCount
                 Text(name(extra), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
             }
             TextButton({ onExtra(""); picking = false }) { Text("Remove") }
-        } else if (!picking) TextButton({ picking = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("+ Add one more country") }
+        } else if (offered.isEmpty()) Unit
+        else if (!picking) TextButton({ picking = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("+ Add one more country") }
         else {
             Text("Add one more country", style = MaterialTheme.typography.titleMedium)
-            com.mrboora.plate.data.Country.ADDABLE.filter { it != country }.forEach { code ->
+            offered.forEach { code ->
                 Text(
                     name(code), style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { picking = false; onExtra(code) }.padding(vertical = 14.dp),
@@ -511,6 +514,8 @@ private fun <T> UnitRow(label: String, options: List<T>, chosen: T, name: (T) ->
 
 fun goalProgress(goal: Goal, start: Float, now: Float, target: Float): Float {
     if (goal == Goal.MAINTAIN) return if (abs(now - target) <= 1f) 1f else 0.5f
+    // Past the goal is reached, whichever side the start was on.
+    if (if (goal == Goal.LOSE) now <= target else now >= target) return 1f
     val total = target - start
     if (abs(total) < 0.01f) return 1f
     return ((now - start) / total).coerceIn(0f, 1f)

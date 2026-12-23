@@ -243,11 +243,11 @@ internal fun onTargetLine(ym: YearMonth, byDay: Map<Long, DaySummary>): String {
 
 /** The month's name, a line about it, and the arrows. */
 @Composable
-internal fun MonthHeader(ym: YearMonth, line: String, onMonth: (YearMonth) -> Unit) {
+internal fun MonthHeader(ym: YearMonth, line: String, lines: Int = 1, onMonth: (YearMonth) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             com.mrboora.plate.ui.components.WholeWordsText(ym.format(DateTimeFormatter.ofPattern("MMMM yyyy")), style = MaterialTheme.typography.titleLarge)
-            Text(line, style = MaterialTheme.typography.bodySmall.merge(tab), color = Plate.colors.muted)
+            Text(line, style = MaterialTheme.typography.bodySmall.merge(tab), color = Plate.colors.muted, minLines = lines)
         }
         IconButton({ onMonth(ym.minusMonths(1)) }) { Icon(Icons.Rounded.ChevronLeft, "Previous month") }
         IconButton({ onMonth(ym.plusMonths(1)) }, enabled = ym < YearMonth.now()) { Icon(Icons.Rounded.ChevronRight, "Next month") }

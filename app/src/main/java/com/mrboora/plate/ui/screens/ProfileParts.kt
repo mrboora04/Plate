@@ -154,7 +154,7 @@ internal fun PhotoPair(photos: ProfilePhotos, goal: Goal, modifier: Modifier = M
             if (pair) {
                 Box(
                     Modifier.offset((18 * s).dp, (74 * s).dp).size((128 * s).dp, (138 * s).dp).clip(smallRim)
-                        .background(Brush.linearGradient(listOf(lerp(rim, c.ground, .6f), lerp(rim, c.ground, .25f)))),
+                        .background(Brush.linearGradient(listOf(lerp(rim, c.ground, .35f), rim))),
                 ) {
                     BlobPhoto(first, photos.version, shown, Modifier.offset((9 * s).dp, (10 * s).dp).size((110 * s).dp, (118 * s).dp).clip(smallIn))
                 }
