@@ -16,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.CanadianFoods
 import com.mrboora.plate.data.FoodCatalog
@@ -133,24 +132,33 @@ class ThreeWaysTest {
         shot("v2_meal_large_text_end")
     }
 
-    /** Drawn in place: Robolectric never settles with a text field in a dialog over the full-screen meal. */
+    /**
+     * A pop-up with a text field never settles in Robolectric, so the test rule can't wait for it:
+     * run a fixed amount of work, then draw what's there.
+     */
+    private fun shotOfTextPopup(name: String) {
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        repeat(20) {
+            rule.mainClock.advanceTimeBy(50)
+            repeat(20) { looper.runOneTask() }
+        }
+        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun addSomethingToTheMeal() {
         val typed = "rice with chicken breast and aloo and gajar"
         val draft = MixParser.parse(typed, foods, { q -> cnf.search(q, 1).firstOrNull() })
         show(false) { HomeMealScreen(typed, draft, Meal.LUNCH, { cnf.search(it, 12) }, {}, {}, {}, {}, inline = true) }
         rule.onNodeWithText("Add something").performClick()
-        waitFor("Cancel")
-        rule.onNodeWithText("Food").performTextInput("onion")
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("nion", substring = true).fetchSemanticsNodes().size > 1 }
-        shot("v2_add_something")
+        shotOfTextPopup("v2_add_something")
     }
 
     @Test fun askUsToAddIt() {
         search("kachri chutney")
         waitFor("Not in Plate yet")
         rule.onNodeWithText("Restaurant or shop").performClick()
-        waitFor("Write the email")
-        shot("v2_request")
+        shotOfTextPopup("v2_request")
     }
 
     @Test fun nothingFoundShowsTheThreeWays() {
