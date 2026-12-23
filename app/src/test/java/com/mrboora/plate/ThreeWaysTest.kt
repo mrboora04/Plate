@@ -136,7 +136,7 @@ class ThreeWaysTest {
     /** Drawn in place: Robolectric never settles with a text field in a dialog over the full-screen meal. */
     @Test fun addSomethingToTheMeal() {
         val typed = "rice with chicken breast and aloo and gajar"
-        val draft = MixParser.parse(typed, foods) { cnf.search(it, 1).firstOrNull() }!!
+        val draft = MixParser.parse(typed, foods, { q -> cnf.search(q, 1).firstOrNull() })
         show(false) { HomeMealScreen(typed, draft, Meal.LUNCH, { cnf.search(it, 12) }, {}, {}, {}, {}, inline = true) }
         rule.onNodeWithText("Add something").performClick()
         waitFor("Cancel")
