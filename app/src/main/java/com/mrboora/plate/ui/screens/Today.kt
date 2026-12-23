@@ -191,8 +191,8 @@ fun TodayScreen(
         }
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
-                Text(greeting() + ",", style = MaterialTheme.typography.headlineMedium, color = c.muted)
-                Text(profile.name.uppercase(), style = PosterType.hero, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                Text(greeting() + ",", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp, lineHeight = 24.sp), color = c.muted)
+                Text(profile.name.uppercase(), style = PosterType.hero.copy(fontSize = 50.sp, lineHeight = 47.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
         item { Hero(eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT }) }
