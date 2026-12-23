@@ -341,6 +341,21 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         }
     }
 
+    // "Count them" on the forecast: kept here, so Profile and Progress always say the same date.
+    var forecastLow by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val forecast = @Composable {
+        val weekSetup by vm.weekBurn.collectAsStateWithLifecycle()
+        val premiumOn = com.mrboora.plate.data.Premium.on.value
+        val levelFor = remember(weekSetup, profile, premiumOn) { vm.forecastLevels() }
+        com.mrboora.plate.ui.screens.ForecastInput(
+            todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
+            onAddWorkout = vm::addWorkout, onDeleteWorkout = vm::deleteWorkout,
+            history = history, workoutsByDay = workoutsByDay, levelFor = levelFor,
+            dayOffToday = weekSetup.isDayOff(java.time.LocalDate.ofEpochDay(PlateViewModel.today()).dayOfWeek),
+            includeLow = forecastLow, onIncludeLow = { forecastLow = it },
+        )
+    }
+
     // Add food keeps the tabs under it; a food's amount page takes the whole screen.
     val onAddFood = route?.startsWith("add/") == true
     var foodPage by remember { mutableStateOf(false) }
@@ -531,6 +546,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 ProgressScreen(
                     profile, targets, weights, history, content, vm::logWeight, vm::deleteWeight,
                     startLogging = openWeightLog,
+                    slides = if (!com.mrboora.plate.data.Premium.on.value) null else com.mrboora.plate.ui.screens.ProgressNutrients(
+                        remember(targets.kcal, profile) { vm.nutrientGoals(targets.kcal) }, forecast(), vm::nutrientDays,
+                    ),
                     selfieDays = selfieDays.toSet(), selfieVersion = selfieVersion,
                     selfiesUnlocked = selfiesShown, onUnlockSelfies = revealSelfies,
                     selfies = {
@@ -560,9 +578,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 )
             }
             composable(Tab.PROFILE.route) {
-                val weekSetup by vm.weekBurn.collectAsStateWithLifecycle()
-                val premiumOn = com.mrboora.plate.data.Premium.on.value
-                val levelFor = remember(weekSetup, profile, premiumOn) { vm.forecastLevels() }
                 val nutrientSettings by vm.nutrientSettings.collectAsStateWithLifecycle()
                 ProfileScreen(
                     profile, targets, currentKg, com.mrboora.plate.data.StartWeight.get(context) ?: weights.firstOrNull()?.kg ?: profile.weightKg, content,
@@ -580,12 +595,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         runCatching { pickInstallers.launch(arrayOf("application/vnd.android.package-archive")) }
                             .onFailure { scope.launch { snackbar.showSnackbar("No file manager found to pick the files.") } }
                     },
-                    forecast = com.mrboora.plate.ui.screens.ForecastInput(
-                        todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
-                        onAddWorkout = vm::addWorkout, onDeleteWorkout = vm::deleteWorkout,
-                        history = history, workoutsByDay = workoutsByDay, levelFor = levelFor,
-                        dayOffToday = weekSetup.isDayOff(java.time.LocalDate.ofEpochDay(PlateViewModel.today()).dayOfWeek),
-                    ),
+                    forecast = forecast(),
                     selfieSettings = {
                         com.mrboora.plate.ui.components.SelfieSettings(
                             count = selfieDays.size, locked = selfieLock, canLock = com.mrboora.plate.data.Selfies.canLock(context),

@@ -8,6 +8,7 @@ import com.mrboora.plate.data.weight
 import com.mrboora.plate.data.weightRaw
 import com.mrboora.plate.data.weightValue
 import com.mrboora.plate.data.num1
+import com.mrboora.plate.data.volume
 import com.mrboora.plate.data.volumeNumber
 import com.mrboora.plate.data.height
 import com.mrboora.plate.ui.theme.PosterType
@@ -130,9 +131,8 @@ fun ProfileScreen(
     val u = LocalUnits.current
     var confirmReset by remember { mutableStateOf(false) }
     var sheet by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Popup?>(null) }
-    // One answer for the goal's date: the card and the Forecast pop-up share it.
-    var includeLow by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    val now = forecast?.let { rememberForecast(profile, currentKg, it, includeLow) }
+    // One answer for the goal's date: the card, the Forecast pop-up and Progress share it.
+    val now = forecast?.let { rememberForecast(profile, currentKg, it) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val side = Modifier.padding(horizontal = 16.dp)
 
@@ -240,7 +240,7 @@ fun ProfileScreen(
     when (sheet) {
         null -> {}
         Popup.FORECAST -> if (forecast != null) ProfileSheet("Forecast", close) {
-            ForecastBody(profile, currentKg, targets.kcal, forecast, includeLow) { includeLow = it }
+            ForecastBody(profile, currentKg, targets.kcal, forecast)
         }
         Popup.TARGET -> ProfileSheet("Daily target", close) { TargetBody(profile, targets, burnFactor, onUndoBurn, u) }
         Popup.FOODS -> ProfileSheet("Your foods", close) {
@@ -304,16 +304,12 @@ private fun GoalLine(profile: Profile, targets: Targets, u: Units.Prefs) {
     }
 }
 
-/** How far you've come, and the one date the log points to. Tap for how it's worked out. */
-@Composable
-private fun GoalCard(
-    profile: Profile, currentKg: Float, startKg: Float, now: ForecastNow?, today: Long, u: Units.Prefs, modifier: Modifier, onOpen: () -> Unit,
-) {
-    val c = Plate.colors
+/** "100 kg by Sep 5" and "at what you eat now": the same words on Profile and Progress. */
+internal fun goalWords(profile: Profile, currentKg: Float, now: ForecastNow?, today: Long, u: Units.Prefs): Pair<String, String> {
     val goalKg = u.weight(profile.goalWeightKg)
     val weeks = Nutrition.weeksToGoal(profile, currentKg)
     val day = now?.takeIf { !it.empty }?.result?.goalDay
-    val (title, line) = when {
+    return when {
         profile.goal == Goal.MAINTAIN -> "Stay at $goalKg" to "Holding steady around here"
         weeks == 0 -> goalKg to "You've reached it"
         day != null -> "$goalKg by ${goalDate(day, today)}" to "at what you eat now"
@@ -321,6 +317,15 @@ private fun GoalCard(
         now.empty -> goalKg to "Log a meal to see your date"
         else -> goalKg to "Not at this rate, going by what you eat now"
     }
+}
+
+/** How far you've come, and the one date the log points to. Tap for how it's worked out. */
+@Composable
+private fun GoalCard(
+    profile: Profile, currentKg: Float, startKg: Float, now: ForecastNow?, today: Long, u: Units.Prefs, modifier: Modifier, onOpen: () -> Unit,
+) {
+    val c = Plate.colors
+    val (title, line) = goalWords(profile, currentKg, now, today, u)
     PlateCard(modifier, padding = 0.dp) {
         Row(
             Modifier.fillMaxWidth().then(if (now != null) Modifier.clickable(onClickLabel = "See how", onClick = onOpen) else Modifier).padding(16.dp),

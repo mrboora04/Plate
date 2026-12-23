@@ -537,7 +537,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w411dp-h2400dp-xxhdpi") fun forecastWeekLevels() { shot("forecast_week") {
         androidx.compose.foundation.layout.Column(Modifier.padding(top = 24.dp_)) {
             com.mrboora.plate.ui.screens.ForecastBody(
-                profile, current, targets.kcal, forecastInput(levelFor = weekLevels), includeLow = false, onIncludeLow = {},
+                profile, current, targets.kcal, forecastInput(levelFor = weekLevels),
             )
         }
     }
@@ -555,7 +555,6 @@ class ScreenshotTest {
             com.mrboora.plate.ui.screens.ForecastBody(
                 profile.copy(weightKg = 110f, heightCm = 180f, age = 22), 110f, targets.kcal,
                 com.mrboora.plate.ui.screens.ForecastInput(entries, 1250, emptyList(), scaleWeights, today, { _, _, _ -> }, {}, history = hist),
-                includeLow = false, onIncludeLow = {},
             )
         }
     }

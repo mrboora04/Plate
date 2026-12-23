@@ -120,6 +120,8 @@ fun ProgressScreen(
     selfiesOpen: Set<Long> = emptySet(),
     /** "Your log vs your scale" card, given what opens the weight dialog; empty to leave it out. */
     logScale: @Composable (onAddWeight: () -> Unit) -> Unit = {},
+    /** Premium: the calendar card slides on to nutrients (board NutriClear); null keeps the calendar alone. */
+    slides: ProgressNutrients? = null,
 ) {
     val c = Plate.colors
     var logging by remember { mutableStateOf(startLogging) }
@@ -156,7 +158,10 @@ fun ProgressScreen(
                 )
             }
         }
-        item { MonthCalendar(byDay, onOpenDay, Modifier.padding(horizontal = 16.dp)) }
+        item {
+            if (slides == null) MonthCalendar(byDay, onOpenDay, Modifier.padding(horizontal = 16.dp))
+            else ProgressSlides(slides, byDay, profile, current, start, onOpenDay, Modifier.padding(horizontal = 16.dp))
+        }
         item { logScale { logging = true } }
         item { selfies() }
         item {
@@ -221,84 +226,107 @@ fun ProgressScreen(
 /** This month as dots: green on target, orange over, blue under, grey not logged. */
 @Composable
 private fun MonthCalendar(byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, modifier: Modifier) {
+    var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
+    val ym = YearMonth.parse(month)
+    PlateCard(modifier) {
+        MonthHeader(ym, onTargetLine(ym, byDay)) { month = it.toString() }
+        CalorieGrid(ym, byDay, onOpenDay)
+        StatusKey(Modifier.padding(top = 10.dp))
+    }
+}
+
+/** "17 of 23 logged days on target". */
+internal fun onTargetLine(ym: YearMonth, byDay: Map<Long, DaySummary>): String {
+    val inMonth = (1..ym.lengthOfMonth()).mapNotNull { byDay[ym.atDay(it).toEpochDay()] }
+    return if (inMonth.isEmpty()) "Nothing logged yet" else "${inMonth.count { it.status == DayStatus.ON_TARGET }} of ${inMonth.size} logged days on target"
+}
+
+/** The month's name, a line about it, and the arrows. */
+@Composable
+internal fun MonthHeader(ym: YearMonth, line: String, onMonth: (YearMonth) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            com.mrboora.plate.ui.components.WholeWordsText(ym.format(DateTimeFormatter.ofPattern("MMMM yyyy")), style = MaterialTheme.typography.titleLarge)
+            Text(line, style = MaterialTheme.typography.bodySmall.merge(tab), color = Plate.colors.muted)
+        }
+        IconButton({ onMonth(ym.minusMonths(1)) }) { Icon(Icons.Rounded.ChevronLeft, "Previous month") }
+        IconButton({ onMonth(ym.plusMonths(1)) }, enabled = ym < YearMonth.now()) { Icon(Icons.Rounded.ChevronRight, "Next month") }
+    }
+}
+
+/** How a day looks on a month grid; [fill] null leaves it uncoloured. */
+internal class DayLook(val fill: Color?, val text: Color, val says: String, val dashed: Boolean = false)
+
+/** The month itself. [sixRows] keeps its height the same in every month. */
+@Composable
+internal fun MonthGrid(ym: YearMonth, sixRows: Boolean = false, chosen: LocalDate = LocalDate.now(), onDay: (Long) -> Unit, look: (LocalDate) -> DayLook) {
     val c = Plate.colors
     val today = LocalDate.now()
-    var month by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
-    val ym = YearMonth.parse(month)
-    val first = ym.atDay(1)
-    val lead = first.dayOfWeek.value % 7 // Sunday first
+    val lead = ym.atDay(1).dayOfWeek.value % 7 // Sunday first
     val days = ym.lengthOfMonth()
-    val inMonth = (1..days).mapNotNull { byDay[ym.atDay(it).toEpochDay()] }
-    val onTarget = inMonth.count { it.status == DayStatus.ON_TARGET }
-
-    PlateCard(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                com.mrboora.plate.ui.components.WholeWordsText(ym.format(DateTimeFormatter.ofPattern("MMMM yyyy")), style = MaterialTheme.typography.titleLarge)
-                Text(
-                    if (inMonth.isEmpty()) "Nothing logged yet" else "$onTarget of ${inMonth.size} logged days on target",
-                    style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted,
-                )
-            }
-            IconButton({ month = ym.minusMonths(1).toString() }) { Icon(Icons.Rounded.ChevronLeft, "Previous month") }
-            IconButton({ month = ym.plusMonths(1).toString() }, enabled = ym < YearMonth.from(today)) {
-                Icon(Icons.Rounded.ChevronRight, "Next month")
-            }
+    Row(Modifier.padding(top = 10.dp)) {
+        listOf("S", "M", "T", "W", "T", "F", "S").forEach {
+            Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = c.muted)
         }
-        Spacer(Modifier.height(10.dp))
-        Row {
-            listOf("S", "M", "T", "W", "T", "F", "S").forEach {
-                Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = c.muted)
-            }
-        }
-        val cells = lead + days
-        for (row in 0 until (cells + 6) / 7) {
-            Row(Modifier.padding(top = 6.dp)) {
-                for (col in 0 until 7) {
-                    val n = row * 7 + col - lead + 1
-                    Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
-                        if (n in 1..days) {
-                            val date = ym.atDay(n)
-                            val sum = byDay[date.toEpochDay()]
-                            val status = sum?.status ?: DayStatus.NOT_LOGGED
-                            val future = date.isAfter(today)
-                            // An estimated day: a dashed ring, never a status colour (mockup, Dec 8).
-                            val estimate = sum?.estimated == true
-                            val label = if (estimate) "estimated" else when (status) {
-                                DayStatus.ON_TARGET -> "on target"; DayStatus.OVER -> "over"
-                                DayStatus.UNDER -> "under"; DayStatus.NOT_LOGGED -> "not logged"
-                            }
-                            Box(
-                                Modifier.size(34.dp).clip(CircleShape)
-                                    .background(if (future || sum == null || estimate) Color.Transparent else StatusColors.soft(status, c))
-                                    .let { if (estimate) it.dashedBorder(c.muted, 17.dp) else it }
-                                    .let { if (date == today) it.border(2.dp, c.ink, CircleShape) else it }
-                                    .let { if (!future) it.clickable { onOpenDay(date.toEpochDay()) } else it }
-                                    .semantics { contentDescription = "${date.format(DateTimeFormatter.ofPattern("MMMM d"))}, $label" },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    "$n", style = MaterialTheme.typography.labelMedium.merge(tab),
-                                    color = when {
-                                        future -> c.muted.copy(alpha = 0.5f)
-                                        sum == null || estimate -> c.muted
-                                        else -> StatusColors.strong(status, c)
-                                    },
-                                    fontWeight = if (date == today) FontWeight.Bold else FontWeight.Medium,
-                                )
-                            }
+    }
+    for (row in 0 until if (sixRows) 6 else (lead + days + 6) / 7) {
+        Row(Modifier.padding(top = 6.dp)) {
+            for (col in 0 until 7) {
+                val n = row * 7 + col - lead + 1
+                Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                    if (n in 1..days) {
+                        val date = ym.atDay(n)
+                        val future = date.isAfter(today)
+                        val l = look(date)
+                        Box(
+                            Modifier.size(34.dp).clip(CircleShape)
+                                .background(if (future) Color.Transparent else l.fill ?: Color.Transparent)
+                                .let { if (l.dashed) it.dashedBorder(c.muted, 17.dp) else it }
+                                .let { if (date == chosen) it.border(2.dp, c.ink, CircleShape) else it }
+                                .let { if (!future) it.clickable { onDay(date.toEpochDay()) } else it }
+                                .semantics { contentDescription = "${date.format(DateTimeFormatter.ofPattern("MMMM d"))}, ${l.says}" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "$n", style = MaterialTheme.typography.labelMedium.merge(tab),
+                                color = if (future) c.muted.copy(alpha = 0.5f) else l.text,
+                                fontWeight = if (date == today) FontWeight.Bold else FontWeight.Medium,
+                            )
                         }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            listOf(DayStatus.ON_TARGET to "On target", DayStatus.OVER to "Over", DayStatus.UNDER to "Under").forEach { (s, l) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(StatusColors.strong(s, c)))
-                    Text(" $l", style = MaterialTheme.typography.labelSmall, color = c.muted)
-                }
+    }
+}
+
+/** The calorie month: each day in its status colour. */
+@Composable
+internal fun CalorieGrid(ym: YearMonth, byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, sixRows: Boolean = false) {
+    val c = Plate.colors
+    MonthGrid(ym, sixRows, onDay = onOpenDay) { date ->
+        val sum = byDay[date.toEpochDay()]
+        val status = sum?.status ?: DayStatus.NOT_LOGGED
+        // An estimated day: a dashed ring, never a status colour (mockup, Dec 8).
+        if (sum?.estimated == true) DayLook(null, c.muted, "estimated", dashed = true)
+        else DayLook(
+            sum?.let { StatusColors.soft(status, c) }, if (sum == null) c.muted else StatusColors.strong(status, c),
+            when (status) {
+                DayStatus.ON_TARGET -> "on target"; DayStatus.OVER -> "over"
+                DayStatus.UNDER -> "under"; DayStatus.NOT_LOGGED -> "not logged"
+            },
+        )
+    }
+}
+
+@Composable
+internal fun StatusKey(modifier: Modifier = Modifier) {
+    val c = Plate.colors
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        listOf(DayStatus.ON_TARGET to "On target", DayStatus.OVER to "Over", DayStatus.UNDER to "Under").forEach { (s, l) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(StatusColors.strong(s, c)))
+                Text(" $l", style = MaterialTheme.typography.labelSmall, color = c.muted)
             }
         }
     }

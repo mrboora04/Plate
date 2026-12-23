@@ -86,6 +86,9 @@ class ForecastInput(
     val levelFor: ((Long) -> Float)? = null,
     /** Week mode only: today is one of the person's days off. */
     val dayOffToday: Boolean = false,
+    /** "Count them": half-logged days are in the average too. One answer, so every screen says one date. */
+    val includeLow: Boolean = false,
+    val onIncludeLow: (Boolean) -> Unit = {},
 )
 
 /** The forecast itself, worked out once so the goal card and its pop-up always say the same date. */
@@ -96,7 +99,8 @@ internal class ForecastNow(val basis: Forecast.Basis, val result: Forecast.Resul
  * so), against resting energy × 1.2 for everyday life plus the workouts you log.
  */
 @Composable
-internal fun rememberForecast(profile: Profile, currentKg: Float, d: ForecastInput, includeLow: Boolean): ForecastNow {
+internal fun rememberForecast(profile: Profile, currentKg: Float, d: ForecastInput): ForecastNow {
+    val includeLow = d.includeLow
     val eatenToday = d.meals.sumOf { it.kcal.toDouble() }.toFloat()
     val workoutToday = d.workouts.sumOf { it.kcal }.toFloat()
     val minKcal = Forecast.halfLoggedBelow(profile, currentKg)
@@ -116,8 +120,8 @@ internal fun goalDate(day: Long, today: Long): String =
 @Composable
 internal fun ForecastBody(
     profile: Profile, currentKg: Float, targetKcal: Int, d: ForecastInput,
-    includeLow: Boolean, onIncludeLow: (Boolean) -> Unit,
 ) {
+    val includeLow = d.includeLow
     val c = Plate.colors
     val u = LocalUnits.current
     fun kg(v: Float) = num1(u.weightValue(v))
@@ -126,7 +130,7 @@ internal fun ForecastBody(
     var math by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (adding) WorkoutDialog(currentKg, onDismiss = { adding = false }) { k, m, kcal -> d.onAddWorkout(k, m, kcal); adding = false }
 
-    val now = rememberForecast(profile, currentKg, d, includeLow)
+    val now = rememberForecast(profile, currentKg, d)
     val b = now.basis
     val f = now.result
     val week = d.levelFor != null
@@ -205,7 +209,7 @@ internal fun ForecastBody(
             else "Left out ${b.skipped} half-logged day${if (b.skipped == 1) "" else "s"} (under " + "%,d kcal).".format(now.minKcal.roundToInt()),
             style = small, color = c.muted, modifier = Modifier.weight(1f),
         )
-        TextButton({ onIncludeLow(!includeLow) }) { Text(if (includeLow) "Leave them out" else if (b.skipped == 1) "Count it" else "Count them") }
+        TextButton({ d.onIncludeLow(!includeLow) }) { Text(if (includeLow) "Leave them out" else if (b.skipped == 1) "Count it" else "Count them") }
     }
     if (!b.todayOnly) SheetLine("Today so far", "%,d kcal".format(now.eatenToday.roundToInt()))
     SheetLine("Water, no calories", "${u.volumeNumber(d.waterMl)} ${u.volume.label}", c.water)
