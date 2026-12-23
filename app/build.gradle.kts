@@ -65,6 +65,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // The whole assertion in the run's log, not just the line number.
+            it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
             it.systemProperty("screenshots.dir", rootProject.file("docs/screenshots").absolutePath)
             // Screenshots through Android's hardware copy, so layers (shared transitions) are drawn too.
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")

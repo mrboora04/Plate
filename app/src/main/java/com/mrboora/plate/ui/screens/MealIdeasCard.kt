@@ -224,11 +224,11 @@ private fun RecipeSheet(
             Text(idea.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
                 if (eatenBefore) "From a home recipe" else "New for you · from a home recipe",
-                Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(c.dayOn).padding(horizontal = 10.dp, vertical = 3.dp),
-                style = MaterialTheme.typography.bodySmall, color = c.onDay,
+                Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 10.dp, vertical = 3.dp),
+                style = MaterialTheme.typography.bodySmall, color = c.ink,
             )
             Text(
-                "The whole pot makes about ${dish.servings} portions · ≈%,d kcal each".format(part.kcal.roundToInt()),
+                "The whole pot makes about %d portions · ≈%,d kcal each".format(dish.servings, part.kcal.roundToInt()),
                 Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted,
             )
             // Wraps under the title at large text sizes.
