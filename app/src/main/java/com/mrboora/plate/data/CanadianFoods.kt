@@ -20,6 +20,10 @@ class CanadianFoods(private val context: Context) {
 
     fun search(query: String, limit: Int = 40): List<FoodItem> = rank(load().map { it.first }, query, limit)
 
+    /** Foods whose names sound like [query], the shortest names first. */
+    fun soundsLike(query: String, limit: Int = 8): List<FoodItem> =
+        load().map { it.first }.filter { Spelling.sounds(it.name, query) }.sortedBy { it.name.length }.take(limit)
+
     /** The food with exactly this Health Canada name. */
     fun byName(name: String): FoodItem? = load().firstOrNull { it.first.name == name }?.first
 

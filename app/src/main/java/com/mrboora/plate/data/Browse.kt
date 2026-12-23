@@ -75,6 +75,10 @@ class RestaurantFoods(private val context: Context) {
     fun find(key: String): FoodItem? =
         (byKey ?: load().associate { it.first.key to it.first }.also { byKey = it })[key]
 
+    /** Menu items whose names sound like [query] ("mcflury", "doubledouble"). */
+    fun soundsLike(query: String, limit: Int = 8): List<FoodItem> =
+        load().asSequence().map { it.first }.filter { Spelling.sounds("${it.brand} ${it.name}", query) }.take(limit).toList()
+
     fun menu(chain: String): List<FoodItem> = load().map { it.first }.filter { it.brand == chain }
         .sortedBy { if (country in Country.WITH_MENUS && country !in it.countries) 1 else 0 }
 

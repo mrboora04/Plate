@@ -450,6 +450,7 @@ private fun AddFoodBody(
         // Not when a result already has the words, even typed a little wrong (2.16.8 test: "mong dal"
         // found Moong Dal and still asked "Did you mean long dal?").
         suggestion = if (query.trim().length >= 3 && mine.isEmpty() && local.size < 3 && local.none { it.origin == com.mrboora.plate.data.Sources.PACK } && !com.mrboora.plate.data.MixParser.looksLikeMix(query) &&
+            local.none { com.mrboora.plate.data.Spelling.sounds("${it.brand} ${it.name}", query) } &&
             !com.mrboora.plate.data.Spelling.foundAll(query, local.map { "${it.brand} ${it.name}" })) didYouMean(query)
             // Not just the query with its last letters cut off ("zqxv bhindi thin" for "... thing").
             ?.takeUnless { query.trim().lowercase().startsWith(it.trim().lowercase()) }

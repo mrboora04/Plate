@@ -216,6 +216,8 @@ object Packs {
                 has(english, words) -> 3
                 // A word typed a little wrong, or an English word with a local one ("mustard saag").
                 has((own + english).joinToString(" "), words, loose = true) -> 4
+                // Joined, split or spelled by sound ("gulabjamun").
+                (own + english).any { Spelling.sounds(it, q) } -> 5
                 else -> return@mapNotNull null
             }
             f to rank

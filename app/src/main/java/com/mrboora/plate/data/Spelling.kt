@@ -75,6 +75,28 @@ object Spelling {
      */
     fun enough(score: Int, terms: Int): Boolean = score == terms || (terms >= 3 && score >= terms - 1)
 
+    /**
+     * A word as it sounds, so one dish's many spellings meet: v, w and b alike, "ee" as "i", "oo" as
+     * "u", "sh" as "s", "dh" as "d", and double letters once ("paneer"/"panir", "vada"/"wada").
+     */
+    fun sound(word: String): String = word.replace("ee", "i").replace("oo", "u").replace("sh", "s").replace("dh", "d")
+        .replace('v', 'b').replace('w', 'b').replace(Regex("""([a-z])\1+"""), "$1")
+
+    /**
+     * Whether [name] is what [query] says by sound, with words joined or split either way:
+     * "gulabjamun" finds "Gulab Jamun". No model, nothing leaves the phone.
+     */
+    fun sounds(name: String, query: String): Boolean {
+        val asked = query.lowercase().replace("'", "").replace("’", "").split(split).filter { it.isNotEmpty() }.map(::sound)
+        val joined = asked.joinToString("")
+        if (joined.length < 4) return false
+        val has = soundCache.getOrPut(name) { name.lowercase().replace("'", "").replace("’", "").split(split).filter { it.isNotEmpty() }.map(::sound) }
+        if (asked.all { q -> q.length >= 2 && has.any { it.startsWith(q) } }) return true
+        return has.indices.any { i -> has.subList(i, has.size).joinToString("").startsWith(joined) }
+    }
+
+    private val soundCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+
     /** Whether one of [names] has every word of [query], as typed or a little wrong (then no "Did you mean"). */
     fun foundAll(query: String, names: List<String>): Boolean {
         val terms = words(query)

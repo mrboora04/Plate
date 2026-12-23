@@ -590,7 +590,14 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun searchCommon(q: String, variants: List<String>, seen: HashSet<String>): List<FoodItem> {
-        val found = com.mrboora.plate.data.Spelling.exactFirst(variants.flatMap { searchOne(it) }.filter { seen.add(it.key) }, variants)
+        val spelled = com.mrboora.plate.data.Spelling.exactFirst(variants.flatMap { searchOne(it) }.filter { seen.add(it.key) }, variants)
+        // After every real match: names that sound the same, words joined or split.
+        val found = if (spelled.size >= 8) spelled else spelled + withContext(Dispatchers.Default) {
+            val S = com.mrboora.plate.data.Spelling
+            val mine = dao.allSaved().filter { S.sounds("${it.brand} ${it.name}", q) }.map { current(it) }
+            val everyday = com.mrboora.plate.data.FoodCatalog.foods.filter { S.sounds(it.name, q) }
+            (mine + everyday + restaurants.soundsLike(q).filter(::shown) + canadian.soundsLike(q)).filter { seen.add(it.key) }
+        }
         if (!com.mrboora.plate.data.Premium.on.value || !packs.value.canada) return found
         // Brands first (Busch Ice, Keith's), Health Canada's plain beer after them (BrandSearch board).
         val brands = withContext(Dispatchers.Default) { beers.search(q) }.filter { seen.add(it.key) }
