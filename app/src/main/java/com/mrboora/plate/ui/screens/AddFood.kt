@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -1274,6 +1276,8 @@ internal fun AmountSheet(
         if (drinks.isEmpty()) return@LaunchedEffect
         if (start == null) exact = true else pour(start.first, start.second)
     }
+    // Foods you weigh or scoop: one box and one row of choices at a time (board AmountCompact).
+    val measured = picks == null && !drinkMode && !homemadeMode && !tileMode && !food.perItem
     var whereFrom by remember(food) { mutableStateOf(false) }
     val sheet: @Composable (@Composable () -> Unit) -> Unit = { body ->
         if (inline) Column(Modifier.background(c.card).padding(top = 16.dp)) { body() }
@@ -1325,6 +1329,8 @@ internal fun AmountSheet(
                     homeChoice = choice; homeGrams = grams
                     text = grams?.let { (it / food.servingG).clean() } ?: ""
                 }
+            } else if (measured) {
+                MeasuredAmount(chosen, text) { text = it }
             } else {
             // Typed grams can go back to Size · How many.
             // Snap to the size and count nearest the typed amount, so "3 large = 414 g" can't sit over 200 g.
@@ -1349,19 +1355,8 @@ internal fun AmountSheet(
                 listOf(0.5f, 1f, 2f, 3f).forEach { v ->
                     FilterChip(g == v, { text = v.clean() }, label = { Text("${v.clean()} ×") })
                 }
-            } else if (picks == null && !drinkMode) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Drinks in ml (glass, can and bottle are under Pour); food in grams.
-                val drink = Portions.isDrink(food)
-                val serving = Portions.servingAmount(food)
-                FilterChip(g == serving, { text = serving.clean() }, label = { Text(Portions.servingChip(food)) })
-                if (serving != 100f) FilterChip(g == serving * 2, { text = (serving * 2).clean() }, label = { Text("× 2") })
-                if (!drink) listOf(50f, 100f, 200f).filter { it != serving }.forEach { v ->
-                    FilterChip(g == v, { text = v.clean() }, label = { Text("${v.clean()} g") })
-                }
             }
             }
-            // Cups, spoons and the hand guide are for foods you measure, not ones you count.
-            if (picks == null && !drinkMode && !homemadeMode && !tileMode) PortionHelper(food, g) { text = it.clean() }
             Spacer(Modifier.height(16.dp))
             // Drinks: typed ml → the weight the per-100 g values are for (250 ml milk = 258 g).
             val gg = Portions.weight(chosen, g ?: 0f)
@@ -1383,7 +1378,7 @@ internal fun AmountSheet(
                     listOf(part("Protein", chosen.proteinFor(gg), 'p'), part("Carbs", chosen.carbsFor(gg), 'c'), part("Fat", chosen.fatFor(gg), 'f')).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp),
                 )
-            } else Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            } else if (!measured) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Num("kcal", chosen.kcalFor(gg), estimated = chosen.isEstimate)
                 Num("Protein", chosen.proteinFor(gg), "g", 'p' in chosen.unknown, 'p' in chosen.estimated)
                 Num("Carbs", chosen.carbsFor(gg), "g", 'c' in chosen.unknown, 'c' in chosen.estimated)
@@ -1639,55 +1634,99 @@ internal fun RequestForm(
     }
 }
 
-/** Kitchen measures and the hand guide, each already turned into grams for this food. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/**
+ * A food you weigh or scoop (board AmountCompact, approved Dec 23): a label box with the exact
+ * amount on its counter, then Grams, Spoons and cups, or Your hand, one row at a time.
+ */
 @Composable
-internal fun PortionHelper(food: FoodItem, current: Float?, onPick: (Float) -> Unit) {
+internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Unit) {
     val c = Plate.colors
-    val context = androidx.compose.ui.platform.LocalContext.current
-    // The person's own cups and bottles, set up once for water, are offered for every drink.
-    val kitchen = remember(food) { Portions.kitchen(food, com.mrboora.plate.data.WaterContainers.load(context)) }
-    val hand = remember(food) { Portions.hand(food) }
-    if (kitchen.isEmpty()) return
-    val exact = kitchen.first().exact
-    fun grams(p: Portions.Portion) = "${if (p.exact) "" else "≈"}${p.grams.clean()} ${p.unit}"
-
-    Spacer(Modifier.height(14.dp))
-    Eyebrow(if (Portions.isDrink(food)) "Pour" else "Kitchen measures")
-    Spacer(Modifier.height(4.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        kitchen.forEach { p ->
-            FilterChip(current == p.grams, { onPick(p.grams) }, label = { Text("${p.name} · ${grams(p)}") })
+    val g = text.toNumber()?.takeIf { it > 0f && it <= 5000f }
+    val serving = remember(food) { Portions.servingAmount(food) }
+    val grams = remember(food) {
+        buildList {
+            val chip = Portions.servingChip(food).split(" · ")
+            add(Triple(chip.first(), chip.getOrNull(1), serving))
+            if (serving != 100f) add(Triple("× 2", null, serving * 2))
+            listOf(50f, 100f, 200f).filter { it != serving }.forEach { add(Triple("${it.clean()} g", null, it)) }
         }
     }
-    if (hand.isNotEmpty()) {
-        Spacer(Modifier.height(10.dp))
-        Eyebrow("No scale? Use your hand")
-        Spacer(Modifier.height(4.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            hand.forEach { p ->
-                FilterChip(
-                    current == p.grams, { onPick(p.grams) },
-                    label = {
-                        Column(Modifier.padding(vertical = 6.dp)) {
-                            Text(p.name, style = MaterialTheme.typography.labelLarge)
-                            Text("${p.means} · ${grams(p)}", style = MaterialTheme.typography.labelSmall, color = c.muted)
-                        }
-                    },
-                )
+    fun tiles(ps: List<Portions.Portion>) = ps.map { Triple(it.name, "${if (it.exact) "" else "≈"}${it.grams.clean()} ${it.unit}", it.grams) }
+    val kitchen = remember(food) { tiles(Portions.kitchen(food)) }
+    val hand = remember(food) { tiles(Portions.hand(food)) }
+    val rows = listOf("Grams" to grams, "Spoons and cups" to kitchen, "Your hand" to hand).filter { it.second.isNotEmpty() }
+    // Opens on the row that holds the amount it starts at.
+    var tab by remember(food) { mutableStateOf(rows.indexOfFirst { r -> r.second.any { it.third == g } }.coerceAtLeast(0)) }
+    val gg = Portions.weight(food, g ?: 0f)
+    fun step(by: Int) {
+        val v = g ?: 0f
+        val size = if (v + by < 10f) 1f else if (v + by < 50f) 5f else 10f
+        onText((v + by * size).coerceIn(1f, 5000f).clean())
+    }
+
+    Column(Modifier.fillMaxWidth().border(1.dp, c.muted, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
+                Text("${if (food.isEstimate) "≈" else ""}${food.kcalFor(gg).roundToInt()}", style = PosterType.section)
+                Text(" kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            IconButton({ step(-1) }, Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(c.ground)) { Text("−", style = MaterialTheme.typography.titleLarge) }
+            androidx.compose.foundation.text.BasicTextField(
+                text, onText, singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(color = if (g == null) c.over else c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.End),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(c.accent),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.width(52.dp).semantics { contentDescription = "Exact amount in grams" },
+            )
+            Text(" g", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 8.dp))
+            IconButton({ step(1) }, Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(c.ground)) { Text("+", style = MaterialTheme.typography.titleLarge) }
+        }
+        androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp), thickness = 2.dp, color = c.ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(
+                Triple("Protein", food.proteinFor(gg), 'p' to c.protein),
+                Triple("Carbs", food.carbsFor(gg), 'c' to c.carbs),
+                Triple("Fat", food.fatFor(gg), 'f' to c.fat),
+            ).forEach { (name, v, k) ->
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    Text(
+                        if (k.first in food.unknown) "–" else (if (k.first in food.estimated) "≈" else "") + (if (v < 10f) v.clean() else "${v.roundToInt()}") + " g",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(k.second))
+                }
             }
         }
     }
-    Text(
-        if (Portions.isDrink(food)) Portions.gramsPerMl(food).let { d ->
-            (if (d == 1f) "Drinks are measured in ml." else "Drinks are measured in ml. Calories use their weight: 250 ml = ${(250f * d).roundToInt()} g.") +
-                " \"My\" sizes are your cups and bottles from Water on Today. Not sure of a cup's size? Weigh it filled with water: 1 g is 1 ml."
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.ground).padding(4.dp)) {
+        rows.forEachIndexed { i, r ->
+            Box(
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (tab == i) c.line else c.ground).clickable { tab = i },
+                contentAlignment = Alignment.Center,
+            ) { Text(r.first, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         }
-        else if (exact && food.origin == com.mrboora.plate.data.Sources.HEALTH_CANADA) "Grams use this food's own Health Canada measure. Cups are 250 ml."
-        else if (exact) "Grams use this food's own measure. Cups are 250 ml."
-        else "≈ uses a typical weight for this kind of food. Cups are 250 ml.",
-        style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 6.dp),
-    )
+    }
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val row = rows.getOrNull(tab)?.second.orEmpty()
+        // One lit choice, even when two weigh the same.
+        val lit = row.indexOfFirst { it.third == g }
+        row.forEachIndexed { i, (name, sub, amount) ->
+            Column(
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (i == lit) c.line else c.card)
+                    .border(1.dp, if (i == lit) c.accent else c.line, RoundedCornerShape(14.dp))
+                    .clickable { onText(amount.clean()) }.padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                Text(name, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+        }
+    }
 }
 
 

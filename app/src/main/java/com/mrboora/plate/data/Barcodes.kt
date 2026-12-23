@@ -20,12 +20,15 @@ object Barcodes {
     }
 
     /** Per-serving numbers off a label → Plate's per-100 g (or ml) food. Blank sugars = no data. */
-    fun fromLabel(name: String, brand: String, serving: Float, ml: Boolean, kcal: Float, protein: Float, carbs: Float, fat: Float, sugars: Float?): FoodItem {
+    fun fromLabel(name: String, brand: String, serving: Float, ml: Boolean, kcal: Float, protein: Float, carbs: Float, fat: Float, sugars: Float?, measure: Pair<String, Int>? = null): FoodItem {
         val k = 100f / serving
         return FoodItem(
             name = name.trim(), brand = brand.trim(),
             kcal100 = kcal * k, protein100 = protein * k, carbs100 = carbs * k, fat100 = fat * k,
-            servingG = serving, servingLabel = "1 serving (${serving.toInt()} ${if (ml) "ml" else "g"})",
+            // "How do you measure it?": the spoon, cup or piece becomes the serving; the per-100 numbers stay.
+            servingG = measure?.second?.toFloat() ?: serving,
+            servingLabel = measure?.first
+                ?: if (!ml && Portions.isSpice(name)) "${serving.toInt()} g" else "1 serving (${serving.toInt()} ${if (ml) "ml" else "g"})",
             source = FoodItem.Source.CUSTOM, drink = ml, origin = "Label",
             micros = sugars?.let { mapOf(Micro.SUGARS.key to it * k) } ?: emptyMap(),
         )

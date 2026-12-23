@@ -65,7 +65,15 @@ object Portions {
         """^spices, .*|^(?:(?:whole|ground|dry|roasted) )?(?:jeera|zeera|cumin|coriander seeds?|mustard seeds?|fennel seeds?|saunf|ajwain|fenugreek seeds?|turmeric|haldi|(?:red )?chill?i powder|garam masala|black pepper|cinnamon|cardamom|elaichi|cloves?|hing)(?: (?:seeds?|powder|whole|ground))*$""",
     )
 
-    private fun isSpice(name: String) = SPICE.matches(name.trim().lowercase())
+    fun isSpice(name: String) = SPICE.matches(name.trim().lowercase())
+
+    /** What the label form starts "1 teaspoon / 1 cup weighs about" at, in whole grams. */
+    fun spoonGuess(name: String): Int = (typical(name.lowercase()) * 5f).roundToInt().coerceAtLeast(1)
+    fun cupGuess(name: String): Int = ((typical(name.lowercase()) * 50f).roundToInt() * 5).coerceAtLeast(5)
+
+    /** The person's own answer to "How do you measure it?" was Spoon. */
+    private fun ownSpoon(food: FoodItem) = food.servingLabel == "1 teaspoon" &&
+        (food.source == FoodItem.Source.CUSTOM || food.source == FoodItem.Source.SAVED)
 
     private fun typical(n: String): Float = when {
         // 2.1 g to a teaspoon (Health Canada's cumin seed).
@@ -339,13 +347,17 @@ object Portions {
      */
     fun spoonFood(food: FoodItem): Boolean {
         if (food.perItem || countUnit(food) != null || isDrink(food)) return false
-        if (isSpice(food.name)) return true
+        // A spice by name, unless the person said otherwise on the label form (cups, or plain grams).
+        val own = food.source == FoodItem.Source.CUSTOM || food.source == FoodItem.Source.SAVED
+        if (isSpice(food.name)) return !(own && (food.servingLabel == "1 cup" || PLAIN_GRAMS.matches(food.servingLabel)))
         if (Regex("""\b(tbsp|tsp|tablespoons?|teaspoons?)\b""").containsMatchIn(food.servingLabel.lowercase())) return true
         // Only when the food *is* a spread or a topping: "Butter, salted", "Olive oil", "Maple syrup",
         // never "Butter chicken" or "Apple, stewed, added sugar".
         val h = head(food.name)
         return SPOON_WORDS.any { w -> h == w || h.endsWith(" $w") || h.endsWith(" ${w}s") || h == "${w}s" }
     }
+
+    private val PLAIN_GRAMS = Regex("""\d+ g""")
 
     private val SPOON_WORDS = listOf(
         "peanut butter", "almond butter", "nut butter", "tahini", "nutella", "butter", "ghee", "oil", "honey", "jam", "jelly",
@@ -365,6 +377,8 @@ object Portions {
      * teaspoon, a tablespoon or a heaped tablespoon. Null for foods you measure (rice, milk…).
      */
     fun picks(food: FoodItem): List<Pick>? {
+        // Their own spoon food: ½ teaspoon, 1 teaspoon, 1 tablespoon, at the weight they gave.
+        if (ownSpoon(food)) return listOf(Pick("Small", "½ teaspoon", food.servingG / 2f), Pick("Regular", "teaspoon", food.servingG), Pick("Large", "tablespoon", food.servingG * 3f))
         if (spoonFood(food)) return SPOONS.map { (l, h, ml) -> Pick(l, h, ml * density(food).first) }
         val unit = countUnit(food) ?: return null
         // "1 serving" isn't something you count (2.16.0 sweep). Tiny crackers still are: 40 of them is a real snack.
@@ -465,8 +479,9 @@ object Portions {
         if (food.perItem) return food.servingLabel.ifBlank { "1 item" } to 1f
         // A pack's own serving, in its own words ("1 bowl", "1 pinni").
         if (food.origin == Sources.PACK && food.servingLabel.isNotBlank()) return food.servingLabel to food.servingG
+        if (ownSpoon(food)) return "1 teaspoon · ${amountText(food.servingG)} g" to food.servingG
         // A spice is used a teaspoon at a time, not a tablespoon or 100 g.
-        if (isSpice(food.name)) picks(food)?.let { return "1 teaspoon · ${amountText(it[0].each)} g" to it[0].each }
+        if (isSpice(food.name) && spoonFood(food)) picks(food)?.let { return "1 teaspoon · ${amountText(it[0].each)} g" to it[0].each }
         if (spoonFood(food)) picks(food)?.let { return "1 tablespoon · ${it[1].each.roundToInt()} g" to it[1].each }
         val u = if (isDrink(food)) "ml" else "g"
         val serving = servingAmount(food)

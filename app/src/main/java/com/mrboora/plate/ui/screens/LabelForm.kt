@@ -1,6 +1,7 @@
 package com.mrboora.plate.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -66,10 +68,25 @@ fun LabelFormScreen(
     var cb by rememberSaveable { mutableStateOf("") }
     var f by rememberSaveable { mutableStateOf("") }
     var sugars by rememberSaveable { mutableStateOf("") }
+    // "How do you measure it?" (board LabelUse, approved Dec 23). Blank = Spoon for a spice, else Grams.
+    var how by rememberSaveable { mutableStateOf("") }
+    var weighs by rememberSaveable { mutableStateOf<Int?>(null) }
+    val measuring = how.ifBlank { if (com.mrboora.plate.data.Portions.isSpice(name)) "Spoon" else "Grams" }
+    val weight = weighs ?: when (measuring) {
+        "Spoon" -> com.mrboora.plate.data.Portions.spoonGuess(name)
+        "Cup" -> com.mrboora.plate.data.Portions.cupGuess(name)
+        else -> 50
+    }
+    val measure = if (ml) null else when (measuring) {
+        "Spoon" -> "1 teaspoon" to weight
+        "Cup" -> "1 cup" to weight
+        "Piece" -> "1 piece" to weight
+        else -> null
+    }
     fun num(s: String) = s.replace(',', '.').toFloatOrNull()?.takeIf { it >= 0f }
     val servingN = num(serving)?.takeIf { it > 0f }
     val ok = name.isNotBlank() && servingN != null && num(kcal) != null
-    val food = if (ok) Barcodes.fromLabel(name, brand, servingN!!, ml, num(kcal)!!, num(p) ?: 0f, num(cb) ?: 0f, num(f) ?: 0f, num(sugars)) else null
+    val food = if (ok) Barcodes.fromLabel(name, brand, servingN!!, ml, num(kcal)!!, num(p) ?: 0f, num(cb) ?: 0f, num(f) ?: 0f, num(sugars), measure) else null
     // The adds-up check stays quiet unless it fails.
     val off = food != null && p.isNotBlank() && cb.isNotBlank() && f.isNotBlank() &&
         NutritionCheck.fit(food.kcal100, food.protein100, food.carbs100, food.fat100) != NutritionCheck.Fit.OK
@@ -115,6 +132,35 @@ fun LabelFormScreen(
                     box("Fat (g)", f, { f = it }, Modifier.weight(1f))
                 }
                 box("Sugars (g), optional", sugars, { sugars = it }, Modifier.fillMaxWidth())
+                if (!ml) Column(
+                    Modifier.fillMaxWidth().border(1.dp, c.line, RoundedCornerShape(20.dp)).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("How do you measure it?", style = MaterialTheme.typography.titleSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Spoon", "Cup", "Piece", "Grams").forEach { m ->
+                            FilterChip(measuring == m, { how = m; weighs = null }, { Text(m) })
+                        }
+                    }
+                    if (measuring != "Grams") {
+                        val step = if (measuring == "Spoon") 1 else 5
+                        val one = when (measuring) { "Spoon" -> "teaspoon"; "Cup" -> "cup"; else -> "piece" }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("1 $one weighs about", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            IconButton({ weighs = (weight - step).coerceAtLeast(1) }) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                            Text("$weight g", style = MaterialTheme.typography.titleSmall)
+                            IconButton({ weighs = (weight + step).coerceAtMost(999) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                        }
+                        Text(
+                            "When you add it: " + when (measuring) {
+                                "Spoon" -> "½ tsp, 1 tsp, 1 tbsp, grams"
+                                "Cup" -> "spoons, cups, your hand, grams"
+                                else -> "small, regular, large and how many, or grams"
+                            },
+                            style = MaterialTheme.typography.bodySmall, color = c.muted,
+                        )
+                    }
+                }
                 if (off) Text("These numbers don't add up. Check the label.", style = MaterialTheme.typography.bodySmall, color = c.carbs)
                 Text("Saved on this phone with its barcode. Source: From the label.", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
