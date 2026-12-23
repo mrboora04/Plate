@@ -410,8 +410,15 @@ private fun AddFoodBody(
     }
 
     val packs by com.mrboora.plate.data.Packs.state.collectAsState()
+    // × on a saved food takes its row away at once and searches again (2.16.12 test: it stayed).
+    var forgets by remember { mutableStateOf(0) }
+    val forget: (FoodItem) -> Unit = { food ->
+        onForget(food)
+        local = local.filter { it.key != food.key }
+        forgets++
+    }
     // A pack that arrives while a word is typed is searched straight away.
-    LaunchedEffect(query, browsing, packs.foods, packs.canada) {
+    LaunchedEffect(query, browsing, packs.foods, packs.canada, forgets) {
         if (browsing) return@LaunchedEffect
         delay(150)
         mine = if (query.isBlank()) emptyList() else searchMine(query)
@@ -819,7 +826,7 @@ private fun AddFoodBody(
                     com.mrboora.plate.data.Sources.otherCountryNote(local, country)?.let { note ->
                         item { PlateCard(padding = 12.dp) { Text(note, style = MaterialTheme.typography.bodySmall, color = c.muted) } }
                     }
-                    items(local, key = { "l" + it.key }) { FoodRow(it, "l" + it.key, { pickedFrom = "l" + it.key; picked = it }, onForget, ::quickAdd) }
+                    items(local, key = { "l" + it.key }) { FoodRow(it, "l" + it.key, { pickedFrom = "l" + it.key; picked = it }, forget, ::quickAdd) }
                 }
                 if (mineAfter.isNotEmpty()) {
                     item { Eyebrow("Made by you, with \u201c${query.trim()}\u201d in it", Modifier.padding(top = 8.dp)) }
