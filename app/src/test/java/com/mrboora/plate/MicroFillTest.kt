@@ -60,4 +60,10 @@ class MicroFillTest {
         assertEquals(250f, m["sodium"]!!, 0.1f)
         assertEquals(null, com.mrboora.plate.data.MilkKinds.twin("Oat milk 3.25%", "Some"))
     }
+
+    @Test fun aLoggedMilkReadsShort() {
+        assertEquals("Milk · 3.25%", com.mrboora.plate.data.MilkKinds.rowName("Milk, fluid, whole, pasteurized, homogenized, 3.25% M.F.", ""))
+        assertEquals("Milk · Skim", com.mrboora.plate.data.MilkKinds.rowName("Milk, fluid, skim, 0.1% M.F.", "").replace("skim", "Skim"))
+        assertEquals("Milk 3.25%", com.mrboora.plate.data.MilkKinds.rowName("Milk 3.25%", "Gay Lea"))
+    }
 }

@@ -493,7 +493,7 @@ private fun MealsCard(
                 IndexLabel(i + 1, Modifier.padding(start = 4.dp, end = 10.dp).widthIn(min = 20.dp))
                 Column(Modifier.weight(1f).clickable { editing = e }) {
                     MenuLine(
-                        e.name, "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
+                        com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
                         background = glow.compositeOver(c.card),
                     )
                     val brand = if (e.brand.isNotBlank() && e.brand != com.mrboora.plate.data.Sources.PLATE_LIST) "${e.brand} · " else ""

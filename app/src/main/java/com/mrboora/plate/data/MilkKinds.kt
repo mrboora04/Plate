@@ -45,6 +45,13 @@ object MilkKinds {
     fun shortName(food: FoodItem): String =
         if (!isMilk(food)) food.name else kind(food).let { if (it == food.name) it else "Milk · $it" }
 
+    /** A logged row's name: Health Canada's long milk names read "Milk · 3.25%", as in the lists. */
+    fun rowName(name: String, brand: String): String {
+        if (brand.isNotBlank() || !name.startsWith("Milk, fluid") || NOT.containsMatchIn(name.lowercase())) return name
+        val k = kind(FoodItem(name, kcal100 = 0f, protein100 = 0f, carbs100 = 0f, fat100 = 0f, servingG = 0f, servingLabel = ""))
+        return if (k == name) name else "Milk · $k"
+    }
+
     /** "3.25% · Gay Lea", "Skim", "Chocolate 1%". */
     fun label(food: FoodItem): String =
         if (food.brand.isBlank() || Sources.platesOwn(food)) kind(food) else "${kind(food)} · ${food.brand}"
