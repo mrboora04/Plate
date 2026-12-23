@@ -47,7 +47,7 @@ internal fun ThreeWaysCard(title: String?, onHome: (() -> Unit)?, onLabel: () ->
         if (title != null) DashedTitle(title)
         if (onHome != null) Way("Made at home", onHome)
         Way("Has a label", onLabel)
-        Way("Restaurant or shop", onRequest)
+        Way("Restaurant or shop", onRequest, "Ask us to add it")
     }
 }
 
@@ -64,12 +64,15 @@ private fun DashedTitle(title: String) {
 }
 
 @Composable
-private fun Way(title: String, onClick: () -> Unit) {
+private fun Way(title: String, onClick: () -> Unit, sub: String? = null) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
+        }
         Text("\u203a", style = MaterialTheme.typography.titleLarge, color = Plate.colors.accent)
     }
 }
