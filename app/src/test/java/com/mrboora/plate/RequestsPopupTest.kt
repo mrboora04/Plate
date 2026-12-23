@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -27,7 +31,7 @@ import org.robolectric.annotation.Config
 
 /** Profile → Your requests: tap one → a pop-up with its numbers and one action; confirming updates the row in place. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w411dp-h4000dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 class RequestsPopupTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -55,13 +59,14 @@ class RequestsPopupTest {
             }
         }
         // Profile version 2: requests open from their row.
-        rule.onNodeWithText("Food requests").performScrollTo().performClick()
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Food requests"))
+        rule.onNodeWithText("Food requests").performClick()
         settle()
         rule.onNodeWithText("Added ✓").performScrollTo()
         rule.onNodeWithText("Waiting").assertExists()
         // Tap the added one: its numbers and one action.
         rule.onNodeWithText("banana skin").performClick()
-        rule.waitForIdle()
+        settle()
         assertTrue(rule.onAllNodesWithText("KCAL", substring = true).fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithText("Log it").performClick()
         rule.waitForIdle()
@@ -82,7 +87,8 @@ class RequestsPopupTest {
                 )
             }
         }
-        rule.onNodeWithText("Food requests").performScrollTo().performClick()
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Food requests"))
+        rule.onNodeWithText("Food requests").performClick()
         settle()
         rule.onNodeWithText("banana skin").performScrollTo().performClick()
         settle()
