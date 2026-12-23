@@ -5,12 +5,12 @@
       "id": "IN-HR",
       "name": "Haryana",
       "country": "IN",
-      "version": 1,
+      "version": 2,
       "minApp": 86,
       "foodCount": 35,
       "foods": {
         "path": "india/haryana/foods.csv",
-        "sha256": "b29b2df9d552fa492eac9ff6ef3c8e724c231ea7c6652f86faba23ef65441cc5"
+        "sha256": "ff0c529f2be93c7e6082593f98ab208f1ed4f3d976a1743d644037b221ee5293"
       },
       "names": {
         "path": "india/haryana/names.csv",
