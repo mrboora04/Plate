@@ -461,7 +461,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                                 com.mrboora.plate.ui.screens.NutrientHooks(
                                     vm::nutrientRange, vm::nutrientTip, { tip -> vm.addEntry(Meal.forNow(), tip.food, tip.amount) },
                                     multiToday = vm.multiOn(day), multiOn = settings.multiSince != null, onMulti = vm::setMultivitamin,
-                                    avoid = settings.avoid, onAvoid = vm::setAvoid,
+                                    avoid = settings.avoid,
                                 )
                             }
                             val eaten = entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.sumOf { it.kcal.toDouble() }.toFloat()
@@ -564,6 +564,12 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     packs = packs, onAddPlace = vm::addPlace, onRemovePlace = vm::removePlace, onCanada = vm::setCanada,
                     requests = requests, requestFood = vm::requestFood, onLogRequest = { r, f -> vm.logRequest(r, f) }, onCheckRequests = { vm.checkRequests() }, onDeleteRequest = vm::deleteRequest, onResendRequest = { r -> resending = r.id; sendRequest(r.restaurant, r.item, r.details) },
                     burnFactor = burnFactor, onUndoBurn = vm::clearBurnFactor,
+                    nutrientPrefs = {
+                        if (com.mrboora.plate.data.Premium.on.value) {
+                            val settings by vm.nutrientSettings.collectAsStateWithLifecycle()
+                            com.mrboora.plate.ui.screens.NutrientPreferencesCard(settings.avoid, vm::setAvoid, Modifier.padding(horizontal = 16.dp))
+                        }
+                    },
                     onCleanInstallers = {
                         runCatching { pickInstallers.launch(arrayOf("application/vnd.android.package-archive")) }
                             .onFailure { scope.launch { snackbar.showSnackbar("No file manager found to pick the files.") } }

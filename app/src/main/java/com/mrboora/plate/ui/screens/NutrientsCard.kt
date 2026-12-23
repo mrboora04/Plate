@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.FoodEntry
+import com.mrboora.plate.ui.components.Eyebrow
+import com.mrboora.plate.ui.components.PlateCard
 import com.mrboora.plate.data.FoodsIDontEat
 import com.mrboora.plate.data.Micro
 import com.mrboora.plate.data.Multivitamin
@@ -52,7 +54,6 @@ class NutrientHooks(
     val multiOn: Boolean = false,
     val onMulti: (Boolean) -> Unit = {},
     val avoid: Set<String> = emptySet(),
-    val onAvoid: (Set<String>) -> Unit = {},
     val hour: () -> Int = { java.time.LocalTime.now().hour },
 )
 
@@ -62,7 +63,7 @@ class NutrientHooks(
  * target, one tip from their own food, salt, sugar or saturated fat only when near a day's worth,
  * and coverage by calories. Early in the day (before 2 meals and 6 PM) gaps wait; under 60%
  * known, gaps, tips and "See all" wait. "See all nutrients" opens in place with Today / 7 / 30
- * days, Multivitamin and Foods I don't eat.
+ * days and Multivitamin. Foods I don't eat is set in Profile.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,13 +82,11 @@ fun NutrientsCard(
     var open by rememberSaveable { mutableStateOf(false) }
     var range by rememberSaveable { mutableStateOf(0) }
     var added by rememberSaveable { mutableStateOf<String?>(null) }
-    var avoidOpen by rememberSaveable { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     val early = state == NutrientsDay.State.EARLY
     // Picked when the card opens, so the list doesn't reshuffle while it's open.
     val shortNeeds = remember(open) { if (early) NutrientsDay.EARLY_SET else NutrientsDay.lowest(t, goals, veg) }
     val shortLimit = remember(open) { NutrientsDay.topLimit(t, goals) }
-    var otherOpen by rememberSaveable { mutableStateOf(false) }
     val canOpen = state == NutrientsDay.State.NORMAL || state == NutrientsDay.State.EARLY
     val tip = produceState<NutrientsDay.Tip?>(null, least, isToday, t.totals[least?.key], hooks.avoid) {
         value = if (isToday && least != null) hooks.tip(least, t, kcalLeft, goals) else null
@@ -199,34 +198,6 @@ fun NutrientsCard(
             Option("Multivitamin", if (hooks.multiOn) Multivitamin.ON_LINE else Multivitamin.ADD_LINE, if (hooks.multiOn) "Remove" else "Add") {
                 hooks.onMulti(!hooks.multiOn)
             }
-            val chosen = FoodsIDontEat.CHIPS.filter { ch -> ch.tags.isNotEmpty() && ch.tags.all { it in hooks.avoid } }.map { it.label } +
-                FoodsIDontEat.OTHER.filter { it in hooks.avoid }.map { otherLabel(it) }
-            Option("Foods I don't eat", if (chosen.isEmpty()) "None set" else chosen.joinToString(", "), if (avoidOpen) "Done" else "Set", expanded = avoidOpen) {
-                avoidOpen = !avoidOpen
-            }
-            if (avoidOpen) {
-                FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FoodsIDontEat.CHIPS.forEach { ch ->
-                        val on = if (ch.tags.isEmpty()) otherOpen || FoodsIDontEat.OTHER.any { it in hooks.avoid } else ch.tags.all { it in hooks.avoid }
-                        FilterChip(on, {
-                            if (ch.tags.isEmpty()) otherOpen = !otherOpen
-                            else hooks.onAvoid(if (on) hooks.avoid - ch.tags.toSet() else hooks.avoid + ch.tags)
-                        }, { Text(ch.label) }, Modifier.heightIn(min = 48.dp))
-                    }
-                }
-                if (otherOpen) {
-                    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FoodsIDontEat.OTHER.forEach { tag ->
-                            val on = tag in hooks.avoid
-                            FilterChip(on, { hooks.onAvoid(if (on) hooks.avoid - tag else hooks.avoid + tag) }, { Text(otherLabel(tag)) }, Modifier.heightIn(min = 48.dp))
-                        }
-                    }
-                }
-                Text(FoodsIDontEat.TIPS_NOTE, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 6.dp))
-                if (hooks.avoid.any { it.startsWith("allergy_") && it != "allergy_milk" }) {
-                    Text(FoodsIDontEat.ALLERGY_NOTE, style = MaterialTheme.typography.bodySmall, color = c.ink, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
             Text(
                 NutrientsDay.footer(if (days == 0) 0 else r?.estimated ?: 0, goals),
                 style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 8.dp),
@@ -298,6 +269,46 @@ private fun otherLabel(tag: String) = when (tag) {
     "allergy_wheat" -> "Wheat and gluten"
     "allergy_mustard" -> "Mustard"
     else -> tag
+}
+
+/** Profile's "Nutrient preferences" (Boora, Dec 23: moved off the Nutrients card on Today). Premium. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NutrientPreferencesCard(avoid: Set<String>, onAvoid: (Set<String>) -> Unit, modifier: Modifier = Modifier) {
+    val c = Plate.colors
+    var avoidOpen by rememberSaveable { mutableStateOf(false) }
+    var otherOpen by rememberSaveable { mutableStateOf(false) }
+    PlateCard(modifier) {
+        Eyebrow("Nutrient preferences")
+        val chosen = FoodsIDontEat.CHIPS.filter { ch -> ch.tags.isNotEmpty() && ch.tags.all { it in avoid } }.map { it.label } +
+            FoodsIDontEat.OTHER.filter { it in avoid }.map { otherLabel(it) }
+        Option("Foods I don't eat", if (chosen.isEmpty()) "None set" else chosen.joinToString(", "), if (avoidOpen) "Done" else "Set", expanded = avoidOpen) {
+            avoidOpen = !avoidOpen
+        }
+        if (avoidOpen) {
+            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FoodsIDontEat.CHIPS.forEach { ch ->
+                    val on = if (ch.tags.isEmpty()) otherOpen || FoodsIDontEat.OTHER.any { it in avoid } else ch.tags.all { it in avoid }
+                    FilterChip(on, {
+                        if (ch.tags.isEmpty()) otherOpen = !otherOpen
+                        else onAvoid(if (on) avoid - ch.tags.toSet() else avoid + ch.tags)
+                    }, { Text(ch.label) }, Modifier.heightIn(min = 48.dp))
+                }
+            }
+            if (otherOpen) {
+                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FoodsIDontEat.OTHER.forEach { tag ->
+                        val on = tag in avoid
+                        FilterChip(on, { onAvoid(if (on) avoid - tag else avoid + tag) }, { Text(otherLabel(tag)) }, Modifier.heightIn(min = 48.dp))
+                    }
+                }
+            }
+            Text(FoodsIDontEat.TIPS_NOTE, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 6.dp))
+            if (avoid.any { it.startsWith("allergy_") && it != "allergy_milk" }) {
+                Text(FoodsIDontEat.ALLERGY_NOTE, style = MaterialTheme.typography.bodySmall, color = c.ink, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    }
 }
 
 @Composable

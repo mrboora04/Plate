@@ -120,6 +120,8 @@ fun ProfileScreen(
     onAddPlace: (String) -> Unit = {},
     onRemovePlace: (String) -> Unit = {},
     onCanada: (Boolean) -> Unit = {},
+    /** "Nutrient preferences" (premium). */
+    nutrientPrefs: @Composable () -> Unit = {},
 ) {
     val c = Plate.colors
     val u = LocalUnits.current
@@ -229,6 +231,8 @@ fun ProfileScreen(
         if (requests.isNotEmpty()) item {
             RequestsCard(requests, requestFood, onLogRequest, onCheckRequests, onDeleteRequest, onResendRequest, Modifier.padding(horizontal = 16.dp))
         }
+
+        item { nutrientPrefs() }
 
         item { UnitsCard(u, onUnits, Modifier.padding(horizontal = 16.dp)) }
         item { CountryCard(country, onCountry, Modifier.padding(horizontal = 16.dp)) }
