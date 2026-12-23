@@ -97,7 +97,7 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = c.muted, fontSize = 11.sp)
     // Large text: every second hour, when two names wouldn't fit side by side.
-    val everyHours = if (measurer.measure("12 PM", labelStyle).size.width / density.density + 10 > HOUR_DP) 2 else 1
+    val everyHours = if (measurer.measure("12 PM", labelStyle).size.width / density.density > HOUR_DP * 0.7f) 2 else 1
     val high = 34.dp + with(density) { 14.sp.toDp() }
     Box(modifier.fillMaxWidth().zIndex(1f)) {
         BoxWithConstraints(

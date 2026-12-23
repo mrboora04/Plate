@@ -28,9 +28,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Profile → Your requests: tap one → a pop-up with its numbers and one action; confirming updates the row in place. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // As on a phone: without it, taps inside a sheet land in the wrong place.
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 class RequestsPopupTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
@@ -67,7 +69,10 @@ class RequestsPopupTest {
         // Tap the added one: its numbers and one action.
         rule.onNodeWithText("banana skin").performClick()
         settle()
-        assertTrue(rule.onAllNodesWithText("KCAL", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            "No pop-up. On screen: " + rule.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().map { it.config.toString().take(80) },
+            rule.onAllNodesWithText("KCAL", substring = true).fetchSemanticsNodes().isNotEmpty(),
+        )
         rule.onNodeWithText("Log it").performClick()
         rule.waitForIdle()
         // Logged one serving of the food it became; the pop-up closed; the row changed in place.

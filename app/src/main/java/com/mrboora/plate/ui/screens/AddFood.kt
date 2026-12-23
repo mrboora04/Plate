@@ -1105,6 +1105,8 @@ private fun Modifier.travels(key: String): Modifier {
             enter = androidx.compose.animation.EnterTransition.None, exit = androidx.compose.animation.ExitTransition.None,
             boundsTransform = { _, _ -> androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.FastOutSlowInEasing) },
             resizeMode = androidx.compose.animation.SharedTransitionScope.ResizeMode.RemeasureToBounds,
+            // Round corners on the way too, as on both screens.
+            clipInOverlayDuringTransition = s.layout.OverlayClip(RoundedCornerShape(24.dp)),
         )
     }
 }
