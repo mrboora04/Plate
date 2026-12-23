@@ -14,6 +14,34 @@ raita|raitha
 poha|pohe
 aloo|alu
 gobi|gobhi
-bhindi|okra
+okra|bhindi
 chai|masala tea
 saag|sag
+# Vegetables by their Indian names. Health Canada's word comes first: "Add something" searches it.
+white flowered gourd|lauki|bottle gourd|ghiya|doodhi|loki|louki
+dishcloth gourd|tori|turai|torai|ridge gourd
+bitter gourd|karela
+radish|mooli|muli
+cucumber|kheera|khira
+beets|chukandar|beetroot
+carrot|gajar
+sweet potato|shakarkandi|shakarkand
+eggplant|baingan|brinjal|bengan
+pumpkin|kaddu
+taro|arbi
+spinach|palak
+fenugreek|methi
+lambsquarters|bathua
+drumstick|sahjan
+jackfruit|kathal
+cabbage|patta gobhi|band gobhi
+cauliflower|phool gobhi
+peas|matar|mattar
+onion|pyaz|pyaaz
+tomato|tamatar
+ginger|adrak
+garlic|lehsun|lahsun
+coriander|dhaniya|dhania
+mint|pudina
+hot chili pepper|hari mirch|mirchi
+sweet pepper|shimla mirch|capsicum

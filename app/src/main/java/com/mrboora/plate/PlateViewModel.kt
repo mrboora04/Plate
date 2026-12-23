@@ -500,7 +500,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             val label = meal.aliases.firstOrNull { it.first == q.lowercase() }?.second
             val chip = meal.chips.firstOrNull { it.first == label }?.second?.let { mixIngredients()[it] }
             val own = chip?.takeIf { !it.name.contains("raw", true) }
-            val found = com.mrboora.plate.data.CanadianFoods.cookedFirst(canadian.search(label?.lowercase() ?: q, 60), label?.lowercase() ?: q, canadian::groupOf)
+            // "mooli" → radish: the twins list puts Health Canada's word first.
+            val term = label?.lowercase() ?: twinGroups.firstOrNull { q.lowercase() in it }?.first() ?: q
+            val found = com.mrboora.plate.data.CanadianFoods.cookedFirst(canadian.search(term, 60), term, canadian::groupOf)
             // Health Canada calls lauki "Gourd, white flowered", so our own name for it is the only way in.
             (listOfNotNull(own) + found).distinctBy { it.name }.take(12)
                 .ifEmpty { listOfNotNull(chip?.copy(name = "$label, raw")) }
