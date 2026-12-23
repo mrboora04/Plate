@@ -127,7 +127,8 @@ object NutrientsDay {
         val whose = if (isToday) "today's food" else "this day's food"
         val head = "Known for $p% of $whose" + if (early && t.noInfo.isEmpty()) " so far." else "."
         if (t.noInfo.isEmpty()) return head
-        val names = t.noInfo.map { MealIdeas.shortName(it) }
+        // A meal made at home is named by what's in it; cut at the comma it read "Rice: no info".
+        val names = t.noInfo.map { if (" & " in it) it else MealIdeas.shortName(it) }
         val first = names.first().replaceFirstChar { it.uppercase() }
         val who = when (names.size) {
             1 -> first
