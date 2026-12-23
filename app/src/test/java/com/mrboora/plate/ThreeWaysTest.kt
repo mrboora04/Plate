@@ -29,6 +29,7 @@ import com.mrboora.plate.data.MixParser
 import com.mrboora.plate.data.Templates
 import com.mrboora.plate.ui.components.FoodKind
 import com.mrboora.plate.ui.screens.AddFoodScreen
+import com.mrboora.plate.ui.screens.HomeMealScreen
 import com.mrboora.plate.ui.screens.ScanFailedCard
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PlateTheme
@@ -132,21 +133,22 @@ class ThreeWaysTest {
         shot("v2_meal_large_text_end")
     }
 
+    /** Drawn in place: Robolectric never settles with a text field in a dialog over the full-screen meal. */
     @Test fun addSomethingToTheMeal() {
-        openMeal(dark = false)
-        rule.mainClock.autoAdvance = false // a text field over the full-screen meal never goes idle by itself
+        val typed = "rice with chicken breast and aloo and gajar"
+        val draft = MixParser.parse(typed, foods) { cnf.search(it, 1).firstOrNull() }!!
+        show(false) { HomeMealScreen(typed, draft, Meal.LUNCH, { cnf.search(it, 12) }, {}, {}, {}, {}, inline = true) }
         rule.onNodeWithText("Add something").performClick()
-        rule.mainClock.advanceTimeBy(500)
+        waitFor("Cancel")
         rule.onNodeWithText("Food").performTextInput("onion")
         rule.waitUntil(10_000) { rule.onAllNodesWithText("nion", substring = true).fetchSemanticsNodes().size > 1 }
         shot("v2_add_something")
     }
 
-    @Test fun askUsToAddItFromTheMeal() {
-        openMeal(dark = false)
-        rule.mainClock.autoAdvance = false // a text field over the full-screen meal never goes idle by itself
-        rule.onNodeWithText("Ask us to add it").performClick()
-        rule.mainClock.advanceTimeBy(500)
+    @Test fun askUsToAddIt() {
+        search("kachri chutney")
+        waitFor("Not in Plate yet")
+        rule.onNodeWithText("Restaurant or shop").performClick()
         waitFor("Write the email")
         shot("v2_request")
     }
