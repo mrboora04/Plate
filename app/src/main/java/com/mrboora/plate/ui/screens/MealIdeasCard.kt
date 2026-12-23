@@ -241,6 +241,8 @@ private fun RecipeSheet(
     val step = MealIdeas.pieceStep(part.food)
     var n by remember(idea) { mutableStateOf(idea.sized.first().amount.coerceIn(step, dish.servings.toFloat())) }
     var wholePot by remember(idea) { mutableStateOf(true) }
+    // A long recipe starts short, so Add stays close (2.16.12 test).
+    var all by remember(idea) { mutableStateOf(false) }
     val now = listOf(part.copy(amount = n))
     val lines = remember(dish) { dish.lines.sortedByDescending { it.grams } }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
@@ -266,13 +268,16 @@ private fun RecipeSheet(
                 }
             }
             val share = if (wholePot) 1f else n / dish.servings
-            lines.forEachIndexed { i, l ->
+            val short = !all && lines.size > 8
+            val listed = if (short) lines.take(6) else lines
+            listed.forEachIndexed { i, l ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(l.what, Modifier.weight(1f).padding(end = 10.dp), style = MaterialTheme.typography.bodyLarge)
                     Text(l.howMuch(share), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 }
-                if (i < lines.lastIndex) Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.muted.copy(alpha = 0.2f)))
+                if (i < listed.lastIndex) Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.muted.copy(alpha = 0.2f)))
             }
+            if (lines.size > 8) TextButton({ all = !all }, Modifier.heightIn(min = 48.dp)) { Text(if (short) "Show all ${lines.size}" else "Show fewer") }
             Text(
                 (if (dish.notCounted.isEmpty()) "" else "Plus ${dish.notCounted.joinToString(" and ")} (not counted). ") +
                     "Amounts from the recipe; portions are a guess.",
