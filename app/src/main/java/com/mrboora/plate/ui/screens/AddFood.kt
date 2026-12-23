@@ -450,7 +450,9 @@ private fun AddFoodBody(
         suggestion = if (query.trim().length >= 3 && mine.isEmpty() && local.size < 3 && local.none { it.origin == com.mrboora.plate.data.Sources.PACK } && !com.mrboora.plate.data.MixParser.looksLikeMix(query) &&
             !com.mrboora.plate.data.Spelling.foundAll(query, local.map { "${it.brand} ${it.name}" })) didYouMean(query)
             // Not just the query with its last letters cut off ("zqxv bhindi thin" for "... thing").
-            ?.takeUnless { query.trim().lowercase().startsWith(it.trim().lowercase()) } else null
+            ?.takeUnless { query.trim().lowercase().startsWith(it.trim().lowercase()) }
+            // Only a suggestion that finds something ("kachri chutney" offered "kashi chunky", which found nothing).
+            ?.takeIf { searchLocal(it).isNotEmpty() || searchMine(it).isNotEmpty() } else null
     }
 
     /** Logs the usual serving straight away: one item, or the food's serving size in grams. */
