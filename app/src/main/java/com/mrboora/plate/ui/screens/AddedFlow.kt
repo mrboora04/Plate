@@ -50,6 +50,9 @@ class AddFlow(
 
 val LocalAddFlow = androidx.compose.runtime.compositionLocalOf<AddFlow?> { null }
 
+/** Set when Add food sits above the tab bar; told when a food's page wants the whole screen. */
+val LocalAddTabs = androidx.compose.runtime.compositionLocalOf<((Boolean) -> Unit)?> { null }
+
 /** Rows added with + on this visit, by food key: when, so ✓ can take exactly that one back. */
 internal class AddedRows(val meal: Meal, val since: Map<String, Long>)
 internal val LocalAddedRows = androidx.compose.runtime.compositionLocalOf<AddedRows?> { null }

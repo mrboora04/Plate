@@ -339,7 +339,11 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         }
     }
 
-    val showBar = Tab.entries.any { it.route == route }
+    // Add food keeps the tabs under it; a food's amount page takes the whole screen.
+    val onAddFood = route?.startsWith("add/") == true
+    var foodPage by remember { mutableStateOf(false) }
+    var addOpened by remember { androidx.compose.runtime.mutableLongStateOf(Long.MAX_VALUE) }
+    val showBar = Tab.entries.any { it.route == route } || (onAddFood && !foodPage)
     // Where the tab bar's bubble last was, so coming back from Add food slides it home.
     var barLast by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var barPick by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
@@ -356,7 +360,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 // Today, Add food, Progress, Profile (boards "One tab to the next" + "Tab icons").
                 // Add food isn't a place you stay: the bubble starts towards it, then Add food opens for
                 // the meal that fits the time of day; back slides the bubble home again.
-                val tabIndex = when (route) { Tab.PROGRESS.route -> 2; Tab.PROFILE.route -> 3; else -> 0 }
+                val tabIndex = when { onAddFood -> 1; route == Tab.PROGRESS.route -> 2; route == Tab.PROFILE.route -> 3; else -> 0 }
                 val shown = barPick ?: tabIndex
                 com.mrboora.plate.ui.components.PlateTabBar(
                     selected = shown,
@@ -367,6 +371,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     letter = profile.name.trim().firstOrNull { it.isLetter() },
                     onSelect = { i ->
                         if (i == 1) {
+                            if (!onAddFood) {
                             barPick = 1
                             scope.launch {
                                 if (!still) kotlinx.coroutines.delay(220)
@@ -374,7 +379,13 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                                 nav.navigate("add/${Meal.forNow().name}")
                                 barPick = null
                             }
+                            }
                         } else {
+                            if (onAddFood) {
+                                // Today lights what was added on this visit, as the back arrow does.
+                                if (entries.any { it.createdAt >= addOpened }) landedSince = addOpened
+                                nav.popBackStack()
+                            }
                             val tab = if (i == 2) Tab.PROGRESS else if (i == 3) Tab.PROFILE else Tab.TODAY
                             nav.navigate(tab.route) {
                                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -582,6 +593,11 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             }
             composable("add/{meal}") { entry ->
                 val meal = entry.arguments?.getString("meal")?.let { runCatching { Meal.valueOf(it) }.getOrNull() } ?: Meal.SNACK
+                val opened = androidx.compose.runtime.saveable.rememberSaveable { System.currentTimeMillis() }
+                androidx.compose.runtime.SideEffect { addOpened = opened }
+                val below = if (foodPage) 0.dp else pad.calculateBottomPadding()
+                Box(Modifier.padding(bottom = below).consumeWindowInsets(PaddingValues(bottom = below))) {
+                androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalAddTabs provides { open: Boolean -> foodPage = open }) {
                 AddFoodScreen(
                     meal = meal,
                     dayText = dayLabel(day),
@@ -623,6 +639,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onCreateFromLabel = vm::createFromLabel,
                     targets = targets,
                 )
+                }
+                }
             }
             composable("edit") {
                 Scaffold(

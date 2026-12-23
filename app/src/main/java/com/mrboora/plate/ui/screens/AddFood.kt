@@ -569,6 +569,8 @@ private fun AddFoodBody(
             )
         },
         containerColor = c.ground,
+        // Above the tab bar, the bar already clears the phone's own bottom edge.
+        contentWindowInsets = if (LocalAddTabs.current != null) androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) else androidx.compose.material3.ScaffoldDefaults.contentWindowInsets,
     ) { pad ->
         // Read here: the list builder below isn't a composable, so it can't read it itself.
         val country = LocalCountry.current
@@ -1072,6 +1074,8 @@ private fun Modifier.travels(key: String): Modifier {
 @Composable
 private fun FoodPage(food: FoodItem, fromRow: String?, onBack: () -> Unit, onChange: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val c = Plate.colors
+    val tabs = LocalAddTabs.current
+    androidx.compose.runtime.DisposableEffect(Unit) { tabs?.invoke(true); onDispose { tabs?.invoke(false) } }
     androidx.activity.compose.BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(c.ground).statusBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
