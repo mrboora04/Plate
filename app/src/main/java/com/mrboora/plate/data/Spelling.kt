@@ -104,6 +104,17 @@ object Spelling {
         return names.any { matched(it.lowercase().replace("'", ""), terms) == terms.size }
     }
 
+    /**
+     * A whole name typed out ("shake and bake") keeps only foods with those words, not the near
+     * misses it also found (hake, sake, a shaken espresso, a baked potato).
+     */
+    fun fullNameOnly(foods: List<FoodItem>, query: String): List<FoodItem> {
+        val terms = words(query)
+        val phrase = query.trim().lowercase()
+        if (terms.size < 3 || foods.none { phrase in it.name.lowercase() }) return foods
+        return foods.filter { f -> val hay = "${f.brand} ${f.name}".lowercase(); terms.all { it in hay } }
+    }
+
     /** Numbers in a request or a name, as whole tokens: "6% beer" → ["6"], "9.6%" → ["9.6"]. */
     fun numbers(text: String): List<String> = Regex("""\d+(?:\.\d+)?""").findAll(text).map { it.value }.toList()
 

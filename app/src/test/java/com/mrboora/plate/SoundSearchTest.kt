@@ -15,6 +15,13 @@ class SoundSearchTest {
         assertTrue(Spelling.sounds("Kheer", "khir"))
     }
 
+    @Test fun aWholeNameDropsNearMisses() {
+        fun food(n: String) = com.mrboora.plate.data.FoodItem(name = n, kcal100 = 1f, protein100 = 0f, carbs100 = 0f, fat100 = 0f)
+        val found = listOf(food("Shake and bake, dry"), food("Alcohol, rice (sake)"), food("Potato, flesh and skin, baked"))
+        org.junit.Assert.assertEquals(listOf(found[0]), Spelling.fullNameOnly(found, "shake and bake"))
+        org.junit.Assert.assertEquals(found, Spelling.fullNameOnly(found, "shake"))
+    }
+
     @Test fun otherFoodsStayOut() {
         assertFalse(Spelling.sounds("Gulab Jamun", "jalebi"))
         assertFalse(Spelling.sounds("Banana", "ban a b"))

@@ -585,7 +585,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val local = withContext(Dispatchers.Default) { variants.map(com.mrboora.plate.data.Packs::search) }
         val top = local.flatMap { it.foods.take(it.first) }.filter { seen.add(it.key) }
         val lower = local.flatMap { it.foods.drop(it.first) }.filter { seen.add(it.key) }
-        val rest = com.mrboora.plate.data.Packs.withoutTwins(searchCommon(q, variants, seen), top + lower)
+        val common = com.mrboora.plate.data.Spelling.fullNameOnly(searchCommon(q, variants, seen), q)
+        val rest = com.mrboora.plate.data.Packs.withoutTwins(common, top + lower)
         return top + rest.take(PACK_AFTER) + lower + rest.drop(PACK_AFTER)
     }
 
