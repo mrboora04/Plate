@@ -172,7 +172,7 @@ fun NutrientsCard(
                     else r?.let { if (it.daysFor(m) == 0) NutrientsDay.NO_INFO else "More than a day's worth on ${NutrientsDay.ofDays(it.over[m] ?: 0, it.daysFor(m))}" } ?: ""
                 if (!showAll) {
                     // Short view (Boora's OK, Dec 17): up to 3 lowest, and one limit only when near it.
-                    if (shortNeeds.isNotEmpty()) Section(if (early) "So far today" else "Lowest today")
+                    if (shortNeeds.isNotEmpty()) Section(if (days == 7) "This week" else if (days == 30) "This month" else if (early) "So far today" else "Lowest today")
                     shortNeeds.forEach { m -> Line(NutrientsDay.name(m), goals.targetLine(m), needWords(m)) }
                     if (shortNeeds.isEmpty()) Text(
                         "Not enough info yet to pick your lowest. Show all has what's known.",
