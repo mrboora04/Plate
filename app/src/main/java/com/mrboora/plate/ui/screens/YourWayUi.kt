@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Portions
 import com.mrboora.plate.data.YourWay
@@ -96,25 +97,27 @@ private fun kcal(n: YourWay.Nut) = "≈ %,d".format(n.kcal.roundToInt())
 @Composable
 fun YourWayCard(draft: YourWayDraft, onAdd: () -> Unit, onChange: () -> Unit, modifier: Modifier = Modifier) {
     val c = Plate.colors
-    PlateCard(modifier, padding = 14.dp) {
-        Eyebrow("I read")
-        Text(
-            "${draft.dish?.title ?: draft.baseName}, your way",
-            style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp),
-        )
-        if (draft.base != null && draft.dish != null && draft.baseName != draft.dish.title) {
-            Text("from ${draft.baseName}", style = MaterialTheme.typography.bodySmall, color = c.muted)
+    // Kept small so the foods under it show without scrolling (2.16.12 test: "too big").
+    PlateCard(modifier, padding = 12.dp) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("${draft.dish?.title ?: draft.baseName}, your way", style = MaterialTheme.typography.titleSmall)
+                val from = draft.baseName.takeIf { draft.base != null && draft.dish != null && it != draft.dish.title }
+                Text(
+                    if (from != null) "1 ${draft.unit} · from $from" else "1 ${draft.unit}",
+                    style = MaterialTheme.typography.bodySmall, color = c.muted,
+                )
+            }
+            Text("${kcal(draft.total)} KCAL", style = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp), modifier = Modifier.padding(start = 8.dp))
         }
         val shown = draft.changes.ifEmpty { listOf("As usually made") }
-        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             shown.forEach { AssistChip({ onChange() }, { Text(it) }) }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
-            Text("1 ${draft.unit}", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.weight(1f))
-            Text("${kcal(draft.total)} KCAL", style = PosterType.number)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onAdd, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Add it") }
+            FilledTonalButton(onChange, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Change it") }
         }
-        Button(onAdd, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp)) { Text("Add it") }
-        FilledTonalButton(onChange, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 48.dp)) { Text("Change it") }
     }
 }
 
