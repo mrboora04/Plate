@@ -49,4 +49,15 @@ class BeerSearchTest {
         // Two words typed: the order is left alone.
         assertEquals(foods, MyFoods.namedFirst("root beer", foods))
     }
+
+    @Test
+    fun theFoodItselfComesBeforeItsSkin() {
+        val foods = listOf(
+            row("Ingredients", "Banana Skin", estimate = true),
+            FoodItem("Banana", kcal100 = 89f, protein100 = 1.1f, carbs100 = 23f, fat100 = 0.3f),
+        )
+        for (typed in listOf("banana", "bananas", "banaba")) {
+            assertEquals(listOf("Banana", "Banana Skin"), MyFoods.namedFirst(typed, foods).map { it.name })
+        }
+    }
 }

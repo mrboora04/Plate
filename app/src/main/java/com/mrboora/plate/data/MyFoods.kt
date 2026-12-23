@@ -86,16 +86,21 @@ object MyFoods {
     /**
      * One word typed ("beer"): foods that *are* that thing come first, then the ones where it's only
      * part of another name ("root beer", "Barq's Root Beer"). A food is that thing when the word
-     * starts its name or the part after its group ("Beer 6%", "Alcohol, beer, regular"). Order is
-     * otherwise kept. Longer searches are left as they are.
+     * starts its name or the part after its group ("Beer 6%", "Alcohol, beer, regular"). The food
+     * that is just that word comes before all of them ("Banana" before "Banana Skin"), also when
+     * it was typed one letter off and no name has the word as typed. Order is otherwise kept.
+     * Longer searches are left as they are.
      */
     fun namedFirst(query: String, foods: List<FoodItem>): List<FoodItem> {
         val t = terms(query).singleOrNull() ?: return foods
         fun same(w: String?) = w != null && (w == t || w == t + "s" || t == w + "s")
         // The name's first word, or the first word after a group ("Alcohol, beer, regular").
         fun isIt(name: String) = name.lowercase().split(',').take(2).let { parts -> parts.any { same(Spelling.words(it).firstOrNull()) } }
-        val (it, rest) = foods.partition { f -> isIt(f.name) }
-        return it + rest
+        val typo = t.length >= 4 && foods.none { t in it.name.lowercase() }
+        fun isJustIt(name: String) = name.trim().lowercase().let { n -> same(n) || (typo && Spelling.distance(t, n) <= 1) }
+        val (just, others) = foods.partition { f -> isJustIt(f.name) }
+        val (it, rest) = others.partition { f -> isIt(f.name) }
+        return just + it + rest
     }
 
     fun countKey(name: String, brand: String) = "${brand.trim().lowercase()}|${name.trim().lowercase()}"
