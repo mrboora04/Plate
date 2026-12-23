@@ -608,8 +608,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onAddOnce = { food, n -> vm.addEntry(meal, food, n, remember = false) },
                     onAddWith = { plain, logged, n -> vm.addWith(meal, plain, logged, n) },
                     homemadeHelp = vm::homemadeHelp,
-                    // No recipe hook: "What you need" (board WhatYouNeed) waits for Boora's OK.
-                    ideaHooks = remember(vm) { com.mrboora.plate.ui.screens.IdeaHooks(vm::mealIdeas, vm::addIdea, vm::cooked, vm::clearLeftover, vm::favourites, vm::lastNight, vm::favouriteListing, vm::saveFavourite) },
+                    ideaHooks = remember(vm) { com.mrboora.plate.ui.screens.IdeaHooks(vm::mealIdeas, vm::addIdea, vm::cooked, vm::clearLeftover, vm::favourites, vm::lastNight, vm::favouriteListing, vm::saveFavourite, vm::recipeOf, vm::eatenBefore) },
                     flow = com.mrboora.plate.ui.screens.AddFlow(
                         add = { food, amount, m -> vm.addEntry(m, food, amount) },
                         landed = { since -> landedSince = since; nav.popBackStack(Tab.TODAY.route, false) },

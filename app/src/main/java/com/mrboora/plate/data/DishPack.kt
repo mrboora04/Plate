@@ -1,6 +1,7 @@
 package com.mrboora.plate.data
 
 import android.content.Context
+import kotlin.math.roundToInt
 
 /**
  * Home dishes from Boora's reel collection (nutrition thread, pack 1, Dec 15). Premium.
@@ -23,14 +24,49 @@ class DishPack(private val context: Context) {
         val what: String get() = ingredient.replace('_', ' ').trim().replaceFirstChar { it.uppercase() }
 
         /** "⅓ cup", "4", "500 g": as the recipe says it, for "What you need". */
-        val howMuch: String get() {
-            val n = qty(amount)
-            if (n == "0") return "a little"
-            return when (unit.lowercase()) {
-                "each", "" -> n
-                "clove" -> if (amount > 1f) "$n cloves" else "$n clove"
-                "cup" -> if (amount > 1f) "$n cups" else "$n cup"
-                else -> "$n $unit"
+        val howMuch: String get() = howMuch(1f)
+
+        /**
+         * The same for a [share] of the pot, in kitchen words: a quarter of 2 tbsp is "1½ tsp", a
+         * quarter of 15 cashews is "4". Weights go to the nearest 5 g (25 g from 100 g up).
+         */
+        fun howMuch(share: Float): String {
+            val whole = share >= 0.999f
+            val x = amount * share
+            val u = unit.lowercase()
+            fun spoons(tsp: Float): String = when {
+                tsp < 0.2f -> if (whole) "a little" else "a pinch"
+                tsp >= 3f -> "${qty(tsp / 3f)} tbsp"
+                else -> "${qty(tsp)} tsp"
+            }
+            fun weight(v: Float, name: String): String {
+                val step = if (v >= 100f) 25 else 5
+                return "${((v / step).roundToInt() * step).coerceAtLeast(step)} $name"
+            }
+            if (whole || share <= 0f) {
+                val n = qty(amount)
+                if (n == "0") return "a little"
+                return when (u) {
+                    "each", "" -> n
+                    "clove" -> if (amount > 1f) "$n cloves" else "$n clove"
+                    "cup" -> if (amount > 1f) "$n cups" else "$n cup"
+                    else -> "$n $unit"
+                }
+            }
+            return when (u) {
+                "tsp" -> spoons(x)
+                "tbsp" -> spoons(x * 3f)
+                "cup" -> if (x < 0.23f) spoons(x * 48f) else "${qty(x)} ${if (x > 1.1f) "cups" else "cup"}"
+                "g" -> weight(x, "g")
+                "kg" -> weight(x * 1000f, "g")
+                "ml" -> weight(x, "ml")
+                // Nuts and whole spices are counted; an onion or a chilli can be halved.
+                "each", "", "clove" -> {
+                    val small = amount > 0f && grams / amount < 4f
+                    val n = if (small) "${x.roundToInt().coerceAtLeast(1)}" else qty(x.coerceAtLeast(0.25f))
+                    if (u == "clove") "$n ${if (x > 1.1f) "cloves" else "clove"}" else n
+                }
+                else -> "${qty(x.coerceAtLeast(0.25f))} $unit"
             }
         }
     }
@@ -47,6 +83,8 @@ class DishPack(private val context: Context) {
         val potFat: Float,
         val rawGrams: Float,
         val lines: List<Line>,
+        /** In the recipe but not in the numbers ("garam masala"): too small, or no food to count it by. */
+        val notCounted: List<String> = emptyList(),
     ) {
         /**
          * Vitamins and minerals of the whole pot, from each ingredient's Health Canada food ([food] finds
@@ -116,6 +154,7 @@ class DishPack(private val context: Context) {
                     id, c[1].trim(), c[2].trim(), c[3].toIntOrNull() ?: 4, c[4].trim().equals("yes", true),
                     c[5].toFloatOrNull() ?: return@mapNotNull null, c[6].toFloatOrNull() ?: 0f, c[7].toFloatOrNull() ?: 0f,
                     c[8].toFloatOrNull() ?: 0f, c[9].toFloatOrNull() ?: 0f, lines[id].orEmpty(),
+                    c.getOrNull(11).orEmpty().trim().split(' ').filter { it.isNotBlank() }.map { it.replace('_', ' ') },
                 )
             }
         }

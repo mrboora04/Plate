@@ -646,6 +646,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         dishPack.all().firstOrNull { it.name == food.name && it.region == food.brand }
     }
 
+    /** Whether [food] is anywhere in the diary, so a dish logged before isn't called "New for you". */
+    suspend fun eatenBefore(food: FoodItem): Boolean = dao.lastOf(food.name, food.brand) != null
+
     /**
      * "Not sure what to make?" for [meal] (premium, Dec 15): leftovers, your usual plates, then
      * home dishes, sized to what's left of today. Worked out from the diary on the phone.

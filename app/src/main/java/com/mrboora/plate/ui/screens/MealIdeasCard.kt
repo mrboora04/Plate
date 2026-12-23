@@ -64,6 +64,8 @@ class IdeaHooks(
     val saveFavourite: (String, com.mrboora.plate.data.Favourites.Edit) -> Unit = { _, _ -> },
     /** The home recipe behind a dish idea, for "What you need". */
     val recipe: suspend (FoodItem) -> com.mrboora.plate.data.DishPack.Dish? = { null },
+    /** Whether this dish was ever logged: a recipe nobody here has eaten says "New for you". */
+    val eatenBefore: suspend (FoodItem) -> Boolean = { false },
 )
 
 val LocalIdeas = compositionLocalOf<IdeaHooks?> { null }
@@ -122,6 +124,19 @@ fun MealIdeasCard(meal: Meal, onDone: (name: String, since: Long) -> Unit) {
 @Composable
 private fun IdeaSheet(idea: MealIdeas.Idea, onDismiss: () -> Unit, onClear: (() -> Unit)? = null, onAdd: (List<MealIdeas.Part>) -> Unit) {
     val c = Plate.colors
+    // A home recipe has its own page: what to buy and cook, then how many portions (board WhatYouNeed).
+    if (idea.kind == MealIdeas.Kind.DISH || idea.kind == MealIdeas.Kind.START) {
+        val hooks = LocalIdeas.current
+        val found = produceState<Pair<com.mrboora.plate.data.DishPack.Dish?, Boolean>?>(null, idea) {
+            val f = idea.usual.first().food
+            value = hooks?.recipe?.invoke(f) to (hooks?.eatenBefore?.invoke(f) ?: false)
+        }.value ?: return
+        val dish = found.first
+        if (dish != null && dish.lines.isNotEmpty()) {
+            RecipeSheet(idea, dish, found.second, onDismiss, onAdd)
+            return
+        }
+    }
     val amounts = remember(idea) { mutableStateListOf(*idea.sized.map { it.amount }.toTypedArray()) }
     val parts = idea.usual.mapIndexed { i, p -> p.copy(amount = amounts[i]) }
     val onFits = idea.fits && parts.map { it.amount } == idea.sized.map { it.amount }
@@ -180,34 +195,89 @@ private fun IdeaSheet(idea: MealIdeas.Idea, onDismiss: () -> Unit, onClear: (() 
                 style = MaterialTheme.typography.bodySmall, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             if (onClear != null) TextButton(onClear, Modifier.align(Alignment.CenterHorizontally)) { Text("None left, clear it") }
-            // A home recipe: what to buy and cook (2.16.8 test: "I don't know what I need to make this").
-            if (idea.kind == MealIdeas.Kind.DISH || idea.kind == MealIdeas.Kind.START) {
-                val hooks = LocalIdeas.current
-                val dish = produceState<com.mrboora.plate.data.DishPack.Dish?>(null, idea) { value = hooks?.recipe?.invoke(idea.usual.first().food) }.value
-                if (dish != null && dish.lines.isNotEmpty()) RecipeLines(dish)
-            }
         }
     }
 }
 
-/** "What you need (for 4)": the recipe's ingredients, biggest first, as the recipe says them. */
+/** "1 portion", "1½ portions". */
+private fun portions(n: Float) = "${MealIdeas.frac(n)} ${if (n > 1.01f) "portions" else "portion"}"
+
+/**
+ * A home recipe (board WhatYouNeed, from the 2.16.8 test: "I don't know what I need to make this"):
+ * the ingredients for the whole pot or just the portions eaten now, then one Add.
+ */
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun RecipeLines(dish: com.mrboora.plate.data.DishPack.Dish) {
+private fun RecipeSheet(
+    idea: MealIdeas.Idea, dish: com.mrboora.plate.data.DishPack.Dish, eatenBefore: Boolean,
+    onDismiss: () -> Unit, onAdd: (List<MealIdeas.Part>) -> Unit,
+) {
     val c = Plate.colors
-    var all by remember(dish) { mutableStateOf(false) }
-    val lines = dish.lines.sortedByDescending { it.grams }
-    val shown = if (all || lines.size <= 8) lines else lines.take(6)
-    Column(Modifier.padding(top = 20.dp).fillMaxWidth()) {
-        Text("What you need (for ${dish.servings})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        shown.forEach { l ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(l.what, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Text(l.howMuch, style = MaterialTheme.typography.bodyLarge, color = c.muted)
+    val part = idea.usual.first()
+    val step = MealIdeas.pieceStep(part.food)
+    var n by remember(idea) { mutableStateOf(idea.sized.first().amount.coerceIn(step, dish.servings.toFloat())) }
+    var wholePot by remember(idea) { mutableStateOf(true) }
+    val now = listOf(part.copy(amount = n))
+    val lines = remember(dish) { dish.lines.sortedByDescending { it.grams } }
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 24.dp)) {
+            Text(idea.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(
+                if (eatenBefore) "From a home recipe" else "New for you · from a home recipe",
+                Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(c.dayOn).padding(horizontal = 10.dp, vertical = 3.dp),
+                style = MaterialTheme.typography.bodySmall, color = c.onDay,
+            )
+            Text(
+                "The whole pot makes about ${dish.servings} portions · ≈%,d kcal each".format(part.kcal.roundToInt()),
+                Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted,
+            )
+            // Wraps under the title at large text sizes.
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("What you need", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(wholePot, { wholePot = true }, { Text("Whole pot") })
+                    FilterChip(!wholePot, { wholePot = false }, { Text("For ${portions(n)}") })
+                }
             }
+            val share = if (wholePot) 1f else n / dish.servings
+            lines.forEachIndexed { i, l ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(l.what, Modifier.weight(1f).padding(end = 10.dp), style = MaterialTheme.typography.bodyLarge)
+                    Text(l.howMuch(share), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                }
+                if (i < lines.lastIndex) Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.muted.copy(alpha = 0.2f)))
+            }
+            Text(
+                (if (dish.notCounted.isEmpty()) "" else "Plus ${dish.notCounted.joinToString(" and ")} (not counted). ") +
+                    "Amounts from the recipe; portions are a guess.",
+                Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted,
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("How many portions?", style = MaterialTheme.typography.titleMedium)
+                    Text("What you'll eat now", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                }
+                FilledTonalIconButton({ n = (n - step).coerceAtLeast(step) }, Modifier.size(48.dp)) { Text("−", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { contentDescription = "Less" }) }
+                Text(MealIdeas.frac(n), Modifier.width(44.dp), style = MaterialTheme.typography.titleLarge,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1)
+                FilledTonalIconButton({ n = (n + step).coerceAtMost(dish.servings.toFloat()) }, Modifier.size(48.dp)) { Text("+", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { contentDescription = "More" }) }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(16.dp)).background(c.ground)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(portions(n), style = MaterialTheme.typography.bodyLarge)
+                    if (idea.fits && n == idea.sized.first().amount) Text("Fits your day", style = MaterialTheme.typography.bodySmall, color = c.good)
+                }
+                Text("≈%,d".format(idea.kcal(now).roundToInt()), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(" kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            Button({ onAdd(now) }, Modifier.fillMaxWidth().padding(top = 14.dp).height(56.dp)) { Text("Add ${portions(n)}") }
         }
-        if (shown.size < lines.size) TextButton({ all = true }) { Text("Show all ${lines.size}") }
-        Text("Amounts are for the whole pot.",
-            style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
