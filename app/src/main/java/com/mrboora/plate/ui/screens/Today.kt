@@ -57,6 +57,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -136,8 +143,12 @@ fun TodayScreen(
     onMove: (FoodEntry, Meal) -> Unit = { _, _ -> },
     /** "Add another" on a logged food: the same food and amount again. */
     onDuplicate: (FoodEntry) -> Unit = {},
-    /** The Nutrients card under the meals (premium); empty to leave it out. */
+    /** Under the meals: the Nutrients teaser when premium is off; empty to leave it out. */
     nutrients: @Composable () -> Unit = {},
+    /** Premium: the Nutrients tab beside Meals (board NutriClear); null leaves the meals on their own. */
+    nutrientsTab: (@Composable () -> Unit)? = null,
+    /** Something is low today: a blue dot on the Nutrients tab. */
+    nutrientsLow: Boolean = false,
     /** Just back from adding a food: its row is lit, with Change and Remove (board AddedFlow). */
     landed: Landed? = null,
 ) {
@@ -148,6 +159,9 @@ fun TodayScreen(
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     // The new row can take a moment to reach the diary; then bring the meals up.
     val arrived = landed != null && entries.any { it.createdAt >= landed.since }
+    var onNutrients by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // A food added on Add food is lit in the meals: show them.
+    androidx.compose.runtime.LaunchedEffect(landed?.since) { if (landed != null) onNutrients = false }
     androidx.compose.runtime.LaunchedEffect(landed?.since, arrived) { if (arrived) list.animateScrollToItem(MEALS_ITEM) }
     LazyColumn(state = list, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { banner() }
@@ -199,10 +213,46 @@ fun TodayScreen(
         item { WaterCard(waterMl, profile.waterGoalMl, onWater, waterContainers, onSaveContainers, Modifier.padding(horizontal = 16.dp)) }
         item(key = "selfie") { selfie() }
         item(key = "meals") {
-            MealsCard(entries, { onAdd(Meal.forNow()) }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed)
+            val meals = @Composable {
+                MealsCard(entries, { onAdd(Meal.forNow()) }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed)
+            }
+            if (nutrientsTab == null) meals() else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                MealsOrNutrients(onNutrients, nutrientsLow, Modifier.padding(horizontal = 16.dp)) { onNutrients = it }
+                val still = com.mrboora.plate.ui.components.reduceMotion()
+                val slide = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.roundToPx() }
+                androidx.compose.animation.AnimatedContent(
+                    onNutrients, label = "meals or nutrients",
+                    transitionSpec = {
+                        val way = if (targetState) 1 else -1
+                        if (still) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                        else (slideInHorizontally(tween(300)) { way * slide } + fadeIn(tween(300))) togetherWith
+                            (slideOutHorizontally(tween(300)) { -way * slide } + fadeOut(tween(300)))
+                    },
+                ) { if (it) Box(Modifier.padding(horizontal = 16.dp)) { nutrientsTab() } else meals() }
+            }
         }
         item(key = "nutrients") { nutrients() }
         item { Spacer(Modifier.height(12.dp)) }
+    }
+}
+
+/** Meals | Nutrients, above the meals. The switch stays still; what's under it slides. */
+@Composable
+private fun MealsOrNutrients(nutrients: Boolean, low: Boolean, modifier: Modifier, onPick: (Boolean) -> Unit) {
+    val c = Plate.colors
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(c.track).padding(4.dp)) {
+        listOf("Meals", "Nutrients").forEachIndexed { i, label ->
+            val on = nutrients == (i == 1)
+            Row(
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(22.dp)).background(if (on) c.card else Color.Transparent)
+                    .selectable(on, role = androidx.compose.ui.semantics.Role.Tab) { onPick(i == 1) }
+                    .semantics(mergeDescendants = true) { if (i == 1 && low) contentDescription = "Nutrients, something is low" },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, style = MaterialTheme.typography.titleSmall)
+                if (i == 1 && low) Box(Modifier.padding(start = 8.dp).size(9.dp).clip(CircleShape).background(c.water))
+            }
+        }
     }
 }
 

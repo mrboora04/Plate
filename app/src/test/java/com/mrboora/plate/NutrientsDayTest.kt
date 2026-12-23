@@ -114,8 +114,42 @@ class NutrientsDayTest {
         assertEquals(25f, t.totals["vitD"])
         assertTrue("vitD" in t.known)
         val log = listOf(e("Dal", "iron=3", d = day), e("Dal", "iron=3", d = day - 1), e("Dal", "iron=3", d = day - 2))
-        val r = NutrientsDay.range(log, day, 7, multi = multi, multiSince = day - 1)
+        val r = NutrientsDay.range(log, day, 7, multi = { if (it >= day - 1) multi else emptyMap() })
         assertEquals(2, r.enough[Micro.VIT_D])
+    }
+
+    /** A changed bottle counts from the day it's changed; removing it leaves the days before alone. */
+    @Test fun aChangedBottleNeverRewritesOldDays() {
+        val M = com.mrboora.plate.data.Multivitamin
+        val log = M.Log().change(day - 5, mapOf("vitD" to 15f)).change(day - 2, mapOf("vitD" to 25f)).change(day, emptyMap())
+        val back = M.decode(M.encode(log))
+        assertEquals(emptyMap<String, Float>(), back.on(day - 6))
+        assertEquals(15f, back.on(day - 3)["vitD"])
+        assertEquals(25f, back.on(day - 1)["vitD"])
+        assertTrue(back.on(day).isEmpty() && !back.isOn)
+        assertEquals(1, M.Log().change(day, mapOf("iron" to 1f)).change(day, mapOf("iron" to 2f)).from.size)
+    }
+
+    /** Labels print folic acid; the targets are DFE. The limit is on what's printed. */
+    @Test fun folicAcidIsKeptAsDfe() {
+        val M = com.mrboora.plate.data.Multivitamin
+        assertEquals(1020f, M.stored(Micro.FOLATE, 600f), 0.01f)
+        assertEquals(600f, M.printed(Micro.FOLATE, 1020f), 0.01f)
+        assertNull(M.warning(mapOf(Micro.FOLATE to 1000f, Micro.VIT_D to 100f), 30))
+        assertTrue("folic acid" in M.warning(mapOf(Micro.FOLATE to 1100f), 30)!!)
+        assertTrue("doctor" in M.warning(mapOf(Micro.IRON to 60f), 30)!!)
+        assertTrue(M.warning(mapOf(Micro.CALCIUM to 2200f), 55) != null && M.warning(mapOf(Micro.CALCIUM to 2200f), 30) == null)
+    }
+
+    /** A day is coloured only with enough known; an estimated day never is. */
+    @Test fun nutrientDays() {
+        val D = NutrientsDay
+        val g = com.mrboora.plate.data.NutrientGoals.LABEL
+        val days = D.days(listOf(
+            e("Dal", "iron=20", d = day), e("Dal", "iron=2", d = day - 1), e("Dal", "iron=20", kcal = 100f, d = day - 2), e("Wrap", "", kcal = 900f, d = day - 2),
+            e("Dal", "iron=20", d = day - 3).copy(unit = com.mrboora.plate.data.MissedDays.UNIT),
+        ))
+        assertEquals(listOf(D.Mark.ENOUGH, D.Mark.UNDER, D.Mark.UNKNOWN, D.Mark.ESTIMATED), (0L..3L).map { days[day - it]!!.mark(Micro.IRON, g) })
     }
 
     @Test fun foodsIDontEat() {

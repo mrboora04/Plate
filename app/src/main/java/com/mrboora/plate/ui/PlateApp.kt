@@ -426,6 +426,17 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             // Consumed, so screens with their own statusBarsPadding (Add food, builders) don't add it twice.
             .consumeWindowInsets(PaddingValues(top = pad.calculateTopPadding()))) {
             composable(Tab.TODAY.route) {
+                val nutrientSettings by vm.nutrientSettings.collectAsStateWithLifecycle()
+                val nutrientGoals = remember(targets.kcal, profile) { vm.nutrientGoals(targets.kcal) }
+                val nutrientHooks = if (!com.mrboora.plate.data.Premium.on.value) null else remember(vm, nutrientSettings, day, profile.age) {
+                    com.mrboora.plate.ui.screens.NutrientHooks(
+                        vm::nutrientRange, vm::nutrientTip, { tip -> vm.addEntry(Meal.forNow(), tip.food, tip.amount) },
+                        onUndoTip = { tip, since -> vm.undoAdd(tip.food, since) },
+                        multiToday = vm.multiOn(day), multiOn = nutrientSettings.multi.isOn, onMulti = vm::setMultivitamin,
+                        bottle = vm.bottle(), ownBottle = nutrientSettings.ownBottle, onBottle = vm::saveBottle, age = profile.age,
+                        avoid = nutrientSettings.avoid,
+                    )
+                }
                 TodayScreen(
                     profile, targets, day, entries, water, content,
                     onShiftDay = vm::shiftDay, onToday = vm::goToToday,
@@ -453,21 +464,16 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     landed = landedSince?.let { since ->
                         com.mrboora.plate.ui.screens.Landed(since, onRemove = { vm.deleteEntry(it) }, onPutBack = { vm.restoreEntry(it) }, onDone = { landedSince = null })
                     },
+                    nutrientsTab = nutrientHooks?.let { hooks ->
+                        {
+                            val eaten = entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.sumOf { it.kcal.toDouble() }.toFloat()
+                            com.mrboora.plate.ui.screens.NutrientsCard(nutrientEntries, day == PlateViewModel.today(), targets.kcal - eaten, nutrientGoals, hooks)
+                        }
+                    },
+                    nutrientsLow = nutrientHooks?.let { com.mrboora.plate.ui.screens.nutrientsLow(nutrientEntries, day == PlateViewModel.today(), nutrientGoals, it) } == true,
                     nutrients = {
                         val pad = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                        if (com.mrboora.plate.data.Premium.on.value) {
-                            val settings by vm.nutrientSettings.collectAsStateWithLifecycle()
-                            val hooks = remember(vm, settings, day) {
-                                com.mrboora.plate.ui.screens.NutrientHooks(
-                                    vm::nutrientRange, vm::nutrientTip, { tip -> vm.addEntry(Meal.forNow(), tip.food, tip.amount) },
-                                    multiToday = vm.multiOn(day), multiOn = settings.multiSince != null, onMulti = vm::setMultivitamin,
-                                    avoid = settings.avoid,
-                                )
-                            }
-                            val eaten = entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.sumOf { it.kcal.toDouble() }.toFloat()
-                            val goals = remember(targets.kcal, profile) { vm.nutrientGoals(targets.kcal) }
-                            com.mrboora.plate.ui.screens.NutrientsCard(nutrientEntries, day == PlateViewModel.today(), targets.kcal - eaten, goals, hooks, pad)
-                        } else if (day == PlateViewModel.today()) {
+                        if (nutrientHooks == null && day == PlateViewModel.today()) {
                             var justHid by remember { mutableStateOf(false) }
                             val hidden by com.mrboora.plate.data.NutrientsShown.hidden
                             if (!hidden) com.mrboora.plate.ui.screens.NutrientsTeaser(

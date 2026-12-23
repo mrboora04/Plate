@@ -425,6 +425,12 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** Dishes and their parts for "Change it" (assets/dish_parts.txt). */
     val dishes: List<com.mrboora.plate.data.YourWay.Dish> by lazy { com.mrboora.plate.data.YourWay.load(getApplication()) }
 
+    /** Undo on a food added from the Nutrients tab: takes back that one row. */
+    fun undoAdd(food: FoodItem, since: Long) = viewModelScope.launch {
+        dao.entriesIn(_day.value, _day.value).filter { it.name == food.name && it.brand == food.brand && it.createdAt >= since }
+            .maxByOrNull { it.createdAt }?.let { dao.deleteEntry(it) }
+    }
+
     fun deleteEntry(entry: FoodEntry) = viewModelScope.launch { dao.deleteEntry(entry) }
 
     /** One more of the same portion (another glass, another slice) on the same row. */
@@ -737,19 +743,21 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         com.mrboora.plate.data.AddHabit.iconFor(dao.entriesIn(t - com.mrboora.plate.data.AddHabit.DAYS, t), hour)
     }
 
-    /** "See all nutrients" for 7 or 30 days ending today (board NutriLite). */
-    /** The Nutrients card's own settings: multivitamin (since which day) and foods not eaten. */
-    data class NutrientSettings(val multiSince: Long?, val avoid: Set<String>)
+    /** The Nutrients card's own settings: what the multivitamin counted from each day on, and foods not eaten. */
+    data class NutrientSettings(val multi: com.mrboora.plate.data.Multivitamin.Log, val avoid: Set<String>, val ownBottle: Boolean = false)
+    val multivitamin: Map<String, Float> by lazy {
+        getApplication<Application>().assets.open("multivitamin.csv").bufferedReader().useLines { com.mrboora.plate.data.Multivitamin.parse(it) }
+    }
     private val _nutrientSettings = MutableStateFlow(
-        NutrientSettings(com.mrboora.plate.data.Multivitamin.since(app), com.mrboora.plate.data.FoodsIDontEat.chosen(app)),
+        NutrientSettings(
+            com.mrboora.plate.data.Multivitamin.load(app, multivitamin), com.mrboora.plate.data.FoodsIDontEat.chosen(app),
+            com.mrboora.plate.data.Multivitamin.bottle(app) != null,
+        ),
     )
     val nutrientSettings: StateFlow<NutrientSettings> = _nutrientSettings
 
     private val driRows by lazy {
         getApplication<Application>().assets.open("dri_targets.csv").bufferedReader().useLines { com.mrboora.plate.data.NutrientGoals.parse(it) }
-    }
-    val multivitamin: Map<String, Float> by lazy {
-        getApplication<Application>().assets.open("multivitamin.csv").bufferedReader().useLines { com.mrboora.plate.data.Multivitamin.parse(it) }
     }
     val avoidTags by lazy {
         getApplication<Application>().assets.open("foods_i_dont_eat.csv").bufferedReader().useLines { com.mrboora.plate.data.FoodsIDontEat.parse(it) }
@@ -763,12 +771,26 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     /** What the multivitamin adds on [day], or nothing. */
     fun multiOn(day: Long): Map<String, Float> =
-        _nutrientSettings.value.multiSince?.takeIf { it <= day }?.let { multivitamin } ?: emptyMap()
+        _nutrientSettings.value.multi.on(day)
+
+    /** What's on the bottle: the person's own, or the common adult one. */
+    fun bottle(): Map<String, Float> = com.mrboora.plate.data.Multivitamin.bottle(getApplication()) ?: multivitamin
 
     fun setMultivitamin(on: Boolean) {
-        val app = getApplication<Application>()
-        if (on) com.mrboora.plate.data.Multivitamin.add(app, today()) else com.mrboora.plate.data.Multivitamin.remove(app)
-        _nutrientSettings.value = _nutrientSettings.value.copy(multiSince = com.mrboora.plate.data.Multivitamin.since(app))
+        countFromToday(if (on) bottle() else emptyMap())
+    }
+
+    /** "Save my multivitamin": counts from today; older days keep what they counted. */
+    fun saveBottle(amounts: Map<String, Float>) {
+        com.mrboora.plate.data.Multivitamin.saveBottle(getApplication(), amounts)
+        countFromToday(amounts)
+        _nutrientSettings.value = _nutrientSettings.value.copy(ownBottle = true)
+    }
+
+    private fun countFromToday(amounts: Map<String, Float>) {
+        val log = _nutrientSettings.value.multi.change(today(), amounts)
+        com.mrboora.plate.data.Multivitamin.save(getApplication(), log)
+        _nutrientSettings.value = _nutrientSettings.value.copy(multi = log)
     }
 
     fun setAvoid(tags: Set<String>) {
@@ -776,12 +798,17 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         _nutrientSettings.value = _nutrientSettings.value.copy(avoid = tags)
     }
 
+    /** "All nutrients" for 7 or 30 days ending today (board NutriLite). */
     suspend fun nutrientRange(days: Int, goals: com.mrboora.plate.data.NutrientGoals): com.mrboora.plate.data.NutrientsDay.Range = withContext(Dispatchers.Default) {
         val t = today()
-        run {
-            val find = microSource(dao.allSaved())
-            com.mrboora.plate.data.NutrientsDay.range(dao.entriesIn(t - days + 1, t).map { com.mrboora.plate.data.MicroFill.fill(it, canadian::byName, find) }, t, days, goals, multivitamin, _nutrientSettings.value.multiSince)
-        }
+        val find = microSource(dao.allSaved())
+        com.mrboora.plate.data.NutrientsDay.range(dao.entriesIn(t - days + 1, t).map { com.mrboora.plate.data.MicroFill.fill(it, canadian::byName, find) }, t, days, goals, ::multiOn)
+    }
+
+    /** Each logged day's nutrients from [from] to [to], for Progress. */
+    suspend fun nutrientDays(from: Long, to: Long): Map<Long, com.mrboora.plate.data.NutrientsDay.DayInfo> = withContext(Dispatchers.Default) {
+        val find = microSource(dao.allSaved())
+        com.mrboora.plate.data.NutrientsDay.days(dao.entriesIn(from, to).map { com.mrboora.plate.data.MicroFill.fill(it, canadian::byName, find) }, ::multiOn)
     }
 
     /**
@@ -802,11 +829,11 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             f to (dao.lastOf(f.name, f.brand)?.takeIf { it.grams > 0f }?.grams ?: com.mrboora.plate.data.Portions.usual(f).second)
         }
         val prefs = getApplication<android.app.Application>().getSharedPreferences("plate_nutrients", android.content.Context.MODE_PRIVATE)
-        val kept = prefs.getString("tip", "").orEmpty().split('\t')
+        val kept = prefs.getString("tip ${m.key}", "").orEmpty().split('\t')
         if (kept.size == 3 && kept[0] == day.toString() && kept[1] == m.key) {
             foods.firstOrNull { it.first.key == kept[2] }?.let { one -> N.tip(m, t, listOf(one), kcalLeft, g = goals)?.let { return@withContext it } }
         }
-        N.tip(m, t, foods, kcalLeft, recent, goals)?.also { prefs.edit().putString("tip", "$day\t${m.key}\t${it.food.key}").apply() }
+        N.tip(m, t, foods, kcalLeft, recent, goals)?.also { prefs.edit().putString("tip ${m.key}", "$day\t${m.key}\t${it.food.key}").apply() }
     }
 
     /** Saves the person's edit to one favourite (prefs only; the log doesn't change). */

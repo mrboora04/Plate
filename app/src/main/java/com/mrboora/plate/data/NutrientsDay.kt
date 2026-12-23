@@ -167,24 +167,48 @@ object NutrientsDay {
     /**
      * Over [days] days ending [today]: a day counts when it has logged food and no estimate.
      * Enough = at least the person's target; over = more than a day's worth (limits).
-     * [multiSince]: the first day a multivitamin counts, with [multi] what it adds.
+     * [multi]: what a multivitamin adds on each day.
      */
     fun range(
         entries: List<FoodEntry>, today: Long, days: Int, g: NutrientGoals = NutrientGoals.LABEL,
-        multi: Map<String, Float> = emptyMap(), multiSince: Long? = null,
+        multi: (Long) -> Map<String, Float> = { emptyMap() },
     ): Range {
         val byDay = entries.filter { it.day in (today - days + 1)..today }.groupBy { it.day }
         val estimated = byDay.count { (_, r) -> r.any { !counted(it) } }
         val real = byDay.filterValues { r -> r.isNotEmpty() && r.all(::counted) }
         val totals = real.map { (d, r) ->
             val maps = r.map { it.microsMap }.filter { it.isNotEmpty() }
-            Micro.sum(if (multiSince != null && d >= multiSince && multi.isNotEmpty()) maps + listOf(multi) else maps)
+            Micro.sum(maps + listOf(multi(d)).filter { it.isNotEmpty() })
         }
         val enough = NEEDS.associateWith { m -> totals.count { (it[m.key] ?: 0f) >= g.target(m) } }
         val over = LIMITS.associateWith { m -> totals.count { (it[m.key] ?: 0f) > g.target(m) } }
         val known = (NEEDS + LIMITS).associateWith { m -> totals.count { m.key in it } }
         return Range(real.size, estimated, enough, over, known)
     }
+
+    /** How one day went for one nutrient, for Progress's nutrient calendar and week. */
+    enum class Mark { NOT_LOGGED, ESTIMATED, UNKNOWN, ENOUGH, UNDER }
+
+    /** One logged day's nutrients. */
+    data class DayInfo(val today: Today, val estimated: Boolean) {
+        /** Coloured only when at least 60% of that day's food has a number for [m]. */
+        fun mark(m: Micro, g: NutrientGoals): Mark = when {
+            estimated -> Mark.ESTIMATED
+            today.foods == 0 -> Mark.NOT_LOGGED
+            today.knownShare(m) < MIN_NUTRIENT_KNOWN -> Mark.UNKNOWN
+            (today.totals[m.key] ?: 0f) >= g.target(m) -> Mark.ENOUGH
+            else -> Mark.UNDER
+        }
+    }
+
+    fun days(entries: List<FoodEntry>, multi: (Long) -> Map<String, Float> = { emptyMap() }): Map<Long, DayInfo> =
+        entries.groupBy { it.day }.mapValues { (d, rows) -> DayInfo(today(rows, multi(d)), rows.any { !counted(it) }) }
+
+    /** The four on Progress, in the order they show. */
+    val PROGRESS = listOf(Micro.VIT_D, Micro.CALCIUM, Micro.IRON, Micro.FIBRE)
+
+    /** "0.8", "410", "1,080". */
+    fun number(v: Float): String = if (v < 10f) "%.1f".format(v).removeSuffix(".0") else "%,d".format(v.roundToInt())
 
     fun footer(estimated: Int, g: NutrientGoals = NutrientGoals.LABEL): String {
         val head = if (g.personal) "Targets: Health Canada, for your age and sex." else "Targets: Health Canada daily values."

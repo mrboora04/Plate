@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.mrboora.plate.data.FoodEntry
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Meal
@@ -53,23 +54,23 @@ class NutrientsCardTest {
     private fun hooks(hour: Int = 20, multi: Boolean = false, avoid: Set<String> = emptySet()) = NutrientHooks(
         range = { d, g -> NutrientsDay.range(entries, 20_000L, d, g) },
         tip = { m, t, left, g -> NutrientsDay.tip(m, t, listOf(milk to 250f), left, g = g) },
-        onAddTip = {}, multiOn = multi, avoid = avoid, hour = { hour },
+        onAddTip = {}, multiOn = multi, avoid = avoid, hour = { hour }, bottle = mapOf("vitD" to 15f, "iron" to 10f, "folate" to 1020f, "calcium" to 200f, "zinc" to 7.5f),
     )
 
     private fun save(name: String) {
         rule.waitForIdle()
-        val bmp = capture(rule.activity)
+        val bmp = captureWithPopups(rule.activity)
         val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun show(list: List<FoodEntry>, h: NutrientHooks, scale: Float = 1f, premium: Boolean = true) {
+    private fun show(list: List<FoodEntry>, h: NutrientHooks, scale: Float = 1f, premium: Boolean = true, dark: Boolean = false) {
         rule.setContent {
             val d = androidx.compose.ui.platform.LocalDensity.current
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, scale),
             ) {
-                PlateTheme {
+                PlateTheme(dark = dark) {
                     Box(Modifier.fillMaxSize().background(Plate.colors.ground).padding(16.dp_)) {
                         if (premium) NutrientsCard(list, isToday = true, kcalLeft = 700f, goals = goals, hooks = h)
                         else com.mrboora.plate.ui.screens.NutrientsTeaser({}, {})
@@ -79,15 +80,19 @@ class NutrientsCardTest {
         }
     }
 
-    @Test fun closedThenOpen() {
+    @Test fun tabThenAddThenUndo() {
         show(entries, hooks())
-        save("nutrients_closed")
-        rule.onNodeWithText("See nutrients").performClick()
-        save("nutrients_open")
-        rule.onNodeWithText("Show all 11 nutrients").performClick()
-        save("nutrients_all")
-        rule.onNodeWithText("7 days").performClick()
-        save("nutrients_7_days")
+        save("nutrients_tab")
+        rule.onNodeWithText("Calcium").performClick(); save("nutrients_tab_calcium")
+        rule.onNodeWithText("Add, +283 mg").performClick(); save("nutrients_tab_added")
+        rule.onNodeWithText("Added. Undo").performClick()
+        rule.onNodeWithText("Add, +283 mg").assertExists()
+    }
+    @Test fun allThenBottle() {
+        show(entries, hooks(multi = true))
+        rule.onNodeWithText("All 11").performClick(); save("nutrients_all")
+        rule.onNodeWithText("7 days").performClick(); save("nutrients_7_days")
+        rule.onNodeWithText("Not your bottle?").performScrollTo().performClick(); save("nutrients_bottle")
     }
 
     /** Profile's Foods I don't eat, open with Nut allergy and Other allergy picked. */
@@ -111,21 +116,22 @@ class NutrientsCardTest {
     @Test fun shortListEmpty() {
         // every food has info (coverage 100%), but each nutrient is known for only a third of the kcal
         show(listOf(e("Dal", "fibre=8"), e("Roti", "iron=2"), e("Paneer", "calcium=200")).map { it.copy(meal = Meal.LUNCH) }, hooks())
-        rule.onNodeWithText("See nutrients").performClick(); save("nutrients_short_empty")
+        save("nutrients_short_empty")
     }
 
     @Test fun early() {
         show(entries.take(1), hooks(hour = 9)); save("nutrients_early")
-        rule.onNodeWithText("See nutrients").performClick(); save("nutrients_early_open")
+        rule.onNodeWithText("All 11").performClick(); save("nutrients_early_open")
     }
     @Test fun lowInfo() { show(entries + listOf(e("Butter chicken", ""), e("Naan", "")).map { it.copy(kcal = 900f) }, hooks()); save("nutrients_low_info") }
     @Test fun nothing() { show(emptyList(), hooks()); save("nutrients_nothing") }
     @Test fun teaser() { show(entries, hooks(), premium = false); save("nutrients_teaser") }
+    @Test fun tabDark() { show(entries, hooks(), dark = true); save("nutrients_tab_dark") }
     @Test fun largeText() {
-        show(entries, hooks(), scale = 1.3f); rule.onNodeWithText("See nutrients").performClick(); save("nutrients_text_130")
+        show(entries, hooks(), scale = 1.3f); save("nutrients_text_130")
     }
     @Test fun hugeText() {
-        show(entries, hooks(), scale = 2f); rule.onNodeWithText("See nutrients").performClick(); save("nutrients_text_200")
+        show(entries, hooks(), scale = 2f); save("nutrients_text_200")
     }
 }
 
