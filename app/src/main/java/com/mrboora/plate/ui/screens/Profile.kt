@@ -468,7 +468,7 @@ private fun CountryChoice(country: String, phone: String, extra: String, onCount
     Column(Modifier.fillMaxWidth().animateContentSize()) {
         Eyebrow("Your country")
         Text(name(country), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
-        if (country == phone || phone.isEmpty()) Text("From your phone", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        if (country == phone || phone.isEmpty()) Text(if (country.isEmpty()) "Your phone doesn't say" else "From your phone", style = MaterialTheme.typography.bodySmall, color = c.muted)
         else Row(verticalAlignment = Alignment.CenterVertically) {
             Text("You chose this. Your phone says ${name(phone)}.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
             TextButton({ onCountry(phone) }) { Text("Use phone") }

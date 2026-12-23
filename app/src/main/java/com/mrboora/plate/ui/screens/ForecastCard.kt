@@ -227,7 +227,7 @@ internal fun ForecastBody(
     Text(
         (if (week) "Burn is your resting energy × how active your weekdays and days off usually are"
         else "Burn is your resting energy × 1.2 for everyday moving, plus the workouts you add") +
-            ", at %,d kcal per $wu. It slows over time because a lighter body burns a little less.".format(u.kcalPerWeightUnit().roundToInt()),
+            ", at " + "%,d".format(u.kcalPerWeightUnit().roundToInt()) + " kcal per $wu. It slows over time because a lighter body burns a little less.",
         style = small, color = c.muted, modifier = Modifier.padding(top = 10.dp),
     )
 }

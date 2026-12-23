@@ -239,7 +239,7 @@ internal fun OpenRow(label: String, value: String = "", last: Boolean = false, l
         ) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = labelColor)
             if (value.isNotEmpty()) Text(
-                value, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium, color = c.muted,
+                value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.muted,
                 textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(20.dp), tint = c.accent)

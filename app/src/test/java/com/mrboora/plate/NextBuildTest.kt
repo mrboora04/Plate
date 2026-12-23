@@ -152,8 +152,8 @@ class NextBuildTest {
 
     @Test fun theDayLineSaysWhatWasHad() {
         show { Column(Modifier.padding(top = 40.dp)) { DayLine(foods, now = LocalTime.of(14, 40)) } }
-        rule.onNodeWithContentDescription("Dal (lentil curry), 1:05 PM").performClick()
-        rule.onNodeWithText("Dal (lentil curry)", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Dal (lentil curry) and 3 more, 1:05 PM").performClick()
+        rule.onNodeWithText("Dal, Roti / chapati, Basmati rice, Kachri chutney, 1:05 PM, 707 kcal").assertExists()
         shot("day_line_tip")
         // Only today's own food: one logged today for another date isn't on it, nor one from yesterday.
         assertEquals(1, com.mrboora.plate.ui.screens.loggedToday(listOf(ate("Now", at(9, 0)), ate("Then", at(9, 0, today.minusDays(1))))).size)

@@ -272,7 +272,7 @@ private fun AllNutrients(t: NutrientsDay.Today, rows: Int, isToday: Boolean, goa
                 else r?.let { "Enough on ${NutrientsDay.ofDays(it.enough[m] ?: 0, it.daysFor(m))}" } ?: ""
             fun limitWords(m: Micro) = if (days == 0) NutrientsDay.value(m, t, goals)
                 else r?.let { "More than a day's worth on ${NutrientsDay.ofDays(it.over[m] ?: 0, it.daysFor(m))}" } ?: ""
-            Section("Getting enough")
+            Section("Get enough")
             NutrientsDay.SHOWN.filter(::known).forEach { m -> Line(NutrientsDay.name(m), goals.targetLine(m), needWords(m)) }
             val limits = NutrientsDay.LIMITS.filter(::known)
             if (limits.isNotEmpty()) Section("Keep under")

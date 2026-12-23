@@ -884,8 +884,8 @@ private fun AddFoodBody(
                     val nothing = mine.isEmpty() && local.isEmpty() && online.isEmpty() && mixDraft == null
                     Column {
                         ThreeWaysCard(
-                            title = when { checklist != null -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
-                            onHome = if (checklist != null) null else ({ buildHomemade(query) }),
+                            title = when { checklist != null || plateWord -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
+                            onHome = if (checklist != null || plateWord) null else ({ buildHomemade(query) }),
                             onLabel = ::scan, onRequest = { showRequest = true },
                         )
                         if (nothing && onlineState == null) SearchOnlineLink(::runOnline)

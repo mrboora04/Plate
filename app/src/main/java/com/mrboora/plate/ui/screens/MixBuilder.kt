@@ -222,7 +222,7 @@ fun ShakeBuilder(
                     Text(if (dishMode) "PIZZA BUILDER" else tpl?.title ?: "SHAKE BUILDER", style = PosterType.title)
                     Text(
                         if (dishMode) "Pizza + toppings, worked out from Health Canada numbers"
-                        else tpl?.subtitle ?: "Fruit + base, worked out from Health Canada numbers",
+                        else tpl?.subtitle ?: if ("IN" in homes) "Fruit + base, worked out from food tables" else "Fruit + base, worked out from Health Canada numbers",
                         style = MaterialTheme.typography.bodySmall, color = c.muted,
                     )
                 }

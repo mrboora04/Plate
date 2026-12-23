@@ -119,7 +119,7 @@ internal fun UsualTimeBubble(
                 foods.forEach { f ->
                     val e = f.last
                     Row(
-                        Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(40.dp)).background(c.track).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(40.dp)).background(c.ground).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Column(Modifier.weight(1f)) {

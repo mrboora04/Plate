@@ -36,6 +36,9 @@ class RequestsPopupTest {
     private val profile = Profile(name = "V", sex = Sex.MALE, age = 27, heightCm = 175f, weightKg = 80f, goalWeightKg = 74f,
         activity = com.mrboora.plate.data.Activity.LIGHT, goal = com.mrboora.plate.data.Goal.LOSE, paceKgPerWeek = 0.5f)
 
+    /** The rows sit in a sheet that slides up: wait until it stands still before tapping in it. */
+    private fun settle() { rule.waitForIdle(); Thread.sleep(500); rule.mainClock.advanceTimeBy(1500); rule.waitForIdle() }
+
     @Test fun addedRequestLogsFromItsPopupAndTheRowUpdates() {
         var list by mutableStateOf(listOf(
             FoodRequest(1, "", "banana skin", 1, true, addedAs = "Ingredients\tBanana Skin"),
@@ -53,7 +56,7 @@ class RequestsPopupTest {
         }
         // Profile version 2: requests open from their row.
         rule.onNodeWithText("Food requests").performScrollTo().performClick()
-        rule.waitForIdle()
+        settle()
         rule.onNodeWithText("Added ✓").performScrollTo()
         rule.onNodeWithText("Waiting").assertExists()
         // Tap the added one: its numbers and one action.
@@ -80,9 +83,9 @@ class RequestsPopupTest {
             }
         }
         rule.onNodeWithText("Food requests").performScrollTo().performClick()
-        rule.waitForIdle()
+        settle()
         rule.onNodeWithText("banana skin").performScrollTo().performClick()
-        rule.waitForIdle()
+        settle()
         // Back, pressed on the pop-up itself.
         rule.runOnUiThread { @Suppress("DEPRECATION") org.robolectric.shadows.ShadowDialog.getLatestDialog().onBackPressed() }
         rule.waitForIdle()

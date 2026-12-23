@@ -69,6 +69,14 @@ internal fun loggedToday(entries: List<FoodEntry>, today: LocalDate = LocalDate.
         if (at.toLocalDate() == today) at.hour + at.minute / 60f to e else null
     }.sortedBy { it.first }
 
+/** Foods logged within [TOGETHER] of each other are one dot, so none hides under another. */
+internal fun dayDots(foods: List<Pair<Float, FoodEntry>>): List<Pair<Float, List<FoodEntry>>> {
+    val dots = mutableListOf<Pair<Float, MutableList<FoodEntry>>>()
+    foods.forEach { (hour, e) -> dots.lastOrNull()?.takeIf { hour - it.first < TOGETHER }?.second?.add(e) ?: dots.add(hour to mutableListOf(e)) }
+    return dots
+}
+private const val TOGETHER = 1f / 3
+
 /**
  * Today as a thin line above the date (board DayLine): a wave up to now, a dot for each food at the
  * time it was logged. Drag to look along the day; tap a dot to see what it was.
@@ -79,6 +87,7 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
     val density = LocalDensity.current
     val at = now.hour + now.minute / 60f
     val foods = remember(entries) { loggedToday(entries) }
+    val dots = remember(foods) { dayDots(foods) }
     // The day starts at 6, or earlier when something was logged earlier (or it's earlier now).
     val start = minOf(6f, at, foods.firstOrNull()?.first ?: 6f).toInt().toFloat()
     var moved by remember { mutableStateOf<Float?>(null) }
@@ -129,14 +138,15 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
                 }
                 drawRoundRect(c.accent, Offset(nowX - 2 * d, 6 * d), Size(4 * d, 22 * d), CornerRadius(2 * d))
             }
-            foods.forEach { (hour, e) ->
+            dots.forEach { (hour, had) ->
+                val e = had.first()
                 val px = x(hour)
                 if (px in -10f..maxWidth.value + 10f) {
                     val on = picked == e.id
                     Box(
                         Modifier.offset(x = (px - 22).dp).size(44.dp, 34.dp)
                             .clickable(role = Role.Button) { picked = if (on) null else e.id }
-                            .semantics { contentDescription = "${e.name}, ${timeText(e)}" },
+                            .semantics { contentDescription = e.name + (if (had.size > 1) " and ${had.size - 1} more" else "") + ", ${timeText(e)}" },
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
@@ -147,12 +157,15 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
                 }
             }
         }
-        val shown = foods.firstOrNull { it.second.id == picked }?.second
+        val shown = dots.firstOrNull { it.second.first().id == picked }?.second
         if (shown != null) Text(
-            "${shown.name}  ${shown.amountText}, ${timeText(shown)}, ${"%,d".format(shown.kcal.roundToInt())} kcal",
+            shown.first().let { e ->
+                (if (shown.size == 1) "${e.name}  ${e.amountText}" else shown.joinToString(", ") { it.name.substringBefore(" (").substringBefore(',') }) +
+                    ", ${timeText(e)}, " + "%,d".format(shown.sumOf { it.kcal.toDouble() }.roundToInt()) + " kcal"
+            },
             Modifier.align(Alignment.TopCenter).offset(y = high + 2.dp).padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(c.ink)
                 .clickable { picked = null }.padding(horizontal = 14.dp, vertical = 7.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodySmall, color = c.ground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall, color = c.ground, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         else if (moved?.let { abs(it - at) > 0.1f } == true) Text(
             "Now",

@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Meal
@@ -157,13 +158,13 @@ internal val LocalDayGoals = staticCompositionLocalOf<Targets?> { null }
  * its share of the day's goal, as on Today. With [onOpen] the whole card is the button.
  */
 @Composable
-internal fun HomemadeTotals(t: Mix.Totals, names: String?, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null) {
+internal fun HomemadeTotals(t: Mix.Totals, names: String?, modifier: Modifier = Modifier, title: String = "Homemade", onOpen: (() -> Unit)? = null) {
     val c = Plate.colors
     val goals = LocalDayGoals.current
     PlateCard(modifier.then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClickLabel = "See amounts", onClick = onOpen) else Modifier), padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Homemade", style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 if (names != null) Text(names, style = MaterialTheme.typography.bodyMedium, color = c.muted)
             }
             Row {
@@ -226,7 +227,7 @@ internal fun HomeMealScreen(
 
     val label: @Composable () -> Unit = {
         if (ready != null) OutlinedTextField(named, { named = it.take(60) }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Name") }, singleLine = true)
-        HomemadeTotals(t, null, Modifier.padding(top = 12.dp))
+        HomemadeTotals(t, null, Modifier.padding(top = 12.dp), title = if (ready != null) "Your plate" else "Homemade")
         Text(if (ready != null) "Usual amounts, so an estimate. Change what was on your plate." else "Usual amounts. Change any that differ.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 12.dp))
         if (draft.unknown.isNotEmpty()) Text(
             "Plate doesn't know " + draft.unknown.joinToString(", ") { "\u201c$it\u201d" } + ". Add something close if it's in the dish.",
@@ -276,7 +277,8 @@ internal fun HomeMealScreen(
         Column(Modifier.fillMaxSize().background(c.ground).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 IconButton(onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                Text(typed, style = MaterialTheme.typography.bodyLarge, color = c.muted, maxLines = 2)
+                // Takes the first focus, so the keyboard doesn't open on the name.
+                Text(typed, Modifier.focusTarget(), style = MaterialTheme.typography.bodyLarge, color = c.muted, maxLines = 2)
             }
             HorizontalDivider(color = c.line)
             if (big) Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { label(); list(); foot() }

@@ -37,7 +37,7 @@ internal const val OFFLINE = "Can't look it up offline. You can still type the l
 @Composable
 internal fun HomemadeCard(draft: MixParser.Draft, onOpen: () -> Unit) {
     val names = draft.items.joinToString(", ") { it.said.ifBlank { it.label }.lowercase() }.replaceFirstChar { it.uppercase() }
-    HomemadeTotals(mealTotals(mealRows(draft)), names, Modifier.padding(top = 12.dp), onOpen)
+    HomemadeTotals(mealTotals(mealRows(draft)), names, Modifier.padding(top = 12.dp), onOpen = onOpen)
 }
 
 /** The ways to add a food that isn't in the list. No [onHome] under a homemade card, which is that way already. */
