@@ -60,7 +60,16 @@ object Portions {
     private fun has(name: String, vararg words: String) =
         words.any { Regex("""\b${Regex.escape(it)}(e?s)?\b""").containsMatchIn(name) }
 
+    /** A spice by itself ("whole jeera", "Spices, cumin seed"), never a dish with one in its name. */
+    private val SPICE = Regex(
+        """^spices, .*|^(?:(?:whole|ground|dry|roasted) )?(?:jeera|zeera|cumin|coriander seeds?|mustard seeds?|fennel seeds?|saunf|ajwain|fenugreek seeds?|turmeric|haldi|(?:red )?chill?i powder|garam masala|black pepper|cinnamon|cardamom|elaichi|cloves?|hing)(?: (?:seeds?|powder|whole|ground))*$""",
+    )
+
+    private fun isSpice(name: String) = SPICE.matches(name.trim().lowercase())
+
     private fun typical(n: String): Float = when {
+        // 2.1 g to a teaspoon (Health Canada's cumin seed).
+        isSpice(n) -> 0.42f
         has(n, "oil", "ghee") -> 0.92f
         // Nut butters are dense pastes, not loose nuts: about 1.08 g/ml.
         has(n, "peanut butter", "almond butter", "cashew butter", "nut butter", "tahini") -> 1.08f
@@ -330,6 +339,7 @@ object Portions {
      */
     fun spoonFood(food: FoodItem): Boolean {
         if (food.perItem || countUnit(food) != null || isDrink(food)) return false
+        if (isSpice(food.name)) return true
         if (Regex("""\b(tbsp|tsp|tablespoons?|teaspoons?)\b""").containsMatchIn(food.servingLabel.lowercase())) return true
         // Only when the food *is* a spread or a topping: "Butter, salted", "Olive oil", "Maple syrup",
         // never "Butter chicken" or "Apple, stewed, added sugar".
@@ -449,10 +459,14 @@ object Portions {
         return if (d == 1f) food.servingG else (food.servingG / d).roundToInt().toFloat()
     }
 
+    private fun amountText(g: Float) = "%.1f".format(java.util.Locale.US, g).removeSuffix(".0")
+
     fun usual(food: FoodItem): Pair<String, Float> {
         if (food.perItem) return food.servingLabel.ifBlank { "1 item" } to 1f
         // A pack's own serving, in its own words ("1 bowl", "1 pinni").
         if (food.origin == Sources.PACK && food.servingLabel.isNotBlank()) return food.servingLabel to food.servingG
+        // A spice is used a teaspoon at a time, not a tablespoon or 100 g.
+        if (isSpice(food.name)) picks(food)?.let { return "1 teaspoon · ${amountText(it[0].each)} g" to it[0].each }
         if (spoonFood(food)) picks(food)?.let { return "1 tablespoon · ${it[1].each.roundToInt()} g" to it[1].each }
         val u = if (isDrink(food)) "ml" else "g"
         val serving = servingAmount(food)
