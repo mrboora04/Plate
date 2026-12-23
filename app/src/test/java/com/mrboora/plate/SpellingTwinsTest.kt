@@ -28,7 +28,7 @@ class SpellingTwinsTest {
     @Test
     fun vegetablesByTheirIndianNames() {
         val canada = File("src/main/assets/cnf_foods.csv").readLines().drop(1).map { it.trimStart('"').lowercase() }
-        for (word in listOf("mooli", "kheera", "chukandar", "shakarkandi", "methi", "bathua", "sahjan", "kathal", "adrak", "lehsun", "dhaniya", "pudina", "hari mirch", "shimla mirch", "kaddu", "arbi", "lauki", "tori", "karela")) {
+        for (word in listOf("mooli", "kheera", "chukandar", "shakarkandi", "bathua", "sahjan", "kathal", "adrak", "lehsun", "dhaniya", "pudina", "hari mirch", "shimla mirch", "kaddu", "arbi", "lauki", "tori", "karela")) {
             val english = groups.first { word in it }.first()
             // Every word of Health Canada's name for it is in at least one row.
             val terms = english.split(' ')

@@ -30,7 +30,6 @@ eggplant|baingan|brinjal|bengan
 pumpkin|kaddu
 taro|arbi
 spinach|palak
-fenugreek|methi
 lambsquarters|bathua
 drumstick|sahjan
 jackfruit|kathal
