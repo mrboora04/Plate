@@ -5,8 +5,8 @@ package com.mrboora.plate.data
  * Values are approximate, per 100 g, rounded from typical published nutrition data.
  */
 object FoodCatalog {
-    private fun f(name: String, kcal: Int, p: Float, c: Float, fat: Float, serving: Float, label: String) =
-        FoodItem(name, "", kcal.toFloat(), p, c, fat, serving, label, origin = Sources.PLATE)
+    private fun f(name: String, kcal: Int, p: Float, c: Float, fat: Float, serving: Float, label: String, micros: String = "") =
+        FoodItem(name, "", kcal.toFloat(), p, c, fat, serving, label, origin = Sources.PLATE, micros = Micro.decode(micros))
 
     /**
      * An everyday food with a Health Canada twin (nutrition thread's list, Dec 10): the Canadian
@@ -35,9 +35,9 @@ object FoodCatalog {
         hc("Beef, lean ground, cooked", 250f, 25.9f, 0f, 15.4f, 100f, "1 portion", "calcium=18;fibre=0;folate=9;iron=2.6;magnesium=21;potassium=318;satfat=5.895;sodium=72;sugars=0;vitA=3;vitB12=2.64;vitB6=0.382;vitC=0;vitD=0;vitE=0.12;vitK=1.2;zinc=6.31"), // Beef, ground, lean, broiled
         hc("Tofu, firm", 78f, 9f, 2.9f, 4.2f, 100f, "1/4 block", "calcium=140;fibre=0.9;folate=19;iron=1.61;magnesium=37;potassium=148;satfat=0.793;sodium=12;sugars=0.6;vitA=0;vitB12=0;vitB6=0.071;vitC=0.2;vitD=0;vitE=0.01;zinc=0.83"), // Tofu, regular, firm or extra firm (prepared with magnesium chloride and calcium sulphate or calcium chloride)
         f("Paneer", 296, 18f, 6f, 22f, 50f, "5 cubes"),
-        f("Dal (lentil curry)", 116, 7f, 15f, 3f, 200f, "1 bowl"),
-        f("Chana masala", 140, 6f, 18f, 5f, 200f, "1 bowl"),
-        f("Rajma (kidney bean curry)", 125, 6f, 16f, 4f, 200f, "1 bowl"),
+        f("Dal (lentil curry)", 116, 7f, 15f, 3f, 200f, "1 bowl", "calcium=25.4;fibre=4.93;folate=118;iron=1.83;magnesium=34.8;potassium=307;satfat=1.28;sodium=236;vitB12=0;vitB6=0.106;vitC=4.11;vitD=0;zinc=0.824"),
+        f("Chana masala", 140, 6f, 18f, 5f, 200f, "1 bowl", "calcium=34.6;fibre=3.3;folate=104;iron=1.99;magnesium=32;potassium=246;satfat=0.58;sodium=239;sugars=4;vitA=10.6;vitB12=0;vitB6=0.121;vitC=6.28;vitD=0;vitE=0.754;zinc=0.957"),
+        f("Rajma (kidney bean curry)", 125, 6f, 16f, 4f, 200f, "1 bowl", "calcium=47.7;fibre=6.49;folate=51.4;iron=2.19;magnesium=34.4;potassium=341;satfat=0.377;sodium=238;vitA=10;vitB12=0;vitB6=0.107;vitC=6.28;vitD=0;vitE=0.505;zinc=0.615"),
         hc("Roti / chapati", 303f, 9.9f, 48f, 7.9f, 40f, "1 roti", "calcium=62.49;fibre=8.092;folate=56.14;iron=2.737;magnesium=77.9;potassium=341;satfat=2.75;sodium=462.7;sugars=3.86;vitA=24;vitB12=0;vitB6=0.09725;vitC=0;vitD=0;vitE=0.55;vitK=3.3;zinc=2.339"), // Indian, bread, chapati or roti, whole wheat
         hc("Naan", 289f, 8.9f, 50f, 5.9f, 90f, "1 piece", "calcium=73.14;fibre=2.788;folate=116.4;iron=3.115;magnesium=20.33;potassium=111.1;satfat=1.186;sodium=730;sugars=4.705;vitA=0;vitB12=0;vitB6=0.04181;vitC=0.006527;vitD=0;vitE=0.79;vitK=0.229;zinc=0.9106"), // Indian, bread, naan
         hc("Basmati rice, cooked", 130f, 2.7f, 28.2f, 0.3f, 160f, "1 cup", "calcium=10;fibre=0.42;folate=3;iron=0.2;magnesium=12;potassium=35;satfat=0.077;sodium=1;sugars=0.05;vitA=0;vitB12=0;vitB6=0.093;vitC=0;vitD=0;vitE=0.04;vitK=0;zinc=0.49"), // Grains, rice, white, long-grain, regular, cooked
