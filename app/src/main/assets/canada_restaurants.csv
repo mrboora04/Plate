@@ -1644,29 +1644,29 @@ McDonald's,Spicy Egg & Hash Brown Breakfast Wrap,630,17,54,39,265,1 wrap,https:/
 McDonald's,Chicken Breakfast Wrap,680,17,60,42,239,1 wrap,https://www.mcdonalds.com/ca/en-ca/product/chicken-hash-brown-breakfast-wrap.html
 McDonald's,"Sausage, Bacon & Egg Breakfast Wrap",800,26,53,54,250,1 wrap,https://www.mcdonalds.com/ca/en-ca/product/sausage-bacon-egg-breakfast-wrap.html
 A&W,Teen Burger,500,27,,30,,1 burger,https://web.aw.ca/en/our-menu/burgers/teen-burger
-A&W,Mozza Burger,620,27,,39,,1 burger,https://web.aw.ca/en/our-menu/burgers/mozza-burger
-A&W,Double Teen Burger,680,43,,48,,1 burger,https://web.aw.ca/en/our-menu/burgers/double-teen-burger
-A&W,Double Mozza Burger,800,41,,52,,1 burger,https://web.aw.ca/en/our-menu/burgers/double-mozza-burger
-A&W,Double Buddy Burger,435,21,,22,,1 burger,https://web.aw.ca/en/our-menu/burgers/double-buddy-burger
-A&W,Mama Burger,400,20,,24,,1 burger,https://web.aw.ca/en/our-menu/burgers/mama-burger
-A&W,Papa Burger,580,40,,40,,1 burger,https://web.aw.ca/en/our-menu/burgers/papa-burger
-A&W,Grandpa Burger,760,53,,58,,1 burger,https://web.aw.ca/en/our-menu/burgers/grandpa-burger
-A&W,Cheddar Bacon Uncle Burger,740,38,,53,,1 burger,https://web.aw.ca/en/our-menu/burgers/cheddar-bacon-uncle-burger
-A&W,Baby Burger,240,12,,11,,1 burger,https://web.aw.ca/en/our-menu/burgers/baby-burger
-A&W,Chubby Chicken Cruncher,630,26,,29,,1 burger,https://web.aw.ca/en/our-menu/chicken/chubby-chicken-cruncher
-A&W,Nashville Hot Chicken Cruncher,720,26,,41,,1 burger,https://web.aw.ca/en/our-menu/chicken/nashville-hot-chicken-cruncher
-A&W,BLT Chicken Cruncher,690,30,,33,,1 burger,https://web.aw.ca/en/our-menu/chicken/blt-chicken-cruncher
-A&W,Chubby Chicken Burger,490,21,,27,,1 burger,https://web.aw.ca/en/our-menu/chicken/chubby-chicken-burger
-A&W,Spicy Chipotle Chicken Burger,550,20,,26,,1 burger,https://web.aw.ca/en/our-menu/chicken/spicy-chipotle-chicken-burger
-A&W,BLT Chicken Burger,600,25,,35,,1 burger,https://web.aw.ca/en/our-menu/chicken/blt-chicken-burger
-A&W,Double Chicken Buddy Burger,480,18,,25,,1 burger,https://web.aw.ca/en/our-menu/chicken/double-chicken-buddy-burger
-A&W,Spicy Habanero Chicken Burger,550,20,,26,,1 burger,https://web.aw.ca/en/our-menu/chicken/spicy-habanero-chicken-burger
+A&W,Mozza Burger,620,27,37,39,,1 burger,https://web.aw.ca/en/our-menu/burgers/mozza-burger
+A&W,Double Teen Burger,680,43,36,48,,1 burger,https://web.aw.ca/en/our-menu/burgers/double-teen-burger
+A&W,Double Mozza Burger,800,41,37,52,,1 burger,https://web.aw.ca/en/our-menu/burgers/double-mozza-burger
+A&W,Double Buddy Burger,435,21,35,22,,1 burger,https://web.aw.ca/en/our-menu/burgers/double-buddy-burger
+A&W,Mama Burger,400,20,35,24,,1 burger,https://web.aw.ca/en/our-menu/burgers/mama-burger
+A&W,Papa Burger,580,40,35,40,,1 burger,https://web.aw.ca/en/our-menu/burgers/papa-burger
+A&W,Grandpa Burger,760,53,35,58,,1 burger,https://web.aw.ca/en/our-menu/burgers/grandpa-burger
+A&W,Cheddar Bacon Uncle Burger,740,38,38,53,,1 burger,https://web.aw.ca/en/our-menu/burgers/cheddar-bacon-uncle-burger
+A&W,Baby Burger,240,12,29,11,,1 burger,https://web.aw.ca/en/our-menu/burgers/baby-burger
+A&W,Chubby Chicken Cruncher,630,26,60,29,,1 burger,https://web.aw.ca/en/our-menu/chicken/chubby-chicken-cruncher
+A&W,Nashville Hot Chicken Cruncher,720,26,60,41,,1 burger,https://web.aw.ca/en/our-menu/chicken/nashville-hot-chicken-cruncher
+A&W,BLT Chicken Cruncher,690,30,60,33,,1 burger,https://web.aw.ca/en/our-menu/chicken/blt-chicken-cruncher
+A&W,Chubby Chicken Burger,490,21,44,27,,1 burger,https://web.aw.ca/en/our-menu/chicken/chubby-chicken-burger
+A&W,Spicy Chipotle Chicken Burger,550,20,47,26,,1 burger,https://web.aw.ca/en/our-menu/chicken/spicy-chipotle-chicken-burger
+A&W,BLT Chicken Burger,600,25,50,35,,1 burger,https://web.aw.ca/en/our-menu/chicken/blt-chicken-burger
+A&W,Double Chicken Buddy Burger,480,18,44,25,,1 burger,https://web.aw.ca/en/our-menu/chicken/double-chicken-buddy-burger
+A&W,Spicy Habanero Chicken Burger,550,20,47,26,,1 burger,https://web.aw.ca/en/our-menu/chicken/spicy-habanero-chicken-burger
 A&W,Chicken Strips (Each),100,6,,5,,1 strip,https://web.aw.ca/en/our-menu/chicken/chicken-strips
 A&W,Chicken Strips (3 pieces),300,20,,15,,3 strips,https://web.aw.ca/en/our-menu/chicken/chicken-strips
 A&W,Chicken Strips (5 pieces),500,33,,25,,5 strips,https://web.aw.ca/en/our-menu/chicken/chicken-strips
-A&W,Masala Veggie Burger,490,15,,19,,1 burger,https://web.aw.ca/en/our-menu/chicken/masala-veggie-burger
-A&W,Crispy Veggie Burger,570,15,,28,,1 burger,https://web.aw.ca/en/our-menu/chicken/crispy-veggie-burger
-A&W,A&W Plant-Based Burger,500,21,,30,,1 burger,https://web.aw.ca/en/our-menu/chicken/aw-plant-based-burger
+A&W,Masala Veggie Burger,490,15,60,19,,1 burger,https://web.aw.ca/en/our-menu/chicken/masala-veggie-burger
+A&W,Crispy Veggie Burger,570,15,60,28,,1 burger,https://web.aw.ca/en/our-menu/chicken/crispy-veggie-burger
+A&W,A&W Plant-Based Burger,500,21,36,30,,1 burger,https://web.aw.ca/en/our-menu/chicken/aw-plant-based-burger
 A&W,Fish Sandwich,600,17,,33,,1 sandwich,https://web.aw.ca/en/our-menu/chicken/fish-sandwich
 A&W,Bacon & Egger,400,18,,30,,1 sandwich,https://web.aw.ca/en/our-menu/breakfast/bacon-egger
 A&W,Sausage & Egger,530,24,,34,,1 sandwich,https://web.aw.ca/en/our-menu/breakfast/sausage-egger
@@ -1693,10 +1693,10 @@ A&W,Dipping Sauce (Sweet & Sour),60,0,,0,,1 serving,https://web.aw.ca/en/our-men
 A&W,Dipping Sauce (Jalapeño Ranch),110,1,,11,,1 serving,https://web.aw.ca/en/our-menu/sides/dipping-sauce
 A&W,Dipping Sauce (Honey Mustard),100,0,,8,,1 serving,https://web.aw.ca/en/our-menu/sides/dipping-sauce
 A&W,Dipping Sauce (Barbecue),60,0,,1,,1 serving,https://web.aw.ca/en/our-menu/sides/dipping-sauce
-A&W,Kids' Buddy Burger,280,12,,11,,1 burger,https://web.aw.ca/en/our-menu/kidspack/kids-buddy-burger
-A&W,Kids' Buddy Burger with Cheese,340,20,,16,,1 burger,https://web.aw.ca/en/our-menu/kidspack/kids-buddy-burger-with-cheese
+A&W,Kids' Buddy Burger,280,12,29,11,,1 burger,https://web.aw.ca/en/our-menu/kidspack/kids-buddy-burger
+A&W,Kids' Buddy Burger with Cheese,340,20,30,16,,1 burger,https://web.aw.ca/en/our-menu/kidspack/kids-buddy-burger-with-cheese
 A&W,Kids' Chicken Strips,200,13,,10,,2 strips,https://web.aw.ca/en/our-menu/kidspack/kids-chicken-strips
-A&W,Kids' Chicken Buddy Burger,360,10,,19,,1 burger,https://web.aw.ca/en/our-menu/kidspack/kids-chicken-buddy-burger
+A&W,Kids' Chicken Buddy Burger,360,10,36,19,,1 burger,https://web.aw.ca/en/our-menu/kidspack/kids-chicken-buddy-burger
 A&W,Apple Slices,30,0,,0,,1 serving,https://web.aw.ca/en/our-menu/kidspack/kids-buddy-burger
 A&W,MadeGood Bar,50,1,,2,,1 bar,https://web.aw.ca/en/our-menu/kidspack/kids-buddy-burger
 A&W,Milk2Go,100,7,,4,,1 serving,https://web.aw.ca/en/our-menu/kidspack/kids-buddy-burger
@@ -1801,14 +1801,14 @@ A&W,A&W Double Smash Burger,950,50,,65,,1 burger,https://web.aw.ca/en/our-menu/f
 A&W,A&W Smash Burger,670,30,,43,,1 burger,https://web.aw.ca/en/our-menu/featured/aw-smash-burger
 A&W,A&W Root Beer Float,370,3,,14,,1 serving,https://web.aw.ca/en/our-menu/featured/aw-root-beer-float
 A&W,A&W Root Beer Float (Zero Sugar),310,3,,14,,1 serving,https://web.aw.ca/en/our-menu/featured/aw-root-beer-float
-A&W,Buddy Burger,310,13,,15,,1 burger,https://web.aw.ca/en/our-menu/value/buddy-burger
-A&W,Buddy Cheeseburger,370,16,,16,,1 burger,https://web.aw.ca/en/our-menu/value/buddy-cheeseburger
-A&W,Chicken Buddy Burger,360,11,,19,,1 burger,https://web.aw.ca/en/our-menu/value/chicken-buddy-burger
+A&W,Buddy Burger,310,13,36,15,,1 burger,https://web.aw.ca/en/our-menu/value/buddy-burger
+A&W,Buddy Cheeseburger,370,16,35,16,,1 burger,https://web.aw.ca/en/our-menu/value/buddy-cheeseburger
+A&W,Chicken Buddy Burger,360,11,35,19,,1 burger,https://web.aw.ca/en/our-menu/value/chicken-buddy-burger
 A&W,Spicy Chipotle Chicken Wrap,290,11,,15,,1 wrap,https://web.aw.ca/en/our-menu/value/spicy-chipotle-chicken-wrap
 A&W,Bacon Chicken Wrap,290,11,,14,,1 wrap,https://web.aw.ca/en/our-menu/value/bacon-chicken-wrap
-A&W,Spicy Piri-Piri Beef Buddy,330,14,,17,,1 burger,https://web.aw.ca/en/our-menu/value/spicy-piri-piri-beef-buddy
-A&W,Spicy Piri-Piri Potato Buddy,320,7,,14,,1 burger,https://web.aw.ca/en/our-menu/value/spicy-piri-piri-potato-buddy
-A&W,Spicy Piri-Piri Chicken Buddy,320,12,,14,,1 burger,https://web.aw.ca/en/our-menu/value/spicy-piri-piri-chicken-buddy
+A&W,Spicy Piri-Piri Beef Buddy,330,14,30,17,,1 burger,https://web.aw.ca/en/our-menu/value/spicy-piri-piri-beef-buddy
+A&W,Spicy Piri-Piri Potato Buddy,320,7,43,14,,1 burger,https://web.aw.ca/en/our-menu/value/spicy-piri-piri-potato-buddy
+A&W,Spicy Piri-Piri Chicken Buddy,320,12,42,14,,1 burger,https://web.aw.ca/en/our-menu/value/spicy-piri-piri-chicken-buddy
 Harvey's,Angus Burger,410,18,32,23,157,1 burger,https://www.harveys.ca/en/nutrition.html
 Harvey's,Angus Burger with Cheese,470,21,34,27,174,1 burger,https://www.harveys.ca/en/nutrition.html
 Harvey's,Angus Burger with Cheese and Bacon,520,25,35,31,187,1 burger,https://www.harveys.ca/en/nutrition.html
