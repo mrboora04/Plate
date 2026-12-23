@@ -396,6 +396,9 @@ private fun AddFoodBody(
     var shelfItems by remember { mutableStateOf<List<FoodItem>>(emptyList()) }
     val browsing = shelf != null
 
+    // Leaving after + on some rows: Today shows them lit, the same as after an amount screen.
+    fun leave() { val since = plussed.values.minOrNull(); if (since != null) landed(since) else onBack() }
+    BackHandler(enabled = !browsing && plussed.isNotEmpty()) { leave() }
     BackHandler(enabled = browsing) {
         if (chain != null) chain = null else shelf = null
     }
@@ -558,7 +561,7 @@ private fun AddFoodBody(
                     }
                 },
                 navigationIcon = {
-                    IconButton({ if (chain != null) chain = null else if (shelf != null) shelf = null else onBack() }) {
+                    IconButton({ if (chain != null) chain = null else if (shelf != null) shelf = null else leave() }) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
                     }
                 },
@@ -602,8 +605,6 @@ private fun AddFoodBody(
                     keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); if (!browsing) runOnline() }),
                     modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
                 )
-                // Opens with the keyboard up, ready to type (Design 1.2 audit, Dec 15).
-                LaunchedEffect(Unit) { if (startQuery.isBlank()) runCatching { searchFocus.requestFocus() } }
             }
 
             if (!browsing && packs.line != null) item(key = "packs") { PackLine(packs, pill = false, Modifier.padding(horizontal = 4.dp)) }
