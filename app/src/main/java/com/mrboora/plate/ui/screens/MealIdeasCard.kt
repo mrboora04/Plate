@@ -71,21 +71,45 @@ class IdeaHooks(
 val LocalIdeas = compositionLocalOf<IdeaHooks?> { null }
 
 /**
+ * What the sections under Add food show. Held by the screen, not the sections: a list item that
+ * scrolls away is thrown out, and one that came back empty and then grew stopped a fast scroll
+ * halfway (2.16.12 test).
+ */
+class LoadedIdeas {
+    var ranked by mutableStateOf<List<MealIdeas.Idea>?>(null)
+    var favourites by mutableStateOf<List<MealIdeas.Idea>>(emptyList())
+    var lastNight by mutableStateOf<List<MealIdeas.Part>>(emptyList())
+    var version by mutableStateOf(0)
+    val cleared = androidx.compose.runtime.mutableStateListOf<String>()
+}
+
+@Composable
+fun rememberLoadedIdeas(meal: Meal): LoadedIdeas {
+    val loaded = remember(meal) { LoadedIdeas() }
+    val hooks = LocalIdeas.current ?: return loaded
+    if (!com.mrboora.plate.data.Premium.on.value) return loaded
+    androidx.compose.runtime.LaunchedEffect(loaded) { loaded.ranked = hooks.ideas(meal) }
+    androidx.compose.runtime.LaunchedEffect(loaded, loaded.version) { loaded.favourites = hooks.favourites(meal) }
+    androidx.compose.runtime.LaunchedEffect(loaded) { loaded.lastNight = hooks.lastNight() }
+    return loaded
+}
+
+/**
  * "Not sure what to make?" under the search box (Design 1.2 mockup, approved Dec 15). Two or three
  * ideas from dishes the person already cooks, leftovers first. Hidden when there's nothing to show.
  */
 @Composable
-fun MealIdeasCard(meal: Meal, onDone: (name: String, since: Long) -> Unit) {
+fun MealIdeasCard(meal: Meal, loaded: LoadedIdeas = rememberLoadedIdeas(meal), onDone: (name: String, since: Long) -> Unit) {
     val hooks = LocalIdeas.current ?: return
     if (!com.mrboora.plate.data.Premium.on.value) return
     val c = Plate.colors
     // Worked out once per visit, so the list holds still while the screen is open.
-    val ranked = produceState<List<MealIdeas.Idea>?>(null, meal) { value = hooks.ideas(meal) }.value ?: return
+    val ranked = loaded.ranked ?: return
     if (ranked.isEmpty()) return
     var page by rememberSaveable { mutableStateOf(0) }
     var open by remember { mutableStateOf<MealIdeas.Idea?>(null) }
     // Cleared leftovers go at once, without working the list out again.
-    val cleared = remember { mutableStateListOf<String>() }
+    val cleared = loaded.cleared
     val shown = ranked.filter { it.kind != MealIdeas.Kind.LEFTOVER || it.usual.first().food.key !in cleared }
     if (shown.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -287,14 +311,13 @@ private fun RecipeSheet(
  * screen with Undo.
  */
 @Composable
-fun RepeatSection(meal: Meal, onMore: () -> Unit, onDone: (name: String, since: Long) -> Unit) {
+fun RepeatSection(meal: Meal, onMore: () -> Unit, loaded: LoadedIdeas = rememberLoadedIdeas(meal), onDone: (name: String, since: Long) -> Unit) {
     val hooks = LocalIdeas.current ?: return
     if (!com.mrboora.plate.data.Premium.on.value) return
     val c = Plate.colors
-    var version by remember { mutableStateOf(0) }
     var more by rememberSaveable { mutableStateOf(false) }
-    val favs = produceState<List<MealIdeas.Idea>>(emptyList(), meal, version) { value = hooks.favourites(meal) }.value
-    val night = produceState<List<MealIdeas.Part>>(emptyList()) { value = hooks.lastNight() }.value
+    val favs = loaded.favourites
+    val night = loaded.lastNight
     var some by remember { mutableStateOf<MealIdeas.Idea?>(null) }
     fun add(idea: MealIdeas.Idea, parts: List<MealIdeas.Part>) {
         val since = System.currentTimeMillis()
@@ -337,8 +360,8 @@ fun RepeatSection(meal: Meal, onMore: () -> Unit, onDone: (name: String, since: 
     }
     some?.let { idea -> IdeaSheet(idea, onDismiss = { some = null }) { parts -> some = null; add(idea, parts) } }
     if (more) FavSheet(
-        meal, hooks, version,
-        onSaved = { version++ },
+        meal, hooks, loaded.version,
+        onSaved = { loaded.version++ },
         onDismiss = { more = false },
         onAdd = { idea -> more = false; add(idea, idea.usual) },
     )

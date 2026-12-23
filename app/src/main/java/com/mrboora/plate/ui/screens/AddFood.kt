@@ -568,6 +568,7 @@ private fun AddFoodBody(
             }
         }
         CompositionLocalProvider(LocalAddedRows provides AddedRows(meal, plussed)) {
+        val ideas = rememberLoadedIdeas(meal)
         LazyColumn(
             Modifier.fillMaxSize().padding(pad).imePadding().nestedScroll(hideOnScroll),
             state = listState,
@@ -690,8 +691,8 @@ private fun AddFoodBody(
                     }
                 }
                 // Premium: favourites, leftovers and ideas from what you already cook, below the calm part.
-                item { RepeatSection(meal, onMore = { runCatching { searchFocus.requestFocus() } }, onDone = { _, since -> landed(since) }) }
-                item { MealIdeasCard(meal, onDone = { _, since -> landed(since) }) }
+                item { RepeatSection(meal, onMore = { runCatching { searchFocus.requestFocus() } }, loaded = ideas, onDone = { _, since -> landed(since) }) }
+                item { MealIdeasCard(meal, loaded = ideas, onDone = { _, since -> landed(since) }) }
             } else {
                 // "burger lettuce wrap no mayo": the dish and its changes, read as typed.
                 val read = if (isPizza) null else com.mrboora.plate.data.YourWay.read(query, dishes)
