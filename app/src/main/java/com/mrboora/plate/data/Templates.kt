@@ -270,7 +270,7 @@ object Templates {
             "baingan" to "Eggplant", "bengan" to "Eggplant", "brinjal" to "Eggplant", "eggplant" to "Eggplant", "aubergine" to "Eggplant",
             "palak" to "Spinach", "spinach" to "Spinach",
             "paneer" to "Paneer", "cottage cheese" to "Paneer",
-            "lauki" to "Bottle gourd", "ghiya" to "Bottle gourd", "doodhi" to "Bottle gourd", "bottle gourd" to "Bottle gourd",
+            "lauki" to "Bottle gourd", "loki" to "Bottle gourd", "louki" to "Bottle gourd", "ghiya" to "Bottle gourd", "doodhi" to "Bottle gourd", "bottle gourd" to "Bottle gourd",
             "turai" to "Ridge gourd", "tori" to "Ridge gourd", "tinda" to "Ridge gourd", "ridge gourd" to "Ridge gourd",
             "karela" to "Bitter gourd", "bitter gourd" to "Bitter gourd", "bitter melon" to "Bitter gourd",
             "beans" to "Green beans", "green beans" to "Green beans", "french beans" to "Green beans",

@@ -498,9 +498,12 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             // "aloo", "gajar": search the potato and the carrot, not look-alike words.
             val meal = com.mrboora.plate.data.Templates.MEAL
             val label = meal.aliases.firstOrNull { it.first == q.lowercase() }?.second
-            val own = meal.chips.firstOrNull { it.first == label }?.second?.let { mixIngredients()[it] }?.takeIf { !it.name.contains("raw", true) }
+            val chip = meal.chips.firstOrNull { it.first == label }?.second?.let { mixIngredients()[it] }
+            val own = chip?.takeIf { !it.name.contains("raw", true) }
             val found = com.mrboora.plate.data.CanadianFoods.cookedFirst(canadian.search(label?.lowercase() ?: q, 60), label?.lowercase() ?: q, canadian::groupOf)
+            // Health Canada calls lauki "Gourd, white flowered", so our own name for it is the only way in.
             (listOfNotNull(own) + found).distinctBy { it.name }.take(12)
+                .ifEmpty { listOfNotNull(chip?.copy(name = "$label, raw")) }
         }
 
     /** Reads a homemade mix typed in plain English ("1 banana with 30 g berries and 400 ml milk"). */
