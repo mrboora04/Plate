@@ -23,6 +23,24 @@ object MilkKinds {
         return !food.perItem && MILK.containsMatchIn(food.name.lowercase()) && !NOT.containsMatchIn(n) && Portions.isDrink(food)
     }
 
+    /**
+     * The Health Canada milk that matches a brand's plain milk ("Milk 3.25%" by Gay Lea), for the
+     * vitamins a carton's label leaves out. Null for anything else.
+     */
+    fun twin(name: String, brand: String): String? {
+        val n = name.lowercase()
+        if (brand.isBlank() || !MILK.containsMatchIn(n) || NOT.containsMatchIn("$n ${brand.lowercase()}")) return null
+        val fat = PERCENT.find(n)?.groupValues?.get(1)
+        return when {
+            "chocolate" in n -> STANDARD[4].takeIf { fat == "1" }
+            "skim" in n && "partly" !in n -> STANDARD[1]
+            fat == "3.25" || (fat == null && ("whole" in n || "homo" in n)) -> STANDARD[0]
+            fat == "2" -> STANDARD[3]
+            fat == "1" -> STANDARD[2]
+            else -> null
+        }
+    }
+
     /** "Milk · 3.25%" in a list of foods; anything that isn't plain milk keeps its own name. */
     fun shortName(food: FoodItem): String =
         if (!isMilk(food)) food.name else kind(food).let { if (it == food.name) it else "Milk · $it" }

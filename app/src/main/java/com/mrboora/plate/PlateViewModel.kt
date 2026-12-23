@@ -207,7 +207,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** The diary day's rows with vitamins and minerals looked up where they were logged without them. */
     val nutrientEntries: StateFlow<List<FoodEntry>> = combine(entries, dao.savedFoods()) { e, saved ->
         val find = microSource(saved)
-        e.map { com.mrboora.plate.data.MicroFill.fill(it, find) }
+        e.map { com.mrboora.plate.data.MicroFill.fill(it, canadian::byName, find) }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Where a row's micros can come from: the saved food, Plate's everyday list, or Health Canada by name. */
@@ -780,7 +780,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val t = today()
         run {
             val find = microSource(dao.allSaved())
-            com.mrboora.plate.data.NutrientsDay.range(dao.entriesIn(t - days + 1, t).map { com.mrboora.plate.data.MicroFill.fill(it, find) }, t, days, goals, multivitamin, _nutrientSettings.value.multiSince)
+            com.mrboora.plate.data.NutrientsDay.range(dao.entriesIn(t - days + 1, t).map { com.mrboora.plate.data.MicroFill.fill(it, canadian::byName, find) }, t, days, goals, multivitamin, _nutrientSettings.value.multiSince)
         }
     }
 

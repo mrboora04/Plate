@@ -49,4 +49,15 @@ class MicroFillTest {
         val heavy = Mix.build("Ghee rice", listOf(Mix.Part(rice, 100f), Mix.Part(ghee, 30f)), servings = 1)
         assertFalse("iron" in heavy.micros)
     }
+
+    @Test fun aCartonsMilkGetsTheVitaminsItsLabelLeavesOut() {
+        val whole = "Milk, fluid, whole, pasteurized, homogenized, 3.25% M.F."
+        val cnf = com.mrboora.plate.data.FoodItem(whole, kcal100 = 60f, protein100 = 3f, carbs100 = 5f, fat100 = 3f, servingG = 250f, servingLabel = "1 cup", micros = mapOf("calcium" to 120f, "sodium" to 40f))
+        val row = com.mrboora.plate.data.FoodEntry(day = 0, meal = com.mrboora.plate.data.Meal.SNACK, name = "Milk 3.25%", brand = "Gay Lea", grams = 500f, unit = "ml", kcal = 300f, protein = 16f, carbs = 26f, fat = 18f, micros = "sodium=250")
+        val m = com.mrboora.plate.data.Micro.decode(com.mrboora.plate.data.MicroFill.fill(row, { n -> cnf.takeIf { n == whole } }) { null }.micros)
+        assertEquals(600f, m["calcium"]!!, 1f)
+        // The label's own number stays.
+        assertEquals(250f, m["sodium"]!!, 0.1f)
+        assertEquals(null, com.mrboora.plate.data.MilkKinds.twin("Oat milk 3.25%", "Some"))
+    }
 }
