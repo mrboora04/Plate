@@ -15,6 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.LocalDrink
@@ -978,11 +980,25 @@ private fun YoursRow(row: com.mrboora.plate.data.Yours.Row, rowKey: String, onCl
 @Composable
 private fun PlusOrDone(name: String, done: Boolean, onClick: () -> Unit) {
     val c = Plate.colors
+    // The button fades to green while the + turns away and the ✓ grows in. No bounce.
+    val plain = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors()
+    val fill by androidx.compose.animation.animateColorAsState(if (done) c.good else plain.containerColor, tween(220), label = "fill")
+    val ink by androidx.compose.animation.animateColorAsState(if (done) c.card else c.accent, tween(220), label = "ink")
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (done) 1f else 0f, tween(320), label = "tick")
     FilledTonalIconButton(
         onClick, Modifier.size(48.dp),
-        colors = if (done) androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = c.good, contentColor = c.card)
-        else androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(contentColor = c.accent),
-    ) { Icon(if (done) Icons.Rounded.Check else Icons.Rounded.Add, if (done) "Added. Take back $name" else "Add $name") }
+        colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = fill, contentColor = ink),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Add, if (done) null else "Add $name", Modifier.graphicsLayer {
+                alpha = (1f - turn * 2f).coerceAtLeast(0f); rotationZ = 90f * turn
+            })
+            Icon(Icons.Rounded.Check, if (done) "Added. Take back $name" else null, Modifier.graphicsLayer {
+                val t = (turn * 2f - 1f).coerceAtLeast(0f)
+                alpha = t; scaleX = 0.5f + 0.5f * t; scaleY = 0.5f + 0.5f * t; rotationZ = -45f * (1f - t)
+            })
+        }
+    }
 }
 
 /** "Restaurants · McDonald's, Tim Hortons…": a plain tile. */
