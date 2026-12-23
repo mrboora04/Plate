@@ -16,3 +16,4 @@ aloo|alu
 gobi|gobhi
 bhindi|okra
 chai|masala tea
+saag|sag

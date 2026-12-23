@@ -195,6 +195,12 @@ object Packs {
     /** Foods with every typed word in their names, best first. The [first] ones have it in a name people there use. */
     data class Hits(val foods: List<FoodItem>, val first: Int)
 
+    /** A built-in Indian dish with the same name as your place's food goes, so it isn't listed twice (Dec 22 test: saag). */
+    fun withoutTwins(rest: List<FoodItem>, mine: List<FoodItem>): List<FoodItem> {
+        val names = mine.map { plain(it.name) }.toSet()
+        return rest.filterNot { it.brand == RestaurantFoods.BOWL_DISHES && plain(it.name) in names }
+    }
+
     fun search(query: String): Hits {
         val q = plain(query)
         val words = q.split(' ').filter { it.isNotEmpty() }

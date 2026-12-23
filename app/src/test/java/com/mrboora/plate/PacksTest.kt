@@ -154,6 +154,19 @@ class PacksTest {
     }
 
     /** Hindi typed with another keyboard: a separate nukta, or chandrabindu for the dot. */
+    /** Dec 22 test: saag showed twice, and "sag" didn't find it. */
+    @Test fun saagOnceAndBySag() {
+        haryana()
+        val groups = com.mrboora.plate.data.Spelling.parseTwins(java.io.File("src/main/assets/spelling_twins.txt").readLines())
+        val variants = com.mrboora.plate.data.Spelling.twins("sag", groups)
+        assertTrue("saag" in variants)
+        val mine = variants.flatMap { Packs.search(it).foods }
+        assertTrue(mine.any { it.name == "Sarson ka saag" })
+        val builtIn = com.mrboora.plate.data.FoodItem("Sarson ka Saag", com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES, 69f, 2.2f, 5.4f, 4.2f, 250f)
+        val own = builtIn.copy(brand = "")
+        assertEquals(listOf(own), Packs.withoutTwins(listOf(builtIn, own), mine))
+    }
+
     @Test fun hindiSpellingsAreTheSame() {
         assertEquals(Packs.plain("राब\u095Cी"), Packs.plain("राब\u0921\u093Cी"))
         assertEquals(Packs.plain("मूँग"), Packs.plain("मूंग"))
