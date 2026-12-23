@@ -91,6 +91,7 @@ class YourWayTest {
     @Test fun changeWordsAreTakenOutBeforeSearching() {
         assertEquals("mcdouble", YourWay.withoutChanges("mcdouble no cheese", dishes))
         assertEquals("big mac", YourWay.withoutChanges("big mac no pickles", dishes))
+        assertEquals("big mac", YourWay.withoutChanges("big Mac with no pickle", dishes))
         assertEquals("aloo gajar sabji", YourWay.withoutChanges("aloo gajar sabji no onion", dishes))
     }
 

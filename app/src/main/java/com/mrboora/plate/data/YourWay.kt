@@ -188,7 +188,8 @@ object YourWay {
                 }
             }
         }
-        val rest = t.trim().replace(Regex(" +"), " ")
+        // "with no pickle" must not leave "with" behind: "big mac with" found "without Big Mac Sauce".
+        val rest = t.trim().replace(Regex(" +"), " ").replace(Regex("( (with|and|but))+$"), "")
         d.parts.filter { it.fill && it.group.isNotEmpty() && it.name !in named && named.any { n -> d.parts.first { p -> p.name == n }.group == it.group } }
             .forEach { picks[it.name] = 0 }
         val choice = Choice(picks, size)
