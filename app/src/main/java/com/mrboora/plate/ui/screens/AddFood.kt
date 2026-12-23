@@ -736,7 +736,7 @@ private fun AddFoodBody(
                 val (mineTop, mineAfter) = mine.partition { com.mrboora.plate.data.MyFoods.leads(query, it.name) || local.isEmpty() }
                 if (mineTop.isNotEmpty()) {
                     item { Eyebrow("Made by you", Modifier.padding(top = 4.dp)) }
-                    items(mineTop, key = { "m" + it.key }) { FoodRow(it, "m" + it.key, { pickedFrom = "m" + it.key; picked = it }, null, ::quickAdd) }
+                    item(key = "mine") { MealCards(mineTop, onOpen = { pickedFrom = "m" + it.key; picked = it }, onQuickAdd = ::quickAdd) }
                 }
                 // Typed a food with an amount ("peanut butter two spoon", "4 eggs"): add it in one tap.
                 val quick = if (!isMix && com.mrboora.plate.data.MixParser.hasAmount(query)) local.asSequence()
@@ -1095,6 +1095,63 @@ private fun FoodPage(food: FoodItem, fromRow: String?, onBack: () -> Unit, onCha
             if (!(Portions.isDrink(food) && !food.perItem && Portions.picks(food) == null)) WhereFrom(food, Modifier.padding(16.dp))
         }
     }
+}
+
+/** "Made by you" in search: square cards, two at a time with the next one peeking (board SearchCards). */
+@Composable
+private fun MealCards(foods: List<FoodItem>, onOpen: (FoodItem) -> Unit, onQuickAdd: (FoodItem) -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wide = (maxWidth - 26.dp) / 2
+        // Bigger text gets a taller card, so nothing is cut off.
+        val tall = wide * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(foods.size, key = { foods[it].key }) { i -> MealCard(foods[i], Modifier.width(wide), tall, { onOpen(foods[i]) }) { onQuickAdd(foods[i]) } }
+        }
+    }
+}
+
+@Composable
+private fun MealCard(food: FoodItem, modifier: Modifier, tall: androidx.compose.ui.unit.Dp, onClick: () -> Unit, onQuickAdd: () -> Unit) {
+    val c = Plate.colors
+    val added = LocalAddedRows.current?.takeIf { food.key in it.since }
+    val (usualLabel, usualAmount) = remember(food) { Portions.usual(food) }
+    val grams = Portions.weight(food, usualAmount)
+    val goals = LocalDayGoals.current
+    // The two macros that take the biggest share of the day's goal.
+    val top = listOf(
+        MacroBar("Protein", food.proteinFor(grams), goals?.proteinG ?: 100, c.protein),
+        MacroBar("Carbs", food.carbsFor(grams), goals?.carbsG ?: 250, c.carbs),
+        MacroBar("Fat", food.fatFor(grams), goals?.fatG ?: 60, c.fat),
+    ).sortedByDescending { it.share }.take(2).filter { it.grams >= 0.5f }
+    PlateCard(modifier.travels("food-m" + food.key).clickable(onClick = onClick), padding = 12.dp) {
+        Column(Modifier.fillMaxWidth().heightIn(min = tall - 24.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column {
+                Text(food.name, style = MaterialTheme.typography.titleSmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.padding(top = 4.dp)) {
+                    Text("${if (food.isEstimate) "≈" else ""}${food.kcalFor(grams).roundToInt()}", style = PosterType.number.copy(fontSize = 28.sp, lineHeight = 30.sp), modifier = Modifier.alignByBaseline())
+                    Text(" kcal", style = MaterialTheme.typography.bodySmall, modifier = Modifier.alignByBaseline())
+                }
+                Text(added?.let { "Added to ${it.meal.low}" } ?: usualLabel, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    top.forEach { m ->
+                        Column {
+                            Text("${m.name} ${m.grams.roundToInt()} g", style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
+                            Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.line)) {
+                                Box(Modifier.fillMaxWidth(m.share.coerceIn(0f, 1f)).height(4.dp).background(m.color))
+                            }
+                        }
+                    }
+                }
+                PlusOrDone(food.name, added != null, onQuickAdd)
+            }
+        }
+    }
+}
+
+private class MacroBar(val name: String, val grams: Float, goal: Int, val color: androidx.compose.ui.graphics.Color) {
+    val share = grams / goal.coerceAtLeast(1)
 }
 
 @Composable

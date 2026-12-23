@@ -62,13 +62,14 @@ class ThreeWaysTest {
 
     private var saved: FoodItem? = null
 
-    private fun search(text: String, dark: Boolean = false) = show(dark) {
+    private fun search(text: String, dark: Boolean = false, mine: List<FoodItem> = emptyList()) = show(dark) {
         AddFoodScreen(
             Meal.LUNCH, "Today", emptyList(),
             { emptyList() }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
             { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
             mixIngredients = { foods }, onSaveMix = { f, _ -> saved = f }, searchIngredients = { cnf.search(it, 12) }, parseMix = { MixParser.parse(it, foods, { q -> cnf.search(q, 1).firstOrNull() }) }, startQuery = text,
             targets = com.mrboora.plate.data.Targets(2000, 115, 227, 59, 1500, 2000),
+            searchMine = { mine },
         )
     }
 
@@ -100,6 +101,20 @@ class ThreeWaysTest {
         // On the card in search and on the meal itself.
         assertEquals(2, rule.onAllNodesWithText("\u2248626").fetchSemanticsNodes().size)
     }
+    private fun madeByYou(dark: Boolean) {
+        val shakes = listOf(
+            FoodItem("Banana shake", kcal100 = 83f, protein100 = 3f, carbs100 = 13.5f, fat100 = 2.3f, servingG = 400f, servingLabel = "1 glass", source = FoodItem.Source.CUSTOM),
+            FoodItem("Banana peanut shake", kcal100 = 118f, protein100 = 4.8f, carbs100 = 14.5f, fat100 = 5f, servingG = 400f, servingLabel = "1 glass", source = FoodItem.Source.CUSTOM),
+            FoodItem("Mango banana shake", kcal100 = 86f, protein100 = 2.8f, carbs100 = 15f, fat100 = 2f, servingG = 400f, servingLabel = "1 glass", source = FoodItem.Source.CUSTOM),
+            FoodItem("Banana oats shake", kcal100 = 105f, protein100 = 4f, carbs100 = 17.5f, fat100 = 2.5f, servingG = 400f, servingLabel = "1 glass", source = FoodItem.Source.CUSTOM)
+        )
+        search("banana shake", dark, shakes)
+        waitFor("Banana peanut shake")
+        shot("meal_cards" + if (dark) "_dark" else "")
+    }
+    @Test fun yourOwnMealsSitSideBySide() = madeByYou(false)
+    @Test fun yourOwnMealsSitSideBySideDark() = madeByYou(true)
+
     @Test fun aHomeMealIsOneScreen() = meal(false)
     @Test fun aHomeMealIsOneScreenDark() = meal(true)
 
