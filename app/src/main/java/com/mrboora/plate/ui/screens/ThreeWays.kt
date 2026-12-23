@@ -47,7 +47,7 @@ internal fun ThreeWaysCard(title: String?, onHome: (() -> Unit)?, onLabel: () ->
         if (title != null) DashedTitle(title)
         if (onHome != null) Way("Made at home", onHome)
         Way("Has a label", onLabel)
-        Way("Restaurant or shop", onRequest, "Ask us to add it")
+        Way("Restaurant or shop", onRequest, "Ask us to add it".takeIf { onHome != null })
     }
 }
 
