@@ -687,7 +687,7 @@ private fun AddFoodBody(
                 item(key = "ways") {
                     // The chains named from the data itself, not typed in here.
                     val names = produceState(emptyList<String>()) { value = restaurantChains().filter { it.canadian }.sortedByDescending { it.items }.take(2).map { it.name } }.value
-                    Text("Other ways to add", style = MaterialTheme.typography.titleSmall, color = c.muted, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp))
+                    Text("Add something new", style = MaterialTheme.typography.titleSmall, color = c.muted, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             WayTile("Make it yourself", "Homemade, chai, roti, shake…", Modifier.weight(1f)) { showMake = true }

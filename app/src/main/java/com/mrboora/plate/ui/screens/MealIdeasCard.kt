@@ -331,7 +331,7 @@ fun RepeatSection(meal: Meal, onMore: () -> Unit, loaded: LoadedIdeas = remember
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (favs.isNotEmpty()) Column {
-            Text("Your favourites", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 10.dp))
+            Text("Quick picks", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 favs.forEach { f ->
                     Fav(f.name.replaceFirstChar { it.uppercase() }, icon = com.mrboora.plate.ui.components.FoodKind.of(f).icon) { add(f, f.usual) }

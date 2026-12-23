@@ -46,7 +46,7 @@ class AddFoodBackTest {
     private fun frames(n: Int) = repeat(n) { rule.mainClock.advanceTimeByFrame() }
 
     private fun listIsBack() =
-        rule.onAllNodesWithText("Other ways to add", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
+        rule.onAllNodesWithText("Add something new", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test fun systemBackOutOfAFoodGroupFrameByFrame() {
         open()
