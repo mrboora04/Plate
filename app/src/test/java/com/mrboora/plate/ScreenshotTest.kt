@@ -270,17 +270,14 @@ class ScreenshotTest {
         }
     }
 
+    private val weekLevels: (Long) -> Float = { d -> if (java.time.LocalDate.ofEpochDay(d).dayOfWeek.value >= 6) 1.4f else 1.2f }
+    private fun forecastInput(workouts: List<com.mrboora.plate.data.Workout> = emptyList(), levelFor: ((Long) -> Float)? = null) =
+        com.mrboora.plate.ui.screens.ForecastInput(entries, 1250, workouts, weights, today, { _, _, _ -> }, {}, levelFor = levelFor)
+
     @Test @Config(qualifiers = "w411dp-h2400dp-xxhdpi") fun profileForecast() = shot("profile_forecast") {
         ProfileScreen(
             profile, targets, current, weights.first().kg, pad, {}, {},
-            forecast = {
-                com.mrboora.plate.ui.screens.ForecastCard(
-                    profile, current, entries, 1250,
-                    listOf(com.mrboora.plate.data.Workout(1, today, "Brisk walk", 40, 220)), weights, today,
-                    onAddWorkout = { _, _, _ -> }, onDeleteWorkout = {},
-                    modifier = Modifier.padding(horizontal = 16.dp_),
-                )
-            },
+            forecast = forecastInput(listOf(com.mrboora.plate.data.Workout(1, today, "Brisk walk", 40, 220))),
         )
     }
 
@@ -296,14 +293,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w411dp-h3200dp-xxhdpi") fun profileImperial() = imperialShot("profile_imperial") {
         ProfileScreen(
             profile, targets, current, weights.first().kg, pad, {}, {},
-            forecast = {
-                com.mrboora.plate.ui.screens.ForecastCard(
-                    profile, current, entries, 1250,
-                    listOf(com.mrboora.plate.data.Workout(1, today, "Brisk walk", 40, 220)), weights, today,
-                    onAddWorkout = { _, _, _ -> }, onDeleteWorkout = {},
-                    modifier = Modifier.padding(horizontal = 16.dp_),
-                )
-            },
+            forecast = forecastInput(listOf(com.mrboora.plate.data.Workout(1, today, "Brisk walk", 40, 220))),
         )
     }
 
@@ -546,10 +536,8 @@ class ScreenshotTest {
     /** Premium week levels: line 3 names the day type, line 4 says workouts are counted in the week. */
     @Test @Config(qualifiers = "w411dp-h2400dp-xxhdpi") fun forecastWeekLevels() { shot("forecast_week") {
         androidx.compose.foundation.layout.Column(Modifier.padding(top = 24.dp_)) {
-            com.mrboora.plate.ui.screens.ForecastCard(
-                profile, current, entries, 1250, emptyList(), weights, today,
-                onAddWorkout = { _, _, _ -> }, onDeleteWorkout = {}, modifier = Modifier.padding(horizontal = 16.dp_),
-                levelFor = { d -> if (java.time.LocalDate.ofEpochDay(d).dayOfWeek.value >= 6) 1.4f else 1.2f }, dayOffToday = false,
+            com.mrboora.plate.ui.screens.ForecastBody(
+                profile, current, targets.kcal, forecastInput(levelFor = weekLevels), includeLow = false, onIncludeLow = {},
             )
         }
     }
@@ -564,9 +552,10 @@ class ScreenshotTest {
         val hist = listOf(d(today - 1, 1559f), d(today - 2, 651f), d(today - 3, 426f), d(today - 4, 542f), d(today - 5, 2100f), d(today - 6, 1900f))
         val scaleWeights = listOf(com.mrboora.plate.data.WeightEntry(today - 21, 110.6f), com.mrboora.plate.data.WeightEntry(today - 10, 110.3f), com.mrboora.plate.data.WeightEntry(today, 110f))
         androidx.compose.foundation.layout.Column(Modifier.padding(top = 24.dp_)) {
-            com.mrboora.plate.ui.screens.ForecastCard(
-                profile.copy(weightKg = 110f, heightCm = 180f, age = 22), 110f, entries, 1250, emptyList(), scaleWeights, today,
-                onAddWorkout = { _, _, _ -> }, onDeleteWorkout = {}, modifier = Modifier.padding(horizontal = 16.dp_), history = hist,
+            com.mrboora.plate.ui.screens.ForecastBody(
+                profile.copy(weightKg = 110f, heightCm = 180f, age = 22), 110f, targets.kcal,
+                com.mrboora.plate.ui.screens.ForecastInput(entries, 1250, emptyList(), scaleWeights, today, { _, _, _ -> }, {}, history = hist),
+                includeLow = false, onIncludeLow = {},
             )
         }
     }

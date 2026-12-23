@@ -34,8 +34,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.FoodEntry
-import com.mrboora.plate.ui.components.Eyebrow
-import com.mrboora.plate.ui.components.PlateCard
 import com.mrboora.plate.data.FoodsIDontEat
 import com.mrboora.plate.data.Micro
 import com.mrboora.plate.data.Multivitamin
@@ -271,43 +269,37 @@ private fun otherLabel(tag: String) = when (tag) {
     else -> tag
 }
 
-/** Profile's "Nutrient preferences" (Boora, Dec 23: moved off the Nutrients card on Today). Premium. */
+/** "No beef, No pork", or "None set": what Profile's row says. */
+internal fun dontEatLine(avoid: Set<String>): String =
+    (FoodsIDontEat.CHIPS.filter { ch -> ch.tags.isNotEmpty() && ch.tags.all { it in avoid } }.map { it.label } +
+        FoodsIDontEat.OTHER.filter { it in avoid }.map { otherLabel(it) }).joinToString(", ").ifEmpty { "None set" }
+
+/** The choices in Profile's "Foods I don't eat" pop-up (Boora, Dec 23: moved off the Nutrients card on Today). Premium. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun NutrientPreferencesCard(avoid: Set<String>, onAvoid: (Set<String>) -> Unit, modifier: Modifier = Modifier) {
+fun FoodsIDontEatChoices(avoid: Set<String>, onAvoid: (Set<String>) -> Unit) {
     val c = Plate.colors
-    var avoidOpen by rememberSaveable { mutableStateOf(false) }
     var otherOpen by rememberSaveable { mutableStateOf(false) }
-    PlateCard(modifier) {
-        Eyebrow("Nutrient preferences")
-        val chosen = FoodsIDontEat.CHIPS.filter { ch -> ch.tags.isNotEmpty() && ch.tags.all { it in avoid } }.map { it.label } +
-            FoodsIDontEat.OTHER.filter { it in avoid }.map { otherLabel(it) }
-        Option("Foods I don't eat", if (chosen.isEmpty()) "None set" else chosen.joinToString(", "), if (avoidOpen) "Done" else "Set", expanded = avoidOpen) {
-            avoidOpen = !avoidOpen
+    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FoodsIDontEat.CHIPS.forEach { ch ->
+            val on = if (ch.tags.isEmpty()) otherOpen || FoodsIDontEat.OTHER.any { it in avoid } else ch.tags.all { it in avoid }
+            FilterChip(on, {
+                if (ch.tags.isEmpty()) otherOpen = !otherOpen
+                else onAvoid(if (on) avoid - ch.tags.toSet() else avoid + ch.tags)
+            }, { Text(ch.label) }, Modifier.heightIn(min = 48.dp))
         }
-        if (avoidOpen) {
-            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FoodsIDontEat.CHIPS.forEach { ch ->
-                    val on = if (ch.tags.isEmpty()) otherOpen || FoodsIDontEat.OTHER.any { it in avoid } else ch.tags.all { it in avoid }
-                    FilterChip(on, {
-                        if (ch.tags.isEmpty()) otherOpen = !otherOpen
-                        else onAvoid(if (on) avoid - ch.tags.toSet() else avoid + ch.tags)
-                    }, { Text(ch.label) }, Modifier.heightIn(min = 48.dp))
-                }
-            }
-            if (otherOpen) {
-                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FoodsIDontEat.OTHER.forEach { tag ->
-                        val on = tag in avoid
-                        FilterChip(on, { onAvoid(if (on) avoid - tag else avoid + tag) }, { Text(otherLabel(tag)) }, Modifier.heightIn(min = 48.dp))
-                    }
-                }
-            }
-            Text(FoodsIDontEat.TIPS_NOTE, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 6.dp))
-            if (avoid.any { it.startsWith("allergy_") && it != "allergy_milk" }) {
-                Text(FoodsIDontEat.ALLERGY_NOTE, style = MaterialTheme.typography.bodySmall, color = c.ink, modifier = Modifier.padding(top = 4.dp))
+    }
+    if (otherOpen || FoodsIDontEat.OTHER.any { it in avoid }) {
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FoodsIDontEat.OTHER.forEach { tag ->
+                val on = tag in avoid
+                FilterChip(on, { onAvoid(if (on) avoid - tag else avoid + tag) }, { Text(otherLabel(tag)) }, Modifier.heightIn(min = 48.dp))
             }
         }
+    }
+    Text("Meal ideas and tips skip these. Search still finds them.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 8.dp))
+    if (avoid.any { it.startsWith("allergy_") && it != "allergy_milk" }) {
+        Text(FoodsIDontEat.ALLERGY_NOTE, style = MaterialTheme.typography.bodySmall, color = c.ink, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

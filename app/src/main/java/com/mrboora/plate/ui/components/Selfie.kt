@@ -622,7 +622,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.photo(img: androidx
     )
 }
 
-/** Selfie settings on the Profile screen. */
+/** What Profile's Selfies pop-up holds. */
 @Composable
 fun SelfieSettings(
     count: Int,
@@ -634,6 +634,7 @@ fun SelfieSettings(
     onReminder: (Boolean, Int) -> Unit,
     onDeleteAll: () -> Unit,
     modifier: Modifier = Modifier,
+    onCompare: () -> Unit = {},
 ) {
     val c = Plate.colors
     var confirm by remember { mutableStateOf(false) }
@@ -646,11 +647,10 @@ fun SelfieSettings(
             dismissButton = { TextButton({ confirm = false }) { Text("Keep") } },
         )
     }
-    PlateCard(modifier) {
-        Eyebrow("Selfie of the day")
+    Column(modifier) {
         Text(
-            if (count == 0) "No selfies yet" else "$count selfie${if (count == 1) "" else "s"}, only on this phone",
-            style = MaterialTheme.typography.titleMedium,
+            if (count == 0) "No photos yet. Take one from Today." else "$count photo${if (count == 1) "" else "s"}, only on this phone.",
+            style = MaterialTheme.typography.bodyMedium, color = c.muted,
         )
         Spacer(Modifier.height(8.dp))
         SettingRow(
@@ -668,8 +668,9 @@ fun SelfieSettings(
                 }
             }
         }
-        if (count > 0) {
-            TextButton({ confirm = true }, contentPadding = PaddingValues(0.dp)) { Text("Delete all selfies", color = c.over) }
+        if (count > 0) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (count > 1) OutlinedButton(onCompare, Modifier.weight(1f)) { Text("Compare two days") }
+            OutlinedButton({ confirm = true }, Modifier.weight(1f)) { Text("Delete all", color = c.over) }
         }
     }
 }
@@ -681,7 +682,12 @@ private fun SettingRow(title: String, detail: String, on: Boolean, enabled: Bool
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
         }
-        Switch(on, onChange, enabled = enabled)
+        // Off stays easy to see on the dark theme (the default outline was almost the card's colour).
+        val c = Plate.colors
+        Switch(
+            on, onChange, enabled = enabled,
+            colors = androidx.compose.material3.SwitchDefaults.colors(uncheckedThumbColor = c.muted, uncheckedBorderColor = c.muted, uncheckedTrackColor = c.card),
+        )
     }
 }
 

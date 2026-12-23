@@ -97,11 +97,10 @@ class NutrientsCardTest {
             var avoid by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(setOf<String>()) }
             PlateTheme {
                 Box(Modifier.fillMaxSize().background(Plate.colors.ground).padding(16.dp_)) {
-                    com.mrboora.plate.ui.screens.NutrientPreferencesCard(avoid, { avoid = it })
+                    androidx.compose.foundation.layout.Column { com.mrboora.plate.ui.screens.FoodsIDontEatChoices(avoid, { avoid = it }) }
                 }
             }
         }
-        rule.onNodeWithText("Set").performClick()
         rule.onNodeWithText("Nut allergy").performClick()
         rule.onNodeWithText("Other allergy").performClick()
         rule.onNodeWithText("Sesame").performClick()

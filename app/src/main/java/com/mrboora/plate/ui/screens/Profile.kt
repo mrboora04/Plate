@@ -6,10 +6,11 @@ import com.mrboora.plate.ui.components.LocalUnits
 import com.mrboora.plate.data.Units
 import com.mrboora.plate.data.weight
 import com.mrboora.plate.data.weightRaw
+import com.mrboora.plate.data.weightValue
+import com.mrboora.plate.data.num1
+import com.mrboora.plate.data.volumeNumber
 import com.mrboora.plate.data.height
-import com.mrboora.plate.data.volume
 import com.mrboora.plate.ui.theme.PosterType
-import com.mrboora.plate.ui.components.MenuLine
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -38,7 +39,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -94,10 +94,12 @@ fun ProfileScreen(
     contentPadding: PaddingValues,
     onEdit: () -> Unit,
     onReset: () -> Unit,
-    /** Extra settings cards (selfie of the day), shown above sharing and reset. */
-    extra: @Composable () -> Unit = {},
-    /** Today's forecast card, under the goal ring. */
-    forecast: @Composable () -> Unit = {},
+    /** The selfies at the top; none taken yet = Plate's own shapes. */
+    photos: ProfilePhotos? = null,
+    /** What the Selfies pop-up holds. */
+    selfieSettings: (@Composable () -> Unit)? = null,
+    /** The log behind the goal's date and the Forecast pop-up. */
+    forecast: ForecastInput? = null,
     /** Opens the file picker to delete old Plate….apk installers from Downloads. */
     onCleanInstallers: (() -> Unit)? = null,
     /** Change kg/lb, cm/ft in, ml/fl oz. */
@@ -120,159 +122,135 @@ fun ProfileScreen(
     onAddPlace: (String) -> Unit = {},
     onRemovePlace: (String) -> Unit = {},
     onCanada: (Boolean) -> Unit = {},
-    /** "Nutrient preferences" (premium). */
-    nutrientPrefs: @Composable () -> Unit = {},
+    /** Foods I don't eat (premium); null hides its row. */
+    avoid: Set<String>? = null,
+    onAvoid: (Set<String>) -> Unit = {},
 ) {
     val c = Plate.colors
     val u = LocalUnits.current
     var confirmReset by remember { mutableStateOf(false) }
+    var sheet by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Popup?>(null) }
+    // One answer for the goal's date: the card and the Forecast pop-up share it.
+    var includeLow by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val now = forecast?.let { rememberForecast(profile, currentKg, it, includeLow) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val bmi = Nutrition.bmi(currentKg, profile.heightCm)
-    val weeks = Nutrition.weeksToGoal(profile, currentKg)
+    val side = Modifier.padding(horizontal = 16.dp)
 
-    LazyColumn(contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Box(Modifier.fillMaxWidth().height(300.dp)) {
+            if (photos != null && photos.days.isNotEmpty()) Column {
+                PhotoPair(photos, profile.goal)
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    ResponsiveName(profile.name)
+                    Spacer(Modifier.height(6.dp))
+                    GoalLine(profile, targets, u)
+                }
+            } else Box(Modifier.fillMaxWidth().height(300.dp)) {
                 MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(320.dp).align(Alignment.TopEnd).offset(90.dp, (-40).dp))
                 MorphBlob(listOf(c.sky, c.skyDeep), Modifier.size(150.dp).align(Alignment.BottomEnd).offset((-30).dp, 0.dp), periodMs = 12000, seed = 2.3f, reverse = true)
                 Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 12.dp)) {
-                    Eyebrow("Profile")
-                    Spacer(Modifier.height(6.dp))
                     ResponsiveName(profile.name)
                     PenStroke(Modifier.fillMaxWidth(0.7f).height(18.dp))
                     Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PulseDot(c.good)
-                        Spacer(Modifier.width(8.dp))
-                        Text(goalLine(profile, targets, u), style = MaterialTheme.typography.labelMedium.merge(tab), color = c.ink)
-                    }
+                    GoalLine(profile, targets, u)
+                }
+            }
+        }
+
+        item { GoalCard(profile, currentKg, startKg, now, forecast?.today ?: 0L, u, side) { sheet = Popup.FORECAST } }
+
+        item {
+            val litres = u.volume == Units.Volume.ML
+            val stats = listOf(
+                num1(u.weightValue(currentKg)) to "${u.weight.label} now",
+                if (u.height == Units.Height.CM) "${profile.heightCm.roundToInt()}" to "cm" else u.height(profile.heightCm).replace(" ", "") to "tall",
+                "%.1f".format(Nutrition.bmi(currentKg, profile.heightCm)) to "BMI",
+                if (litres) (((profile.waterGoalMl / 100f).roundToInt() / 10f).clean() to "L water") else (u.volumeNumber(profile.waterGoalMl) to "fl oz water"),
+            )
+            // Large text: two rows of two, so no number is cut.
+            Column(side, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                stats.chunked(if (LocalDensity.current.fontScale > 1.25f) 2 else 4).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { (v, l) -> Stat(v, l, Modifier.weight(1f)) } }
                 }
             }
         }
 
         item {
-            PlateCard(Modifier.padding(horizontal = 16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val progress = goalProgress(profile.goal, startKg, currentKg, profile.goalWeightKg)
-                    ProgressRing(progress, Modifier.size(112.dp), stroke = 12.dp) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${(progress * 100).roundToInt()}%", style = PosterType.number)
-                            Text("to goal", style = MaterialTheme.typography.labelSmall, color = c.muted)
-                        }
-                    }
-                    Spacer(Modifier.width(18.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Eyebrow("Goal weight")
-                        Text(u.weight(profile.goalWeightKg), style = MaterialTheme.typography.headlineMedium.merge(tab))
-                        Text(
-                            when {
-                                profile.goal == Goal.MAINTAIN -> "Holding steady around here"
-                                weeks == 0 -> "You've reached it"
-                                weeks != null -> "About $weeks week${if (weeks == 1) "" else "s"} at your pace"
-                                else -> ""
-                            },
-                            style = MaterialTheme.typography.bodySmall, color = c.muted,
-                        )
-                    }
+            val rows = buildList {
+                add(Triple("Daily target", "%,d kcal".format(targets.kcal), Popup.TARGET))
+                add(Triple("Your foods", packs.summary, Popup.FOODS))
+                if (avoid != null) add(Triple("Foods I don't eat", dontEatLine(avoid), Popup.AVOID))
+                if (selfieSettings != null) add(Triple("Selfies", (photos?.days?.size ?: 0).let { if (it == 0) "None yet" else "$it photo${if (it == 1) "" else "s"}" }, Popup.SELFIES))
+                add(Triple("Units", listOf(u.weight.label, u.height.label, u.volume.label).joinToString(", "), Popup.UNITS))
+                if (requests.isNotEmpty()) {
+                    val ready = requests.count { it.done && !it.logged }
+                    add(Triple("Food requests", if (ready > 0) "$ready ready to log" else "${requests.size} sent", Popup.REQUESTS))
                 }
+            }
+            PlateCard(side, padding = 0.dp) {
+                rows.forEachIndexed { i, (label, value, opens) -> OpenRow(label, value, last = i == rows.lastIndex) { sheet = opens } }
             }
         }
 
-        item { forecast() }
+        if (com.mrboora.plate.data.Premium.testBuild()) item { PremiumCard(side) }
 
         item {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Tile("Weight", u.weight(currentKg), "started at ${u.weight(startKg)}", Modifier.weight(1f))
-                    Tile("Height", u.height(profile.heightCm), "${profile.age} years · ${profile.sex.label.lowercase()}", Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Tile("BMI", "%.1f".format(bmi), Nutrition.bmiLabel(bmi), Modifier.weight(1f))
-                    Tile("Water", u.volume(profile.waterGoalMl), "daily goal", Modifier.weight(1f))
-                }
+            Button(onEdit, side.fillMaxWidth().height(52.dp)) {
+                Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Edit profile and goals")
             }
         }
 
+        item { PlateCard(side, padding = 0.dp) { OpenRow("Share, tidy up or erase", last = true) { sheet = Popup.MORE } } }
+
         item {
-            PlateCard(Modifier.padding(horizontal = 16.dp)) {
-                Eyebrow("How your target is set")
-                Spacer(Modifier.height(8.dp))
-                Line("Resting energy (Mifflin-St Jeor)", "%,d kcal".format(targets.bmr))
-                if (burnFactor == 1f) {
-                    Line("× ${profile.activity.label.lowercase()}", "%,d kcal".format(targets.tdee))
-                } else {
-                    // Applied by the person from "your log vs your scale"; undo goes back to the formula.
-                    Line("× ${profile.activity.label.lowercase()}", "%,d kcal".format((targets.tdee / burnFactor).roundToInt()))
-                    Line("Your log vs your scale (${com.mrboora.plate.data.BurnFactor.percentText(burnFactor)})", "%,d kcal".format(targets.tdee))
-                    TextButton(onUndoBurn, contentPadding = PaddingValues(0.dp)) { Text("Undo, use Plate's formula") }
-                }
-                val adj = targets.kcal - targets.tdee
-                Line(
-                    if (profile.goal == Goal.MAINTAIN) "No adjustment" else "${profile.goal.label} ${num2(u.weightRaw(profile.paceKgPerWeek))} ${u.weight.label} / week",
-                    (if (adj > 0) "+" else if (adj < 0) "−" else "") + "%,d kcal".format(abs(adj)),
-                )
-                Spacer(Modifier.height(6.dp))
-                MenuLine(
-                    "Daily target", "%,d".format(targets.kcal), unit = "KCAL",
-                    nameStyle = MaterialTheme.typography.titleMedium, numberColor = c.accent,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Protein ${targets.proteinG} g · Carbs ${targets.carbsG} g · Fat ${targets.fatG} g",
-                    style = MaterialTheme.typography.bodyMedium, color = c.muted,
-                )
-                Text(
-                    "These are estimates, not medical advice. Ask a doctor or dietitian before big changes.",
-                    style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 8.dp),
-                )
+            // The installed version, read from the app itself, so it's always the one you have.
+            val version = remember {
+                runCatching {
+                    val info = context.packageManager.getPackageInfo(context.packageName, 0)
+                    "Plate ${info.versionName} · build ${androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)}"
+                }.getOrNull()
             }
-        }
-
-        if (requests.isNotEmpty()) item {
-            RequestsCard(requests, requestFood, onLogRequest, onCheckRequests, onDeleteRequest, onResendRequest, Modifier.padding(horizontal = 16.dp))
-        }
-
-        item { nutrientPrefs() }
-
-        item { UnitsCard(u, onUnits, Modifier.padding(horizontal = 16.dp)) }
-        item { CountryCard(country, onCountry, Modifier.padding(horizontal = 16.dp)) }
-        item { YourFoodsCard(packs, onAddPlace, onRemovePlace, onCanada, Modifier.padding(horizontal = 16.dp)) }
-        if (com.mrboora.plate.data.Premium.testBuild()) item { PremiumCard(Modifier.padding(horizontal = 16.dp)) }
-
-        item { extra() }
-
-        item {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onEdit, Modifier.fillMaxWidth().height(52.dp)) {
-                    Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Edit profile and goals")
-                }
-                OutlinedButton({ shareApp(context) }, Modifier.fillMaxWidth()) { Text("Share Plate with a friend") }
-                if (onCleanInstallers != null) {
-                    OutlinedButton(onCleanInstallers, Modifier.fillMaxWidth()) { Text("Clean up old Plate installers") }
-                }
-                OutlinedButton({ confirmReset = true }, Modifier.fillMaxWidth()) { Text("Erase all data") }
-                Text(
-                    "Built-in foods include information from Health Canada's Canadian Nutrient File, licensed under the Open Government Licence – Canada. Canadian restaurant menus from each chain's own nutrition pages. US restaurant items and some packaged foods from USDA FoodData Central (public domain). Online food data from Open Food Facts, available under the Open Database License.",
-                    style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 6.dp),
-                )
-                // The installed version, read from the app itself, so it's always the one you have.
-                val version = remember {
-                    runCatching {
-                        val info = context.packageManager.getPackageInfo(context.packageName, 0)
-                        "Plate ${info.versionName} · build ${androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)}"
-                    }.getOrNull()
-                }
-                if (version != null) {
-                    Text(
-                        version, style = MaterialTheme.typography.labelMedium.merge(tab), color = c.muted,
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
-                }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(version.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted)
+                TextButton({ sheet = Popup.DATA }, contentPadding = PaddingValues(0.dp)) { Text("Where food data comes from") }
             }
         }
         item { Spacer(Modifier.height(12.dp)) }
+    }
+
+    val close = { sheet = null }
+    when (sheet) {
+        null -> {}
+        Popup.FORECAST -> if (forecast != null) ProfileSheet("Forecast", close) {
+            ForecastBody(profile, currentKg, targets.kcal, forecast, includeLow) { includeLow = it }
+        }
+        Popup.TARGET -> ProfileSheet("Daily target", close) { TargetBody(profile, targets, burnFactor, onUndoBurn, u) }
+        Popup.FOODS -> ProfileSheet("Your foods", close) {
+            YourFoodsChoices(packs, onAddPlace, onRemovePlace, onCanada)
+            Spacer(Modifier.height(14.dp))
+            CountryChoice(country, onCountry)
+        }
+        Popup.AVOID -> if (avoid != null) ProfileSheet("Foods I don't eat", close) { FoodsIDontEatChoices(avoid, onAvoid) }
+        Popup.SELFIES -> if (selfieSettings != null) ProfileSheet("Selfies", close) { selfieSettings() }
+        Popup.UNITS -> ProfileSheet("Units", close) { UnitsChoices(u, onUnits) }
+        Popup.REQUESTS -> if (requests.isNotEmpty()) ProfileSheet("Food requests", close) {
+            RequestsList(requests, requestFood, onLogRequest, onCheckRequests, onDeleteRequest, onResendRequest)
+        }
+        Popup.MORE -> ProfileSheet("Share and tidy", close) {
+            PlateCard(padding = 0.dp) {
+                OpenRow("Share Plate with a friend") { close(); shareApp(context) }
+                if (onCleanInstallers != null) OpenRow("Clean up old Plate installers") { close(); onCleanInstallers() }
+                OpenRow("Erase all data", last = true, labelColor = c.over) { close(); confirmReset = true }
+            }
+        }
+        Popup.DATA -> ProfileSheet("Food data", close) {
+            Text(
+                "Built-in foods include information from Health Canada's Canadian Nutrient File, licensed under the Open Government Licence – Canada. Canadian restaurant menus from each chain's own nutrition pages. US restaurant items and some packaged foods from USDA FoodData Central (public domain). Online food data from Open Food Facts, available under the Open Database License.",
+                style = MaterialTheme.typography.bodyMedium, color = c.muted,
+            )
+        }
     }
 
     if (confirmReset) {
@@ -286,6 +264,81 @@ fun ProfileScreen(
     }
 }
 
+/** Profile's pop-ups, one open at a time. */
+private enum class Popup { FORECAST, TARGET, FOODS, AVOID, SELFIES, UNITS, REQUESTS, MORE, DATA }
+
+@Composable
+private fun GoalLine(profile: Profile, targets: Targets, u: Units.Prefs) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PulseDot(Plate.colors.good)
+        Spacer(Modifier.width(8.dp))
+        Text(goalLine(profile, targets, u), style = MaterialTheme.typography.labelMedium.merge(tab), color = Plate.colors.ink)
+    }
+}
+
+/** How far you've come, and the one date the log points to. Tap for how it's worked out. */
+@Composable
+private fun GoalCard(
+    profile: Profile, currentKg: Float, startKg: Float, now: ForecastNow?, today: Long, u: Units.Prefs, modifier: Modifier, onOpen: () -> Unit,
+) {
+    val c = Plate.colors
+    val goalKg = u.weight(profile.goalWeightKg)
+    val weeks = Nutrition.weeksToGoal(profile, currentKg)
+    val day = now?.takeIf { !it.empty }?.result?.goalDay
+    val (title, line) = when {
+        profile.goal == Goal.MAINTAIN -> "Stay at $goalKg" to "Holding steady around here"
+        weeks == 0 -> goalKg to "You've reached it"
+        day != null -> "$goalKg by ${goalDate(day, today)}" to "at what you eat now"
+        now == null -> goalKg to (if (weeks != null) "About $weeks week${if (weeks == 1) "" else "s"} at your pace" else "")
+        now.empty -> goalKg to "Log a meal to see your date"
+        else -> goalKg to "Not at what you eat now"
+    }
+    PlateCard(modifier, padding = 0.dp) {
+        Row(
+            Modifier.fillMaxWidth().then(if (now != null) Modifier.clickable(onClickLabel = "See how", onClick = onOpen) else Modifier).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val progress = goalProgress(profile.goal, startKg, currentKg, profile.goalWeightKg)
+            ProgressRing(progress, Modifier.size(88.dp), stroke = 10.dp) {
+                Text("${(progress * 100).roundToInt()}%", style = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp))
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = PosterType.number)
+                if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                if (now != null) Text("See how ›", style = MaterialTheme.typography.labelLarge, color = c.accent)
+            }
+        }
+    }
+}
+
+/** How the daily target is set. */
+@Composable
+private fun TargetBody(profile: Profile, targets: Targets, burnFactor: Float, onUndoBurn: () -> Unit, u: Units.Prefs) {
+    val c = Plate.colors
+    SheetLine("Resting energy", "%,d kcal".format(targets.bmr))
+    // Applied by the person from "your log vs your scale"; undo goes back to the formula.
+    SheetLine("× ${profile.activity.label.lowercase()}", "%,d kcal".format((targets.tdee / burnFactor).roundToInt()))
+    if (burnFactor != 1f) {
+        SheetLine("Your log vs your scale (${com.mrboora.plate.data.BurnFactor.percentText(burnFactor)})", "%,d kcal".format(targets.tdee))
+        TextButton(onUndoBurn, contentPadding = PaddingValues(0.dp)) { Text("Undo, use Plate's formula") }
+    }
+    val adj = targets.kcal - targets.tdee
+    SheetLine(
+        if (profile.goal == Goal.MAINTAIN) "No adjustment" else "${profile.goal.label} ${num2(u.weightRaw(profile.paceKgPerWeek))} ${u.weight.label} a week",
+        (if (adj > 0) "+" else if (adj < 0) "−" else "") + "%,d kcal".format(abs(adj)),
+    )
+    SheetLine("Your target", "%,d kcal".format(targets.kcal), c.accent)
+    Text(
+        "Protein ${targets.proteinG} g · Carbs ${targets.carbsG} g · Fat ${targets.fatG} g",
+        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp),
+    )
+    Text(
+        "Resting energy uses Mifflin-St Jeor. These are estimates, not medical advice. Ask a doctor or dietitian before big changes.",
+        style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
 private fun goalLine(p: Profile, t: Targets, u: Units.Prefs): String = when (p.goal) {
     Goal.MAINTAIN -> "Maintaining · %,d kcal a day".format(t.kcal)
     else -> "${p.goal.label} ${num2(u.weightRaw(p.paceKgPerWeek))} ${u.weight.label}/week · " + "%,d kcal a day".format(t.kcal)
@@ -296,10 +349,8 @@ internal fun num2(v: Float): String = ((v * 100f).roundToInt() / 100f).clean()
 
 /** kg or lb, cm or ft in, ml or fl oz: each on its own, saved at once. */
 @Composable
-fun UnitsCard(u: Units.Prefs, onUnits: (Units.Prefs) -> Unit, modifier: Modifier = Modifier) {
-    PlateCard(modifier) {
-        Eyebrow("Units")
-        Spacer(Modifier.height(4.dp))
+private fun UnitsChoices(u: Units.Prefs, onUnits: (Units.Prefs) -> Unit) {
+    Column {
         Text("Plate keeps kg, cm and ml inside; this only changes what you see and type.", style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
         UnitRow("Body weight", Units.Weight.entries, u.weight, { it.label }) { onUnits(u.copy(weight = it)) }
         UnitRow("Height", Units.Height.entries, u.height, { it.label }) { onUnits(u.copy(height = it)) }
@@ -338,17 +389,15 @@ fun PremiumCard(modifier: Modifier = Modifier) {
 
 /** Where food results come from first: Canadian or US menus and products. Read from the phone at first. */
 @Composable
-fun CountryCard(country: String, onCountry: (String) -> Unit, modifier: Modifier = Modifier) {
-    PlateCard(modifier) {
-        Eyebrow("Country")
-        Spacer(Modifier.height(4.dp))
+private fun CountryChoice(country: String, onCountry: (String) -> Unit) {
+    Column {
         Text(
             "Restaurant menus and packaged foods from here come first. Set from your phone; nothing leaves it.",
             style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted,
         )
         val other = "--"
         val chosen = if (country in com.mrboora.plate.data.Country.WITH_MENUS) country else other
-        UnitRow("Food results", com.mrboora.plate.data.Country.WITH_MENUS + other, chosen, { if (it == other) "Other" else it }) { onCountry(it) }
+        UnitRow("Country", com.mrboora.plate.data.Country.WITH_MENUS + other, chosen, { if (it == other) "Other" else it }) { onCountry(it) }
     }
 }
 
@@ -433,24 +482,6 @@ private fun PenStroke(modifier: Modifier) {
     }
 }
 
-@Composable
-private fun Tile(label: String, value: String, sub: String, modifier: Modifier) {
-    PlateCard(modifier, padding = 16.dp) {
-        Eyebrow(label)
-        Spacer(Modifier.height(4.dp))
-        Text(value.uppercase(), style = PosterType.number)
-        Text(sub, style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
-    }
-}
-
-@Composable
-private fun Line(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Plate.colors.muted)
-        Text(value, style = MaterialTheme.typography.bodyMedium.merge(tab))
-    }
-}
-
 /** The download page for Plate. */
 const val SITE_URL = "https://mrboora04.github.io/ICE3/"
 
@@ -468,14 +499,13 @@ private fun shareApp(context: android.content.Context) {
  * (Log it, or Check now); confirming updates the row in place. Back or tapping outside changes nothing.
  */
 @Composable
-private fun RequestsCard(
+private fun RequestsList(
     requests: List<com.mrboora.plate.data.FoodRequest>,
     requestFood: suspend (com.mrboora.plate.data.FoodRequest) -> com.mrboora.plate.data.FoodItem?,
     onLog: (com.mrboora.plate.data.FoodRequest, com.mrboora.plate.data.FoodItem) -> Unit,
     onCheck: suspend () -> Unit,
     onDelete: (Long) -> Unit,
     onResend: (com.mrboora.plate.data.FoodRequest) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Check now keeps the pop-up open and says what it found (Tester, Dec 6: it closed without a word).
@@ -491,9 +521,7 @@ private fun RequestsCard(
             when { it.logged -> 3; it.done -> 1; it.trackable -> 0; else -> 2 }
         }.thenByDescending { it.createdAt })
     }
-    PlateCard(modifier) {
-        Eyebrow("Your requests")
-        Spacer(Modifier.height(4.dp))
+    Column {
         (if (all) sorted else sorted.take(5)).forEach { r ->
             Row(
                 Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).clickable { open = r }.padding(vertical = 10.dp),

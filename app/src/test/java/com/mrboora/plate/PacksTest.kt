@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -30,7 +31,9 @@ import com.mrboora.plate.data.Portions
 import com.mrboora.plate.ui.screens.AddFoodScreen
 import com.mrboora.plate.ui.screens.PackLine
 import com.mrboora.plate.ui.screens.WhichFoodsSheet
-import com.mrboora.plate.ui.screens.YourFoodsCard
+import com.mrboora.plate.ui.screens.OpenRow
+import com.mrboora.plate.ui.screens.ProfileSheet
+import com.mrboora.plate.ui.screens.YourFoodsChoices
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PlateTheme
 import kotlinx.coroutines.runBlocking
@@ -304,19 +307,24 @@ class PacksTest {
             val packs by Packs.state.collectAsState()
             Column(Modifier.padding(16.dp)) {
                 PackLine(packs, pill = true)
-                YourFoodsCard(packs, { Packs.add(app, it) }, { Packs.remove(app, it) }, { Packs.setCanada(app, it) })
+                // Profile's row and its pop-up.
+                var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                OpenRow("Your foods", packs.summary) { open = true }
+                if (open) ProfileSheet("Your foods", { open = false }) {
+                    YourFoodsChoices(packs, { Packs.add(app, it) }, { Packs.remove(app, it) }, { Packs.setCanada(app, it) })
+                }
             }
         }
         rule.onNodeWithText("Canada").assertExists()
-        rule.onNodeWithText("Change").performClick()
-        waitFor("YOUR FOODS")
+        rule.onNodeWithText("Your foods").performClick()
+        waitFor("+ Haryana")
         rule.onNodeWithText("+ Haryana").performScrollTo().performClick()
         waitFor("✓ Haryana")
         rule.onNodeWithText("✓ Canada").performScrollTo().performClick()
         waitFor("+ Canada")
         shot("packs_places$name")
-        rule.onNodeWithText("Done").performScrollTo().performClick()
-        waitFor("Haryana")
+        rule.onNodeWithContentDescription("Close").performScrollTo().performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("✓ Haryana").fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithText("Haryana").assertExists()
         rule.onNodeWithText("Common", substring = true).assertDoesNotExist()
     }

@@ -51,6 +51,9 @@ class RequestsPopupTest {
                 )
             }
         }
+        // Profile version 2: requests open from their row.
+        rule.onNodeWithText("Food requests").performScrollTo().performClick()
+        rule.waitForIdle()
         rule.onNodeWithText("Added ✓").performScrollTo()
         rule.onNodeWithText("Waiting").assertExists()
         // Tap the added one: its numbers and one action.
@@ -76,6 +79,8 @@ class RequestsPopupTest {
                 )
             }
         }
+        rule.onNodeWithText("Food requests").performScrollTo().performClick()
+        rule.waitForIdle()
         rule.onNodeWithText("banana skin").performScrollTo().performClick()
         rule.waitForIdle()
         // Back, pressed on the pop-up itself.

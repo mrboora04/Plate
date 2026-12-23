@@ -259,35 +259,17 @@ private fun PlaceChip(text: String, on: Boolean, role: Role = Role.Checkbox, onC
     ) { Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.SemiBold else null) }
 }
 
-/** Profile's card: the places whose foods are in search, and the pop-up to change them. */
+/** Profile's "Your foods" pop-up: tap a place to add or remove its foods. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun YourFoodsCard(
-    packs: Packs.State, onAdd: (String) -> Unit, onRemove: (String) -> Unit, onCanada: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val c = Plate.colors
-    var open by rememberSaveable { mutableStateOf(false) }
-    PlateCard(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Your foods", style = MaterialTheme.typography.titleMedium)
-                Text(packs.summary, style = MaterialTheme.typography.bodyMedium, color = c.muted)
-            }
-            TextButton({ open = true }) { Text("Change") }
+internal fun YourFoodsChoices(packs: Packs.State, onAdd: (String) -> Unit, onRemove: (String) -> Unit, onCanada: (Boolean) -> Unit) {
+    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Packs.places.forEach { p ->
+            val on = p in packs.chosen
+            PlaceChip("${if (on) "✓" else "+"} ${p.name}", on) { if (on) onRemove(p.id) else onAdd(p.id) }
         }
+        PlaceChip("${if (packs.canada) "✓" else "+"} Canada", packs.canada) { onCanada(!packs.canada) }
     }
-    if (open) PackSheet({ open = false }) {
-        Text("YOUR FOODS", style = PosterType.section)
-        FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Packs.places.forEach { p ->
-                val on = p in packs.chosen
-                PlaceChip("${if (on) "✓" else "+"} ${p.name}", on) { if (on) onRemove(p.id) else onAdd(p.id) }
-            }
-            PlaceChip("${if (packs.canada) "✓" else "+"} Canada", packs.canada) { onCanada(!packs.canada) }
-        }
-        PackLine(packs, pill = false, Modifier.padding(top = 12.dp))
-        Text("Tap a place to add or remove it. Foods already in your diary stay.", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
-        WideButton("Done") { open = false }
-    }
+    PackLine(packs, pill = false, Modifier.padding(top = 12.dp))
+    Text("Tap a place to add or remove it. Foods already in your diary stay.", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = Plate.colors.muted)
 }

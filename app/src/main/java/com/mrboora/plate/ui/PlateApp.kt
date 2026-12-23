@@ -554,6 +554,10 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 )
             }
             composable(Tab.PROFILE.route) {
+                val weekSetup by vm.weekBurn.collectAsStateWithLifecycle()
+                val premiumOn = com.mrboora.plate.data.Premium.on.value
+                val levelFor = remember(weekSetup, profile, premiumOn) { vm.forecastLevels() }
+                val nutrientSettings by vm.nutrientSettings.collectAsStateWithLifecycle()
                 ProfileScreen(
                     profile, targets, currentKg, com.mrboora.plate.data.StartWeight.get(context) ?: weights.firstOrNull()?.kg ?: profile.weightKg, content,
                     onEdit = { nav.navigate("edit") },
@@ -564,29 +568,19 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     packs = packs, onAddPlace = vm::addPlace, onRemovePlace = vm::removePlace, onCanada = vm::setCanada,
                     requests = requests, requestFood = vm::requestFood, onLogRequest = { r, f -> vm.logRequest(r, f) }, onCheckRequests = { vm.checkRequests() }, onDeleteRequest = vm::deleteRequest, onResendRequest = { r -> resending = r.id; sendRequest(r.restaurant, r.item, r.details) },
                     burnFactor = burnFactor, onUndoBurn = vm::clearBurnFactor,
-                    nutrientPrefs = {
-                        if (com.mrboora.plate.data.Premium.on.value) {
-                            val settings by vm.nutrientSettings.collectAsStateWithLifecycle()
-                            com.mrboora.plate.ui.screens.NutrientPreferencesCard(settings.avoid, vm::setAvoid, Modifier.padding(horizontal = 16.dp))
-                        }
-                    },
+                    avoid = if (com.mrboora.plate.data.Premium.on.value) nutrientSettings.avoid else null, onAvoid = vm::setAvoid,
+                    photos = com.mrboora.plate.ui.screens.ProfilePhotos(selfieDays, selfieVersion, selfiesShown, selfieLock, revealSelfies),
                     onCleanInstallers = {
                         runCatching { pickInstallers.launch(arrayOf("application/vnd.android.package-archive")) }
                             .onFailure { scope.launch { snackbar.showSnackbar("No file manager found to pick the files.") } }
                     },
-                    forecast = {
-                        val weekSetup by vm.weekBurn.collectAsStateWithLifecycle()
-                        val premiumOn = com.mrboora.plate.data.Premium.on.value
-                        val levelFor = remember(weekSetup, profile, premiumOn) { vm.forecastLevels() }
-                        com.mrboora.plate.ui.screens.ForecastCard(
-                            profile, currentKg, todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
-                            onAddWorkout = vm::addWorkout, onDeleteWorkout = vm::deleteWorkout,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            history = history, workoutsByDay = workoutsByDay, levelFor = levelFor,
-                            dayOffToday = weekSetup.isDayOff(java.time.LocalDate.ofEpochDay(PlateViewModel.today()).dayOfWeek),
-                        )
-                    },
-                    extra = {
+                    forecast = com.mrboora.plate.ui.screens.ForecastInput(
+                        todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
+                        onAddWorkout = vm::addWorkout, onDeleteWorkout = vm::deleteWorkout,
+                        history = history, workoutsByDay = workoutsByDay, levelFor = levelFor,
+                        dayOffToday = weekSetup.isDayOff(java.time.LocalDate.ofEpochDay(PlateViewModel.today()).dayOfWeek),
+                    ),
+                    selfieSettings = {
                         com.mrboora.plate.ui.components.SelfieSettings(
                             count = selfieDays.size, locked = selfieLock, canLock = com.mrboora.plate.data.Selfies.canLock(context),
                             reminder = selfieReminder, reminderHour = selfieHour,
@@ -612,7 +606,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                                     vm.refreshSelfies()
                                 }
                             },
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            onCompare = { if (selfiesShown) comparing = true else { compareAfterUnlock = true; revealSelfies() } },
                         )
                     },
                 )
