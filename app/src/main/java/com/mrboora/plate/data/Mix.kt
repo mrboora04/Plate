@@ -82,6 +82,22 @@ object Mix {
         return joined.replaceFirstChar { it.uppercase() } + " shake"
     }
 
+    /**
+     * Fruit chips the person has had before (a gold edge, board ShakeGlow): the fruit itself among
+     * their foods, or named in a shake or smoothie of theirs.
+     */
+    fun fruitsHad(names: List<String>): Set<String> = FRUITS.mapNotNull { (label, key) ->
+        val one = label.lowercase().let { w -> if (w.endsWith("ies")) w.dropLast(3) + "y" else if (w.endsWith("oes")) w.dropLast(2) else w.removeSuffix("s") }
+        val word = Regex("""\b(?:${Regex.escape(one)}|${Regex.escape(label.lowercase())})\b""")
+        label.takeIf {
+            names.any { raw ->
+                val n = raw.lowercase()
+                n == key.lowercase() || n == label.lowercase() || n == one || n.startsWith(label.lowercase() + ",") ||
+                    (("shake" in n || "smoothie" in n) && word.containsMatchIn(n))
+            }
+        }
+    }.toSet()
+
     /** Grams in [ml] of a liquid base, from that food's own Health Canada density (milk: 257.8 g per 250 ml). */
     fun mlToGrams(food: FoodItem, ml: Float): Float = ml * Portions.density(food).first
 

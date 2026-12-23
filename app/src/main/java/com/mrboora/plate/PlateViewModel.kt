@@ -528,6 +528,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         addEntry(meal, food, count)
     }
 
+    suspend fun fruitsHad(): Set<String> = withContext(Dispatchers.Default) { com.mrboora.plate.data.Mix.fruitsHad(dao.allSaved().map { it.name }) }
+
     fun forgetFood(food: FoodItem) = viewModelScope.launch { dao.deleteFood(food.key) }
 
     private suspend fun rememberFood(food: FoodItem) {

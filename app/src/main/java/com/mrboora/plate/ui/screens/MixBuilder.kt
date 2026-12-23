@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +81,12 @@ private class MixRow(val label: String, food: FoodItem, grams: String, val said:
  * Shake builder: fruit(s) in grams + a base in ml, shown as plain arithmetic, saved as one glass.
  * Everything comes from per-100 g Health Canada numbers; nothing is stored per shake.
  */
+/** The fruit chips the person has had before ([Mix.fruitsHad]). */
+val LocalFruitsHad = androidx.compose.runtime.staticCompositionLocalOf<suspend () -> Set<String>> { { emptySet() } }
+
+/** The soft muted gold of a fruit had before: an edge and a faint glow, no fill. */
+private val HadGold = androidx.compose.ui.graphics.Color(0xFFC69A55)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShakeBuilder(
@@ -323,6 +330,8 @@ fun ShakeBuilder(
                     }
                     Spacer(Modifier.height(10.dp))
                 }
+                val fruitsHad = LocalFruitsHad.current
+                val had = produceState(emptySet<String>()) { value = if (dishMode || tpl != null) emptySet() else fruitsHad() }.value
                 Eyebrow(if (dishMode) "Toppings" else if (tpl != null) "1 · What's in it" else "1 · Fruit and extras")
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -338,9 +347,27 @@ fun ShakeBuilder(
                             }), reasoned = tpl?.reasoned == true && label !in com.mrboora.plate.data.HomeDish.BASE)
                             // A reasoned dish: adding or removing an ingredient re-shares the cup.
                             if (tpl?.reasoned == true) reshare(rows, tpl)
-                        }, label = { Text(label) })
+                        }, label = { Text(label) },
+                            border = if (label in had) androidx.compose.foundation.BorderStroke(1.5.dp, HadGold)
+                            else androidx.compose.material3.FilterChipDefaults.filterChipBorder(enabled = true, selected = on),
+                            modifier = if (label !in had) Modifier else Modifier.drawBehind {
+                                // The glow: a wider, fainter ring just outside the 32 dp chip.
+                                val h = 32.dp.toPx()
+                                val out = 2.dp.toPx()
+                                drawRoundRect(
+                                    HadGold.copy(alpha = 0.35f),
+                                    topLeft = androidx.compose.ui.geometry.Offset(-out / 2, (this.size.height - h) / 2 - out / 2),
+                                    size = androidx.compose.ui.geometry.Size(this.size.width + out, h + out),
+                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(9.dp.toPx()),
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()),
+                                )
+                            })
                     }
                 }
+                if (had.isNotEmpty()) Text(
+                    "A gold edge means you have had it before.",
+                    style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp),
+                )
                 if (dishMode) {
                     val tops = rows.filter { it.food.name !in Mix.CRUST_FOODS && it.value != null }
                     Text(

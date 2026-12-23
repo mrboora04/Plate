@@ -28,3 +28,10 @@ class SoundSearchTest {
         assertFalse(Spelling.sounds("Rice", "ric x"))
     }
 }
+
+class FruitsHadTest {
+    @org.junit.Test fun fromShakesAndTheFruitItself() {
+        val had = com.mrboora.plate.data.Mix.fruitsHad(listOf("Banana & mango shake", "Apple Fritter", "Pineapple, raw"))
+        org.junit.Assert.assertEquals(setOf("Banana", "Mango", "Pineapple"), had)
+    }
+}

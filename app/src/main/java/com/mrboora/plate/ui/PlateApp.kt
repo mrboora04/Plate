@@ -69,7 +69,10 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 fun PlateApp(vm: PlateViewModel = viewModel()) {
     val state by vm.profileState.collectAsStateWithLifecycle()
     val units by vm.units.collectAsStateWithLifecycle()
-    androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.components.LocalUnits provides units) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.mrboora.plate.ui.components.LocalUnits provides units,
+        com.mrboora.plate.ui.screens.LocalFruitsHad provides { vm.fruitsHad() },
+    ) {
         Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
             when (val s = state) {
                 ProfileState.Loading -> Unit
