@@ -45,6 +45,20 @@ object MyFoods {
             .toList()
 
     /**
+     * Meals you made before from the same foods, however they're worded now: "rice with chicken
+     * breast and aloo and gajar" is yesterday's "Rice, chicken, carrot & potato" (2.16.12 test).
+     */
+    fun sameMeal(query: String, saved: List<SavedFood>, parse: (String) -> MixParser.Draft): List<SavedFood> {
+        fun foods(text: String): Set<String>? {
+            val d = parse(text)
+            if (d.template?.nameFromParts != true || d.unknown.isNotEmpty()) return null
+            return d.items.map { it.label }.filter { it !in HomeDish.BASE }.toSet().takeIf { it.size >= 2 }
+        }
+        val typed = foods(query) ?: return emptyList()
+        return saved.filter { foods(it.name) == typed }.sortedByDescending { it.lastUsed }
+    }
+
+    /**
      * Before a request goes out: a food of the person's own that is the same thing, so they can log
      * theirs instead of waiting. The restaurant box can hold the dish too ("homemade", "mom's"), so
      * both boxes are read; every word of the item has to match.

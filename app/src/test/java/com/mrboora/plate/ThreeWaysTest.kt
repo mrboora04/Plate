@@ -161,6 +161,16 @@ class ThreeWaysTest {
         shotOfTextPopup("v2_request")
     }
 
+    @Test fun aMealMadeBeforeIsFoundHoweverItsWorded() {
+        val parse = { text: String -> MixParser.parse(text, foods, { q -> cnf.search(q, 1).firstOrNull() }) }
+        fun saved(name: String) = com.mrboora.plate.data.SavedFood(name, name, "", 100f, 3f, 15f, 4f, 250f, true, 1)
+        val before = saved("Rice, chicken, carrot & potato")
+        val found = com.mrboora.plate.data.MyFoods.sameMeal(
+            "rice with chicken breast and aloo and gajar", listOf(before, saved("Rice & chicken"), saved("Masala chai")), parse,
+        )
+        org.junit.Assert.assertEquals(listOf(before), found)
+    }
+
     @Test fun nothingFoundShowsTheThreeWays() {
         search("kachri chutney", dark = true)
         waitFor("Not in Plate yet")

@@ -833,7 +833,13 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** Your saved and homemade foods matching any of the typed words, for "Made by you" on top. */
     suspend fun searchMine(query: String): List<FoodItem> = withContext(Dispatchers.Default) {
         // Only what you made: a Health Canada food you once logged isn't "made by you" (beer search, Dec 11).
-        com.mrboora.plate.data.MyFoods.search(query, dao.allSaved().filter { it.custom }).map(::current)
+        val own = dao.allSaved().filter { it.custom }
+        val foods = mixIngredients()
+        val aliases = com.mrboora.plate.data.UserAliases.load(getApplication())
+        val same = com.mrboora.plate.data.MyFoods.sameMeal(query, own) { text ->
+            com.mrboora.plate.data.MixParser.parse(text, foods, { name -> canadian.search(name, 1).firstOrNull() }, aliases)
+        }
+        (same + com.mrboora.plate.data.MyFoods.search(query, own)).distinct().map(::current)
     }
 
     /** One of your own foods that a request is asking for, so you can log yours instead. */
