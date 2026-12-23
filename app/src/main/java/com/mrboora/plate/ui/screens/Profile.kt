@@ -141,14 +141,17 @@ fun ProfileScreen(
             if (photos != null && photos.days.isNotEmpty()) Column {
                 PhotoPair(photos, profile.goal)
                 Column(Modifier.padding(horizontal = 20.dp)) {
+                    Eyebrow("Profile")
                     ResponsiveName(profile.name)
-                    Spacer(Modifier.height(6.dp))
+                    PenStroke(Modifier.fillMaxWidth(0.7f).height(14.dp))
+                    Spacer(Modifier.height(8.dp))
                     GoalLine(profile, targets, u)
                 }
             } else Box(Modifier.fillMaxWidth().height(300.dp)) {
                 MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(320.dp).align(Alignment.TopEnd).offset(90.dp, (-40).dp))
                 MorphBlob(listOf(c.sky, c.skyDeep), Modifier.size(150.dp).align(Alignment.BottomEnd).offset((-30).dp, 0.dp), periodMs = 12000, seed = 2.3f, reverse = true)
                 Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp, vertical = 12.dp)) {
+                    Eyebrow("Profile")
                     ResponsiveName(profile.name)
                     PenStroke(Modifier.fillMaxWidth(0.7f).height(18.dp))
                     Spacer(Modifier.height(12.dp))
@@ -170,7 +173,7 @@ fun ProfileScreen(
             // Large text: two rows of two, so no number is cut.
             Column(side, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 stats.chunked(if (LocalDensity.current.fontScale > 1.25f) 2 else 4).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { (v, l) -> Stat(v, l, Modifier.weight(1f)) } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { (v, l) -> Stat(v, l, Modifier.weight(1f)) { sheet = Popup.NUMBERS } } }
                 }
             }
         }
@@ -187,8 +190,21 @@ fun ProfileScreen(
                     add(Triple("Food requests", if (ready > 0) "$ready ready to log" else "${requests.size} sent", Popup.REQUESTS))
                 }
             }
+            // The row just changed in its pop-up shows its new value on the same green as "just added" on Today.
+            var before by remember { mutableStateOf<Pair<Popup, String>?>(null) }
+            var washed by remember { mutableStateOf<Popup?>(null) }
+            LaunchedEffect(sheet) {
+                washed = null
+                val was = before
+                if (sheet == null && was != null) {
+                    before = null
+                    if (rows.any { it.third == was.first && it.second != was.second }) { washed = was.first; delay(WASH_MS); washed = null }
+                }
+            }
             PlateCard(side, padding = 0.dp) {
-                rows.forEachIndexed { i, (label, value, opens) -> OpenRow(label, value, last = i == rows.lastIndex) { sheet = opens } }
+                rows.forEachIndexed { i, (label, value, opens) ->
+                    OpenRow(label, value, last = i == rows.lastIndex, washed = washed == opens) { before = opens to value; sheet = opens }
+                }
             }
         }
 
@@ -235,17 +251,26 @@ fun ProfileScreen(
         Popup.AVOID -> if (avoid != null) ProfileSheet("Foods I don't eat", close) { FoodsIDontEatChoices(avoid, onAvoid) }
         Popup.SELFIES -> if (selfieSettings != null) ProfileSheet("Selfies", close) { selfieSettings() }
         Popup.UNITS -> ProfileSheet("Units", close) { UnitsChoices(u, onUnits) }
+        Popup.NUMBERS -> ProfileSheet("Your numbers", close) {
+            val bmi = Nutrition.bmi(currentKg, profile.heightCm)
+            SheetLine("Weight now", u.weight(currentKg))
+            SheetLine("Started at", u.weight(startKg))
+            SheetLine("Height", u.height(profile.heightCm))
+            SheetLine("BMI, ${Nutrition.bmiLabel(bmi).lowercase()}", "%.1f".format(bmi))
+            SheetLine("Age and sex", "${profile.age}, ${profile.sex.label.lowercase()}")
+            SheetLine("Water a day", u.volume(profile.waterGoalMl))
+        }
         Popup.REQUESTS -> if (requests.isNotEmpty()) ProfileSheet("Food requests", close) {
             RequestsList(requests, requestFood, onLogRequest, onCheckRequests, onDeleteRequest, onResendRequest)
         }
-        Popup.MORE -> ProfileSheet("Share and tidy", close) {
+        Popup.MORE -> ProfileSheet("Share, tidy up or erase", close) {
             PlateCard(padding = 0.dp) {
                 OpenRow("Share Plate with a friend") { close(); shareApp(context) }
                 if (onCleanInstallers != null) OpenRow("Clean up old Plate installers") { close(); onCleanInstallers() }
                 OpenRow("Erase all data", last = true, labelColor = c.over) { close(); confirmReset = true }
             }
         }
-        Popup.DATA -> ProfileSheet("Food data", close) {
+        Popup.DATA -> ProfileSheet("Where food data comes from", close) {
             Text(
                 "Built-in foods include information from Health Canada's Canadian Nutrient File, licensed under the Open Government Licence – Canada. Canadian restaurant menus from each chain's own nutrition pages. US restaurant items and some packaged foods from USDA FoodData Central (public domain). Online food data from Open Food Facts, available under the Open Database License.",
                 style = MaterialTheme.typography.bodyMedium, color = c.muted,
@@ -265,7 +290,10 @@ fun ProfileScreen(
 }
 
 /** Profile's pop-ups, one open at a time. */
-private enum class Popup { FORECAST, TARGET, FOODS, AVOID, SELFIES, UNITS, REQUESTS, MORE, DATA }
+private enum class Popup { FORECAST, TARGET, FOODS, AVOID, SELFIES, UNITS, NUMBERS, REQUESTS, MORE, DATA }
+
+/** How long a changed row stays lit. */
+private const val WASH_MS = 1_400L
 
 @Composable
 private fun GoalLine(profile: Profile, targets: Targets, u: Units.Prefs) {
@@ -291,7 +319,7 @@ private fun GoalCard(
         day != null -> "$goalKg by ${goalDate(day, today)}" to "at what you eat now"
         now == null -> goalKg to (if (weeks != null) "About $weeks week${if (weeks == 1) "" else "s"} at your pace" else "")
         now.empty -> goalKg to "Log a meal to see your date"
-        else -> goalKg to "Not at what you eat now"
+        else -> goalKg to "Not at this rate, going by what you eat now"
     }
     PlateCard(modifier, padding = 0.dp) {
         Row(
@@ -306,6 +334,9 @@ private fun GoalCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = PosterType.number)
                 if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                // The same warning as the pop-up, short, where it can't be missed.
+                if (now != null && !now.empty && Nutrition.bmi(now.result.in12Weeks, profile.heightCm) < 18.5f)
+                    Text("This would take you below a healthy weight", style = MaterialTheme.typography.bodySmall, color = c.over)
                 if (now != null) Text("See how ›", style = MaterialTheme.typography.labelLarge, color = c.accent)
             }
         }
@@ -346,6 +377,15 @@ private fun goalLine(p: Profile, t: Targets, u: Units.Prefs): String = when (p.g
 
 /** Up to two decimals: 0.5 kg, 1.1 lb, 0.25 kg. */
 internal fun num2(v: Float): String = ((v * 100f).roundToInt() / 100f).clean()
+
+/** The units on the first-run and edit forms, in a card of their own. */
+@Composable
+fun UnitsCard(u: Units.Prefs, onUnits: (Units.Prefs) -> Unit, modifier: Modifier = Modifier) {
+    PlateCard(modifier) {
+        Eyebrow("Units")
+        UnitsChoices(u, onUnits)
+    }
+}
 
 /** kg or lb, cm or ft in, ml or fl oz: each on its own, saved at once. */
 @Composable

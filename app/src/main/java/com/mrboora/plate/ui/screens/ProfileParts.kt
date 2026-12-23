@@ -27,6 +27,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +40,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -72,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import com.mrboora.plate.data.Goal
 import com.mrboora.plate.data.Selfies
 import com.mrboora.plate.ui.components.SecureWhile
+import com.mrboora.plate.ui.components.reduceMotion
 import com.mrboora.plate.ui.components.rememberSelfie
 import com.mrboora.plate.ui.components.rememberSelfieCover
 import com.mrboora.plate.ui.theme.Plate
@@ -150,13 +158,20 @@ internal fun PhotoPair(photos: ProfilePhotos, goal: Goal, modifier: Modifier = M
                 ) {
                     BlobPhoto(first, photos.version, shown, Modifier.offset((9 * s).dp, (10 * s).dp).size((110 * s).dp, (118 * s).dp).clip(smallIn))
                 }
+                // Drawn once as Profile opens, like the stroke under the name.
+                val still = reduceMotion()
+                val pen0 = remember { Animatable(if (still) 1f else 0f) }
+                LaunchedEffect(Unit) { pen0.animateTo(1f, tween(500, delayMillis = 300, easing = FastOutSlowInEasing)) }
                 Canvas(Modifier.fillMaxSize()) {
                     val k = size.width / 390f
                     val line = Path().apply { moveTo(80 * k, 68 * k); cubicTo(94 * k, 28 * k, 146 * k, 16 * k, 180 * k, 46 * k) }
                     val head = Path().apply { moveTo(164 * k, 45 * k); lineTo(182 * k, 47 * k); lineTo(179 * k, 29 * k) }
                     val pen = Stroke(4 * k, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    drawPath(line, c.accent, style = pen)
-                    drawPath(head, c.accent, style = pen)
+                    val whole = PathMeasure().apply { setPath(line, false) }
+                    val part = Path()
+                    whole.getSegment(0f, whole.length * pen0.value, part, true)
+                    drawPath(part, c.accent, style = pen)
+                    if (pen0.value >= 1f) drawPath(head, c.accent, style = pen)
                 }
                 PhotoLabel(first, "first", Modifier.offset((8 * s).dp, (216 * s).dp).width((148 * s).dp))
             }
@@ -174,10 +189,11 @@ internal fun PhotoPair(photos: ProfilePhotos, goal: Goal, modifier: Modifier = M
 private fun BlobPhoto(day: Long, version: Int, shown: Boolean, modifier: Modifier) {
     val cover = rememberSelfieCover(day, version)
     val full = if (shown) rememberSelfie(day, Selfies.MAX_SIDE / 2, version) else null
+    // Blurred to sharp in 300 ms: the sharp photo fades in over its blurred cover.
+    val clear by animateFloatAsState(if (full != null) 1f else 0f, tween(if (reduceMotion()) 0 else 300), label = "sharp")
     Box(modifier.background(Plate.colors.track)) {
-        (full ?: cover)?.let {
-            Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.Medium)
-        }
+        cover?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.Medium) }
+        full?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.Medium, alpha = clear) }
     }
 }
 
@@ -213,9 +229,10 @@ internal fun ProfileSheet(title: String, onDismiss: () -> Unit, content: @Compos
 
 /** A row that opens a pop-up: its name, what it's set to, and an arrow. */
 @Composable
-internal fun OpenRow(label: String, value: String = "", last: Boolean = false, labelColor: Color = Plate.colors.ink, onClick: () -> Unit) {
+internal fun OpenRow(label: String, value: String = "", last: Boolean = false, labelColor: Color = Plate.colors.ink, washed: Boolean = false, onClick: () -> Unit) {
     val c = Plate.colors
-    Column {
+    val wash by animateColorAsState(c.good.copy(alpha = if (washed) 0.14f else 0f), tween(400), label = "just changed")
+    Column(Modifier.background(wash)) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
@@ -245,9 +262,9 @@ internal fun SheetLine(label: String, value: String, color: Color = Plate.colors
 
 /** A small number with its unit under it. */
 @Composable
-internal fun Stat(value: String, unit: String, modifier: Modifier) {
+internal fun Stat(value: String, unit: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(20.dp)).background(Plate.colors.card).padding(horizontal = 4.dp, vertical = 10.dp)
+        modifier.clip(RoundedCornerShape(20.dp)).background(Plate.colors.card).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 10.dp)
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

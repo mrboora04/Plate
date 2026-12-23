@@ -101,8 +101,8 @@ class ProfileV2Test {
     }
 
     private fun settle() { rule.waitForIdle(); Thread.sleep(500); rule.mainClock.advanceTimeBy(1500); rule.waitForIdle() }
-    private fun save(name: String) {
-        settle()
+    private fun save(name: String) { settle(); saveNow(name) }
+    private fun saveNow(name: String) {
         val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -148,7 +148,7 @@ class ProfileV2Test {
         settle()
         rule.onNodeWithText("Count it").performScrollTo().performClick()
         settle()
-        rule.onNodeWithText("Leave out").assertExists()
+        rule.onNodeWithText("Leave them out").assertExists()
         save("profile_v2_forecast_math")
     }
 
@@ -156,6 +156,7 @@ class ProfileV2Test {
     @Test fun selfiesPopup() { show(listOf(today - 9, today)); openRow("Selfies"); rule.onNodeWithText("Compare two days").assertExists(); save("profile_v2_selfies") }
     @Test fun foodsPopup() { show(listOf(today)); openRow("Your foods"); rule.onNodeWithText("Country").assertExists(); save("profile_v2_foods") }
     @Test fun unitsPopup() { show(listOf(today)); openRow("Units"); rule.onNodeWithText("Body weight").assertExists(); save("profile_v2_units") }
+    @Test fun numbersPopup() { show(listOf(today)); openRow("BMI"); rule.onNodeWithText("Started at").assertExists(); save("profile_v2_numbers") }
     @Test fun moreAsksBeforeErasing() {
         show(listOf(today)); openRow("Share, tidy up or erase"); save("profile_v2_more")
         rule.onNodeWithText("Erase all data").performClick(); settle()
@@ -165,7 +166,10 @@ class ProfileV2Test {
         show(listOf(today)); openRow("Foods I don't eat")
         rule.onNodeWithText("No beef").performClick(); settle()
         save("profile_v2_dont_eat")
-        rule.onNodeWithContentDescription("Close").performClick(); settle()
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.waitForIdle(); rule.mainClock.advanceTimeBy(600)
+        saveNow("profile_v2_row_changed")
+        settle()
         assertTrue(rule.onAllNodesWithText("No beef").fetchSemanticsNodes().size == 1)
     }
 }

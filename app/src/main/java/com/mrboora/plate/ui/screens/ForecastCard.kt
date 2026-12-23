@@ -150,6 +150,8 @@ internal fun ForecastBody(
         SheetLine(if (b.todayOnly) "You ate today" else "You eat, on average", "%,d kcal".format(b.intake.roundToInt()))
         SheetLine("You burn", "%,d kcal".format((b.intake - f.balance).roundToInt()))
         SheetLine("Difference a day", signed(f.balance, "%,.0f") + " kcal", if (f.balance < 0) c.good else if (f.balance > 0) c.over else c.ink)
+        if (profile.goal != Goal.MAINTAIN && f.goalDay == null && Nutrition.weeksToGoal(profile, currentKg) != 0)
+            SheetLine("Reaching ${kg(profile.goalWeightKg)} $wu", "Not at this rate")
         SheetLine("That is, a week", signed(f.balance * 7f / u.kcalPerWeightUnit(), "%.2f") + " $wu")
         val scaleLine = scale?.let {
             val log = signed(u.weightRaw(f.kgPerWeek), "%.2f")
@@ -203,7 +205,7 @@ internal fun ForecastBody(
             else "Left out ${b.skipped} half-logged day${if (b.skipped == 1) "" else "s"} (under " + "%,d kcal).".format(now.minKcal.roundToInt()),
             style = small, color = c.muted, modifier = Modifier.weight(1f),
         )
-        TextButton({ onIncludeLow(!includeLow) }) { Text(if (includeLow) "Leave out" else if (b.skipped == 1) "Count it" else "Count them") }
+        TextButton({ onIncludeLow(!includeLow) }) { Text(if (includeLow) "Leave them out" else if (b.skipped == 1) "Count it" else "Count them") }
     }
     if (!b.todayOnly) SheetLine("Today so far", "%,d kcal".format(now.eatenToday.roundToInt()))
     SheetLine("Water, no calories", "${u.volumeNumber(d.waterMl)} ${u.volume.label}", c.water)
