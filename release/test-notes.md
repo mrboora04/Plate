@@ -1,7 +1,6 @@
 # Notes for the next test build (shown in the Update card on test builds)
 
-- Type a home meal ("rice with chicken and aloo") and tick what's in it; it no longer opens the Shake builder
-- Food not in the list: Made at home, Has a label, or From a restaurant or shop, all on one page
-- Add food starts with your own foods; what you add lights up on Today, with Change and Remove
-- Simpler amounts for milk and dal
-- Meal ideas leave out foods you don't eat, and protein follows how active you are
+- Haryana foods: turn them on in Profile, Your foods, then search by the names you use
+- Recipe ideas show what you need, for the whole pot or for what you'll eat
+- A home meal that isn't in the list: one small card, with grams for every food
+- Add ghee to a roti or saag in one step
