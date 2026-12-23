@@ -309,13 +309,22 @@ private fun GoalLine(profile: Profile, targets: Targets, u: Units.Prefs) {
     }
 }
 
+/** The goal ring's share and what's written in it: how far along, or the weight now when the goal is to stay. */
+internal fun goalRing(profile: Profile, startKg: Float, currentKg: Float, u: Units.Prefs): Pair<Float, String> {
+    if (profile.goal == Goal.MAINTAIN) return 1f to u.weight(currentKg).substringBefore(' ')
+    val share = goalProgress(profile.goal, startKg, currentKg, profile.goalWeightKg)
+    return share to "${(share * 100).roundToInt()}%"
+}
+
 /** "100 kg by Sep 5" and "at what you eat now": the same words on Profile and Progress. */
 internal fun goalWords(profile: Profile, currentKg: Float, now: ForecastNow?, today: Long, u: Units.Prefs): Pair<String, String> {
     val goalKg = u.weight(profile.goalWeightKg)
     val weeks = Nutrition.weeksToGoal(profile, currentKg)
     val day = now?.takeIf { !it.empty }?.result?.goalDay
     return when {
-        profile.goal == Goal.MAINTAIN -> "Stay at $goalKg" to "Holding steady around here"
+        profile.goal == Goal.MAINTAIN -> "Stay at $goalKg" to (currentKg - profile.goalWeightKg).let { off ->
+            if (abs(off) <= 1f) "Holding steady around here" else "${u.weight(abs(off))} ${if (off > 0) "above" else "below"} it now"
+        }
         weeks == 0 -> goalKg to "You've reached it"
         day != null -> "$goalKg by ${goalDate(day, today)}" to "at what you eat now"
         now == null -> goalKg to (if (weeks != null) "About $weeks week${if (weeks == 1) "" else "s"} at your pace" else "")
@@ -336,9 +345,9 @@ private fun GoalCard(
             Modifier.fillMaxWidth().then(if (now != null) Modifier.clickable(onClickLabel = "See how", onClick = onOpen) else Modifier).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val progress = goalProgress(profile.goal, startKg, currentKg, profile.goalWeightKg)
+            val (progress, inside) = goalRing(profile, startKg, currentKg, u)
             ProgressRing(progress, Modifier.size(88.dp), stroke = 10.dp) {
-                Text("${(progress * 100).roundToInt()}%", style = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp))
+                Text(inside, style = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp))
             }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

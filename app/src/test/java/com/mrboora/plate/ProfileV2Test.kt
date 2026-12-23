@@ -174,7 +174,7 @@ class ProfileV2Test {
         save("profile_v2_foods_no_country")
     }
     @Test fun ringWhenGaining() { show(listOf(today - 9, today), goal = Goal.GAIN); rule.onNodeWithText("100%").assertExists(); save("profile_v2_gain") }
-    @Test fun ringWhenStaying() { show(listOf(today - 9, today), goal = Goal.MAINTAIN); save("profile_v2_maintain") }
+    @Test fun ringWhenStaying() { show(listOf(today - 9, today), goal = Goal.MAINTAIN); rule.onNodeWithText("9.5 kg above it now").assertExists(); save("profile_v2_maintain") }
     @Test fun goalReached() { show(listOf(today - 9, today), dark = false, now = 99.5f); rule.onNodeWithText("100%").assertExists(); save("profile_v2_reached") }
     @Test fun unitsPopup() { show(listOf(today)); openRow("Units"); rule.onNodeWithText("Body weight").assertExists(); save("profile_v2_units") }
     @Test fun numbersPopup() { show(listOf(today)); openRow("BMI"); rule.onNodeWithText("Started at").assertExists(); save("profile_v2_numbers") }

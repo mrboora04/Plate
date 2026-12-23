@@ -146,9 +146,9 @@ private fun ColumnScope.CalorieSlide(
     val now = rememberForecast(profile, currentKg, p.forecast)
     val (title, line) = goalWords(profile, currentKg, now, p.forecast.today, u)
     Row(top, verticalAlignment = Alignment.CenterVertically) {
-        val progress = goalProgress(profile.goal, startKg, currentKg, profile.goalWeightKg)
+        val (progress, inside) = goalRing(profile, startKg, currentKg, u)
         ProgressRing(progress, Modifier.size(58.dp), stroke = 7.dp) {
-            Text("${(progress * 100).roundToInt()}%", style = PosterType.number.copy(fontSize = 15.sp, lineHeight = 16.sp))
+            Text(inside, style = PosterType.number.copy(fontSize = 15.sp, lineHeight = 16.sp))
         }
         Spacer(Modifier.width(12.dp))
         Column {
