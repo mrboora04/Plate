@@ -100,7 +100,7 @@ internal fun UsualTimeBubble(
             Column(
                 Modifier.padding(horizontal = 14.dp).padding(bottom = 16.dp).fillMaxWidth()
                     .drawWithContent {
-                        // The tail, under the bubble's own edge so the two read as one shape.
+                        // The tail covers the bubble's edge where they meet, so the two read as one shape.
                         val x = ADD_TAB * (size.width + 28.dp.toPx()) - 14.dp.toPx()
                         val tail = Path().apply { moveTo(x - 11.dp.toPx(), size.height - 2.dp.toPx()); lineTo(x, size.height + 11.dp.toPx()); lineTo(x + 11.dp.toPx(), size.height - 2.dp.toPx()) }
                         drawContent()

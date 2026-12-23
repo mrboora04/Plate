@@ -1,0 +1,293 @@
+package com.mrboora.plate
+
+import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
+import com.mrboora.plate.data.CanadianFoods
+import com.mrboora.plate.data.Country
+import com.mrboora.plate.data.FoodCatalog
+import com.mrboora.plate.data.FoodEntry
+import com.mrboora.plate.data.FoodItem
+import com.mrboora.plate.data.Meal
+import com.mrboora.plate.data.MissedDays
+import com.mrboora.plate.data.Mix
+import com.mrboora.plate.data.MixParser
+import com.mrboora.plate.data.Nutrition
+import com.mrboora.plate.data.RestaurantFoods
+import com.mrboora.plate.data.Sources
+import com.mrboora.plate.data.Templates
+import com.mrboora.plate.data.UsualTime
+import com.mrboora.plate.ui.components.DishPicture
+import com.mrboora.plate.ui.screens.AddFoodScreen
+import com.mrboora.plate.ui.screens.DayLine
+import com.mrboora.plate.ui.screens.LocalHomes
+import com.mrboora.plate.ui.screens.MeasuredAmount
+import com.mrboora.plate.ui.screens.ShakeBuilder
+import com.mrboora.plate.ui.screens.TodayScreen
+import com.mrboora.plate.ui.screens.UsualTimeBubble
+import com.mrboora.plate.ui.screens.isPlateWord
+import com.mrboora.plate.ui.screens.usualTitle
+import com.mrboora.plate.ui.theme.Plate
+import com.mrboora.plate.ui.theme.PlateTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/** The final designs of Dec 23: amount box, who added it, dhaba, shakes by place, day line, usual time, pictures. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+class NextBuildTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val zone = ZoneId.systemDefault()
+    private val today = LocalDate.now()
+    private fun at(hour: Int, minute: Int, day: LocalDate = today) = day.atTime(hour, minute).atZone(zone)
+    private var ids = 0L
+    private fun ate(name: String, time: ZonedDateTime, kcal: Float = 200f, grams: Float = 100f, brand: String = "", unit: String = "g") = FoodEntry(
+        id = ++ids, day = time.toLocalDate().toEpochDay(), meal = Meal.LUNCH, name = name, brand = brand, grams = grams, kcal = kcal,
+        protein = 8f, carbs = 25f, fat = 5f, createdAt = time.toInstant().toEpochMilli(), unit = unit, portion = grams,
+    )
+
+    private fun show(dark: Boolean = false, content: @Composable () -> Unit) {
+        rule.setContent { PlateTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Plate.colors.ground)) { content() } } }
+        rule.waitForIdle()
+    }
+    private fun large() = org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
+    private fun shot(name: String, settle: Boolean = true) {
+        if (settle) { rule.mainClock.advanceTimeBy(800); rule.waitForIdle() }
+        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    private fun waitFor(text: String) = rule.waitUntil(10_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    // ---- Usual time
+
+    @Test fun usualTimeNeedsThreeDaysAtThisTime() {
+        val now = at(16, 20)
+        val past = (1L..3L).map { ate("Banana", at(16, 0, today.minusDays(it))) }
+        assertEquals(listOf("Banana" to 3), UsualTime.find(past, now).map { it.last.name to it.days })
+        assertTrue("two days", UsualTime.find(past.drop(1), now).isEmpty())
+        assertTrue("another time", UsualTime.find(past, at(18, 0)).isEmpty())
+        assertTrue("had it today", UsualTime.find(past + ate("Banana", at(9, 0)), now).isEmpty())
+        assertTrue("filled in later", UsualTime.find(past.map { it.copy(day = it.day - 1) }, now).isEmpty())
+        assertTrue("an estimate", UsualTime.find(past.map { it.copy(unit = MissedDays.UNIT) }, now).isEmpty())
+        assertTrue("too long ago", UsualTime.find((20L..23L).map { ate("Banana", at(16, 0, today.minusDays(it))) }, now).isEmpty())
+        assertEquals("Your 4:20 snack?", usualTitle(LocalTime.of(16, 20), Meal.SNACK))
+    }
+
+    private fun bubble(name: String, dark: Boolean) {
+        val foods = listOf(UsualTime.Food(ate("Onion rings", at(16, 0), 300f, 85f, "Harvey's"), 5), UsualTime.Food(ate("Banana", at(16, 5), 105f, 118f), 4))
+        val added = mutableListOf<Boolean>()
+        var gone: Boolean? = null
+        rule.mainClock.autoAdvance = false
+        show(dark) { Box(Modifier.padding(bottom = 80.dp)) { UsualTimeBubble(foods, "Your 4:20 snack?", { _, on -> added += on }, { gone = it }, {}) } }
+        if (!dark) { rule.mainClock.advanceTimeBy(120); shot("usual_time_growing", settle = false) }
+        rule.mainClock.autoAdvance = true
+        shot("usual_time$name")
+        rule.onNodeWithContentDescription("Add Onion rings", substring = true).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(true), added)
+        rule.onNodeWithText("Why these?").performClick()
+        shot("usual_time_why$name")
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.mainClock.advanceTimeBy(600); rule.waitForIdle()
+        assertEquals(true, gone)
+    }
+    @Test fun usualTimeBubble() = bubble("", false)
+    @Test fun usualTimeBubbleDark() = bubble("_dark", true)
+    @Test fun usualTimeBubbleLarge() { large(); bubble("_large", false) }
+
+    // ---- Day line and dish pictures
+
+    private val foods = listOf(
+        ate("Eggs, boiled", at(8, 10), 140f, 100f), ate("Dal (lentil curry)", at(13, 5), 232f, 200f), ate("Roti / chapati", at(13, 6), 242f, 80f),
+        ate("Basmati rice, cooked", at(13, 7), 208f, 160f), ate("Kachri chutney", at(13, 8), 25f, 30f), ate("Banana shake", at(16, 30), 263f, 400f),
+    )
+    private fun todayWith(name: String, dark: Boolean) {
+        show(dark) {
+            TodayScreen(profileOf(), Nutrition.targets(profileOf()), today.toEpochDay(), foods, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true, pictures = true)
+        }
+        shot("today_day_line$name")
+        rule.onNodeWithText("Kachri chutney").assertExists()
+        shot("today_pictures$name")
+    }
+    private fun profileOf() = com.mrboora.plate.data.Profile(
+        name = "Vishal", sex = com.mrboora.plate.data.Sex.MALE, age = 28, heightCm = 175f, weightKg = 80f, goalWeightKg = 75f,
+        activity = com.mrboora.plate.data.Activity.entries[1], goal = com.mrboora.plate.data.Goal.LOSE, paceKgPerWeek = 0.5f, waterGoalMl = 2500,
+    )
+    @Test @Config(qualifiers = "w411dp-h1700dp-xxhdpi") fun todayLineAndPictures() = todayWith("", false)
+    @Test @Config(qualifiers = "w411dp-h1700dp-xxhdpi") fun todayLineAndPicturesDark() = todayWith("_dark", true)
+    @Test @Config(qualifiers = "w411dp-h2200dp-xxhdpi") fun todayLineAndPicturesLarge() { large(); todayWith("_large", false) }
+
+    @Test fun theDayLineSaysWhatWasHad() {
+        show { Column(Modifier.padding(top = 40.dp)) { DayLine(foods, now = LocalTime.of(14, 40)) } }
+        rule.onNodeWithContentDescription("Dal (lentil curry), 1:05 PM").performClick()
+        rule.onNodeWithText("Dal (lentil curry)", substring = true).assertExists()
+        shot("day_line_tip")
+        // Only today's own food: one logged today for another date isn't on it, nor one from yesterday.
+        assertEquals(1, com.mrboora.plate.ui.screens.loggedToday(listOf(ate("Now", at(9, 0)), ate("Then", at(9, 0, today.minusDays(1))))).size)
+    }
+
+    @Test fun picturesOnlyForWhatTheyShow() {
+        assertEquals(R.drawable.dish_roti, DishPicture.of("Roti / chapati"))
+        assertEquals(R.drawable.dish_dal, DishPicture.of("Dal Makhani"))
+        assertEquals(R.drawable.dish_rice, DishPicture.of("Basmati rice, cooked"))
+        assertEquals(R.drawable.dish_shake, DishPicture.of("Banana & peanut butter shake"))
+        assertEquals(R.drawable.dish_eggs, DishPicture.of("Egg"))
+        listOf("Rice pudding", "Egg roll", "Eggplant, cooked", "Kachri chutney", "Banana", "Dal and rice").forEach { assertNull(it, DishPicture.of(it)) }
+    }
+
+    // ---- Amount box
+
+    private fun amount(name: String, dark: Boolean) {
+        val text = mutableStateOf("100")
+        val jeera = FoodItem("Whole jeera", kcal100 = 375f, protein100 = 18f, carbs100 = 44f, fat100 = 22f, servingG = 6f, servingLabel = "1 tbsp", origin = "Label")
+        show(dark) { Column(Modifier.padding(16.dp).padding(top = 40.dp)) { MeasuredAmount(jeera, text.value) { text.value = it } } }
+        rule.onNodeWithText("Grams").performClick()
+        shot("amount_box$name")
+        rule.onNodeWithText("Type it").performClick()
+        rule.waitForIdle()
+        assertEquals("", text.value)
+        rule.onNodeWithContentDescription("Exact amount in grams").assertIsFocused()
+        rule.onNodeWithContentDescription("Exact amount in grams").performTextReplacement("37")
+        assertEquals("37", text.value)
+    }
+    @Test fun typeYourOwnGrams() = amount("", false)
+    @Test fun typeYourOwnGramsDark() = amount("_dark", true)
+    @Test fun typeYourOwnGramsLarge() { large(); amount("_large", false) }
+
+    // ---- Who added it
+
+    private val found = listOf(
+        FoodItem("Rice pudding", kcal100 = 120f, protein100 = 3f, carbs100 = 20f, fat100 = 3f, servingG = 220f, servingLabel = "1 cup", origin = Sources.HEALTH_CANADA),
+        FoodItem("Kheer", "Haryana", kcal100 = 134f, protein100 = 4f, carbs100 = 20f, fat100 = 4f, servingG = 180f, servingLabel = "1 bowl", origin = Sources.PACK),
+        FoodItem("Kheer, less sugar", Sources.PLATE_LIST, kcal100 = 114f, protein100 = 4f, carbs100 = 15f, fat100 = 4f, servingG = 180f, servingLabel = "1 bowl", origin = Sources.MENU, estimated = "k"),
+        FoodItem("Rice pudding cup", "Tim Hortons", kcal100 = 130f, protein100 = 3f, carbs100 = 20f, fat100 = 4f, servingG = 150f, servingLabel = "1 cup", origin = Sources.MENU),
+        FoodItem("Hans rice pudding", kcal100 = 130f, protein100 = 3f, carbs100 = 20f, fat100 = 4f, servingG = 150f, servingLabel = "1 tub", origin = "Label", source = FoodItem.Source.CUSTOM),
+    )
+
+    @Test fun marksSayWhoWithoutNamingWhoAsked() {
+        assertEquals(listOf("Health Canada", "@haryana", "@request", "menu", "@you"), found.map(Sources::mark))
+        assertTrue("never show who asked" in Sources.about(found[2]).third)
+        assertEquals("Tim Hortons menu", Sources.about(found[3]).first)
+    }
+
+    private val cnf = CanadianFoods(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+    private val parts: Map<String, FoodItem> = run {
+        val names = (Mix.ALL_FRUITS + Mix.EXTRAS + Mix.ALL_BASES + Mix.TOPPINGS).map { it.second } + Mix.BERRY_PARTS + Mix.CRUST_FOODS + Templates.foodNames
+        names.mapNotNull { n -> (cnf.byName(n) ?: FoodCatalog.foods.firstOrNull { it.name == n })?.let { n to it } }.toMap() +
+            listOf(Mix.water, Mix.buffaloMilk, Mix.chaach).associateBy { it.name }
+    }
+    private val restaurants = RestaurantFoods(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+    private var saved: FoodItem? = null
+
+    private fun search(text: String, dark: Boolean, results: List<FoodItem>) = show(dark) {
+        AddFoodScreen(
+            Meal.LUNCH, "Today", emptyList(),
+            { q -> if (q == text) results else restaurants.search(q) }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
+            { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
+            mixIngredients = { parts }, onSaveMix = { f, _ -> saved = f }, searchIngredients = { cnf.search(it, 12) },
+            parseMix = { MixParser.parse(it, parts, { q -> cnf.search(q, 1).firstOrNull() }) }, startQuery = text, country = Country.CA,
+            targets = com.mrboora.plate.data.Targets(2000, 115, 227, 59, 1500, 2000),
+        )
+    }
+
+    private fun who(name: String, dark: Boolean) {
+        search("pudding", dark, found)
+        waitFor("@request")
+        shot("who_added$name")
+        rule.onAllNodesWithText("@request").onFirst().performClick()
+        waitFor("Asked for by someone")
+        shot("who_added_popup$name")
+        rule.onNodeWithText("Got it").performClick()
+    }
+    @Test fun whoAdded() = who("", false)
+    @Test fun whoAddedDark() = who("_dark", true)
+    @Test fun whoAddedLarge() { large(); who("_large", false) }
+
+    // ---- Dhaba
+
+    @Test fun onlyTheWordOpensThePlate() {
+        listOf("dhaba", "Thali", "dhaba food ", "thali meal").forEach { assertTrue(it, isPlateWord(it)) }
+        listOf("chicken thali", "dhaba dal", "thal").forEach { assertFalse(it, isPlateWord(it)) }
+    }
+
+    private fun dhaba(name: String, dark: Boolean) {
+        search("dhaba", dark, emptyList())
+        waitFor("Dhaba meal")
+        shot("dhaba_search$name")
+        rule.onNodeWithText("Dhaba meal").performClick()
+        waitFor("Usual amounts, so an estimate")
+        listOf("Dal", "Matar paneer", "Roti", "Rice", "Ghee", "Salad").forEach { rule.onNodeWithText(it).assertExists() }
+        shot("dhaba_plate$name")
+    }
+    @Test fun dhabaPlate() {
+        dhaba("", false)
+        rule.onNodeWithContentDescription("More Ghee").performClick()
+        rule.onNodeWithContentDescription("Less Matar paneer").performClick()
+        rule.onNodeWithText("Add to lunch").performClick()
+        rule.waitForIdle()
+        assertEquals("Dhaba meal", saved!!.name)
+        // Dal 200 g, paneer 150 g, two rotis and a teaspoon of ghee.
+        assertEquals(200f + 150f + 80f + 5f, saved!!.servingG, 1f)
+        assertTrue(saved!!.isEstimate)
+    }
+    @Test fun dhabaPlateDark() = dhaba("_dark", true)
+    @Test fun dhabaPlateLarge() { large(); dhaba("_large", false) }
+
+    // ---- Shakes by place
+
+    @Test fun shakeListsFollowThePlaces() {
+        assertEquals(Mix.FRUITS + Mix.EXTRAS, Mix.fruits(setOf("CA")))
+        assertEquals(Mix.BASES, Mix.bases(emptySet()))
+        assertEquals("Banana, Mango, Chikoo, Papaya, Guava, Dates, Apple, Peanut butter, Oats", Mix.fruits(setOf("IN")).joinToString(", ") { it.first })
+        assertTrue(Mix.fruits(setOf("CA", "IN")).map { it.first }.containsAll(listOf("Kiwi", "Chikoo")))
+        assertEquals("Water", Mix.bases(setOf("CA", "IN")).last().first)
+        // Every chip has a food with numbers behind it.
+        (Mix.fruits(setOf("CA", "IN")) + Mix.bases(setOf("CA", "IN"))).filter { it.first != "Mixed berries" }.forEach { assertTrue(it.first, it.second in parts) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun shakeInIndia() {
+        show { CompositionLocalProvider(LocalHomes provides setOf("IN")) { ShakeBuilder({ parts }, { emptyList() }, {}, { _, _ -> }, preview = parts) } }
+        rule.onNodeWithText("Buffalo milk").performClick()
+        shot("shake_india")
+    }
+
+    @Test fun oneMoreCountryComesAfterYours() {
+        fun f(n: String, vararg c: String) = FoodItem(n, kcal100 = 1f, protein100 = 0f, carbs100 = 0f, fat100 = 0f, servingG = 1f, servingLabel = "", countries = c.toSet())
+        val list = listOf(f("a", "US"), f("b", "IN"), f("c", "CA"))
+        assertEquals(listOf("c", "b", "a"), Country.firstFor(list, "CA", "IN").map { it.name })
+        assertEquals(listOf("b", "a", "c"), Country.firstFor(list, "GB", "IN").map { it.name })
+    }
+}
