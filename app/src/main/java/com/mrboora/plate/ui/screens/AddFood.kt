@@ -1170,7 +1170,9 @@ internal fun AmountSheet(
     var text by remember(food) {
         mutableStateOf(initial?.clean() ?: when {
             food.perItem -> "1"
-            else -> (Portions.picks(food)?.get(1)?.each ?: Portions.servingAmount(food)).clean()
+            // Opens on the size the list row shows and + adds (2.16.12 test: a large egg opened as regular).
+            else -> (Portions.picks(food)?.let { ps -> Portions.usual(food).second.let { u -> ps.firstOrNull { kotlin.math.abs(it.each - u) < 0.5f }?.each ?: ps[1].each } }
+                ?: Portions.servingAmount(food)).clean()
         })
     }
     var exact by remember(food) { mutableStateOf(false) }
