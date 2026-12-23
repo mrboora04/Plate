@@ -121,13 +121,13 @@ class NutrientsDayTest {
     /** A changed bottle counts from the day it's changed; removing it leaves the days before alone. */
     @Test fun aChangedBottleNeverRewritesOldDays() {
         val M = com.mrboora.plate.data.Multivitamin
-        val log = M.Log().change(day - 5, mapOf("vitD" to 15f)).change(day - 2, mapOf("vitD" to 25f)).change(day, emptyMap())
+        val log = com.mrboora.plate.data.Multivitamin.Log().change(day - 5, mapOf("vitD" to 15f)).change(day - 2, mapOf("vitD" to 25f)).change(day, emptyMap())
         val back = M.decode(M.encode(log))
         assertEquals(emptyMap<String, Float>(), back.on(day - 6))
         assertEquals(15f, back.on(day - 3)["vitD"])
         assertEquals(25f, back.on(day - 1)["vitD"])
         assertTrue(back.on(day).isEmpty() && !back.isOn)
-        assertEquals(1, M.Log().change(day, mapOf("iron" to 1f)).change(day, mapOf("iron" to 2f)).from.size)
+        assertEquals(1, com.mrboora.plate.data.Multivitamin.Log().change(day, mapOf("iron" to 1f)).change(day, mapOf("iron" to 2f)).from.size)
     }
 
     /** Labels print folic acid; the targets are DFE. The limit is on what's printed. */
@@ -149,7 +149,7 @@ class NutrientsDayTest {
             e("Dal", "iron=20", d = day), e("Dal", "iron=2", d = day - 1), e("Dal", "iron=20", kcal = 100f, d = day - 2), e("Wrap", "", kcal = 900f, d = day - 2),
             e("Dal", "iron=20", d = day - 3).copy(unit = com.mrboora.plate.data.MissedDays.UNIT),
         ))
-        assertEquals(listOf(D.Mark.ENOUGH, D.Mark.UNDER, D.Mark.UNKNOWN, D.Mark.ESTIMATED), (0L..3L).map { days[day - it]!!.mark(Micro.IRON, g) })
+        assertEquals(listOf(NutrientsDay.Mark.ENOUGH, NutrientsDay.Mark.UNDER, NutrientsDay.Mark.UNKNOWN, NutrientsDay.Mark.ESTIMATED), (0L..3L).map { days[day - it]!!.mark(Micro.IRON, g) })
     }
 
     @Test fun foodsIDontEat() {

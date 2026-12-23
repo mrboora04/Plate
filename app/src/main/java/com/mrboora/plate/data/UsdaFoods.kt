@@ -146,13 +146,13 @@ object UsdaFoods {
  */
 object OnlineFoods {
     /** [country]: the person's, so products sold there come first ([Country.firstFor]). */
-    suspend fun search(query: String, country: String = ""): List<FoodItem> = coroutineScope {
+    suspend fun search(query: String, country: String = "", extra: String = ""): List<FoodItem> = coroutineScope {
         val off = async { runCatching { OpenFoodFacts.listings(query) } }
         val usda = async { runCatching { UsdaFoods.listings(query) } }
         val a = off.await()
         val b = usda.await()
         if (a.isFailure && b.isFailure) throw a.exceptionOrNull()!!
-        Sources.offLast(Country.firstFor(OpenFoodFacts.rank(NutritionCheck.clean(interleave(a.getOrDefault(emptyList()), b.getOrDefault(emptyList()))), query), country))
+        Sources.offLast(Country.firstFor(OpenFoodFacts.rank(NutritionCheck.clean(interleave(a.getOrDefault(emptyList()), b.getOrDefault(emptyList()))), query), country, extra))
     }
 
     /** Alternates the two lists, so each source's best matches come first. */

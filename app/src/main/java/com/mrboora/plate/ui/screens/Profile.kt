@@ -18,6 +18,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -118,6 +120,9 @@ fun ProfileScreen(
     /** Country for restaurant and packaged-food results ([com.mrboora.plate.data.Country]), and its change. */
     country: String = "",
     onCountry: (String) -> Unit = {},
+    phoneCountry: String = country,
+    extraCountry: String = "",
+    onExtraCountry: (String) -> Unit = {},
     /** The places whose foods are in search ([com.mrboora.plate.data.Packs]), and changing them. */
     packs: com.mrboora.plate.data.Packs.State = com.mrboora.plate.data.Packs.State(),
     onAddPlace: (String) -> Unit = {},
@@ -244,9 +249,9 @@ fun ProfileScreen(
         }
         Popup.TARGET -> ProfileSheet("Daily target", close) { TargetBody(profile, targets, burnFactor, onUndoBurn, u) }
         Popup.FOODS -> ProfileSheet("Your foods", close) {
-            YourFoodsChoices(packs, onAddPlace, onRemovePlace, onCanada)
-            Spacer(Modifier.height(14.dp))
-            CountryChoice(country, onCountry)
+            CountryChoice(country, phoneCountry, extraCountry, onCountry, onExtraCountry)
+            Spacer(Modifier.height(18.dp))
+            YourFoodsChoices(packs, onAddPlace, onRemovePlace, onCanada, setOf(country, extraCountry))
         }
         Popup.AVOID -> if (avoid != null) ProfileSheet("Foods I don't eat", close) { FoodsIDontEatChoices(avoid, onAvoid) }
         Popup.SELFIES -> if (selfieSettings != null) ProfileSheet("Selfies", close) { selfieSettings() }
@@ -419,6 +424,10 @@ fun PremiumCard(modifier: Modifier = Modifier) {
             }
             androidx.compose.material3.Switch(on, { com.mrboora.plate.data.Premium.set(context, it) })
         }
+        if (on) {
+            ExtraSwitch("Dish pictures", "Small pictures beside dishes that have one", com.mrboora.plate.data.TodayExtras.pictures.value) { com.mrboora.plate.data.TodayExtras.setPictures(context, it) }
+            ExtraSwitch("Usual foods", "Offers what you often have about now", com.mrboora.plate.data.TodayExtras.usual.value) { com.mrboora.plate.data.TodayExtras.setUsual(context, it) }
+        }
         val hidden by com.mrboora.plate.data.NutrientsShown.hidden
         if (!on && hidden) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -432,17 +441,55 @@ fun PremiumCard(modifier: Modifier = Modifier) {
     }
 }
 
-/** Where food results come from first: Canadian or US menus and products. Read from the phone at first. */
+/** A small extra on Today, on or off. */
 @Composable
-private fun CountryChoice(country: String, onCountry: (String) -> Unit) {
-    Column {
-        Text(
-            "Restaurant menus and packaged foods from here come first. Set from your phone; nothing leaves it.",
-            style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted,
-        )
-        val other = "--"
-        val chosen = if (country in com.mrboora.plate.data.Country.WITH_MENUS) country else other
-        UnitRow("Country", com.mrboora.plate.data.Country.WITH_MENUS + other, chosen, { if (it == other) "Other" else it }) { onCountry(it) }
+private fun ExtraSwitch(title: String, says: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp).toggleable(on, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(says, style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
+        }
+        androidx.compose.material3.Switch(on, null)
+    }
+}
+
+/**
+ * The person's country, read from the phone, and one more that can be added (board FoodCountry).
+ * One chosen by hand in an earlier version stays until they go back to the phone's.
+ */
+@Composable
+private fun CountryChoice(country: String, phone: String, extra: String, onCountry: (String) -> Unit, onExtra: (String) -> Unit) {
+    val c = Plate.colors
+    val name = com.mrboora.plate.data.Country::name
+    var picking by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
+        Eyebrow("Your country")
+        Text(name(country), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
+        if (country == phone || phone.isEmpty()) Text("From your phone", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        else Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("You chose this. Your phone says ${name(phone)}.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            TextButton({ onCountry(phone) }) { Text("Use phone") }
+        }
+        androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 12.dp), color = c.line)
+        if (extra.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Eyebrow("Also")
+                Text(name(extra), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
+            }
+            TextButton({ onExtra(""); picking = false }) { Text("Remove") }
+        } else if (!picking) TextButton({ picking = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("+ Add one more country") }
+        else {
+            Text("Add one more country", style = MaterialTheme.typography.titleMedium)
+            com.mrboora.plate.data.Country.ADDABLE.filter { it != country }.forEach { code ->
+                Text(
+                    name(code), style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { picking = false; onExtra(code) }.padding(vertical = 14.dp),
+                )
+            }
+        }
     }
 }
 

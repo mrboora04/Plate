@@ -155,7 +155,7 @@ class ProfileV2Test {
 
     @Test fun targetPopup() { show(listOf(today)); openRow("Daily target"); rule.onNodeWithText("Your target").assertExists(); save("profile_v2_target") }
     @Test fun selfiesPopup() { show(listOf(today - 9, today)); openRow("Selfies"); rule.onNodeWithText("Compare two days").assertExists(); save("profile_v2_selfies") }
-    @Test fun foodsPopup() { show(listOf(today)); openRow("Your foods"); rule.onNodeWithText("Country").assertExists(); save("profile_v2_foods") }
+    @Test fun foodsPopup() { show(listOf(today)); openRow("Your foods"); rule.onNodeWithText("+ Add one more country").performClick(); rule.onNodeWithText("India").assertExists(); save("profile_v2_foods") }
     @Test fun unitsPopup() { show(listOf(today)); openRow("Units"); rule.onNodeWithText("Body weight").assertExists(); save("profile_v2_units") }
     @Test fun numbersPopup() { show(listOf(today)); openRow("BMI"); rule.onNodeWithText("Started at").assertExists(); save("profile_v2_numbers") }
     @Test fun moreAsksBeforeErasing() {

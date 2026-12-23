@@ -84,6 +84,9 @@ private class MixRow(val label: String, food: FoodItem, grams: String, val said:
 /** The fruit chips the person has had before ([Mix.fruitsHad]). */
 val LocalFruitsHad = androidx.compose.runtime.staticCompositionLocalOf<suspend () -> Set<String>> { { emptySet() } }
 
+/** The person's countries: their own, one they added, and their food packs'. The shake chips follow them. */
+val LocalHomes = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }
+
 /** The soft muted gold of a fruit had before: an edge and a faint glow, no fill. */
 private val HadGold = androidx.compose.ui.graphics.Color(0xFFC69A55)
 
@@ -107,6 +110,8 @@ fun ShakeBuilder(
     val c = Plate.colors
     val foods = preview ?: produceState<Map<String, FoodItem>?>(null) { value = ingredients() }.value
     val rows = remember { mutableStateListOf<MixRow>() }
+    val homes = LocalHomes.current
+    val fruitChips = remember(homes) { Mix.fruits(homes) }
     var base by remember { mutableStateOf("Milk 3.25%") }
     var baseMl by remember { mutableStateOf("250") }
     var glasses by remember { mutableStateOf(1) }
@@ -132,7 +137,7 @@ fun ShakeBuilder(
         started = true
         draft.parts.forEach { rows += MixRow(it.label, it.food, g(it.grams), it.said, it.reasoned) }
         draft.base?.let { b ->
-            if (Mix.BASES.any { it.first == b.label }) { base = b.label; baseMl = "${(b.ml ?: 250f).roundToInt()}" }
+            if (Mix.ALL_BASES.any { it.first == b.label }) { base = b.label; baseMl = "${(b.ml ?: 250f).roundToInt()}" }
             else rows += MixRow(b.label, b.food, g(b.grams))
         } ?: run { base = "Water"; baseMl = "0" }
     }
@@ -144,7 +149,7 @@ fun ShakeBuilder(
         preview[Mix.MIXED_BERRIES]?.let { rows += MixRow("Mixed berries", it, "30") }
     }
 
-    val baseFood = foods?.get(Mix.BASES.first { it.first == base }.second)
+    val baseFood = foods?.get(Mix.ALL_BASES.first { it.first == base }.second)
     val ml = baseMl.toNumber()?.takeIf { it in 0f..2000f }
     val parts = buildList {
         rows.forEach { r -> r.value?.let { add(Mix.Part(r.food, it)) } }
@@ -184,7 +189,7 @@ fun ShakeBuilder(
     fixing?.let { idx ->
         val item = draft?.items?.getOrNull(idx)
         if (item != null && foods != null) {
-            val options = if (item.isBase) Mix.BASES else tpl?.chips ?: if (dishMode) Mix.TOPPINGS else Mix.FRUITS + Mix.EXTRAS
+            val options = if (item.isBase) Mix.ALL_BASES else tpl?.chips ?: if (dishMode) Mix.TOPPINGS else Mix.ALL_FRUITS + Mix.EXTRAS
             FixDialog(
                 word = item.said, current = readLabels[idx], usual = item.usual,
                 options = options.filter { foods[it.second] != null }.map { it.first },
@@ -192,7 +197,7 @@ fun ShakeBuilder(
                 onForget = { onRemember(item.said, null); fixing = null },
             ) { newLabel, keep ->
                 val old = readLabels[idx]
-                if (item.isBase && Mix.BASES.any { it.first == newLabel }) base = newLabel
+                if (item.isBase && Mix.ALL_BASES.any { it.first == newLabel }) base = newLabel
                 else {
                     val key = options.firstOrNull { it.first == newLabel }?.second
                     val food = key?.let { foods[it] }
@@ -335,7 +340,7 @@ fun ShakeBuilder(
                 Eyebrow(if (dishMode) "Toppings" else if (tpl != null) "1 · What's in it" else "1 · Fruit and extras")
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (if (dishMode) Mix.TOPPINGS else tpl?.chips ?: (Mix.FRUITS + Mix.EXTRAS)).forEach { (label, key) ->
+                    (if (dishMode) Mix.TOPPINGS else tpl?.chips ?: fruitChips).forEach { (label, key) ->
                         val food = foods[key] ?: return@forEach
                         val on = rows.any { it.label == label }
                         FilterChip(on, {
@@ -449,7 +454,9 @@ fun ShakeBuilder(
                 Eyebrow("2 · Base")
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Mix.BASES.forEach { (label, key) -> if (foods[key] != null) FilterChip(base == label, { base = label }, label = { Text(label) }) }
+                    // What was read from the text keeps its chip, even when it isn't one of the usual ones there.
+                    val bases = Mix.bases(homes).let { b -> if (b.any { it.first == base }) b else Mix.ALL_BASES.filter { it.first == base } + b }
+                    bases.forEach { (label, key) -> if (foods[key] != null) FilterChip(base == label, { base = label }, label = { Text(label) }) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(

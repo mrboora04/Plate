@@ -27,6 +27,18 @@ object Country {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, normalize(country)).apply()
     }
 
+    /** Countries that can be added beside the person's own: only ones Plate has something for. */
+    val ADDABLE = listOf("IN", CA, US)
+    private const val EXTRA = "extra"
+
+    /** One more country the person's food comes from (board FoodCountry); "" for none. */
+    fun extra(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(EXTRA, "").orEmpty().takeIf { it != get(context) }.orEmpty()
+
+    fun setExtra(context: Context, country: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(EXTRA, normalize(country)).apply()
+    }
+
     /** The phone's own idea of its country: network, then SIM, then the region in Settings. */
     fun detect(context: Context): String {
         val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? android.telephony.TelephonyManager
@@ -44,8 +56,8 @@ object Country {
     }
 
     /** "US version" on a row from another country's menu or shelves; null for the person's own country. */
-    fun versionLabel(food: FoodItem, user: String): String? {
-        if (food.countries.isEmpty() || user in food.countries) return null
+    fun versionLabel(food: FoodItem, user: String, extra: String = ""): String? {
+        if (food.countries.isEmpty() || user in food.countries || (extra.isNotEmpty() && extra in food.countries)) return null
         // Home dishes (dal, sabji) are the same everywhere.
         if (food.brand == RestaurantFoods.BOWL_DISHES) return null
         // Where Plate has no menus at all, say whose restaurant menu this is; other foods stay plain.
@@ -59,6 +71,7 @@ object Country {
     private val TAGS = mapOf("canada" to CA, "united-states" to US, "united-states-of-america" to US, "usa" to US)
 
     /** Online results: the person's country first, the rest after in the same order. Nothing is dropped. */
-    fun firstFor(items: List<FoodItem>, user: String): List<FoodItem> =
-        if (user !in WITH_MENUS) items else items.sortedBy { if (user in it.countries) 0 else 1 }
+    fun firstFor(items: List<FoodItem>, user: String, extra: String = ""): List<FoodItem> =
+        if (user !in WITH_MENUS && extra.isEmpty()) items
+        else items.sortedBy { if (user in WITH_MENUS && user in it.countries) 0 else if (extra.isNotEmpty() && extra in it.countries) 1 else 2 }
 }

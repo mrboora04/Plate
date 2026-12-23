@@ -86,7 +86,7 @@ object Mix {
      * Fruit chips the person has had before (a gold edge, board ShakeGlow): the fruit itself among
      * their foods, or named in a shake or smoothie of theirs.
      */
-    fun fruitsHad(names: List<String>): Set<String> = FRUITS.mapNotNull { (label, key) ->
+    fun fruitsHad(names: List<String>): Set<String> = ALL_FRUITS.mapNotNull { (label, key) ->
         val one = label.lowercase().let { w -> if (w.endsWith("ies")) w.dropLast(3) + "y" else if (w.endsWith("oes")) w.dropLast(2) else w.removeSuffix("s") }
         val word = Regex("""\b(?:${Regex.escape(one)}|${Regex.escape(label.lowercase())})\b""")
         label.takeIf {
@@ -190,6 +190,40 @@ object Mix {
         "Almond drink" to "Plant-based beverage, almond beverage, plain, unsweetened, calcium-fortified, shelf-stable",
         "Water" to WATER,
     )
+
+    /** Fruit shakes are made with in India, on top of the list above (board IndiaShake). */
+    private val INDIA_FRUITS = listOf("Chikoo" to "Sapodilla, raw", "Guava" to "Guava, common, raw")
+
+    /** India's own bases; the numbers are the ones its food pack uses (USDA 171280, and curd with water). */
+    val buffaloMilk = FoodItem(
+        "Buffalo milk", kcal100 = 97f, protein100 = 3.8f, carbs100 = 5.2f, fat100 = 6.9f, servingG = 258f, servingLabel = "250 ml",
+        micros = Micro.decode("calcium=169;iron=0.12;potassium=178;satfat=4.6;sodium=52;vitC=2.3"),
+    )
+    val chaach = FoodItem(
+        "Chaach", kcal100 = 17f, protein100 = 0.7f, carbs100 = 1.1f, fat100 = 1.1f, servingG = 250f, servingLabel = "250 ml",
+        micros = Micro.decode("calcium=25.51;fibre=0;folate=1.2;iron=0.01532;magnesium=2.403;potassium=35.3;satfat=0.7356;sodium=117.2;sugars=0.768;vitB12=0.0516;zinc=0.1011"),
+    )
+    private val INDIA_BASES = listOf("Buffalo milk" to buffaloMilk.name, "Chaach" to chaach.name)
+
+    /** Every fruit and base there is, for reading what's typed and loading the foods. */
+    val ALL_FRUITS = FRUITS + INDIA_FRUITS
+    val ALL_BASES = BASES + INDIA_BASES
+
+    private fun pick(from: List<Pair<String, String>>, vararg labels: String) = labels.mapNotNull { l -> from.firstOrNull { it.first == l } }
+
+    /** The fruit chips for the person's places ([Country], food packs). Only India: what's in shakes there. */
+    fun fruits(places: Set<String>): List<Pair<String, String>> = when {
+        places == setOf("IN") -> pick(ALL_FRUITS, "Banana", "Mango", "Chikoo", "Papaya", "Guava", "Dates", "Apple") + pick(EXTRAS, "Peanut butter", "Oats")
+        "IN" in places -> ALL_FRUITS + EXTRAS
+        else -> FRUITS + EXTRAS
+    }
+
+    /** The base chips for the person's places. */
+    fun bases(places: Set<String>): List<Pair<String, String>> = when {
+        places == setOf("IN") -> pick(ALL_BASES, "Buffalo milk", "Milk 3.25%", "Milk 2%", "Yogurt", "Chaach", "Water")
+        "IN" in places -> BASES.dropLast(1) + INDIA_BASES + BASES.last()
+        else -> BASES
+    }
 
     const val MIXED_BERRIES = "Mixed berries"
     const val WATER = "Water"

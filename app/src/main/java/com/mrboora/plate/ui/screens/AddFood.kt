@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
 
 import androidx.compose.foundation.layout.width
@@ -212,6 +213,9 @@ fun AddFoodScreen(
     }
 }
 
+/** One more country the person added: its menus aren't foreign either. */
+val LocalExtraCountry = androidx.compose.runtime.compositionLocalOf { "" }
+
 private val LocalCountry = androidx.compose.runtime.staticCompositionLocalOf { "" }
 
 /** Tag colours from the approved board: blue for another country's version, orange for numbers that look off. */
@@ -228,6 +232,24 @@ private fun SourceTag(text: String, ink: androidx.compose.ui.graphics.Color, bg:
         text, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1,
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(bg).padding(horizontal = 7.dp, vertical = 2.dp),
     )
+}
+
+/** The small mark on a search row, and the pop-up behind it: who added the food, and how far to trust it. */
+@Composable
+private fun WhoAdded(food: FoodItem, mark: String) {
+    var open by remember { mutableStateOf(false) }
+    Text(
+        mark, style = MaterialTheme.typography.labelSmall, color = Plate.colors.muted, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "See where the numbers come from") { open = true }
+            .padding(start = 10.dp, top = 6.dp, bottom = 6.dp, end = 2.dp),
+    )
+    if (open) PackSheet({ open = false }) {
+        val (title, how, check) = com.mrboora.plate.data.Sources.about(food)
+        Text(title, style = PosterType.section)
+        Text(how, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyLarge)
+        Text(check, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyLarge)
+        WideButton("Got it") { open = false }
+    }
 }
 
 /** On the food page: who measured it, which country, and whether the numbers add up. */
@@ -316,6 +338,8 @@ private fun AddFoodBody(
     var useDraft by remember { mutableStateOf(false) }
     /** A typed home meal, open on its one screen. */
     var homeMeal by remember { mutableStateOf<com.mrboora.plate.data.MixParser.Draft?>(null) }
+    /** A plate the home-meal page opens with ("dhaba"); null reads what was typed. */
+    var readyMeal by remember { mutableStateOf<ReadyMeal?>(null) }
     /** A builder opened from a chip rather than from typing. */
     var chipDraft by remember { mutableStateOf<com.mrboora.plate.data.MixParser.Draft?>(null) }
     if (showShake) {
@@ -488,11 +512,19 @@ private fun AddFoodBody(
             // Never the shake builder unless it reads like a shake: a fruit, or something to blend it in.
             chipDraft = parseMix(typed)?.takeIf { d ->
                 d.template != null || d.dish != null || com.mrboora.plate.data.Mix.isShake(typed) ||
-                    d.items.any { i -> i.isBase || com.mrboora.plate.data.Mix.FRUITS.any { it.first == i.label } }
+                    d.items.any { i -> i.isBase || com.mrboora.plate.data.Mix.ALL_FRUITS.any { it.first == i.label } }
             }
                 ?: parseMix("$typed sabji")?.takeIf { typed.isNotBlank() && it.items.any { i -> i.said.isNotBlank() && i.said.lowercase() in typed } }
                 ?: parseMix("sabji")?.let { if (typed.isBlank()) it else it.copy(items = emptyList(), word = typed) }
             useDraft = true; showShake = true
+        }
+    }
+
+    /** "dhaba", "thali": the home-meal page with the usual plate on it. */
+    fun openPlate() {
+        scope.launch {
+            readyMeal = dhabaPlate(mixIngredients()) { name -> searchLocal(name).firstOrNull { it.name.equals(name, true) } }
+            homeMeal = com.mrboora.plate.data.MixParser.Draft(emptyList(), emptyList())
         }
     }
 
@@ -764,9 +796,12 @@ private fun AddFoodBody(
                 }
                 // A home-cooked dish or meal: tick what's in it (board ThreeWays).
                 val checklist = mixDraft?.takeIf { it.template?.nameFromParts == true && !menuHit && reading == null }
+                val plateWord = isPlateWord(query)
                 item {
                     // Typed what's in it: show how it was read and open the builder filled in.
-                if (checklist != null) {
+                if (plateWord) {
+                    DhabaRow(::openPlate)
+                } else if (checklist != null) {
                     HomemadeCard(checklist) { homeMeal = checklist }
                 } else if (mixDraft != null && !menuHit && reading == null) {
                     PlateCard(Modifier.padding(top = 12.dp).clickable { useDraft = true; showShake = true }, padding = 14.dp) {
@@ -924,10 +959,11 @@ private fun AddFoodBody(
     }
     homeMeal?.let { d ->
         HomeMealScreen(
-            query.trim(), d, meal, searchIngredients, onDismiss = { homeMeal = null },
+            query.trim(), d, meal, searchIngredients, onDismiss = { homeMeal = null; readyMeal = null },
             onSave = { food -> homeMeal = null; val since = System.currentTimeMillis(); onSaveMix(food, 1f); landed(since) },
             onLabel = { homeMeal = null; scan() },
             onRequest = { homeMeal = null; showRequest = true },
+            ready = readyMeal,
         )
     }
     if (showRequest) {
@@ -997,7 +1033,7 @@ private fun YoursRow(row: com.mrboora.plate.data.Yours.Row, rowKey: String, onCl
 
 /** + that turns into a green ✓ once it's in the diary; tapping the ✓ takes it back. */
 @Composable
-private fun PlusOrDone(name: String, done: Boolean, onClick: () -> Unit) {
+internal fun PlusOrDone(name: String, done: Boolean, onClick: () -> Unit) {
     val c = Plate.colors
     // The button fades to green while the + turns away and the ✓ grows in. No bounce.
     val plain = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors()
@@ -1182,22 +1218,24 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                     com.mrboora.plate.data.BeerList.abvOf(food)?.let { add(com.mrboora.plate.data.BeerList.abvText(it)) }
                     if (food.key in LocalRecentKeys.current && com.mrboora.plate.data.BeerList.abvOf(food) != null) add("you had it last time")
                     add(usualLabel)
-                    if (!pack && food.brand.isNotBlank() && !com.mrboora.plate.data.Sources.namesBrand(food)) add(food.brand)
-                    // The ≈ and the line below already say it's an estimate.
-                    if (food.isEstimate && com.mrboora.plate.data.Sources.line(food) == null) add("estimate")
+                    if (!pack && food.brand.isNotBlank() && !com.mrboora.plate.data.Sources.platesOwn(food)) add(food.brand)
+                    // The ≈ and the mark already say it's an estimate.
+                    if (food.isEstimate && com.mrboora.plate.data.Sources.mark(food) == null) add("estimate")
                 }
                 // A pack's food: its name in Hindi, then the serving ("सरसों का साग, 1 bowl").
                 val local = if (pack) com.mrboora.plate.data.Packs.find(food.key)?.hindi?.takeIf { it.isNotBlank() }?.let { "$it, $usualLabel" } else null
-                Text(added?.let { "Added to ${it.meal.low}" } ?: local ?: parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // Who measured it, in plain words; a tag only when something is different from normal.
-                val version = com.mrboora.plate.data.Country.versionLabel(food, LocalCountry.current)
+                // The food's own words lead; who added its numbers is a small grey mark at the end (board WhoAdded).
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(added?.let { "Added to ${it.meal.low}" } ?: local ?: parts.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    com.mrboora.plate.data.Sources.mark(food)?.let { WhoAdded(food, it) }
+                }
+                // A tag only when something is different from normal.
+                val version = com.mrboora.plate.data.Country.versionLabel(food, LocalCountry.current, LocalExtraCountry.current)
                 val off = com.mrboora.plate.data.Sources.looksOff(food)
-                val line = if (pack) null else com.mrboora.plate.data.Sources.line(food)
-                if (version != null || off || line != null) {
+                if (version != null || off) {
                     Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (off) SourceTag("Numbers look off", SourceColors.offInk, SourceColors.offBg)
                         if (version != null) SourceTag(version, SourceColors.versionInk, SourceColors.versionBg)
-                        if (line != null) Text(line, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -1725,6 +1763,7 @@ internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Un
     // Opens on the row that holds the amount it starts at.
     var tab by remember(food) { mutableStateOf(rows.indexOfFirst { r -> r.second.any { it.third == g } }.coerceAtLeast(0)) }
     val gg = Portions.weight(food, g ?: 0f)
+    val number = remember { androidx.compose.ui.focus.FocusRequester() }
     fun step(by: Int) {
         val v = g ?: 0f
         val size = if (v + by < 10f) 1f else if (v + by < 50f) 5f else 10f
@@ -1740,12 +1779,15 @@ internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Un
             IconButton({ step(-1) }, Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(c.ground)) { Text("−", style = MaterialTheme.typography.titleLarge) }
             androidx.compose.foundation.text.BasicTextField(
                 text, onText, singleLine = true,
-                textStyle = MaterialTheme.typography.titleMedium.copy(color = if (g == null) c.over else c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.End),
+                textStyle = MaterialTheme.typography.titleMedium.copy(color = if (g == null) c.over else c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.width(52.dp).semantics { contentDescription = "Exact amount in grams" },
+                // An edge, so it reads as something to type in (board AmountCompact).
+                modifier = Modifier.padding(start = 6.dp).width((60 * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)).dp).heightIn(min = 44.dp).border(2.dp, if (g == null && text.isNotBlank()) c.over else c.accent, RoundedCornerShape(12.dp))
+                    .focusRequester(number).semantics { contentDescription = "Exact amount in grams" },
+                decorationBox = { field -> Box(Modifier.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) { field() } },
             )
-            Text(" g", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 8.dp))
+            Text(" g", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 6.dp))
             IconButton({ step(1) }, Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(c.ground)) { Text("+", style = MaterialTheme.typography.titleLarge) }
         }
         androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp), thickness = 2.dp, color = c.ink)
@@ -1777,25 +1819,45 @@ internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Un
         }
     }
     Spacer(Modifier.height(10.dp))
-    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        val row = rows.getOrNull(tab)?.second.orEmpty()
-        // One lit choice, even when two weigh the same.
-        val lit = row.indexOfFirst { it.third == g }
-        row.forEachIndexed { i, (name, sub, amount) ->
-            Column(
-                Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp).clip(RoundedCornerShape(14.dp))
-                    .background(if (i == lit) c.line else c.card)
-                    .border(1.dp, if (i == lit) c.accent else c.line, RoundedCornerShape(14.dp))
-                    .clickable { onText(amount.clean()) }.padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-            ) {
-                Text(name, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    val row = rows.getOrNull(tab)?.second.orEmpty()
+    // One lit choice, even when two weigh the same.
+    val lit = row.indexOfFirst { it.third == g }
+    @Composable
+    fun Tile(modifier: Modifier, name: String, sub: String?, on: Boolean, own: Boolean = false, onClick: () -> Unit) = Column(
+        modifier.fillMaxHeight().heightIn(min = 56.dp).clip(RoundedCornerShape(14.dp)).background(if (on) c.line else c.card)
+            .then(if (own) Modifier.dashedEdge(c.accent) else Modifier.border(1.dp, if (on) c.accent else c.line, RoundedCornerShape(14.dp)))
+            .clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Text(name, style = MaterialTheme.typography.labelLarge, color = if (own) c.accent else c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = if (own) c.accent else c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+    val tiles: List<@Composable (Modifier) -> Unit> = row.mapIndexed<Triple<String, String?, Float>, @Composable (Modifier) -> Unit> { i, (name, sub, amount) ->
+        { m -> Tile(m, name, sub, i == lit) { onText(amount.clean()) } }
+    } + (if (tab == 0) listOf<@Composable (Modifier) -> Unit>({ m ->
+        // "Type it": empties the number and opens the keyboard on it.
+        Tile(m, "Type it", "your grams", on = false, own = true) { onText(""); number.requestFocus() }
+    }) else emptyList())
+    val across = if (tiles.size > 5) 3 else tiles.size.coerceAtLeast(1)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        tiles.chunked(across).forEach { line ->
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                line.forEach { it(Modifier.weight(1f)) }
+                repeat(across - line.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
+/** The dashed edge of a choice you fill in yourself. */
+private fun Modifier.dashedEdge(color: androidx.compose.ui.graphics.Color) = drawBehind {
+    val w = 1.5.dp.toPx()
+    drawRoundRect(
+        color, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2), size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+    )
+}
 
 /**
  * "+ My bowl" (Dec 11): the same name-and-size step as a water bottle, for the katori or bowl dal

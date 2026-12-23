@@ -71,9 +71,14 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 fun PlateApp(vm: PlateViewModel = viewModel()) {
     val state by vm.profileState.collectAsStateWithLifecycle()
     val units by vm.units.collectAsStateWithLifecycle()
+    val homeCountry by vm.country.collectAsStateWithLifecycle()
+    val extraCountry by vm.extraCountry.collectAsStateWithLifecycle()
+    val homePacks by vm.packs.collectAsStateWithLifecycle()
     androidx.compose.runtime.CompositionLocalProvider(
         com.mrboora.plate.ui.components.LocalUnits provides units,
         com.mrboora.plate.ui.screens.LocalFruitsHad provides { vm.fruitsHad() },
+        com.mrboora.plate.ui.screens.LocalExtraCountry provides extraCountry,
+        com.mrboora.plate.ui.screens.LocalHomes provides (setOf(homeCountry, extraCountry).filter { it.isNotEmpty() } + homePacks.chosen.map { it.country }).toSet(),
     ) {
         Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
             when (val s = state) {
@@ -471,6 +476,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onSetAmount = vm::setAmount,
                     updateVersion = update?.versionName,
                     onUpdateTap = { update?.let { vm.showUpdate(); com.mrboora.plate.data.AppUpdates.oneTap(context, it) } },
+                    dayLine = com.mrboora.plate.data.Premium.on.value,
+                    pictures = com.mrboora.plate.data.Premium.on.value && com.mrboora.plate.data.TodayExtras.pictures.value,
                     waterContainers = waterContainers,
                     onSaveContainers = vm::saveWaterContainers,
                     onSetEstimate = vm::setEstimateKcal,
@@ -527,10 +534,34 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         onAskFor = { state -> vm.placeAsked(); sendRequest("", "Foods from $state", "") },
                     )
                 }
-                // Unlogged days in the last week (mockup "Missed a day?"): asked once, on today's page.
                 val today0 = PlateViewModel.today()
                 val missed = remember(history, skippedDays) { com.mrboora.plate.data.MissedDays.missed(history, today0, skippedDays) }
-                if (!askPlace && !missedLater && day == today0 && missed.isNotEmpty() && !com.mrboora.plate.data.MissedDays.putOffToday(context, today0)) {
+                val missedDaysDue = !askPlace && !missedLater && day == today0 && missed.isNotEmpty() && !com.mrboora.plate.data.MissedDays.putOffToday(context, today0)
+                // "Your 4:20 snack?" (board UsualTime): once a day for a meal, only when Today is free of other pop-ups.
+                var usual by remember { mutableStateOf<Pair<String, List<com.mrboora.plate.data.UsualTime.Food>>?>(null) }
+                val quiet = !askPlace && landedSince == null && crash == null && notifyAsk == null && sentCheck == null && !comparing && snackbar.currentSnackbarData == null && barPick == null
+                androidx.compose.runtime.LaunchedEffect(quiet, missedDaysDue, day) {
+                    val meal = Meal.forNow()
+                    val today1 = PlateViewModel.today()
+                    if (!quiet || missedDaysDue || usual != null || day != today1 || !com.mrboora.plate.data.Premium.on.value || !com.mrboora.plate.data.TodayExtras.mayShow(context, today1, meal)) return@LaunchedEffect
+                    kotlinx.coroutines.delay(700)
+                    val found = vm.usualNow()
+                    if (found.isNotEmpty()) {
+                        com.mrboora.plate.data.TodayExtras.shown(context, today1, meal)
+                        usual = com.mrboora.plate.ui.screens.usualTitle(java.time.LocalTime.now(), meal) to found
+                    }
+                }
+                usual?.let { (title, foods) ->
+                    Box(Modifier.padding(bottom = pad.calculateBottomPadding())) {
+                        com.mrboora.plate.ui.screens.UsualTimeBubble(
+                            foods, title, onAdd = { f, on -> vm.logUsual(f.last, undo = !on) },
+                            onGone = { byX -> if (byX) com.mrboora.plate.data.TodayExtras.closed(context, PlateViewModel.today()); usual = null },
+                            onNever = { com.mrboora.plate.data.TodayExtras.setUsual(context, false) },
+                        )
+                    }
+                }
+                // Unlogged days in the last week (mockup "Missed a day?"): asked once, on today's page.
+                if (missedDaysDue) {
                     com.mrboora.plate.ui.screens.MissedDaysSheet(
                         missed, history, com.mrboora.plate.data.Forecast.halfLoggedBelow(profile, currentKg),
                         onSkip = vm::skipDay,
@@ -586,6 +617,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onUnits = vm::setUnits,
                     country = country,
                     onCountry = vm::setCountry,
+                    phoneCountry = remember { com.mrboora.plate.data.Country.detect(context) },
+                    extraCountry = com.mrboora.plate.ui.screens.LocalExtraCountry.current, onExtraCountry = vm::setExtraCountry,
                     packs = packs, onAddPlace = vm::addPlace, onRemovePlace = vm::removePlace, onCanada = vm::setCanada,
                     requests = requests, requestFood = vm::requestFood, onLogRequest = { r, f -> vm.logRequest(r, f) }, onCheckRequests = { vm.checkRequests() }, onDeleteRequest = vm::deleteRequest, onResendRequest = { r -> resending = r.id; sendRequest(r.restaurant, r.item, r.details) },
                     burnFactor = burnFactor, onUndoBurn = vm::clearBurnFactor,

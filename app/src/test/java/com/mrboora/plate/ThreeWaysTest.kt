@@ -51,7 +51,7 @@ class ThreeWaysTest {
 
     private val cnf = CanadianFoods(androidx.test.core.app.ApplicationProvider.getApplicationContext())
     private val foods: Map<String, FoodItem> = run {
-        val names = (Mix.FRUITS + Mix.EXTRAS + Mix.BASES + Mix.TOPPINGS).map { it.second } + Mix.CRUST_FOODS + Templates.foodNames
+        val names = (Mix.ALL_FRUITS + Mix.EXTRAS + Mix.ALL_BASES + Mix.TOPPINGS).map { it.second } + Mix.CRUST_FOODS + Templates.foodNames
         names.mapNotNull { n -> (cnf.byName(n) ?: FoodCatalog.foods.firstOrNull { it.name == n })?.let { n to it } }.toMap() + (Mix.WATER to Mix.water)
     }
 

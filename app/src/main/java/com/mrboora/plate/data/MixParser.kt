@@ -72,6 +72,8 @@ object MixParser {
         "raspberries" to "Raspberries", "raspberry" to "Raspberries",
         "mangoes" to "Mango", "mango" to "Mango", "pineapple" to "Pineapple", "peaches" to "Peach", "peach" to "Peach",
         "apples" to "Apple", "apple" to "Apple", "kiwis" to "Kiwi", "kiwi" to "Kiwi", "papaya" to "Papaya",
+        "chikoo" to "Chikoo", "chiku" to "Chikoo", "sapota" to "Chikoo", "guavas" to "Guava", "guava" to "Guava", "amrood" to "Guava",
+        "buffalo milk" to "Buffalo milk", "chaach" to "Chaach", "chaas" to "Chaach",
         "avocado" to "Avocado", "dates" to "Dates", "date" to "Dates", "spinach" to "Spinach",
         "peanut butter" to "Peanut butter", "pb" to "Peanut butter",
         "chia seeds" to "Chia seeds", "chia" to "Chia seeds",
@@ -252,7 +254,7 @@ object MixParser {
 
     /** Words that make it a shake or a breakfast, not a cooked dish. Spinach goes in both, so it doesn't count. */
     private val NOT_A_DISH: Set<String> by lazy {
-        (Mix.FRUITS + Mix.BASES + Mix.EXTRAS).map { it.first }.toSet() - "Spinach" - "Yogurt"
+        (Mix.ALL_FRUITS + Mix.ALL_BASES + Mix.EXTRAS).map { it.first }.toSet() - "Spinach" - "Yogurt"
     }
 
     /**
@@ -310,11 +312,11 @@ object MixParser {
         val pizza = pizzaSize(text)
         // A template (chai, roti meal, sandwich, eggs, rice bowl) brings its own words and amounts.
         val tpl = if (pizza == null && !Mix.isShake(text)) Templates.forText(text) ?: Templates.MEAL.takeIf { namesDish(text) } else null
-        val labels = (Mix.FRUITS + Mix.EXTRAS + Mix.BASES + Mix.TOPPINGS).toMap() + (tpl?.chips?.toMap() ?: emptyMap())
+        val labels = (Mix.ALL_FRUITS + Mix.EXTRAS + Mix.ALL_BASES + Mix.TOPPINGS).toMap() + (tpl?.chips?.toMap() ?: emptyMap())
         val tplAliases = tpl?.aliases.orEmpty().sortedByDescending { it.first.length }
         val crust = pizzaCrust(text)
         val toppingLabels = Mix.TOPPINGS.map { it.first }.toSet()
-        val baseLabels = Mix.BASES.map { it.first }.toSet()
+        val baseLabels = Mix.ALL_BASES.map { it.first }.toSet()
         val items = mutableListOf<Item>()
         val guessed = mutableListOf<Item>()
         val unknown = mutableListOf<String>()

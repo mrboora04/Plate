@@ -57,6 +57,14 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         com.mrboora.plate.data.Packs.load(getApplication())
     }
 
+    /** One more country the person's food comes from, if they added one. */
+    private val _extraCountry = MutableStateFlow(com.mrboora.plate.data.Country.extra(app))
+    val extraCountry: StateFlow<String> = _extraCountry
+    fun setExtraCountry(code: String) {
+        com.mrboora.plate.data.Country.setExtra(getApplication(), code)
+        _extraCountry.value = com.mrboora.plate.data.Country.extra(getApplication())
+    }
+
     // ---- Food packs: a place's own foods ([com.mrboora.plate.data.Packs]) ----
 
     val packs: StateFlow<com.mrboora.plate.data.Packs.State> = com.mrboora.plate.data.Packs.state
@@ -450,6 +458,22 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             .minByOrNull { it.createdAt }?.let { dao.deleteEntry(it) }
     }
 
+    /** What's usually had about now, for the usual-time bubble ([com.mrboora.plate.data.UsualTime]). */
+    suspend fun usualNow(now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()): List<com.mrboora.plate.data.UsualTime.Food> = withContext(Dispatchers.Default) {
+        val today = now.toLocalDate().toEpochDay()
+        com.mrboora.plate.data.UsualTime.find(dao.entriesIn(today - com.mrboora.plate.data.UsualTime.BACK, today), now)
+    }
+
+    /** Logs a past food again today, as it was; [undo] takes that one back. */
+    fun logUsual(entry: FoodEntry, undo: Boolean) = viewModelScope.launch {
+        val day = today()
+        if (undo) dao.entriesIn(day, day).filter { it.name == entry.name && it.brand == entry.brand }.maxByOrNull { it.createdAt }?.let { dao.deleteEntry(it) }
+        else {
+            dao.deleteEstimates(day)
+            dao.addEntry(entry.copy(id = 0, day = day, meal = Meal.forNow(), createdAt = System.currentTimeMillis()))
+        }
+    }
+
     /** "Add another": the same food and amount, logged now. */
     fun duplicateEntry(entry: FoodEntry) = viewModelScope.launch { dao.addEntry(entry.copy(id = 0, createdAt = System.currentTimeMillis())) }
 
@@ -487,13 +511,13 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The builder's ingredients by exact Health Canada name, with mixed berries and water worked out. */
     suspend fun mixIngredients(): Map<String, FoodItem> = withContext(Dispatchers.Default) {
-        val names = (com.mrboora.plate.data.Mix.FRUITS + com.mrboora.plate.data.Mix.EXTRAS + com.mrboora.plate.data.Mix.BASES + com.mrboora.plate.data.Mix.TOPPINGS)
+        val names = (com.mrboora.plate.data.Mix.ALL_FRUITS + com.mrboora.plate.data.Mix.EXTRAS + com.mrboora.plate.data.Mix.ALL_BASES + com.mrboora.plate.data.Mix.TOPPINGS)
             .map { it.second }.toSet() + com.mrboora.plate.data.Mix.BERRY_PARTS + com.mrboora.plate.data.Mix.CRUST_FOODS + com.mrboora.plate.data.Templates.foodNames
         // Health Canada first; Plate's own list for things it lacks (paneer).
         val found = names.mapNotNull { n -> (canadian.byName(n) ?: FoodCatalog.foods.firstOrNull { it.name == n })?.let { n to it } }.toMap().toMutableMap()
         com.mrboora.plate.data.Mix.mixedBerries(com.mrboora.plate.data.Mix.BERRY_PARTS.mapNotNull { found[it] })
             ?.let { found[com.mrboora.plate.data.Mix.MIXED_BERRIES] = it }
-        found[com.mrboora.plate.data.Mix.WATER] = com.mrboora.plate.data.Mix.water
+        com.mrboora.plate.data.Mix.run { listOf(water, buffaloMilk, chaach) }.forEach { found[it.name] = it }
         found
     }
 
@@ -912,7 +936,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         com.mrboora.plate.data.MilkKinds.of(food, mine, canadian::byName)
     }
 
-    suspend fun searchOnline(query: String): Result<List<FoodItem>> = runCatching { com.mrboora.plate.data.OnlineFoods.search(query, _country.value) }
+    suspend fun searchOnline(query: String): Result<List<FoodItem>> = runCatching { com.mrboora.plate.data.OnlineFoods.search(query, _country.value, _extraCountry.value) }
 
     suspend fun lookupBarcode(code: String): Result<FoodItem?> = runCatching {
         // Your own food from the label first, then Open Food Facts.

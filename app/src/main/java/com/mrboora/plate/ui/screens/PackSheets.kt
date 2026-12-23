@@ -78,14 +78,14 @@ private val Plum = Color(0xFF6E1E42)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PackSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun PackSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Plate.colors.card, contentColor = Plate.colors.ink) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 20.dp), content = content)
     }
 }
 
 @Composable
-private fun WideButton(text: String, onClick: () -> Unit) =
+internal fun WideButton(text: String, onClick: () -> Unit) =
     Button(onClick, Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 54.dp)) { Text(text, style = MaterialTheme.typography.titleMedium) }
 
 /** "Getting Haryana foods…": what the download is doing. That it's done is said for a few seconds, once. */
@@ -262,9 +262,10 @@ private fun PlaceChip(text: String, on: Boolean, role: Role = Role.Checkbox, onC
 /** Profile's "Your foods" pop-up: tap a place to add or remove its foods. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun YourFoodsChoices(packs: Packs.State, onAdd: (String) -> Unit, onRemove: (String) -> Unit, onCanada: (Boolean) -> Unit) {
+internal fun YourFoodsChoices(packs: Packs.State, onAdd: (String) -> Unit, onRemove: (String) -> Unit, onCanada: (Boolean) -> Unit, countries: Set<String> = Packs.places.map { it.country }.toSet()) {
     FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Packs.places.forEach { p ->
+        // A place shows with its country, or when it was already added.
+        Packs.places.filter { it.country in countries || it in packs.chosen }.forEach { p ->
             val on = p in packs.chosen
             PlaceChip("${if (on) "✓" else "+"} ${p.name}", on) { if (on) onRemove(p.id) else onAdd(p.id) }
         }

@@ -74,8 +74,10 @@ import kotlin.math.roundToInt
  */
 
 /** One food on the plate. [usual] is where it started; [usualName] what that amount is called. */
-internal class MealRow(val label: String, val said: String, val food: FoodItem, val usual: Float, private val usualName: String) {
-    var text by mutableStateOf(gramsText(usual))
+internal class MealRow(val label: String, val said: String, val food: FoodItem, val usual: Float, private val usualName: String, start: Float = usual) {
+    var text by mutableStateOf(gramsText(start))
+    /** Starts off the plate: + puts its usual amount on. */
+    private val offered = start == 0f
     val grams: Float get() = text.replace(',', '.').toFloatOrNull()?.coerceIn(0f, 2000f) ?: 0f
     val name: String get() = said.ifBlank { label }.replaceFirstChar { it.uppercase() }
     val note: String
@@ -86,7 +88,45 @@ internal class MealRow(val label: String, val said: String, val food: FoodItem, 
         }
     /** A quarter of the usual amount, to the nearest 5 g; half for spoons of oil and ghee. */
     val step: Float = if (label == "Oil" || label == "Ghee") (usual / 2).coerceAtLeast(2.5f) else ((usual / 20).roundToInt() * 5f).coerceAtLeast(5f)
-    fun add(by: Float) { text = gramsText((grams + by).coerceIn(0f, 2000f)) }
+    fun add(by: Float) { text = gramsText(if (offered && grams == 0f && by > 0f) usual else (grams + by).coerceIn(0f, 2000f)) }
+}
+
+/** A plate the page opens with, and the name it starts with, which can be changed. */
+internal class ReadyMeal(val name: String, val rows: List<MealRow>)
+
+/** Only the word itself, or "dhaba food": "chicken thali" is a dish to read. */
+internal fun isPlateWord(query: String): Boolean =
+    Regex("""(?:dhaba|dhabha|thali|thaali)(?: (?:meal|food|khana|plate))?""").matches(query.trim().lowercase())
+
+/** A usual dhaba plate: dal, a paneer sabji and two rotis; the rest is listed at none, one tap away. */
+internal suspend fun dhabaPlate(foods: Map<String, FoodItem>, dish: suspend (String) -> FoodItem?): ReadyMeal {
+    fun row(label: String, food: FoodItem?, grams: Float, amount: String, on: Boolean) =
+        food?.let { MealRow(label, "", it, grams, amount, if (on) grams else 0f) }
+    return ReadyMeal("Dhaba meal", listOfNotNull(
+        row("Dal", foods["Dal (lentil curry)"], 200f, "1 bowl", true),
+        row("Matar paneer", dish("Matar Paneer"), 200f, "1 cup", true),
+        row("Roti", foods["Roti / chapati"], 80f, "2 rotis", true),
+        row("Mix veg", dish("Mix Veg Sabji"), 200f, "1 cup", false),
+        row("Rice", foods["Basmati rice, cooked"], 160f, "1 cup", false),
+        row("Curd", foods["Curd / dahi"], 125f, "½ cup", false),
+        row("Ghee", foods["Ghee"], 5f, "1 tsp", false),
+        row("Salad", foods["Mixed salad"], 100f, "1 bowl", false),
+    ))
+}
+
+/** The one row "dhaba" or "thali" finds. */
+@Composable
+internal fun DhabaRow(onOpen: () -> Unit) {
+    val c = Plate.colors
+    PlateCard(Modifier.padding(top = 12.dp).clickable(role = Role.Button, onClick = onOpen), padding = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Dhaba meal", style = MaterialTheme.typography.titleMedium)
+                Text("Dal, sabji, roti and more", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            Text("\u203a", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge, color = c.accent)
+        }
+    }
 }
 
 private fun gramsText(g: Float): String = ((g * 10).roundToInt() / 10f).let { if (it % 1f == 0f) "${it.toInt()}" else "$it" }
@@ -165,11 +205,14 @@ internal fun HomeMealScreen(
     onSave: (FoodItem) -> Unit,
     onLabel: () -> Unit,
     onRequest: () -> Unit,
+    /** Opens with this plate instead of what was typed. */
+    ready: ReadyMeal? = null,
     /** Tests and screenshots: draw in place, without the dialog window. */
     inline: Boolean = false,
 ) {
     val c = Plate.colors
-    val rows = remember(draft) { mutableStateListOf<MealRow>().apply { addAll(mealRows(draft)) } }
+    val rows = remember(draft, ready) { mutableStateListOf<MealRow>().apply { addAll(ready?.rows ?: mealRows(draft)) } }
+    var named by remember(ready) { mutableStateOf(ready?.name.orEmpty()) }
     var adding by remember { mutableStateOf(false) }
     val t = mealTotals(rows)
     // With very large text the label and buttons would leave the list no room: scroll it all together.
@@ -177,13 +220,14 @@ internal fun HomeMealScreen(
 
     fun save() {
         val used = rows.filter { it.grams > 0f }
-        val name = MixNames.home(draft, used.map { it.label to it.said })
+        val name = if (ready != null) named.trim().ifBlank { ready.name } else MixNames.home(draft, used.map { it.label to it.said })
         onSave(Mix.build(name, used.map { Mix.Part(it.food, it.grams) }, 1, unit = draft.template?.unit ?: "plate"))
     }
 
     val label: @Composable () -> Unit = {
+        if (ready != null) OutlinedTextField(named, { named = it.take(60) }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Name") }, singleLine = true)
         HomemadeTotals(t, null, Modifier.padding(top = 12.dp))
-        Text("Usual amounts. Change any that differ.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 12.dp))
+        Text(if (ready != null) "Usual amounts, so an estimate. Change what was on your plate." else "Usual amounts. Change any that differ.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 12.dp))
         if (draft.unknown.isNotEmpty()) Text(
             "Plate doesn't know " + draft.unknown.joinToString(", ") { "\u201c$it\u201d" } + ". Add something close if it's in the dish.",
             style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp),

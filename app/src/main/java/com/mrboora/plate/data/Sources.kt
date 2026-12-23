@@ -53,7 +53,35 @@ object Sources {
         return (if (parts.size == 2) "${parts[1]} ${parts[0]}" else name).lowercase()
     }
 
-    /** The grey line under a search row. */
+    /** The small grey mark on a search row (board WhoAdded): who added it, in a word or two. */
+    fun mark(food: FoodItem): String? = when {
+        food.origin == "Label" || food.source == FoodItem.Source.CUSTOM -> "@you"
+        platesOwn(food) -> "@request"
+        food.origin == PACK -> "@" + food.brand.lowercase().replace(" ", "").ifEmpty { "plate" }
+        food.origin == MENU -> if (food.isEstimate) "estimate" else "menu"
+        food.origin == PLATE -> "@plate"
+        food.origin.isNotBlank() -> food.origin
+        else -> null
+    }
+
+    /** Behind the mark: who, how the numbers were made, and how far to trust them. Never who asked for it. */
+    fun about(food: FoodItem): Triple<String, String, String> = when {
+        food.origin == "Label" -> Triple("Added by you", "You copied this from the label.", "Only you see it, unless you ask us to add it for everyone.")
+        food.source == FoodItem.Source.CUSTOM && food.brand == "Homemade" -> Triple("Made by you", "Plate added up what you put in it.", "Only you see it.")
+        food.source == FoodItem.Source.CUSTOM -> Triple("Added by you", "You typed these numbers in.", "Only you see it, unless you ask us to add it for everyone.")
+        platesOwn(food) -> Triple("Asked for by someone using Plate", "The numbers are Plate's estimate.", "We never show who asked.")
+        food.origin == PACK -> Triple("From the ${food.brand} foods", "Worked out from a home recipe or a food table, so it is an estimate. Nobody from there has checked it yet.", "It changes from home to home. Change the amount to match yours.")
+        food.brand == RestaurantFoods.BOWL_DISHES -> Triple("Plate's estimate", "Worked out from the usual recipe and a one-cup serving.", "It changes from home to home. Change the amount to match yours.")
+        food.origin == MENU && food.isEstimate -> Triple("Estimated from the dish", "${food.brand} publishes no numbers, so Plate worked them out from the dish and its size.", "Treat it as a close guess.")
+        food.origin == MENU -> Triple("${food.brand} menu", "From the restaurant's own nutrition page.", "Plate uses these numbers as they are.")
+        food.origin == PLATE -> Triple("Plate's estimate", "Worked out by Plate from similar foods.", "Treat it as a close guess.")
+        food.origin == "Open Food Facts" -> Triple("Open Food Facts", "Copied from the label by people using that site.", if (looksOff(food)) "These numbers don't add up. Check the label." else "Labels change, so check it against yours.")
+        food.origin == HEALTH_CANADA -> Triple("Health Canada", "From the government food list that ships with Plate.", "Plate uses these numbers as they are.")
+        food.origin == "USDA" -> Triple("USDA", "From the US government's food list.", if (looksOff(food)) "These numbers don't add up. Check the label." else "Plate uses these numbers as they are.")
+        else -> Triple(food.origin, "The numbers come from ${food.origin}.", "Plate uses these numbers as they are.")
+    }
+
+    /** The source in one plain line. */
     fun line(food: FoodItem): String? = when {
         food.origin == "Label" -> "From the label · added by you"
         food.source == FoodItem.Source.CUSTOM -> "Made by you"

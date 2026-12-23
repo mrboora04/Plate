@@ -151,6 +151,10 @@ fun TodayScreen(
     nutrientsLow: Boolean = false,
     /** Just back from adding a food: its row is lit, with Change and Remove (board AddedFlow). */
     landed: Landed? = null,
+    /** Premium: the thin line of today's foods above the date (board DayLine). Never on other days. */
+    dayLine: Boolean = false,
+    /** Premium: small pictures beside the dishes that have one (board PhotoSticker). */
+    pictures: Boolean = false,
 ) {
     val c = Plate.colors
     val eaten = entries.sumOf { it.kcal.toDouble() }.toFloat()
@@ -166,6 +170,8 @@ fun TodayScreen(
     LazyColumn(state = list, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { banner() }
         item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (dayLine && isToday) DayLine(entries)
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Older is always to the left; "Today >" shows the way back from a past day.
                 IconButton({ onShiftDay(-1) }, Modifier.size(48.dp)) { Icon(Icons.Rounded.ChevronLeft, "Previous day") }
@@ -202,6 +208,7 @@ fun TodayScreen(
                     }
                 }
             }
+            }
         }
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
@@ -214,7 +221,7 @@ fun TodayScreen(
         item(key = "selfie") { selfie() }
         item(key = "meals") {
             val meals = @Composable {
-                MealsCard(entries, { onAdd(Meal.forNow()) }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed)
+                MealsCard(entries, { onAdd(Meal.forNow()) }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed, pictures)
             }
             if (nutrientsTab == null) meals() else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 MealsOrNutrients(onNutrients, nutrientsLow, Modifier.padding(horizontal = 16.dp)) { onNutrients = it }
@@ -481,8 +488,10 @@ private fun MealsCard(
     onMove: (FoodEntry, Meal) -> Unit = { _, _ -> },
     onDuplicate: (FoodEntry) -> Unit = {},
     landed: Landed? = null,
+    pictures: Boolean = false,
 ) {
     val c = Plate.colors
+    val pics = if (pictures) items.associate { it.id to com.mrboora.plate.ui.components.DishPicture.of(it.name) }.filterValues { it != null } else emptyMap()
     /** Which meal was it? for a row that was just added. */
     var asking by remember(landed?.since) { mutableStateOf<Long?>(null) }
     var removed by remember(landed?.since) { mutableStateOf<FoodEntry?>(null) }
@@ -540,7 +549,13 @@ private fun MealsCard(
                 androidx.compose.runtime.LaunchedEffect(isLit) { if (isLit) { kotlinx.coroutines.delay(500); into.bringIntoView() } }
                 Column(Modifier.bringIntoViewRequester(into).clip(RoundedCornerShape(16.dp)).background(glow).padding(vertical = if (isLit) 6.dp else 0.dp, horizontal = if (isLit) 6.dp else 0.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                IndexLabel(i + 1, Modifier.padding(start = 4.dp, end = 10.dp).widthIn(min = 20.dp))
+                // A picture takes the number's place; with one in the list, every name starts at the same edge.
+                if (pics.isEmpty()) IndexLabel(i + 1, Modifier.padding(start = 4.dp, end = 10.dp).widthIn(min = 20.dp))
+                else Box(Modifier.padding(end = 8.dp).width(40.dp), contentAlignment = Alignment.Center) {
+                    val pic = pics[e.id]
+                    if (pic != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(pic), null, Modifier.size(38.dp))
+                    else IndexLabel(i + 1)
+                }
                 Column(Modifier.weight(1f).clickable { editing = e }) {
                     MenuLine(
                         com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
