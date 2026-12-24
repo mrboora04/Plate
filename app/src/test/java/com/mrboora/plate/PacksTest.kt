@@ -75,6 +75,15 @@ class PacksTest {
     private fun haryana() { Packs.add(app, "IN-HR"); assertTrue(runBlocking { Packs.sync(app) }) }
     private fun names(q: String) = Packs.search(q).foods.map { it.name }
 
+    @Test fun dalIsNotDalia() {
+        haryana()
+        val found = Packs.search("dal")
+        val top = found.foods.take(found.first).map { it.name.lowercase() }
+        assertTrue(top.toString(), top.isNotEmpty() && top.none { "dalia" in it })
+        assertTrue(names("dal").any { "dalia" in it.lowercase() })
+        assertTrue(names("dalia").first().lowercase().contains("dalia"))
+    }
+
     // ---- Download ----
 
     @Test fun aPlaceIsDownloadedOnceAndKept() {
