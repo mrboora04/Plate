@@ -239,7 +239,7 @@ class NextBuildTest {
     // ---- Dhaba
 
     @Test fun onlyTheWordOpensThePlate() {
-        listOf("dhaba", "Thali", "dhaba food ", "thali meal").forEach { assertTrue(it, isPlateWord(it)) }
+        listOf("dhaba", "dabha", "Thali", "dhaba food ", "thali meal").forEach { assertTrue(it, isPlateWord(it)) }
         listOf("chicken thali", "dhaba dal", "thal").forEach { assertFalse(it, isPlateWord(it)) }
     }
 

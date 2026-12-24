@@ -97,7 +97,7 @@ internal class ReadyMeal(val name: String, val rows: List<MealRow>)
 
 /** Only the word itself, or "dhaba food": "chicken thali" is a dish to read. */
 internal fun isPlateWord(query: String): Boolean =
-    Regex("""(?:dhaba|dhabha|thali|thaali)(?: (?:meal|food|khana|plate))?""").matches(query.trim().lowercase())
+    Regex("""(?:dhaba|dhabha|dabha|thali|thaali)(?: (?:meal|food|khana|plate))?""").matches(query.trim().lowercase())
 
 /** A usual dhaba plate: dal, a paneer sabji and two rotis; the rest is listed at none, one tap away. */
 internal suspend fun dhabaPlate(foods: Map<String, FoodItem>, dish: suspend (String) -> FoodItem?): ReadyMeal {
