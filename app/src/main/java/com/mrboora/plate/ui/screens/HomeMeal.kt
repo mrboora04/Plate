@@ -76,20 +76,25 @@ import kotlin.math.roundToInt
 
 /** One food on the plate. [usual] is where it started; [usualName] what that amount is called. */
 internal class MealRow(val label: String, val said: String, val food: FoodItem, val usual: Float, private val usualName: String, start: Float = usual) {
-    var text by mutableStateOf(gramsText(start))
+    /** Grams in one roti, slice or egg, for food you count; null is weighed in grams. So is a typed weight that isn't near a whole or half piece. */
+    val piece: Float? = food.servingG.takeIf { p -> com.mrboora.plate.data.Portions.countUnit(food) != null && kotlin.math.abs(start / p * 2 - (start / p * 2).roundToInt()) < 0.05f }
+    private val each = piece ?: 1f
+    /** What's in the box: a number of pieces, or grams. */
+    var text by mutableStateOf(gramsText(start / each))
     /** Starts off the plate: + puts its usual amount on. */
     private val offered = start == 0f
-    val grams: Float get() = text.replace(',', '.').toFloatOrNull()?.coerceIn(0f, 2000f) ?: 0f
+    val grams: Float get() = text.replace(',', '.').toFloatOrNull()?.times(each)?.coerceIn(0f, 2000f) ?: 0f
     val name: String get() = said.ifBlank { label }.replaceFirstChar { it.uppercase() }
     val note: String
         get() = when {
             grams == 0f -> "Left out"
+            piece != null -> gramsText(grams / each) + " " + com.mrboora.plate.data.Portions.noun(food).orEmpty().let { n -> if (grams <= each || n.endsWith("s")) n else if (n.endsWith("y")) n.dropLast(1) + "ies" else n + "s" }
             gramsText(grams) != gramsText(usual) -> "Your amount"
             else -> usualName
         }
     /** A quarter of the usual amount, to the nearest 5 g; half for spoons of oil and ghee. */
-    val step: Float = if (label == "Oil" || label == "Ghee") (usual / 2).coerceAtLeast(2.5f) else ((usual / 20).roundToInt() * 5f).coerceAtLeast(5f)
-    fun add(by: Float) { text = gramsText(if (offered && grams == 0f && by > 0f) usual else (grams + by).coerceIn(0f, 2000f)) }
+    val step: Float = piece ?: if (label == "Oil" || label == "Ghee") (usual / 2).coerceAtLeast(2.5f) else ((usual / 20).roundToInt() * 5f).coerceAtLeast(5f)
+    fun add(by: Float) { text = gramsText((if (offered && grams == 0f && by > 0f) usual else (grams + by).coerceIn(0f, 2000f)) / each) }
 }
 
 /** A plate the page opens with, and the name it starts with, which can be changed. */
@@ -252,9 +257,9 @@ internal fun HomeMealScreen(
                         r.text, { new -> r.text = new.filter { it.isDigit() || it == '.' || it == ',' }.take(6) }, singleLine = true,
                         textStyle = MaterialTheme.typography.titleMedium.copy(color = c.ink, textAlign = TextAlign.End),
                         cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f).semantics { contentDescription = "Grams of ${r.name}" },
+                        modifier = Modifier.weight(1f).semantics { contentDescription = "${if (r.piece != null) "Number" else "Grams"} of ${r.name}" },
                     )
-                    Text("g", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(start = 3.dp))
+                    if (r.piece == null) Text("g", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(start = 3.dp))
                 }
                 Stepper("+", "More ${r.name}", true) { r.add(r.step) }
             }

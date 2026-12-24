@@ -254,6 +254,11 @@ class NextBuildTest {
     }
     @Test fun dhabaPlate() {
         dhaba("", false)
+        // Rotis are counted, not weighed.
+        rule.onNodeWithText("2 rotis").assertExists()
+        rule.onNodeWithContentDescription("More Roti").performClick()
+        rule.onNodeWithText("3 rotis").assertExists()
+        rule.onNodeWithContentDescription("Less Roti").performClick()
         rule.onNodeWithContentDescription("More Ghee").performClick()
         rule.onNodeWithContentDescription("Less Matar paneer").performClick()
         rule.onNodeWithText("Add to lunch").performClick()
