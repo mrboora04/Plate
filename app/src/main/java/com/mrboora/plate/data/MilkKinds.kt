@@ -20,7 +20,7 @@ object MilkKinds {
     internal val INDIA = listOf(
         "doodh_toned", "doodh_full_cream", "gai_ka_doodh", "bhains_ka_doodh", "doodh_standardised", "doodh_double_toned", "doodh_skimmed",
     )
-    private fun indian(food: FoodItem) = food.origin == Sources.PACK && Packs.find(food.key)?.id in INDIA
+    private fun indian(food: FoodItem) = food.origin == Sources.PACK && Packs.find(food.key)?.id.let { it in INDIA || it == "doodh_plain" }
 
     const val USUAL = ", your usual"
 

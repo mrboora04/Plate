@@ -1067,6 +1067,7 @@ sada_dosa,Plain dosa
 sada_dosa,sada dosai
 sada_dosa,sada dose
 sada_dosa,dosai
+sada_dosa,Dosa
 soya_sabji,Nutri sabji
 soya_sabji,Soya chunks sabji
 soya_sabji,सोया सब्ज़ी
@@ -1342,6 +1343,8 @@ ubla_chawal,Plain rice
 ubla_chawal,Boiled rice
 ubla_chawal,White rice
 ubla_chawal,Steamed rice
+ubla_chawal,Rice
+ubla_chawal,Chawal
 aloo_tikki,Aloo ki tikki
 aloo_tikki,Potato tikki
 aloo_tikki,आलू टिक्की

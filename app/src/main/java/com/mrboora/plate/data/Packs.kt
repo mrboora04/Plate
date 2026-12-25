@@ -244,7 +244,7 @@ object Packs {
         return rest.filterNot { it.brand == RestaurantFoods.BOWL_DISHES && plain(it.name) in names }
     }
 
-    /** [abroad]: outside India, the whole country's foods come after the common ones unless that's the very name typed. */
+    /** [abroad]: outside India, the whole country's foods come after the common ones, unless that's the very name typed. */
     fun search(query: String, abroad: Boolean = false): Hits {
         val q = plain(query)
         val words = q.split(' ').filter { it.isNotEmpty() }
@@ -257,8 +257,9 @@ object Packs {
             has(n, words) -> 3
             else -> null
         }
-        class Hit(val food: PackFood, val rank: Int, val length: Int) {
-            val top = rank <= 2 && (!abroad || food.food.brand != place(INDIA).name || rank <= 0)
+        class Hit(val food: PackFood, val rank: Int, val length: Int, englishOnly: Boolean = false) {
+            // "milk" in Canada: buffalo milk only has it in English, so the everyday milks stay above it.
+            val top = rank <= 2 && (!abroad || rank <= 0 || (food.food.brand != place(INDIA).name && !englishOnly))
         }
         val ranked = _state.value.foods.mapNotNull { f ->
             // Its own name before a name it shares: "lapsi" is lapsi first, then the sweet dalia some call that.
@@ -274,7 +275,7 @@ object Packs {
                 f.plainAll.any { Spelling.sounds(it, q) } -> 5
                 else -> return@mapNotNull null
             }
-            Hit(f, rank, best?.second ?: f.food.name.length)
+            Hit(f, rank, best?.second ?: f.food.name.length, own.isEmpty())
         }
         // Nothing has the whole word: what starts with it is the best there is ("saa" on the way to saag).
         val typing = ranked.none { it.rank <= 2 }

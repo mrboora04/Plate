@@ -166,7 +166,7 @@ class PacksTest {
         assertTrue("chapati" + names("chapati"), "Gehu ki roti" in names("chapati"))
         assertTrue(names("pizza").isEmpty())
         // "milk" is only in the English name of buffalo milk, so the everyday milks stay above it.
-        assertEquals(0, Packs.search("milk").first)
+        assertEquals(0, Packs.search("milk", abroad = true).first)
         assertTrue("Bhains ka doodh" in names("milk"))
     }
 
