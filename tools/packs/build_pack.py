@@ -36,8 +36,8 @@ OUT = ["id", "category", "kind", "add_to", "name", "hindi", "english", "serving"
 # high, so cooked foods say "No info" until the cooking losses are worked out.
 COOKING_LOSS = {"vitC", "folate"}
 # Where a food's numbers come from, for the line under its amount (nutrition's wording, Dec 25). The rest are recipes.
-PRODUCT_LABEL = {"doodh_toned", "doodh_full_cream", "gai_ka_doodh", "bhains_ka_doodh", "doodh_standardised", "doodh_double_toned", "doodh_skimmed", "paneer_plain"}
-HEALTH_CANADA = {"ubla_chawal", "anda_plain", "anda_ubla", "bread_slice", "brown_bread", "cheese_slice", "cheeni", "shahad", "ghee", "peanut_butter",
+PRODUCT_LABEL = {"doodh_toned", "doodh_full_cream", "gai_ka_doodh", "bhains_ka_doodh", "doodh_standardised", "doodh_double_toned", "doodh_skimmed", "paneer_plain", "maggi", "gur"}
+HEALTH_CANADA = {"ubla_chawal", "anda_plain", "anda_ubla", "bread_slice", "brown_bread", "cheese_slice", "cheeni", "shahad", "pyaaz", "ghee", "peanut_butter",
                  "chicken_plain", "mutton_plain", "machhli_plain", "jhinga_plain", "ubli_shakarkandi"}
 
 
@@ -122,7 +122,8 @@ def from_notion(foods, names):
         by.setdefault((n["pack"], n["id"]), []).append(n)
     out, out_names = [], []
     for f in foods:
-        mine = by.get((f["pack"], f["id"]), [])
+        # Raw onion is an ingredient in "common" and a food in "IN": it keeps the names from both.
+        mine = by.get((f["pack"], f["id"]), []) + (by.get(("common", f["id"]), []) if f["pack"] != "common" else [])
         main = next((n["name"] for n in mine if n["main"].lower() == "yes"), "")
         if not main:
             print(f"left out {f['id']}: no main name")
@@ -134,7 +135,7 @@ def from_notion(foods, names):
         out.append({
             "id": f["id"], "category": "Drinks" if drink else f["category"], "kind": f["kind"], "add_to": f["add_to"],
             "name": main, "hindi": next((n["name"] for n in mine if n["lang"] == "hi" and n["script"] == "Deva"), ""),
-            "english": next((n["name"] for n in mine if n["lang"] == "en" and n["name"] != main), ""),
+            "english": next((n["name"][0].upper() + n["name"][1:] for n in mine if n["lang"] == "en" and plain(n["name"]) != plain(main)), ""),
             "serving": f["serving_label"], "serving_g": number(f["serving_ml"] or f["serving_g"]),
             "kcal_100g": number(f["kcal"]), "protein_100g": number(f["protein_g"]), "carbs_100g": number(f["carbs_g"]), "fat_100g": number(f["fat_g"]),
             "micros_100g": ";".join(f"{app}={number(f[c])}" for c, app in sorted(MICROS.items(), key=lambda m: m[1]) if f.get(c) not in ("", None)),
@@ -164,11 +165,12 @@ def add_starters(foods, names):
 def main(src, PACK, notion):
     foods, names = rows(src / f"{PACK['src']}_foods.csv"), rows(src / f"{PACK['src']}_names.csv")
     if notion:
+        source_names = names
         foods, names = add_starters(*from_notion(foods, names))
         for old, new in SAME.items():
-            was = next(f for f in foods if f["id"] == old)
-            foods.remove(was)
-            names += [{"food_id": new, "search_name": n} for n in (was["name"], was["hindi"], was["english"]) if n]
+            foods = [f for f in foods if f["id"] != old]
+            # Its names from the source, since the row itself may be on HOLD by now.
+            names += [{"food_id": new, "search_name": n["name"]} for n in source_names if n["id"] == old and n["name"]]
             names = [n | {"food_id": SAME.get(n["food_id"], n["food_id"])} for n in names]
         names = [n for n in names if plain(n["search_name"]) not in NOT_ITS_NAME.get(n["food_id"], ())]
         names = list({(n["food_id"], plain(n["search_name"])): n for n in reversed(names)}.values())[::-1]

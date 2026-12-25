@@ -10,6 +10,7 @@ avial,aviyal
 appam,अप्पम
 appam,aappam
 appam,vellayappam
+appam,Rice batter pancakes
 anda_curry,Egg curry
 anda_curry,अंडा करी
 anda_curry,anda masala curry
@@ -26,53 +27,74 @@ aloo_posto,potato posto
 aloo_capsicum,आलू कैप्सिकम
 aloo_capsicum,alu capsicum
 aloo_capsicum,potato capsicum
+akki_roti,अक्की रोटी
+akki_roti,akki rotti
+akki_roti,Rice flour flatbread
+anda_paratha,अंडा परांठा
+anda_paratha,Egg paratha
 ajwain_paratha,अजवाइन परांठा
+ajwain_paratha,Carom seed paratha
 anda_dosa,Egg dosa
 anda_dosa,अंडा डोसा
 anda_dosa,muttai dosai
-akki_roti,अक्की रोटी
-akki_roti,akki rotti
-anda_paratha,अंडा परांठा
-anda_paratha,Egg paratha
 aloo_sabudana_pakoda,आलू साबूदाना पकौड़ा
+aloo_sabudana_pakoda,Potato and sago fritters
 aloo_sandwich,आलू सैंडविच
+aloo_sandwich,Potato sandwich
 anda_bhurji,अंडा भुर्जी
 anda_bhurji,Egg bhurji
 anda_bhurji,muttai podimas
 anda_masala,अंडा मसाला
+anda_masala,Spiced eggs
 ariselu,अरिसेलु
 ariselu,Adhirasam
-ada_dosa,अडा डोसा
+ariselu,Rice flour sweet fritter
 aloo_tikki_chaat,आलू टिक्की चाट
+aloo_tikki_chaat,Potato patty chaat
+ada_dosa,अडा डोसा
 amritsari_kulcha,अमृतसरी कुलचा
+aamras,आमरस
+aamras,Mango pulp
+adrak_achar,अदरक अचार
+adrak_achar,Ginger pickle
+anar_juice,अनार जूस
+anar_juice,Pomegranate juice
 anda_ubla,उबला अंडा
 anda_ubla,Boiled egg
 anda_fry,Fried egg
 anda_fry,अंडा फ्राई
 anda_fry,tala anda
-aamras,आमरस
-adrak_achar,अदरक अचार
-anar_juice,अनार जूस
-anar_juice,Pomegranate juice
-aloo_bhindi,आलू भिंडी
 aloo_soya,आलू सोया
+aloo_soya,Potato and soy curry
 aloo_tamatar,आलू टमाटर
+aloo_tamatar,Potato with tomato
 aloo_chana,आलू चना
 aloo_chana,Aloo chole
+aloo_chana,Potato and chickpea curry
 aloo_mushroom,आलू मशरूम
+aloo_mushroom,Potato and mushroom fry
 aloo_paneer,आलू पनीर
+aloo_paneer,Potato with cottage cheese
+aloo_bhindi,आलू भिंडी
+aloo_bhindi,Potato and okra fry
 anjeer_roll,अंजीर रोल
+anjeer_roll,Fig roll
 aam_shake,Mango shake
 aam_shake,आम शेक
-anda_keema,अंडा कीमा
 aloo_keema,आलू कीमा
+aloo_keema,Potato and soy mince
 anda_curry_chawal,अंडा करी चावल
+anda_curry_chawal,Egg curry with rice
+anda_keema,अंडा कीमा
+anda_keema,Egg keema
+aloo_bonda,आलू बोंडा
+aloo_bonda,Potato bonda
 aloo_wedges,Potato wedges
 aloo_wedges,आलू वेजेज़
 aloo_cutlet,आलू कटलेट
+aloo_cutlet,Potato cutlet
 anda_cutlet,Egg cutlet
 anda_cutlet,अंडा कटलेट
-aloo_bonda,आलू बोंडा
 anda_noodles,अंडा नूडल्स
 anda_noodles,Egg noodles
 anda_fried_rice,अंडा फ्राइड राइस
@@ -89,12 +111,18 @@ anda_salad,Egg salad
 anda_salad,अंडा सलाद
 aadu,Peach
 aadu,आड़ू
-aloo_chaulai,आलू चौलाई
 aloo_bathua,आलू बथुआ
+aloo_bathua,Potato with lambsquarters greens
 aloo_arbi,आलू अरबी
+aloo_arbi,Potato and taro fry
 aloo_paratha_plate,आलू परांठा प्लेट
+aloo_paratha_plate,Potato paratha plate
 aloo_shalgam,आलू शलजम
+aloo_shalgam,Potato and turnip fry
 aloo_sem,आलू सेम
+aloo_sem,Potato and hyacinth beans
+aloo_chaulai,आलू चौलाई
+aloo_chaulai,Potato and amaranth leaves fry
 aloo_burger,आलू बर्गर
 aloo_burger,Veg burger
 anda_roll,Egg roll
@@ -102,42 +130,65 @@ anda_roll,अंडा रोल
 anda_burger,अंडा बर्गर
 anda_burger,Egg burger
 atta_biscuit,आटा बिस्कुट
+atta_biscuit,Whole wheat biscuit
 aloo_bhujia,आलू भुजिया
-aloo_gobhi_matar_mix,आलू गोभी मटर मिक्स
+aloo_bhujia,Potato bhujia
 arhar_dal_fry,अरहर दाल फ्राई
-aloo_pyaaz_paratha,आलू प्याज़ परांठा
+arhar_dal_fry,Fried pigeon pea lentils
+aloo_gobhi_matar_mix,आलू गोभी मटर मिक्स
+aloo_gobhi_matar_mix,Potato cauliflower and pea fry
 aloo_pakoda,आलू बज्जी
 aloo_pakoda,Aloo bajji
 aloo_pakoda,आलू पकौड़ा
+aloo_pakoda,Potato fritters
+aloo_pyaaz_paratha,आलू प्याज़ परांठा
+aloo_pyaaz_paratha,Potato and onion paratha
 aloo_halwa,आलू हलवा
-anjeer_shake,अंजीर शेक
-angoor_juice,अंगूर जूस
-amrood_juice,अमरूद जूस
-ananas_shake,अनानास शेक
+aloo_halwa,Potato halwa
 ananas_juice,अनानास जूस
+ananas_juice,Pineapple juice
+anjeer_shake,अंजीर शेक
+anjeer_shake,Fig shake
+angoor_juice,अंगूर जूस
+angoor_juice,Grape juice
+amrood_juice,अमरूद जूस
+amrood_juice,Guava juice
+ananas_shake,अनानास शेक
+ananas_shake,Pineapple milkshake
 anda_chaat,अंडा चाट
-aam_raita,आम रायता
+anda_chaat,Egg chaat
 aloo_raita,आलू रायता
+aloo_raita,Potato yogurt dip
 ananas_raita,अनानास रायता
+ananas_raita,Pineapple yogurt dip
 angoor_raita,अंगूर रायता
+angoor_raita,Grape raita
 aloo_soup,आलू सूप
-aloo_poha,आलू पोहा
-anda_cheela,अंडा चीला
+aloo_soup,Potato soup
+aam_raita,आम रायता
+aam_raita,Mango yogurt dip
 anda_poha,अंडा पोहा
+anda_poha,Egg poha
 aloo_cheela,आलू चीला
-anda_thali,अंडा थाली
+aloo_cheela,Potato cheela
+aloo_poha,आलू पोहा
+aloo_poha,Potato flattened rice
+anda_cheela,अंडा चीला
+anda_cheela,Egg pancake
 assamese_thali,असमिया थाली
 andhra_thali,आंध्रा थाली
+anda_thali,अंडा थाली
+anda_thali,Egg thali
 anda_plain,अंडा
 anda_plain,Egg
 aloo_pitika,alu pitika
 aloo_pitika,Assamese mashed potato
-adadiya,adadiya pak
-adadiya,urad dal sweet
 amrakhand,amrakhand sweet
 amrakhand,mango shrikhand
 ambal,khatta meetha kaddu
 ambal,Jammu sweet sour pumpkin
+adadiya,adadiya pak
+adadiya,urad dal sweet
 ari_pathiri,rice pathiri
 ari_pathiri,pathiri
 bhindi_masala,भिंडी मसाला
@@ -146,6 +197,7 @@ bhindi_masala,bendakaya masala
 bhindi_masala,okra masala
 bisi_bele_bath,बिसी बेले भात
 bisi_bele_bath,bisi bele bhaat
+bisi_bele_bath,Hot lentil rice
 bhains_ka_doodh,Amul Buffalo Milk
 bhains_ka_doodh,भैंस का दूध
 bhains_ka_doodh,Buffalo milk
@@ -153,25 +205,26 @@ baghara_baingan,बघारा बैंगन
 baghara_baingan,bagara baingan
 baghara_baingan,gutti vankaya
 baghara_baingan,baghara brinjal
-basundi,बासुंदी
-basundi,basundhi
 batata_vada,Aloo bonda (batata vada)
 batata_vada,बटाटा वड़ा
 batata_vada,batata ambode
 batata_vada,batata vadai
 batata_vada,batata garelu
+batata_vada,Potato vada
 balushahi,बालूशाही
 balushahi,balushai
 balushahi,badusha
+balushahi,Balushahi sweet
 bhatura,भटूरा
 bhatura,bhature
+bhatura,Fried leavened bread
 butter_chicken,बटर चिकन
 butter_chicken,Murgh makhani
 butter_chicken,butter murgh
 butter_chicken,chicken makhani
-beans_poriyal,बीन्स पोरियल
-beans_poriyal,beans palya
-beans_poriyal,bean poriyal
+basundi,बासुंदी
+basundi,basundhi
+basundi,Sweet reduced milk
 boondi_raita,बूंदी रायता
 boondi_raita,boondi rayta
 boondi_raita,bundi raita
@@ -179,39 +232,67 @@ bhutta_chaat,Corn chaat
 bhutta_chaat,भुट्टा चाट
 bhutta_chaat,bhutta chat
 bhutta_chaat,makka chaat
+beans_poriyal,बीन्स पोरियल
+beans_poriyal,beans palya
+beans_poriyal,bean poriyal
 boondi_ladoo,बूंदी लड्डू
+boondi_ladoo,Sweet gram flour pearl balls
 bread_roll,ब्रेड रोल
+bread_roll,Potato bread roll
 bharli_vangi,भरली वांगी
+bharli_vangi,Stuffed eggplant curry
 beans_matar,बीन्स मटर
+beans_matar,Green beans and peas
+besan_barfi,बेसन बर्फी
+besan_barfi,Gram flour barfi
 bread_pakoda_chaat,ब्रेड पकौड़ा चाट
+bread_pakoda_chaat,Bread fritter chaat
 badam_shake,Almond shake
 badam_shake,बादाम शेक
 badam_katli,बादाम कतली
-besan_barfi,बेसन बर्फी
+badam_katli,Almond fudge
 butter_chicken_naan,बटर चिकन नान
+butter_chicken_naan,Butter chicken with naan
 besan_paratha,बेसन परांठा
+besan_paratha,Chickpea flour paratha
 bhutta_salad,Corn salad
 bhutta_salad,भुट्टा सलाद
 beans_gajar,बीन्स गाजर
-brown_bread,ब्राउन ब्रेड
+beans_gajar,Green beans and carrot fry
 burger_bun,बर्गर बन
-besan_sev,बेसन सेव
+brown_bread,ब्राउन ब्रेड
 brownie,ब्राउनी
+besan_sev,बेसन सेव
+besan_sev,Chickpea flour sev
 beans_tamatar,बीन्स टमाटर
+beans_tamatar,Green beans and tomato curry
 bhindi_chawal,भिंडी चावल
+bhindi_chawal,Okra rice
 baingan_pakoda,बैंगन पकौड़ा
+baingan_pakoda,Eggplant fritters
 bhindi_pakoda,भिंडी पकौड़ा
-badam_halwa,बादाम हलवा
+bhindi_pakoda,Okra fritters
 besan_ladoo_plate,बेसन लड्डू प्लेट
+besan_ladoo_plate,Chickpea flour ladoo
 besan_halwa,बेसन हलवा
+besan_halwa,Chickpea flour halwa
 badam_ladoo,बादाम लड्डू
+badam_ladoo,Almond ladoo
+badam_halwa,बादाम हलवा
+badam_halwa,Almond halwa
 bhel_plate,भेल प्लेट
-bhindi_raita,भिंडी रायता
-beans_soup,बीन्स सूप
+bhel_plate,Bhel chaat
 bhutta_soup,भुट्टा सूप
+bhutta_soup,Corn soup
 bhutta_raita,भुट्टा रायता
+bhutta_raita,Corn yogurt raita
+bhindi_raita,भिंडी रायता
+bhindi_raita,Okra yogurt raita
+beans_soup,बीन्स सूप
+beans_soup,Bean soup
 bread_upma,ब्रेड उपमा
 bhutta_cheela,भुट्टा चीला
+bhutta_cheela,Corn pancake
 bengali_thali,बंगाली थाली
 bihari_thali,बिहारी थाली
 begun_bhaja,begun bhaji
@@ -244,46 +325,60 @@ chicken_biryani,chicken biriani
 chilli_paneer,चिली पनीर
 chilli_paneer,chilli cottage cheese
 chilli_paneer,chilli panir
+cholar_dal,छोलार दाल
+cholar_dal,cholar daal
+cholar_dal,chholar dal
 chana_chaat,चना चाट
 chana_chaat,chole chaat
 chana_chaat,chana chat
 cold_coffee,कोल्ड कॉफ़ी
 cold_coffee,cold kaapi
 cold_coffee,iced coffee
-cholar_dal,छोलार दाल
-cholar_dal,cholar daal
-cholar_dal,chholar dal
 chakli,चकली
+chakli,Spiral rice snack
 chukandar_halwa,Beetroot halwa
 chukandar_halwa,चुकंदर हलवा
 chicken_korma,चिकन कोरमा
 chicken_65,चिकन 65
+chicken_65,Spicy fried chicken
 chilli_chicken,चिली चिकन
 chicken_do_pyaza,चिकन दो प्याज़ा
+chicken_do_pyaza,Chicken with double onions
 chole_kulche,छोले कुलचे
+chole_kulche,Chickpeas with kulcha
 chicken_soup,चिकन सूप
 chana_masala,चना मसाला
+chana_masala,Chickpea masala
 chiku_shake,चीकू शेक
+chiku_shake,Sapota milkshake
 cham_cham,चम चम
-chicken_pakoda,चिकन पकौड़ा
+cham_cham,Cham cham sweet
 chicken_curry_chawal,चिकन करी चावल
+chicken_curry_chawal,Chicken curry with rice
 chicken_momos,चिकन मोमोज़
+chicken_pakoda,चिकन पकौड़ा
+chicken_pakoda,Chicken fritters
 chicken_kebab,चिकन कबाब
 corn_cutlet,कॉर्न कटलेट
 chicken_cutlet,चिकन कटलेट
+chicken_fried_rice,चिकन फ्राइड राइस
 cheese_paratha,चीज़ परांठा
 chilli_chicken_rice,चिली चिकन राइस
+chilli_chicken_rice,Chilli chicken with rice
 chicken_noodles,चिकन नूडल्स
 chilli_paneer_rice,चिली पनीर राइस
+chilli_paneer_rice,Chilli cottage cheese with rice
 cheeni_paratha,चीनी परांठा
-chicken_fried_rice,चिकन फ्राइड राइस
+cheeni_paratha,Sugar paratha
 chukandar_salad,चुकंदर सलाद
 chukandar_salad,Beetroot salad
 chicken_salad,चिकन सलाद
 custard_fruit,कस्टर्ड फ्रूट
 custard_fruit,Fruit custard
 chana_salad,चना सलाद
+chana_salad,Chickpea salad
 chana_gobhi,चना गोभी
+chana_gobhi,Chickpeas and cauliflower
 chicken_wrap,चिकन रैप
 chicken_wrap,Chicken roll
 chicken_pizza,चिकन पिज़्ज़ा
@@ -291,44 +386,59 @@ chicken_pasta,चिकन पास्ता
 cheese_pizza,चीज़ पिज़्ज़ा
 chicken_burger,चिकन बर्गर
 chocolate_cake,चॉकलेट केक
-chivda,चिवड़ा
-cornflakes_doodh,कॉर्नफ्लेक्स दूध
 cheese_toast,चीज़ टोस्ट
-chana_tamatar,चना टमाटर
+chivda,चिवड़ा
+chivda,Flattened rice snack mix
+cornflakes_doodh,कॉर्नफ्लेक्स दूध
+cornflakes_doodh,Cornflakes with milk
 chana_dal_fry,चना दाल फ्राई
+chana_dal_fry,Fried split chickpea lentils
+chana_tamatar,चना टमाटर
+chana_tamatar,Chickpeas with tomato
 chana_dal_paratha,चना दाल परांठा
+chana_dal_paratha,Split chickpea paratha
 chana_chawal,चना चावल
+chana_chawal,Chickpea rice
 chana_pakoda,चना पकौड़ा
+chana_pakoda,Chickpea pakoda
 chana_dal_ladoo,चना दाल लड्डू
+chana_dal_ladoo,Split chickpea ladoo
 chukandar_juice,चुकंदर जूस
+chukandar_juice,Beetroot juice
 coffee_shake,कॉफ़ी शेक
+coffee_shake,Coffee milkshake
 chocolate_shake,चॉकलेट शेक
+chocolate_shake,Chocolate milkshake
 chicken_chaat,चिकन चाट
-chana_soup,चना सूप
 chukandar_raita,चुकंदर रायता
+chukandar_raita,Beetroot raita
+chana_soup,चना सूप
+chana_soup,Chickpea soup
 chicken_poha,चिकन पोहा
+chicken_poha,Chicken flattened rice
 chicken_thali,चिकन थाली
 chicken_plain,चिकन कच्चा
-chhanar_dalna,Bengali paneer curry
-chhanar_dalna,chanar dalna
-chakuli_pitha,chakuli
-chakuli_pitha,Odisha rice pancake
+chicken_plain,Raw chicken
 chhena_poda,baked chhena cake
 chhena_poda,chena poda
 chingri_malaikari,chingri malai curry
 chingri_malaikari,prawn malaikari
+chhanar_dalna,Bengali paneer curry
+chhanar_dalna,chanar dalna
+chakuli_pitha,chakuli
+chakuli_pitha,Odisha rice pancake
 chettinad_chicken,chettinadu kozhi
 chettinad_chicken,Chettinad chicken curry
 chekkalu,chekkalu crackers
 chekkalu,rice crackers
 chicken_varuval,Tamil dry chicken fry
 chicken_varuval,kozhi varuval
-chhena_jhili,chena jhili
-chhena_jhili,fried chhena sweet
 chamthong,chamthong stew
 chamthong,Manipuri vegetable stew
 chemmeen_curry,Kerala prawn curry
 chemmeen_curry,chemmeen
+chhena_jhili,chena jhili
+chhena_jhili,fried chhena sweet
 dal_makhani,दाल मखनी
 dal_makhani,daal makhani
 dal_makhani,makhani dal
@@ -378,56 +488,91 @@ dal_fry,दाल फ्राई
 dal_fry,daal fry
 dalma,दालमा
 dalma,dalema
+dalma,Lentils with vegetables
 doodh_barfi,दूध बर्फी
 doodh_barfi,Milk barfi
 dal_paratha,दाल परांठा
+dal_paratha,Lentil paratha
 dahi_puri,दही पूरी
+dahi_puri,Crisp shells with yogurt
 dal_baati_churma,दाल बाटी चूरमा
+dal_baati_churma,Lentils with baked wheat balls
 dahi_plain,दही
 dahi_plain,Plain dahi
 dahi_plain,Curd
 dahi_plain,Yogurt
 dal_shorba,दाल शोरबा
-dal_khichdi,दाल खिचड़ी
+dal_shorba,Lentil soup
 dahi_aloo,दही आलू
+dahi_aloo,Potato in yogurt curry
+dal_khichdi,दाल खिचड़ी
+dal_khichdi,Lentil khichdi
 dry_fruit_ladoo,ड्राई फ्रूट लड्डू
+dry_fruit_ladoo,Dried fruit ladoo
 double_ka_meetha,डबल का मीठा
+double_ka_meetha,Bread pudding
 dal_makhani_naan,दाल मखनी नान
+dal_makhani_naan,Black lentils with naan
 dal_chawal,दाल चावल
+dal_chawal,Lentils and rice
+dahi_kebab,दही कबाब
+dahi_kebab,Yogurt kebab
 doodh_chai,Milk tea
 doodh_chai,दूध चाय
-dahi_kebab,दही कबाब
 dal_tadka_chawal,दाल तड़का चावल
-dal_bukhara,दाल बुखारा
+dal_tadka_chawal,Tempered lentils and rice
 dal_kaddu,दाल कद्दू
+dal_kaddu,Lentils with pumpkin
 dal_baingan,दाल बैंगन
+dal_baingan,Lentils with eggplant
 dal_mushroom,दाल मशरूम
+dal_mushroom,Lentils with mushroom
 dal_chicken,दाल चिकन
+dal_chicken,Lentils with chicken
 dal_paneer,दाल पनीर
+dal_paneer,Lentils with cottage cheese
 dal_anda,दाल अंडा
+dal_anda,Lentils with egg
 dahi_vada_plate,दही वड़ा प्लेट
+dahi_vada_plate,Lentil dumplings in yogurt
 dal_gobhi,दाल गोभी
-dal_matar,दाल मटर
+dal_gobhi,Lentils and cauliflower
+dal_bukhara,दाल बुखारा
+dal_bukhara,Black lentils in cream
 dal_beans,दाल बीन्स
+dal_beans,Lentils with beans
 dal_aloo,दाल आलू
+dal_aloo,Lentils with potato
 dal_bhindi,दाल भिंडी
+dal_bhindi,Lentils with okra
 dhuli_moong_dal,धुली मूंग दाल
+dhuli_moong_dal,Split green gram dal
 dal_tamatar,दाल टमाटर
+dal_tamatar,Tomato lentils
 dhuli_urad_dal,धुली उड़द दाल
+dhuli_urad_dal,Split black gram lentils
 dal_lasan,दाल लहसुन
+dal_lasan,Garlic lentils
 dal_gajar,दाल गाजर
+dal_gajar,Lentils with carrot
+dal_matar,दाल मटर
+dal_matar,Lentils and peas
 doodh_halwa,दूध हलवा
+doodh_halwa,Milk halwa
 dahi_bhalla_plate,दही भल्ला प्लेट
+dahi_bhalla_plate,Lentil dumplings in yogurt plate
 doodh_dalia_plate,दूध दलिया प्लेट
+doodh_dalia_plate,Milk broken wheat porridge plate
 dalia_upma,दलिया उपमा
+dalia_upma,Broken wheat upma
 doodh_plain,दूध
 doodh_plain,Milk
+dimor_jhol,Assamese egg curry
+dimor_jhol,konir jhol
 doi_machh,doi mach
 doi_machh,curd fish curry
 dhokar_dalna,dhokar dalna curry
 dhokar_dalna,dhoka dalna
-dimor_jhol,Assamese egg curry
-dimor_jhol,konir jhol
 dubki_kadhi,urad dumpling kadhi
 dubki_kadhi,dubki
 doodh_pak,dudhpak
@@ -437,7 +582,9 @@ dahi_baigana,brinjal in curd
 dibba_rotti,thick Andhra dosa
 dibba_rotti,dibba roti
 erissery,एरिसेरी
+erissery,Pumpkin and bean curry
 energy_ladoo,एनर्जी लड्डू
+energy_ladoo,Energy sweet balls
 eromba,Manipuri mashed vegetables
 eromba,iromba
 filter_coffee,फ़िल्टर कॉफ़ी
@@ -445,14 +592,20 @@ filter_coffee,degree coffee
 filter_coffee,filter kaapi
 filter_coffee,kaapi
 fafda,फाफड़ा
+fafda,Chickpea flour strips
 falooda,फ़ालूदा
 fried_veg_momos,फ्राइड वेज मोमोज़
+fried_veg_momos,Fried vegetable momos
 french_fries,फ्रेंच फ्राइज़
-fruit_cream,फ्रूट क्रीम
 fruit_salad,फ्रूट सलाद
-frankie_paneer,पनीर फ्रैंकी
-frankie_chicken,चिकन फ्रैंकी
+fruit_cream,फ्रूट क्रीम
+fruit_cream,Fruit with cream
 frankie_veg,वेज फ्रैंकी
+frankie_veg,Vegetable wrap
+frankie_paneer,पनीर फ्रैंकी
+frankie_paneer,Paneer frankie wrap
+frankie_chicken,चिकन फ्रैंकी
+frankie_chicken,Chicken frankie wrap
 family_thali,फ़ैमिली थाली
 fara,phara
 fara,steamed rice dumplings
@@ -465,6 +618,7 @@ gujiya,Karanji
 gujiya,गुझिया
 gujiya,ghughra
 gujiya,gujia
+gujiya,Sweet stuffed pastry
 gobhi_manchurian,गोभी मंचूरियन
 gobhi_manchurian,Gobi manchurian
 gobhi_manchurian,cauliflower manchurian
@@ -473,42 +627,63 @@ garlic_naan,गार्लिक नान
 garlic_naan,garlic nan
 garlic_naan,lasooni naan
 gobhi_aloo_matar,गोभी आलू मटर
+gobhi_aloo_matar,Cauliflower potato and pea fry
 gujarati_dal,गुजराती दाल
+gujarati_dal,Gujarati lentils
 gathiya,गाठिया
+gathiya,Chickpea flour snack sticks
 grilled_sandwich,ग्रिल्ड सैंडविच
 gujarati_kadhi,गुजराती कढ़ी
+gujarati_kadhi,Gujarati yogurt curry
 gobhi_tamatar,गोभी टमाटर
+gobhi_tamatar,Cauliflower and tomato fry
 gajar_pak,गाजर पाक
+gajar_pak,Carrot fudge
 gobhi_keema,गोभी कीमा
+gobhi_keema,Minced cauliflower
 green_tea,ग्रीन टी
 gajar_salad,गाजर सलाद
 gajar_salad,Carrot salad
 gobhi_palak,गोभी पालक
+gobhi_palak,Cauliflower and spinach fry
 garlic_bread,गार्लिक ब्रेड
-gobhi_gajar,गोभी गाजर
 gobhi_beans,गोभी बीन्स
+gobhi_beans,Cauliflower and beans
+gobhi_gajar,गोभी गाजर
+gobhi_gajar,Cauliflower and carrot fry
 gobhi_chawal,गोभी चावल
+gobhi_chawal,Cauliflower rice
 gobhi_pyaaz_paratha,गोभी प्याज़ परांठा
+gobhi_pyaaz_paratha,Cauliflower and onion paratha
 gajar_ladoo,गाजर लड्डू
+gajar_ladoo,Carrot ladoo
 gajar_juice,गाजर जूस
+gajar_juice,Carrot juice
 golgappe_plate,गोलगप्पे प्लेट
-gajar_raita,गाजर रायता
+golgappe_plate,Golgappa chaat plate
 gobhi_soup,गोभी सूप
+gobhi_soup,Cauliflower soup
 gajar_soup,गाजर सूप
+gajar_soup,Carrot soup
+gajar_raita,गाजर रायता
+gajar_raita,Carrot yogurt dip
 gobhi_cheela,गोभी चीला
+gobhi_cheela,Cauliflower pancake
 goan_thali,गोअन थाली
 gujarati_thali,गुजराती थाली
 ghugni,yellow peas curry
 ghugni,ghughni
-ghee_roast_chicken,Mangalorean ghee roast
-ghee_roast_chicken,chicken ghee roast
 gongura_pappu,sorrel dal
 gongura_pappu,gongura dal
 gongura_pappu,andhra gongura pappu
+ghee_roast_chicken,Mangalorean ghee roast
+ghee_roast_chicken,chicken ghee roast
 gushtaba,gushtaba curry
 gushtaba,mutton meatballs in yogurt
 galho,galho rice
 galho,Naga chicken rice porridge
+gur,gud
+gur,jaggery
 handvo,हांडवो
 handvo,handvo cake
 handvo,handwa
@@ -517,25 +692,30 @@ hakka_noodles,Veg hakka noodles
 hakka_noodles,हक्का नूडल्स
 hakka_noodles,hakka noodle
 handi_paneer,हांडी पनीर
+handi_paneer,Cottage cheese in cream
 hara_bhara_kebab,हरा भरा कबाब
+hara_bhara_kebab,Spinach and pea kebab
 haryanvi_thali,हरियाणवी थाली
 haak_saag,Kashmiri greens
 haak_saag,haakh
 idli,इडली
 idli,idly
+imarti,Amitti
+imarti,इमरती
+imarti,jahangir
+imarti,Flower shaped syrup sweet
 imli_chawal,Tamarind rice
 imli_chawal,Pulihora
 imli_chawal,इमली चावल
 imli_chawal,imli bhat
 imli_chawal,imli bhaat
 imli_chawal,puliyodarai
-imarti,Amitti
-imarti,इमरती
-imarti,jahangir
 idiyappam,इडियप्पम
 idiyappam,string hoppers
 imli_sharbat,इमली शरबत
+imli_sharbat,Tamarind drink
 idli_sambar,इडली सांभर
+idli_sambar,Idli with sambar
 ice_cream_chocolate,चॉकलेट आइसक्रीम
 ice_cream_vanilla,वनीला आइसक्रीम
 idli_upma,इडली उपमा
@@ -545,18 +725,22 @@ jeera_aloo,cumin aloo
 jeera_aloo,jeera alu
 jeera_aloo,jeera potato
 jaljeera,जलजीरा
+jaljeera,Jaljeera drink
 jhinga_curry,झींगा करी
 jhinga_curry,Prawn curry
 jhinga_curry,eral curry
 jowar_sangati,ज्वार संगटी
+jowar_sangati,Sorghum sangati
 jhinga_fry,झींगा फ्राई
 jhinga_fry,Prawn fry
 jhinga_biryani,झींगा बिरयानी
 jhinga_biryani,Prawn biryani
 jowar_paratha,ज्वार परांठा
+jowar_paratha,Sorghum paratha
 jelly_custard,जेली कस्टर्ड
 jain_thali,जैन थाली
 jhinga_plain,झींगा कच्चा
+jhinga_plain,Raw prawns
 jadoh,Khasi chicken rice
 jadoh,jadoh rice
 jungli_maas,Rajasthani mutton fry
@@ -567,6 +751,7 @@ kadhai_paneer,kadhai panir
 kadhai_paneer,kadhai cottage cheese
 khandvi,खंडवी
 khandvi,suralichi vadi
+khandvi,Chickpea flour rolls
 kulfi,Matka kulfi
 kulfi,कुल्फ़ी
 kulfi,kulfi ice cream
@@ -585,45 +770,73 @@ keema_matar,keema peas
 keema_matar,kheema matar
 keema_matar,keema mattar
 kaccha_kela_sabji,कच्चा केला सब्ज़ी
+kaccha_kela_sabji,Raw banana fry
 kesar_doodh,केसर दूध
+kesar_doodh,Saffron milk
 kheera_raita,खीरा रायता
 kheera_raita,Cucumber raita
 khakhra,खाखरा
 kuttu_cheela,कुट्टू चीला
-kesari_bath,केसरी भात
+kuttu_cheela,Buckwheat pancake
 khara_bath,खारा भात
+khara_bath,Spiced semolina upma
+kesari_bath,केसरी भात
+kesari_bath,Saffron semolina sweet
 kothimbir_vadi,कोथिंबीर वडी
+kothimbir_vadi,Coriander fritters
 kalan,कालन्
 kheera_pachadi,खीरा पचड़ी
+kheera_pachadi,Cucumber yogurt pachadi
 kootu,कूटु
+kootu,Vegetable and lentil curry
 khichu,खीचू
+khichu,Steamed rice flour dough
 kadhai_veg,कढ़ाई वेज
+kadhai_veg,Wok-fried mixed vegetables
 kela_shake,केला शेक
 kela_shake,Banana shake
 kulfi_falooda,कुल्फ़ी फ़ालूदा
 kaju_roll,काजू रोल
+kaju_roll,Cashew roll sweet
 kadhi_chawal,कढ़ी चावल
+kadhi_chawal,Yogurt curry and rice
 kali_coffee,Black coffee
 kali_coffee,काली कॉफ़ी
 kali_chai,Black tea
 kali_chai,काली चाय
 khichdi_kadhi,खिचड़ी कढ़ी
+khichdi_kadhi,Khichdi with yogurt curry
 kiwi,कीवी
 kesar_pista_ice_cream,केसर पिस्ता आइसक्रीम
+kesar_pista_ice_cream,Saffron pistachio ice cream
 kachumber_salad,कचुंबर सलाद
+kachumber_salad,Chopped cucumber tomato salad
 kathi_roll_veg,काठी रोल वेज
-kaju_ladoo,काजू लड्डू
-kaddu_halwa,कद्दू हलवा
-kaju_halwa,काजू हलवा
+kathi_roll_veg,Vegetable kathi roll
 kela_halwa,केला हलवा
-kela_juice,केला जूस
-kaju_shake,काजू शेक
-kitkat_shake,किटकैट शेक
-khajur_shake,खजूर शेक
+kela_halwa,Banana halwa
+kaju_ladoo,काजू लड्डू
+kaju_ladoo,Cashew ladoo
+kaddu_halwa,कद्दू हलवा
+kaddu_halwa,Pumpkin halwa
+kaju_halwa,काजू हलवा
+kaju_halwa,Cashew pudding
 kheera_juice,खीरा जूस
+kheera_juice,Cucumber juice
 kesar_shake,केसर शेक
+kesar_shake,Saffron milkshake
+kaju_shake,काजू शेक
+kaju_shake,Cashew shake
+kitkat_shake,किटकैट शेक
+kitkat_shake,KitKat milkshake
+khajur_shake,खजूर शेक
+khajur_shake,Date shake
+kela_juice,केला जूस
+kela_juice,Banana juice
 kachori_plate,कचौड़ी प्लेट
+kachori_plate,Kachori chaat plate
 kaddu_soup,कद्दू सूप
+kaddu_soup,Pumpkin soup
 kashmiri_thali,कश्मीरी थाली
 kerala_thali,केरल थाली
 kosha_mangsho,Bengali mutton curry
@@ -638,6 +851,8 @@ kappa_biriyani,kappa biryani
 kappa_biriyani,tapioca chicken biriyani
 khar,Assamese khar
 khar,khar curry
+kulcha,kulche
+kulcha,Plain kulcha
 litti_chokha,लिट्टी चोखा
 litti_chokha,litti
 lauki_muthia,Doodhi muthia
@@ -645,30 +860,41 @@ lauki_muthia,लौकी मुठिया
 lauki_muthia,dudhi muthia
 lauki_muthia,ghiya muthia
 lauki_muthia,lauki muthiya
+lauki_muthia,Bottle gourd dumplings
 lauki_chana_dal,लौकी चना दाल
 lauki_chana_dal,ghiya chana dal
 lauki_chana_dal,bottle gourd chana dal
 lauki_chana_dal,dudhi chana dal
 lauki_chana_dal,lauki chana daal
+luchi,लूची
+luchi,loochi
+luchi,Deep-fried white flour bread
 laccha_paratha,लच्छा परांठा
 laccha_paratha,Lachha paratha
 laccha_paratha,laccha parantha
 laccha_paratha,laccha porota
 laccha_paratha,Multi-layered paratha
-luchi,लूची
-luchi,loochi
 lauki_thepla,Doodhi thepla
 lauki_thepla,लौकी थेपला
+lauki_thepla,Bottle gourd flatbread
 laal_maas,लाल मांस
+laal_maas,Red goat curry
 lasan_achar,लहसुन अचार
+lasan_achar,Garlic pickle
 lasan_chawal,Garlic rice
 lasan_chawal,लहसुन चावल
 lobhiya_aloo,लोभिया आलू
+lobhiya_aloo,Black-eyed peas with potato
 lobhiya_tamatar,लोभिया टमाटर
+lobhiya_tamatar,Black-eyed peas with tomato
 lauki_juice,लौकी जूस
+lauki_juice,Bottle gourd juice
 lobhiya_chaat,लोभिया चाट
+lobhiya_chaat,Black-eyed pea chaat
 lauki_raita,लौकी रायता
+lauki_raita,Bottle gourd yogurt dip
 lauki_soup,लौकी सूप
+lauki_soup,Bottle gourd soup
 labra,labra torkari
 labra,Bengali mixed vegetables
 locho,surti locho
@@ -683,13 +909,13 @@ masoor_dal,Lal masoor dal
 masoor_dal,मसूर दाल
 masoor_dal,masoor daal
 masoor_dal,masoor paruppu
-masala_dosa,मसाला डोसा
-masala_dosa,masala dose
-masala_dosa,masala dosai
 matar_dal,मटर दाल
 matar_dal,matar daal
 matar_dal,mattar dal
 matar_dal,peas dal
+masala_dosa,मसाला डोसा
+masala_dosa,masala dose
+masala_dosa,masala dosai
 mix_veg,Mixed veg sabji
 mix_veg,मिक्स वेज
 mix_veg,mixed veg
@@ -700,9 +926,6 @@ matar_paneer,matar cottage cheese
 matar_paneer,mattar paneer
 matar_paneer,matar panir
 matar_paneer,peas paneer
-masala_omelette,मसाला ऑमलेट
-masala_omelette,anda omelette
-masala_omelette,masala omelet
 misal_pav,मिसल पाव
 misal_pav,misal pao pav
 misal_pav,misal pao
@@ -712,10 +935,20 @@ mushroom_masala,mushroom curry
 motichoor_ladoo,मोतीचूर लड्डू
 motichoor_ladoo,motichoor laddu
 motichoor_ladoo,motichoor laddoo
+masala_omelette,मसाला ऑमलेट
+masala_omelette,anda omelette
+masala_omelette,masala omelet
+masala_vada,मसाला वड़ा
+masala_vada,Chana dal vada
+masala_vada,masala vadai
+masala_vada,masala garelu
+masala_vada,masala ambode
+masala_vada,Spiced lentil fritters
 modak,Ukdiche modak
 modak,मोदक
 modak,kadubu
 modak,kozhukattai
+modak,Sweet steamed dumplings
 malai_kofta,मलाई कोफ़्ता
 malai_kofta,malai koftha
 malai_kofta,malai kofta curry
@@ -723,98 +956,143 @@ medu_vada,मेदु वड़ा
 medu_vada,medu vadai
 medu_vada,medu garelu
 medu_vada,medu ambode
-masala_vada,मसाला वड़ा
-masala_vada,Chana dal vada
-masala_vada,masala vadai
-masala_vada,masala garelu
-masala_vada,masala ambode
+murukku,मुरुक्कू
+murukku,Crunchy rice snack
 mysore_pak,मैसूर पाक
+mysore_pak,Mysore pak sweet
 mysore_masala_dosa,मैसूर मसाला डोसा
 mysore_masala_dosa,mysore masala dosai
-murukku,मुरुक्कू
-moong_khichdi,मूंग खिचड़ी
-machhli_curry,मछली करी
-machhli_curry,Fish curry
-machhli_curry,meen curry
 machhli_fry,मछली फ्राई
 machhli_fry,Fish fry
 mushroom_biryani,मशरूम बिरयानी
-moongfali_chikki,Peanut chikki
-moongfali_chikki,मूंगफली चिक्की
+moong_khichdi,मूंग खिचड़ी
+moong_khichdi,Mung bean khichdi
+machhli_curry,मछली करी
+machhli_curry,Fish curry
+machhli_curry,meen curry
 mirchi_bajji,मिर्ची बज्जी
 mirchi_bajji,milagai bajji
+mirchi_bajji,Fried chili fritters
 mysore_bonda,मैसूर बोंडा
 mix_veg_pakoda,मिक्स वेज पकौड़ा
+mix_veg_pakoda,Mixed vegetable fritters
+moongfali_chikki,Peanut chikki
+moongfali_chikki,मूंगफली चिक्की
 mishti_doi,मिष्टी दोई
+mishti_doi,Sweet yogurt
 mirchi_bada,मिर्ची बड़ा
+mirchi_bada,Stuffed chilli fritter
+mushroom_soup,मशरूम सूप
+mix_achar,मिक्स अचार
+mix_achar,Mixed pickle
 masala_chaas,मसाला छाछ
+masala_chaas,Spiced chaas buttermilk
 malai,मलाई
 malai,Malai plain
+malai,Fresh cream
 moongfali_chutney,मूंगफली चटनी
 moongfali_chutney,Peanut chutney
 moongfali_chutney,kadalai chutney
-mushroom_soup,मशरूम सूप
-mix_achar,मिक्स अचार
 mushroom_palak,मशरूम पालक
+mushroom_palak,Mushroom with spinach
 moong_cheela_paneer,मूंग चीला पनीर
+moong_cheela_paneer,Mung bean pancake with cottage cheese
 malpua_rabri,मालपुआ रबड़ी
+malpua_rabri,Sweet pancakes with thickened milk
 moong_dal_vada,मूंग दाल वड़ा
-mutton_curry,मटन करी
-machhli_chawal,मछली चावल
+moong_dal_vada,Mung bean vada fritters
 mutton_biryani,मटन बिरयानी
+mutton_biryani,Goat biryani
 machhli_biryani,मछली बिरयानी
 machhli_biryani,Fish biryani
 mutton_keema,मटन कीमा
 mutton_keema,keema masala
 mutton_keema,mutton keema curry
+mutton_curry,मटन करी
+mutton_curry,Goat curry
+machhli_chawal,मछली चावल
+machhli_chawal,Fish curry with rice
+mutton_kebab,मटन कबाब
+mutton_kebab,Goat kebab
 machhli_cutlet,Fish cutlet
 machhli_cutlet,मछली कटलेट
-mutton_kebab,मटन कबाब
-makki_paratha,मक्की परांठा
 masala_noodles,मसाला नूडल्स
+masala_noodles,Spiced noodles
 mushroom_fried_rice,मशरूम फ्राइड राइस
+makki_paratha,मक्की परांठा
+makki_paratha,Cornmeal paratha
 mango_ice_cream,मैंगो आइसक्रीम
 mushroom_gobhi,मशरूम गोभी
+mushroom_gobhi,Mushroom and cauliflower fry
 moong_dal_fry,मूंग दाल फ्राई
+moong_dal_fry,Fried green gram dal
 masoor_dal_fry,मसूर दाल फ्राई
+masoor_dal_fry,Fried red lentils
 muesli_doodh,म्यूसली दूध
+muesli_doodh,Muesli with milk
 masala_moongfali,मसाला मूंगफली
-mix_dal_sabji,मिक्स दाल सब्ज़ी
+masala_moongfali,Spiced peanuts
 mushroom_tamatar,मशरूम टमाटर
+mushroom_tamatar,Mushroom with tomato
 matar_tamatar,मटर टमाटर
+matar_tamatar,Peas and tomato curry
 mix_veg_dal,मिक्स वेज दाल
+mix_veg_dal,Mixed vegetable lentils
+mix_dal_sabji,मिक्स दाल सब्ज़ी
+mix_dal_sabji,Mixed lentil vegetable curry
 matar_paratha,मटर परांठा
+matar_paratha,Green pea paratha
 matar_chawal,मटर चावल
+matar_chawal,Pea rice
 mushroom_paratha,मशरूम परांठा
 mushroom_pakoda,मशरूम पकौड़ा
+mushroom_pakoda,Mushroom fritters
 matar_pakoda,मटर पकौड़ा
+matar_pakoda,Pea fritters
 mushroom_chawal,मशरूम चावल
+mushroom_chawal,Mushroom rice
 mooli_pyaaz_paratha,मूली प्याज़ परांठा
-moong_halwa_plate,मूंग हलवा प्लेट
-moong_dal_ladoo,मूंग दाल लड्डू
+mooli_pyaaz_paratha,Radish and onion paratha
 moongfali_ladoo,मूंगफली लड्डू
+moongfali_ladoo,Peanut sweet balls
+moong_halwa_plate,मूंग हलवा प्लेट
+moong_halwa_plate,Mung bean halwa
+moong_dal_ladoo,मूंग दाल लड्डू
+moong_dal_ladoo,Green gram ladoo
 misal_plate,मिसल प्लेट
+misal_plate,Misal chaat
 moong_chaat,मूंग चाट
-moong_soup,मूंग सूप
+moong_chaat,Green gram chaat
 matar_soup,मटर सूप
-mix_veg_raita,मिक्स वेज रायता
+matar_soup,Pea soup
 matar_raita,मटर रायता
+matar_raita,Pea yogurt
+moong_soup,मूंग सूप
+moong_soup,Mung bean soup
+mix_veg_raita,मिक्स वेज रायता
+mix_veg_raita,Mixed vegetable yogurt
 matar_poha,मटर पोहा
+matar_poha,Peas poha
 matar_cheela,मटर चीला
+matar_cheela,Pea pancake
 mini_thali,मिनी थाली
 maharashtrian_thali,महाराष्ट्रीयन थाली
 machhli_thali,मछली थाली
+machhli_thali,Fish thali
 mutton_thali,मटन थाली
+mutton_thali,Goat thali
 mutton_plain,मटन कच्चा
+mutton_plain,Plain goat meat
 machhli_plain,मछली कच्ची
-murgir_jhol,Assamese chicken curry
-murgir_jhol,murgi jhol
+machhli_plain,Raw fish
 machher_jhol,Bengali fish curry
 machher_jhol,macher jhol
 masor_tenga,masor tenga curry
 masor_tenga,Assamese sour fish curry
 muri_ghonto,muri ghanta
 muri_ghonto,fish head rice
+murgir_jhol,Assamese chicken curry
+murgir_jhol,murgi jhol
 mohanthal,besan fudge
 mohanthal,mohan thaal
 machha_besara,macha besara
@@ -833,6 +1111,8 @@ meen_pollichathu,banana leaf fish
 meen_pollichathu,fish pollichathu
 mambazha_pulissery,mango curd curry
 mambazha_pulissery,manga pulissery
+maggi,maggi noodles
+maggi,maggi masala noodles
 nimbu_chawal,नींबू चावल
 nimbu_chawal,Lemon rice
 nimbu_chawal,nimbu bhat
@@ -842,15 +1122,15 @@ nimbu_chawal,elumichai sadam
 nariyal_chutney,नारियल चटनी
 nariyal_chutney,Coconut chutney
 nariyal_chutney,thengai chutney
-neer_dosa,नीर डोसा
-neer_dosa,neer dosai
-neer_dosa,neer dose
 nariyal_chawal,नारियल चावल
 nariyal_chawal,Coconut rice
 nariyal_chawal,nariyal bhat
 nariyal_chawal,nariyal sadam
 nariyal_chawal,nariyal bhaat
 nariyal_chawal,thengai sadam
+neer_dosa,नीर डोसा
+neer_dosa,neer dosai
+neer_dosa,neer dose
 naan,नान
 naan,naan roti
 naan,nan
@@ -859,7 +1139,9 @@ navratan_korma,नवरतन कोरमा
 navratan_korma,navratan kurma
 navratan_korma,navratna korma
 neer_mor,नीर मोर
+neer_mor,South Indian spiced buttermilk
 namak_mirch_paratha,नमक मिर्च परांठा
+namak_mirch_paratha,Salt and chili paratha
 nariyal_barfi,नारियल बर्फी
 nariyal_barfi,Coconut barfi
 nimbu_pani,Lemon water
@@ -867,13 +1149,19 @@ nimbu_pani,नींबू पानी
 nashpati,नाशपाती
 nashpati,Pear
 namkeen_mixture,नमकीन मिक्सचर
+namkeen_mixture,Salty snack mix
 nariyal_halwa,नारियल हलवा
+nariyal_halwa,Coconut pudding
 namkeen_dalia_plate,नमकीन दलिया प्लेट
+namkeen_dalia_plate,Salty broken wheat plate
 olan,ओलन
+olan,Pumpkin and beans in coconut milk
 oats_upma,ओट्स उपमा
 oats_cheela,ओट्स चीला
+oats_cheela,Oat pancake
 oats_khichdi,ओट्स खिचड़ी
 oreo_shake,ओरियो शेक
+oreo_shake,Oreo milkshake
 odisha_thali,ओडिशा थाली
 pav_bhaji,पाव भाजी
 pav_bhaji,pao bhaji
@@ -882,14 +1170,16 @@ pav_bhaji,bhaji pav
 pongal,Ven pongal
 pongal,पोंगल
 pongal,khara pongal
+pongal,Rice and mung bean porridge
+pesarattu,Moong dal dosa
+pesarattu,पेसरट्टू
+pesarattu,pesara dosa
+pesarattu,moong dosa
 palak_paneer,पालक पनीर
 palak_paneer,palak cottage cheese
 palak_paneer,palak panir
 palak_paneer,spinach paneer
 palak_paneer,keerai paneer
-paneer_bhurji,पनीर भुर्जी
-paneer_bhurji,cottage cheese bhurji
-paneer_bhurji,panir bhurji
 paneer_tikka,पनीर टिक्का
 paneer_tikka,cottage cheese tikka
 paneer_tikka,panir tikka
@@ -909,14 +1199,15 @@ paneer_paratha,panir paratha
 paneer_paratha,paneer parantha
 paneer_paratha,cottage cheese paratha
 paneer_paratha,paneer ka paratha
-pesarattu,Moong dal dosa
-pesarattu,पेसरट्टू
-pesarattu,pesara dosa
-pesarattu,moong dosa
+paneer_bhurji,पनीर भुर्जी
+paneer_bhurji,cottage cheese bhurji
+paneer_bhurji,panir bhurji
 puttu,पुट्टु
 puttu,pittu
+puttu,Steamed rice flour cake
 phirni,फ़िरनी
 phirni,firni
+phirni,Ground rice pudding
 puran_poli,पूरन पोली
 puran_poli,holige poli
 puran_poli,bobbatlu
@@ -924,108 +1215,166 @@ puran_poli,holige
 pyaaz_raita,प्याज़ रायता
 pyaaz_raita,Onion raita
 patta_gobhi_matar,पत्ता गोभी मटर
+patta_gobhi_matar,Cabbage and pea fry
 palak_dal,पालक दाल
+palak_dal,Spinach lentils
+peda,पेड़ा
+peda,Milk peda sweet
+paneer_dosa,पनीर डोसा
+paneer_dosa,Cottage cheese dosa
+petha,पेठा
+petha,Ash gourd candy
 pyaaz_dosa,Onion dosa
 pyaaz_dosa,प्याज़ डोसा
-peda,पेड़ा
-paneer_dosa,पनीर डोसा
-petha,पेठा
 paneer_sandwich,पनीर सैंडविच
-paneer_pakoda,पनीर पकौड़ा
+paneer_sandwich,Cottage cheese sandwich
 paneer_biryani,पनीर बिरयानी
+paneer_biryani,Cottage cheese biryani
+paneer_pakoda,पनीर पकौड़ा
+paneer_pakoda,Paneer fritters
+pyaaz_kachori,प्याज़ कचौड़ी
+pyaaz_kachori,Onion kachori
 panakam,पानकम
+panakam,Jaggery lemon drink
 paniyaram,Kuzhi paniyaram
 paniyaram,पनियारम
+paniyaram,Rice batter dumplings
 punugulu,पुनुगुलु
-pyaaz_kachori,प्याज़ कचौड़ी
-pitla,पिठला
+punugulu,Fried batter balls
 pakhala,पखाला
+pakhala,Fermented rice in water
 pal_payasam,पाल पायसम
+pal_payasam,Milk rice pudding
 pinni,पिन्नी
 pinni,Atta pinni
+pinni,Whole wheat pinni sweet
+pitla,पिठला
+pitla,Chickpea flour curry
 paneer_plain,पनीर
-pudina_chaas,पुदीना छाछ
+paneer_plain,Cottage cheese
 palak_soup,पालक सूप
-paneer_do_pyaza,पनीर दो प्याज़ा
-paneer_jalfrezi,पनीर जलफ़्रेज़ी
-palak_chana,पालक चना
-paneer_korma,पनीर कोरमा
-patta_gobhi_aloo,पत्ता गोभी आलू
+palak_soup,Spinach soup
+pudina_chaas,पुदीना छाछ
+pudina_chaas,Mint buttermilk
 palak_matar,पालक मटर
-poori_sabji,पूरी सब्ज़ी
+palak_matar,Spinach and peas curry
+paneer_jalfrezi,पनीर जलफ़्रेज़ी
+paneer_jalfrezi,Cottage cheese jalfrezi
+palak_chana,पालक चना
+palak_chana,Spinach and chickpea curry
+paneer_korma,पनीर कोरमा
+paneer_korma,Cottage cheese korma
+paneer_do_pyaza,पनीर दो प्याज़ा
+paneer_do_pyaza,Cottage cheese with onion curry
+patta_gobhi_aloo,पत्ता गोभी आलू
+patta_gobhi_aloo,Cabbage and potato fry
 paneer_momos,पनीर मोमोज़
+paneer_momos,Cottage cheese momos
+poori_sabji,पूरी सब्ज़ी
+poori_sabji,Fried bread with vegetable curry
+paneer_kebab,पनीर कबाब
 paneer_cutlet,पनीर कटलेट
 popcorn,पॉपकॉर्न
 pyaaz_bajji,प्याज़ बज्जी
 pyaaz_bajji,Onion bajji
-paneer_kebab,पनीर कबाब
 paratha_dahi,परांठा दही
+paratha_dahi,Paratha with yogurt
 pyaaz_chawal,Onion rice
 pyaaz_chawal,प्याज़ चावल
 paneer_fried_rice,पनीर फ्राइड राइस
+paneer_fried_rice,Cottage cheese fried rice
 paneer_noodles,पनीर नूडल्स
+paneer_noodles,Cottage cheese noodles
 paneer_salad,पनीर सलाद
+paneer_salad,Cottage cheese salad
 pasta_salad,पास्ता सलाद
+paneer_pasta,पनीर पास्ता
+paneer_pasta,Cottage cheese pasta
 paneer_burger,पनीर बर्गर
+paneer_burger,Cottage cheese burger
 pav,पाव
 pav,ladi pav
+pav,Pav bread roll
 paneer_wrap,पनीर रैप
 paneer_wrap,Paneer roll
 paneer_pizza,पनीर पिज़्ज़ा
-paneer_pasta,पनीर पास्ता
+paneer_pizza,Cottage cheese pizza
 pancake,पैनकेक
 peanut_butter_toast,पीनट बटर टोस्ट
 protein_shake,प्रोटीन शेक
-palak_tamatar,पालक टमाटर
 palak_beans,पालक बीन्स
+palak_beans,Spinach and green beans
 panchratna_dal,पंचरत्न दाल
+panchratna_dal,Five lentil dal
+palak_tamatar,पालक टमाटर
+palak_tamatar,Spinach and tomato
 paneer_chawal,पनीर चावल
+paneer_chawal,Cottage cheese rice
 palak_pyaaz_paratha,पालक प्याज़ परांठा
+palak_pyaaz_paratha,Spinach and onion paratha
 palak_chawal,पालक चावल
+palak_chawal,Spinach rice
 papita_halwa,पपीता हलवा
+papita_halwa,Papaya pudding
 papita_shake,पपीता शेक
+papita_shake,Papaya milkshake
 pista_shake,पिस्ता शेक
+pista_shake,Pistachio milkshake
 papita_juice,पपीता जूस
+papita_juice,Papaya juice
 palak_juice,पालक जूस
+palak_juice,Spinach juice
 paneer_chaat,पनीर चाट
+paneer_chaat,Cottage cheese chaat
 palak_raita,पालक रायता
+palak_raita,Spinach yogurt raita
 palak_cheela,पालक चीला
-paneer_cheela,पनीर चीला
+palak_cheela,Spinach chickpea flour pancake
 poha_plate,पोहा प्लेट
-poha_plate,Poha
 poha_plate,Kanda poha
+poha_plate,Poha
+poha_plate,Flattened rice plate
 paneer_poha,पनीर पोहा
+paneer_poha,Cottage cheese flattened rice
+paneer_cheela,पनीर चीला
+paneer_cheela,Cottage cheese pancake
 punjabi_thali,पंजाबी थाली
 paneer_thali,पनीर थाली
-poda_pitha,poda pitha cake
-poda_pitha,burnt rice cake
+paneer_thali,Cottage cheese thali
 patishapta,patisapta
 patishapta,Bengali coconut crepe
+poda_pitha,poda pitha cake
+poda_pitha,burnt rice cake
+poondu_kuzhambu,garlic tamarind curry
+poondu_kuzhambu,garlic kuzhambu
 parippu_pradhaman,parippu payasam
 parippu_pradhaman,moong dal payasam
 pappu_charu,Andhra dal rasam
 pappu_charu,pappu chaaru
 pazham_pori,ethakka appam
 pazham_pori,banana fritters
-poondu_kuzhambu,garlic tamarind curry
-poondu_kuzhambu,garlic kuzhambu
 parippu_curry,parippu
 parippu_curry,Kerala moong dal curry
+pyaaz,payaj
+pyaaz,pyaz
+pyaaz,Onion
+pyaaz,kanda
+pyaaz,प्याज़
+pyaaz,penyaj
+pyaaz,eerulli
+pyaaz,ullipaya
+pyaaz,vengayam
+pyaaz,dungli
 qubani_ka_meetha,कुबानी का मीठा
+qubani_ka_meetha,Apricot dessert
 rasam,रसम
 rasam,Tamatar rasam
 rasam,saaru
 rasam,charu
+rasam,Tamarind pepper soup
 rava_idli,रवा इडली
 rava_idli,rave idli
 rava_idli,rava idly
-rabri_meethi,Rabri
-rabri_meethi,मीठी रबड़ी
-rabri_meethi,meethi rabdi
-rabri_meethi,rabrimeethi
-ragda_pattice,रगड़ा पैटिस
-ragda_pattice,ragda patties
-ragda_pattice,ragda patties pattice
 rava_dosa,रवा डोसा
 rava_dosa,rava dosai
 rava_dosa,rava dose
@@ -1034,27 +1383,45 @@ rasgulla,Rosogolla
 rasgulla,roshogolla
 rasgulla,rasagulla
 rasgulla,bengali rasgulla
+rabri_meethi,Rabri
+rabri_meethi,मीठी रबड़ी
+rabri_meethi,meethi rabdi
+rabri_meethi,rabrimeethi
+ragda_pattice,रगड़ा पैटिस
+ragda_pattice,ragda patties
+ragda_pattice,ragda patties pattice
 rumali_roti,रुमाली रोटी
+rumali_roti,Thin handkerchief roti
 rava_ladoo,रवा लड्डू
+rava_ladoo,Semolina sweet balls
 rasam_chawal,रसम चावल
 rasam_chawal,Rasam rice
 rasam_chawal,rasam sadam
 raj_kachori,राज कचौड़ी
+raj_kachori,Large stuffed kachori chaat
 ragi_sangati,रागी संगटी
 ragi_sangati,Ragi kali
+ragi_sangati,Finger millet balls
 rajma_masala,राजमा मसाला
+rajma_masala,Spiced kidney bean curry
 rose_milk,रोज़ मिल्क
 rajma_aloo,राजमा आलू
+rajma_aloo,Kidney beans with potato
 red_sauce_pasta,रेड सॉस पास्ता
+red_sauce_pasta,Pasta in tomato sauce
 roasted_chana,रोस्टेड चना
 roasted_chana,roasted gram
 roasted_chana,pottukadalai
 roasted_chana,roasted chickpeas
 roasted_chana,putnalu
 ragda_chaat,रगड़ा चाट
+ragda_chaat,White pea chaat
 rajma_chaat,राजमा चाट
+rajma_chaat,Kidney bean chaat
 rajma_soup,राजमा सूप
+rajma_soup,Kidney bean soup
 rava_upma_plate,रवा उपमा प्लेट
+rava_upma_plate,Rava semolina upma plate
 rajasthani_thali,राजस्थानी थाली
 radhaballabhi,radhaballabhi puri
 radhaballabhi,urad dal puri
@@ -1080,6 +1447,7 @@ soya_sabji,Soyabean ki sabji
 sambar,Sambhar
 sambar,सांभर
 sambar,saambar
+sambar,Lentil vegetable sambar
 sattu_paratha,सत्तू परांठा
 sattu_paratha,sattu parantha
 sattu_paratha,sattu porota
@@ -1088,22 +1456,32 @@ shahi_paneer,shahi cottage cheese
 shahi_paneer,shahi panir
 shrikhand,श्रीखंड
 shrikhand,shikhand
+shrikhand,Sweet strained yogurt
 samosa_chaat,समोसा चाट
 sev_puri,सेव पूरी
+sev_puri,Crispy snack with sev
 suran_sabji,Jimikand sabji
 suran_sabji,सूरन सब्ज़ी
-soan_papdi,सोन पापड़ी
+suran_sabji,Yam fry
 set_dosa,सेट डोसा
 set_dosa,set dosai
+set_dosa,Soft dosa
+soan_papdi,सोन पापड़ी
+soan_papdi,Flaky sweet
 singhara_cheela,सिंघाड़ा चीला
+singhara_cheela,Water chestnut flour cheela
 soya_biryani,सोया बिरयानी
 sabudana_thalipeeth,साबूदाना थालीपीठ
+sabudana_thalipeeth,Sago flatbread
 soya_chaap,सोया चाप
-sev_khamani,सेव खमणी
+soya_chaap,Soy chaap curry
 sambar_chawal,सांभर चावल
 sambar_chawal,Sambar rice
 sambar_chawal,sambar sadam
 sabudana_bonda,साबूदाना बोंडा
+sabudana_bonda,Sago fritters
+sev_khamani,सेव खमणी
+sev_khamani,Crumbled steamed chickpea cake with sev
 sandesh,संदेश
 santra_juice,Orange juice
 santra_juice,संतरा जूस
@@ -1117,46 +1495,72 @@ soya_chunks,soya badi
 soya_chunks,soya bean chunks
 south_indian_thali,साउथ इंडियन थाली
 sabudana_cheela,साबूदाना चीला
+sabudana_cheela,Sago pancake
 sitaphal_shake,सीताफल शेक
+sitaphal_shake,Custard apple milkshake
 shahi_tukda,शाही टुकड़ा
+shahi_tukda,Fried bread in sweet milk
 soya_keema,सोया कीमा
-sabudana_cutlet,साबूदाना कटलेट
+soya_keema,Minced soy curry
 soya_kebab,सोया कबाब
+soya_kebab,Soy kebab
+sabudana_cutlet,साबूदाना कटलेट
+sabudana_cutlet,Sago cutlet
 schezwan_rice,शेज़वान राइस
 schezwan_noodles,शेज़वान नूडल्स
 sprout_salad,Ankurit salad
 sprout_salad,स्प्राउट सलाद
 strawberry,स्ट्रॉबेरी
 sambar_vada,सांभर वड़ा
+sambar_vada,Lentil fritters in sambar
 sattu_drink,सत्तू ड्रिंक
+sattu_drink,Roasted gram flour drink
 sabut_masoor_dal,साबुत मसूर दाल
+sabut_masoor_dal,Whole red lentils
 soya_chawal,सोया चावल
+soya_chawal,Soy rice
 soya_paratha,सोया परांठा
+soya_paratha,Soy paratha
 soya_pakoda,सोया पकौड़ा
+soya_pakoda,Soy fritters
 seb_halwa,सेब हलवा
+seb_halwa,Apple halwa
 shakarkandi_halwa,शकरकंदी हलवा
+shakarkandi_halwa,Sweet potato halwa
 seb_juice,सेब जूस
+seb_juice,Apple juice
 strawberry_shake,स्ट्रॉबेरी शेक
+strawberry_shake,Strawberry milkshake
 seb_shake,सेब शेक
-shakarkandi_chaat,शकरकंदी चाट
-sev_bhel,सेव भेल
+seb_shake,Apple shake
 soya_chaat,सोया चाट
+soya_chaat,Soy chaat
 samosa_plate,समोसा प्लेट
-soya_soup,सोया सूप
+shakarkandi_chaat,शकरकंदी चाट
+shakarkandi_chaat,Sweet potato chaat
+sev_bhel,सेव भेल
+sev_bhel,Puffed rice snack with sev
 seb_raita,सेब रायता
-suji_upma_plate,सूजी उपमा प्लेट
-sabudana_upma,साबूदाना उपमा
+seb_raita,Apple yogurt raita
+soya_soup,सोया सूप
+soya_soup,Soy soup
 soya_cheela,सोया चीला
+soya_cheela,Soy flour pancake
+suji_upma_plate,सूजी उपमा प्लेट
+suji_upma_plate,Semolina upma plate
+sabudana_upma,साबूदाना उपमा
+sabudana_upma,Sago upma
 soya_thali,सोया थाली
+soya_thali,Soy thali
 satvik_thali,सात्विक थाली
-shukto,sukto
-shukto,Bengali shukto
 santula,Odisha mixed vegetable stew
 santula,santula tarkari
 singju,singju salad
 singju,Manipuri cabbage salad
 shorshe_machh,sorshe mach
 shorshe_machh,mustard fish curry
+shukto,sukto
+shukto,Bengali shukto
 sukhdi,gol papdi
 sukhdi,wheat flour fudge
 sukhdi,Gul papdi
@@ -1193,14 +1597,19 @@ tandoori_roti,tandoori rotli
 tandoori_roti,tandoori ruti
 tandoori_roti,tandoori chapati
 thandai,ठंडाई
+thandai,Spiced milk drink
 thalipeeth,थालीपीठ
+thalipeeth,Mixed grain flatbread
 tehri,तहरी
+tehri,Vegetable rice
 til_gajak,तिल गजक
+til_gajak,Sesame gajak
 tamatar_pappu,टमाटर पप्पू
 tamatar_pappu,Tomato pappu
 tamatar_soup,Tomato soup
 tamatar_soup,टमाटर सूप
 til_chutney,तिल चटनी
+til_chutney,Sesame chutney
 tarbooz_juice,तरबूज़ जूस
 tarbooz_juice,Watermelon juice
 tawa_pulao,तवा पुलाव
@@ -1209,6 +1618,7 @@ trail_mix,ट्रेल मिक्स
 toast_makhan,Buttered toast
 toast_makhan,टोस्ट मक्खन
 tamatar_juice,टमाटर जूस
+tamatar_juice,Tomato juice
 tamil_thali,तमिल थाली
 thukpa,chicken thukpa
 thukpa,Himalayan noodle soup
@@ -1222,11 +1632,16 @@ upma,Rava upma
 upma,उपमा
 upma,uppuma
 upma,uppit
+upma,Semolina upma
 undhiyu,उंधियू
+undhiyu,Mixed vegetable undhiyu
 urad_papad,Papad
 urad_papad,उड़द पापड़
+urad_papad,Black gram papad
 urad_dal_vada,उड़द दाल वड़ा
+urad_dal_vada,Black gram fritters
 urad_dal_fry,उड़द दाल फ्राई
+urad_dal_fry,Black gram lentil fry
 unniyappam,unni appam
 unniyappam,rice banana fritters
 ulli_theeyal,shallot coconut curry
@@ -1248,25 +1663,35 @@ veg_jalfrezi,वेज जलफ़्रेज़ी
 veg_jalfrezi,veg jalfrazi
 veg_jalfrezi,vegetable jalfrezi
 veg_kolhapuri,वेज कोल्हापुरी
+veg_kolhapuri,Spicy mixed vegetables
 veg_sandwich,वेज सैंडविच
+veg_sandwich,Vegetable sandwich
 veg_soup,Vegetable soup
 veg_soup,वेज सूप
-veg_handi,वेज हांडी
-veg_handi,Veg diwani handi
-veg_thali,वेज थाली
 veg_pulao,वेज पुलाव
 veg_pulao,vegetable pulao
+veg_handi,वेज हांडी
+veg_handi,Veg diwani handi
+veg_handi,Mixed vegetables in cream
+veg_thali,वेज थाली
+veg_thali,Vegetarian thali
 veg_momos,वेज मोमोज़
+veg_momos,Vegetable momos
 vada_sambar,वड़ा सांभर
+vada_sambar,Vada with sambar
 veg_cutlet,वेज कटलेट
+veg_cutlet,Vegetable cutlet
 veg_manchurian_rice,वेज मंचूरियन राइस
-veg_pizza,वेज पिज़्ज़ा
+veg_manchurian_rice,Vegetable Manchurian rice
 veg_wrap,Veg roll
 veg_wrap,वेज रैप
+veg_pizza,वेज पिज़्ज़ा
+veg_pizza,Vegetable pizza
 vanilla_cake,वनीला केक
 vermicelli_upma,वर्मिसेली उपमा
 vermicelli_upma,semiyya upma
 vrat_thali,व्रत थाली
+vrat_thali,Fasting thali
 valor_papdi_shaak,flat beans shaak
 valor_papdi_shaak,valor papdi
 vatha_kuzhambu,vathal kuzhambu
@@ -1280,12 +1705,7 @@ waffle,वॉफ़ल
 yakhni,yogurt mutton curry
 yakhni,mutton yakhni
 zunka,झुणका
-aam,Mango
-aam,आम
-aam,manga
-anar,अनार
-anar,Pomegranate
-anar,mathulai
+zunka,Chickpea flour onion fry
 angoor,Grapes
 angoor,अंगूर
 angoor,thiratchai
@@ -1293,6 +1713,12 @@ aloo_ubla,Boiled potato
 aloo_ubla,उबला आलू
 ananas,Pineapple
 ananas,अनानास
+aam,Mango
+aam,आम
+aam,manga
+anar,अनार
+anar,Pomegranate
+anar,mathulai
 akhrot,Walnut
 akhrot,अखरोट
 bread_slice,White bread
@@ -1301,25 +1727,26 @@ bread_slice,sandwich bread
 bread_slice,Bread
 badam,बादाम
 badam,Almonds
-cheese_slice,चीज़ स्लाइस
 cheeni,Sugar
 cheeni,चीनी
+cheese_slice,चीज़ स्लाइस
 gajar,गाजर
 gajar,Carrot
 ghee,घी
 ghee,nei
+ghee,Clarified butter
 kela,Banana
 kela,केला
 kela,vaazhaipazham
 kheera,खीरा
 kheera,Cucumber
 kheera,vellarikkai
+kishmish,Raisins
+kishmish,किशमिश
 kaju,Cashew
 kaju,काजू
 khajur,Dates
 khajur,खजूर
-kishmish,Raisins
-kishmish,किशमिश
 makhan,White butter
 makhan,Safed makhan
 makhan,सफ़ेद मक्खन
@@ -1330,29 +1757,49 @@ moongfali,मूंगफली
 moongfali,Peanuts
 oats,ओट्स
 oats,Oatmeal
+peanut_butter,पीनट बटर
 papita,Papaya
 papita,पपीता
 papita,pappali
-peanut_butter,पीनट बटर
-seb,Apple
-seb,सेब
 santra,संतरा
 santra,Orange
+seb,Apple
+seb,सेब
 tarbooz,Watermelon
 tarbooz,तरबूज़
 tarbooz,tharbuj
 ubla_chawal,Cooked rice
 ubla_chawal,उबला चावल
-ubla_chawal,Plain rice
-ubla_chawal,Boiled rice
 ubla_chawal,White rice
+ubla_chawal,Boiled rice
+ubla_chawal,Plain rice
 ubla_chawal,Steamed rice
-ubla_chawal,Rice
 ubla_chawal,Chawal
+ubla_chawal,Rice
+aloo_beans_sabji,French beans potato sabji
+aloo_beans_sabji,आलू बीन्स की सब्ज़ी
+aloo_beans_sabji,Beans aloo
+aloo_beans_sabji,aloo beans ki bhaji
+aloo_beans_sabji,aloo beans ki sabzi
+aloo_chaat,आलू चाट
+aloo_chaat,Aloo ki chaat
+aloo_chaat,potato chaat
+aloo_chaat,alu chaat
+aloo_chaat,aloo chat
 aloo_tikki,Aloo ki tikki
 aloo_tikki,Potato tikki
 aloo_tikki,आलू टिक्की
 aloo_tikki,alu tikki
+atta_ladoo,Atte ke ladoo
+atta_ladoo,Atta pinni ladoo
+atta_ladoo,आटा लड्डू
+atta_ladoo,atta laddoo
+atta_ladoo,atta laddu
+ankurit_moong_chaat,अंकुरित मूंग चाट
+ankurit_moong_chaat,Sprouted moong chaat
+ankurit_moong_chaat,Ankurit moong
+ankurit_moong_chaat,ankurit moong chat
+ankurit_moong_chaat,ankurit mung chaat
 atta_halwa,कड़ाह
 atta_halwa,आटा हलवा
 atta_halwa,Kadah
@@ -1368,69 +1815,52 @@ arbi_sabji,Arbi sabji
 arbi_sabji,Taro sabji
 arbi_sabji,Arbi masala
 arbi_sabji,arbi ki sabzi
-ankurit_moong_chaat,अंकुरित मूंग चाट
-ankurit_moong_chaat,Sprouted moong chaat
-ankurit_moong_chaat,Ankurit moong
-ankurit_moong_chaat,ankurit moong chat
-ankurit_moong_chaat,ankurit mung chaat
-aloo_beans_sabji,French beans potato sabji
-aloo_beans_sabji,आलू बीन्स की सब्ज़ी
-aloo_beans_sabji,Beans aloo
-aloo_beans_sabji,aloo beans ki bhaji
-aloo_beans_sabji,aloo beans ki sabzi
-aloo_chaat,आलू चाट
-aloo_chaat,Aloo ki chaat
-aloo_chaat,potato chaat
-aloo_chaat,alu chaat
-aloo_chaat,aloo chat
-atta_ladoo,Atte ke ladoo
-atta_ladoo,Atta pinni ladoo
-atta_ladoo,आटा लड्डू
-atta_ladoo,atta laddoo
-atta_ladoo,atta laddu
+aloo_pulao,Aloo chawal
+aloo_pulao,आलू पुलाव
+aloo_pulao,potato pulao
+aloo_pulao,alu pulao
 aloo_gajar_sabji,आलू गाजर की सब्ज़ी
 aloo_gajar_sabji,Gajar aloo
 aloo_gajar_sabji,aloo gajar ki shaak
 aloo_gajar_sabji,aloo gajar ki sabzi
 aloo_gajar_sabji,aloo gajar ki bhaji
+aloo_gajar_sabji,Potato and carrot fry
 aam_lassi,Mango lassi
 aam_lassi,आम लस्सी
 aam_lassi,aam chaas
 aam_lassi,aam moru
 aam_lassi,aam majjiga
-aloo_pulao,Aloo chawal
-aloo_pulao,आलू पुलाव
-aloo_pulao,potato pulao
-aloo_pulao,alu pulao
+bhuni_moongfali,Roasted peanuts
+bhuni_moongfali,भुनी मूंगफली
+bhuni_moongfali,verkadalai
+bhuni_moongfali,bhuna mungfali
+bathua_paratha,Bathue ka paratha
+bathua_paratha,बथुआ परांठा
+bathua_paratha,bathua parantha
+bathua_paratha,bathua porota
+bathua_paratha,bathua saag paratha
+bathua_paratha,Bathua greens paratha
 bathua_aloo,बथुआ आलू
 bathua_aloo,Bathua ki sabji
 bathua_aloo,Bathue ki sabji
 bathua_aloo,bathua saag aloo
 bathua_aloo,bathua alu
+bathua_aloo,Bathua greens with potato
+badam_doodh,Badam wala doodh
+badam_doodh,बादाम दूध
+badam_doodh,badam milk
+badam_doodh,almond milk
+bhutta_ubla,Challi
+bhutta_ubla,उबला भुट्टा
+bhutta_ubla,Bhutta
+bhutta_ubla,Boiled corn
+bhutta_ubla,Makki ka bhutta
 besan_cheela,बेसन चीला
 besan_cheela,Chickpea flour pancake
 besan_cheela,Besan ka cheela
 besan_cheela,Besan chilla
 besan_cheela,besan puda
 besan_cheela,gram flour cheela
-bhuni_moongfali,Roasted peanuts
-bhuni_moongfali,भुनी मूंगफली
-bhuni_moongfali,verkadalai
-bhuni_moongfali,bhuna mungfali
-bhutta_ubla,Challi
-bhutta_ubla,उबला भुट्टा
-bhutta_ubla,Bhutta
-bhutta_ubla,Boiled corn
-bhutta_ubla,Makki ka bhutta
-bathua_paratha,Bathue ka paratha
-bathua_paratha,बथुआ परांठा
-bathua_paratha,bathua parantha
-bathua_paratha,bathua porota
-bathua_paratha,bathua saag paratha
-badam_doodh,Badam wala doodh
-badam_doodh,बादाम दूध
-badam_doodh,badam milk
-badam_doodh,almond milk
 baingan_aloo,Baingan aloo ki sabji
 baingan_aloo,बैंगन आलू
 baingan_aloo,Aloo baingan
@@ -1444,6 +1874,7 @@ bread_pakoda,Bread pakora
 bread_pakoda,bread bajji
 bread_pakoda,bread bhajiya
 bread_pakoda,bread pakodi
+bread_pakoda,Bread fritters
 chole,Chole (chana masala)
 chole,छोले
 chole,Chole ki sabji
@@ -1468,6 +1899,7 @@ chole_chawal,Chhole chawal
 chole_chawal,chole bhat
 chole_chawal,chole sadam
 chole_chawal,chole bhaat
+chole_chawal,Chickpea curry with rice
 fruit_chaat,Phalon ki chaat
 fruit_chaat,फ्रूट चाट
 fruit_chaat,fruit chat
@@ -1486,24 +1918,25 @@ gobhi_matar,Gobhi matar ki sabji
 gobhi_matar,गोभी मटर
 gobhi_matar,gobhi mattar
 gobhi_matar,gobi matar
+gajar_achar,Gajar achar
+gajar_achar,Carrot pickle
+gajar_achar,गाजर का अचार
 gobhi_pakoda,गोभी पकौड़ा
 gobhi_pakoda,Gobhi ke pakode
 gobhi_pakoda,Cauliflower pakoda
 gobhi_pakoda,gobhi bajji
 gobhi_pakoda,gobhi bhajiya
-gajar_matar,Carrot peas sabji
-gajar_matar,Gajar matar ki sabji
-gajar_matar,गाजर मटर
-gajar_matar,gajar mattar
-gajar_matar,carrot matar
-gajar_achar,Gajar achar
-gajar_achar,Carrot pickle
-gajar_achar,गाजर का अचार
 gatte_ki_sabji,गट्टे की सब्ज़ी
 gatte_ki_sabji,Besan gatte
 gatte_ki_sabji,gatte ki shaak
 gatte_ki_sabji,gatte ki bhaji
 gatte_ki_sabji,gatte ki sabzi
+gatte_ki_sabji,Gram flour dumpling curry
+gajar_matar,Carrot peas sabji
+gajar_matar,Gajar matar ki sabji
+gajar_matar,गाजर मटर
+gajar_matar,gajar mattar
+gajar_matar,carrot matar
 gulab_jamun,गुलाब जामुन
 gulab_jamun,kala jamun
 gulab_jamun,gulab jamoon
@@ -1511,21 +1944,16 @@ hari_chutney,हरी चटनी
 hari_chutney,Dhaniya ki chutney
 hari_chutney,Dhaniya pudina chutney
 hari_chutney,Coriander mint chutney
-hari_mirch_achar,हरी मिर्च का अचार
-hari_mirch_achar,Green chilli pickle
-hari_mirch_achar,Mirch ka achar
 haldi_doodh,Haldi wala doodh
 haldi_doodh,हल्दी दूध
 haldi_doodh,Turmeric milk
+hari_mirch_achar,हरी मिर्च का अचार
+hari_mirch_achar,Green chilli pickle
+hari_mirch_achar,Mirch ka achar
 imli_chutney,Imli ki chutney
 imli_chutney,Tamarind chutney
 imli_chutney,इमली चटनी
 imli_chutney,Meethi chutney
-jowar_roti,Sorghum roti
-jowar_roti,Jwar di roti
-jowar_roti,ज्वार की रोटी
-jowar_roti,Jowar roti
-jowar_roti,jowar bhakri
 jowar_raab,ज्वार राब
 jowar_raab,Jwar raabdi
 jowar_raab,Jowar ki raab
@@ -1540,19 +1968,21 @@ jowar_khichdi,ज्वार खिचड़ी
 jowar_khichdi,sorghum khichdi
 jowar_khichdi,jowar khichuri
 jowar_khichdi,jowar khichri
+jowar_roti,Sorghum roti
+jowar_roti,Jwar di roti
+jowar_roti,ज्वार की रोटी
+jowar_roti,Jowar roti
+jowar_roti,jowar bhakri
 jalebi,जलेबी
 jalebi,jilebi
 jalebi,jilapi
+jalebi,Jalebi sweet
 jeera_chaach,जीरा छाछ
 jeera_chaach,Jeera chhaachh
 jeera_chaach,jeera majjiga
 jeera_chaach,jeera chaas
 jeera_chaach,jeera taak
-kala_chana_sabji,Kala chana sabji
-kala_chana_sabji,Black chickpea curry
-kala_chana_sabji,काला चना
-kala_chana_sabji,Kale chane ki sabji
-kala_chana_sabji,Black chana
+jeera_chaach,Cumin buttermilk
 kaddu_sabji,Pumpkin sabji
 kaddu_sabji,कद्दू की सब्ज़ी
 kaddu_sabji,Kaddu sabji
@@ -1563,11 +1993,17 @@ kuttu_roti,कुट्टू की रोटी
 kuttu_roti,Kuttu roti
 kuttu_roti,kuttu ki rotli
 kuttu_roti,kuttu ki poli
+kala_chana_sabji,Kala chana sabji
+kala_chana_sabji,Black chickpea curry
+kala_chana_sabji,काला चना
+kala_chana_sabji,Kale chane ki sabji
+kala_chana_sabji,Black chana
 kuttu_pakoda,Kuttu ke pakode
 kuttu_pakoda,कुट्टू पकौड़ा
 kuttu_pakoda,kuttu bajji
 kuttu_pakoda,kuttu bhajiya
 kuttu_pakoda,kuttu pakodi
+kuttu_pakoda,Buckwheat pakoda
 khajur_ladoo,खजूर लड्डू
 khajur_ladoo,Khajur ke ladoo
 khajur_ladoo,Date ladoo
@@ -1602,29 +2038,26 @@ moong_dal_cheela,Mung bean pancake
 moong_dal_cheela,मूंग दाल चीला
 moong_dal_cheela,Moong cheela
 moong_dal_cheela,mung dal cheela
-mooli_paratha,Mooli ka paratha
-mooli_paratha,Mooli wala paratha
-mooli_paratha,मूली परांठा
-mooli_paratha,Radish paratha
-mooli_paratha,mooli parantha
 mushroom_matar,Mushroom peas sabji
 mushroom_matar,मशरूम मटर
 mushroom_matar,Matar mushroom
 mushroom_matar,Khumb matar
 mushroom_matar,mushroom mattar
-mathri,Namkeen mathri
-mathri,Mathi
-mathri,मठरी
-mirchi_pakoda,Chilli pakoda
-mirchi_pakoda,Mirchi pakoda (mirchi bada)
-mirchi_pakoda,मिर्ची पकौड़ा
-mirchi_pakoda,Mirchi ke pakode
-mirchi_pakoda,mirchi bhajiya
 moong_dal_pakoda,Moong dal ke pakode
 moong_dal_pakoda,Ram ladoo
 moong_dal_pakoda,मूंग दाल पकौड़ा
 moong_dal_pakoda,moong dal bajji
 moong_dal_pakoda,moong dal bhajiya
+moong_dal_pakoda,Mung bean pakoda fritters
+mooli_paratha,Mooli ka paratha
+mooli_paratha,Mooli wala paratha
+mooli_paratha,मूली परांठा
+mooli_paratha,Radish paratha
+mooli_paratha,mooli parantha
+mathri,Namkeen mathri
+mathri,Mathi
+mathri,मठरी
+mathri,Flaky fried crackers
 matar_pulao,Peas pulao
 matar_pulao,Matar pulao (matar chawal)
 matar_pulao,मटर पुलाव
@@ -1634,6 +2067,12 @@ mooli_sabji,मूली की सब्ज़ी
 mooli_sabji,Mooli bhujia
 mooli_sabji,mooli ki sabzi
 mooli_sabji,mooli ki bhaji
+mooli_sabji,Radish fry
+mirchi_pakoda,Chilli pakoda
+mirchi_pakoda,Mirchi pakoda (mirchi bada)
+mirchi_pakoda,मिर्ची पकौड़ा
+mirchi_pakoda,Mirchi ke pakode
+mirchi_pakoda,mirchi bhajiya
 moong_dal_halwa,मूंग दाल हलवा
 moong_dal_halwa,moong dal sheera
 moong_dal_halwa,moong dal halva
@@ -1641,6 +2080,7 @@ moong_dal_halwa,moong daal halwa
 moong_dal_halwa,mung dal halwa
 mooli_achar,मूली का अचार
 mooli_achar,Mooli achar
+mooli_achar,Daikon pickle
 moong_dal_kachori,मूंग दाल कचौरी
 moong_dal_kachori,Khasta kachori
 moong_dal_kachori,mung dal kachori
@@ -1657,19 +2097,20 @@ nariyal_ladoo,Nariyal ke ladoo
 nariyal_ladoo,Coconut ladoo
 nariyal_ladoo,nariyal laddoo
 nariyal_ladoo,nariyal laddu
-namak_pare,नमक पारे
-namak_pare,Namkeen pare
-namak_pare,Namak para
 nimbu_shikanji,Shikanji
 nimbu_shikanji,Nimbu shikanji (nimbu pani)
 nimbu_shikanji,नींबू शिकंजी
 nimbu_shikanji,Lemonade
 nimbu_shikanji,neembu shikanji
+namak_pare,नमक पारे
+namak_pare,Namkeen pare
+namak_pare,Namak para
 namkeen_chawal,नमकीन चावल
 namkeen_chawal,Pyaaz tamatar chawal
 namkeen_chawal,namkeen bhat
 namkeen_chawal,namkeen bhaat
 namkeen_chawal,namkeen sadam
+namkeen_chawal,Savoury rice
 namkeen_lassi,Salted lassi
 namkeen_lassi,नमकीन लस्सी
 namkeen_lassi,namkeen majjiga
@@ -1680,11 +2121,11 @@ palak_aloo,Aloo palak
 palak_aloo,पालक आलू
 palak_aloo,Palak aloo ki sabji
 palak_aloo,spinach aloo
-pyaaz_pakoda,Pyaaz pakora
-pyaaz_pakoda,प्याज़ पकौड़ा
-pyaaz_pakoda,Onion pakoda
-pyaaz_pakoda,Pyaaz ke pakode
-pyaaz_pakoda,pyaaz bhajiya
+palak_paratha,Palak ka paratha
+palak_paratha,Spinach paratha
+palak_paratha,पालक परांठा
+palak_paratha,palak parantha
+palak_paratha,palak porota
 palak_pakoda,पालक पकौड़ा
 palak_pakoda,Palak ke pakode
 palak_pakoda,Spinach pakoda
@@ -1695,26 +2136,26 @@ pyaaz_paratha,प्याज़ परांठा
 pyaaz_paratha,Pyaaz ka paratha
 pyaaz_paratha,pyaaz porota
 pyaaz_paratha,pyaaz parantha
+pyaaz_pakoda,Pyaaz pakora
+pyaaz_pakoda,प्याज़ पकौड़ा
+pyaaz_pakoda,Onion pakoda
+pyaaz_pakoda,Pyaaz ke pakode
+pyaaz_pakoda,pyaaz bhajiya
 patta_gobhi_sabji,पत्ता गोभी की सब्ज़ी
 patta_gobhi_sabji,Cabbage sabji
 patta_gobhi_sabji,Band gobhi ki sabji
 patta_gobhi_sabji,patta gobhi ki bhaji
 patta_gobhi_sabji,patta gobhi ki sabzi
-palak_paratha,Palak ka paratha
-palak_paratha,Spinach paratha
-palak_paratha,पालक परांठा
-palak_paratha,palak parantha
-palak_paratha,palak porota
 palak_moong_dal,पालक मूंग दाल
 palak_moong_dal,palak mung dal
 palak_moong_dal,palak moong daal
 palak_moong_dal,spinach moong dal
-papdi_chaat,पापड़ी चाट
-papdi_chaat,Papri chaat
-papdi_chaat,papdi chat
 pudina_chutney,पुदीना चटनी
 pudina_chutney,Mint chutney
 pudina_chutney,Pudine ki chutney
+papdi_chaat,पापड़ी चाट
+papdi_chaat,Papri chaat
+papdi_chaat,papdi chat
 rajma,Rajmah
 rajma,Rajma curry
 rajma,राजमा
@@ -1724,16 +2165,18 @@ rajma_chawal,rajma sadam
 rajma_chawal,rajma bhat
 rajma_chawal,rajmah chawal
 rajma_chawal,rajma bhaat
+rajma_chawal,Kidney beans and rice
 sabut_urad_dal,Urad dal
 sabut_urad_dal,Black gram dal
 sabut_urad_dal,साबुत उड़द दाल
 sabut_urad_dal,Kali dal
 sabut_urad_dal,sabut urad daal
-suji_halwa,Suji ka seera
-suji_halwa,Semolina halwa
-suji_halwa,सूजी हलवा
-suji_halwa,Suji ka halwa
-suji_halwa,rava halwa
+sabudana_vada,Sabudana ke vade
+sabudana_vada,साबूदाना वड़ा
+sabudana_vada,sabudana vadai
+sabudana_vada,sabudana ambode
+sabudana_vada,sabudana garelu
+sabudana_vada,Tapioca fritters
 shalgam_sabji,Turnip sabji
 shalgam_sabji,शलजम की सब्ज़ी
 shalgam_sabji,Shalgam sabji
@@ -1744,24 +2187,14 @@ shimla_mirch_aloo,शिमला मिर्च आलू
 shimla_mirch_aloo,Aloo shimla mirch
 shimla_mirch_aloo,shimla mirch potato
 shimla_mirch_aloo,shimla mirch alu
-sabudana_khichdi,साबूदाना खिचड़ी
-sabudana_khichdi,Sabudana ki khichdi
-sabudana_khichdi,Sago khichdi
-sabudana_khichdi,sabudana khichuri
-sabudana_khichdi,sabudana khichri
-sem_phali_aloo,Sem phali ki sabji
-sem_phali_aloo,सेम फली आलू
-sem_phali_aloo,Sem ki sabji
-sem_phali_aloo,sem phali potato
-sem_phali_aloo,sem phali alu
-sabudana_vada,Sabudana ke vade
-sabudana_vada,साबूदाना वड़ा
-sabudana_vada,sabudana vadai
-sabudana_vada,sabudana ambode
-sabudana_vada,sabudana garelu
 sirka_pyaaz,सिरका प्याज़
 sirka_pyaaz,Pickled onion
 sirka_pyaaz,Sirke wala pyaaz
+suji_halwa,Suji ka seera
+suji_halwa,Semolina halwa
+suji_halwa,सूजी हलवा
+suji_halwa,Suji ka halwa
+suji_halwa,rava halwa
 shakkar_pare,Meethe pare
 shakkar_pare,Shakkar para
 shakkar_pare,शक्कर पारे
@@ -1773,9 +2206,16 @@ suji_ladoo,Suji ke ladoo
 suji_ladoo,sooji ladoo
 suji_ladoo,suji laddoo
 suji_ladoo,suji laddu
-sev_namkeen,Namkeen sev
-sev_namkeen,Sev namkeen (besan sev)
-sev_namkeen,सेव नमकीन
+sabudana_khichdi,साबूदाना खिचड़ी
+sabudana_khichdi,Sabudana ki khichdi
+sabudana_khichdi,Sago khichdi
+sabudana_khichdi,sabudana khichuri
+sabudana_khichdi,sabudana khichri
+sem_phali_aloo,Sem phali ki sabji
+sem_phali_aloo,सेम फली आलू
+sem_phali_aloo,Sem ki sabji
+sem_phali_aloo,sem phali potato
+sem_phali_aloo,sem phali alu
 samosa_aloo,Samosa
 samosa_aloo,आलू समोसा
 samosa_aloo,aloo singara
@@ -1787,6 +2227,10 @@ suji_cheela,Suji ka cheela
 suji_cheela,Rava cheela
 suji_cheela,sooji cheela
 suji_cheela,suji chilla
+suji_cheela,Semolina cheela
+sev_namkeen,Namkeen sev
+sev_namkeen,Sev namkeen (besan sev)
+sev_namkeen,सेव नमकीन
 til_ladoo,Til ke ladoo
 til_ladoo,Sesame ladoo
 til_ladoo,तिल लड्डू
@@ -1940,5 +2384,7 @@ golgappa,phulki
 chaach,buttermilk
 gehu_roti,phulka
 gehu_roti,फुल्का
+gehu_roti,Puffed whole wheat flatbread
 kheer,chawal ki kheer
 kheer,चावल की खीर
+kheer,Rice pudding
