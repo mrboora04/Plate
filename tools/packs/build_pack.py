@@ -205,7 +205,7 @@ def main(src, PACK, notion):
         entry[kind] = {"path": f"{PACK['dir']}/{kind}.csv", "sha256": hashlib.sha256(data).hexdigest()}
     if was and any(was[k] != entry[k] for k in files):
         entry["version"] += 1
-    old["packs"] = [p for p in old["packs"] if p["id"] != PACK["id"]] + [entry]
+    old["packs"] = [entry if p["id"] == PACK["id"] else p for p in old["packs"]] + ([] if was else [entry])
     manifest.write_text(json.dumps(old, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{PACK['id']} version {entry['version']}: {len(foods)} foods, {len(names)} names")
 
