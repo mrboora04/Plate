@@ -104,6 +104,7 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.play.services.barcode.scanning)
     implementation(libs.androidx.camera.view)
+    implementation(libs.androidx.concurrent.futures)
     implementation(libs.androidx.work.runtime.ktx)
     // Read steps only, with permission (premium "Burn from your real week").
     implementation(libs.androidx.health.connect)
