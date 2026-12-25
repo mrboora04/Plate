@@ -18,10 +18,10 @@ import com.mrboora.plate.ui.theme.Plate
  * (2.16.5 test). The content pads for the status and navigation bars itself.
  */
 @Composable
-fun FullScreenDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun FullScreenDialog(onDismiss: () -> Unit, dark: Boolean = false, content: @Composable () -> Unit) {
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        val light = Plate.colors.ground.luminance() > 0.5f
+        val light = !dark && Plate.colors.ground.luminance() > 0.5f
         SideEffect {
             window?.apply {
                 // Dark clock and icons on the light theme; they were white on cream.

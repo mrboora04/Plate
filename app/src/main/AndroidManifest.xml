@@ -5,7 +5,7 @@
     <!-- To say whether a food pack is downloading or waiting for internet. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- To photograph a nutrition label inside the app. Asked the first time; the photo is read on the phone and not kept. -->
+    <!-- To scan a barcode or photograph a nutrition label inside the app. Asked the first time; pictures are read on the phone and not kept. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Installs Plate's own updates from inside the app; Android still asks the user every time. -->
@@ -32,7 +32,7 @@
         <!-- Download Google's barcode scanner UI and text reader when the app is installed, so the first use is instant. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode_ui,ocr" />
+            android:value="barcode_ui,barcode,ocr" />
         <!-- Lets the camera app write a selfie into Plate's private cache. Nothing else is shared. -->
         <provider
             android:name="androidx.core.content.FileProvider"

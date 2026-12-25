@@ -142,6 +142,9 @@ private fun CheckLabel(meal: Meal, photo: LabelPhoto?, facts: LabelText.Facts?, 
     var protein by remember { mutableStateOf(say(facts?.protein)) }
     var carbs by remember { mutableStateOf(say(facts?.carbs)) }
     var fat by remember { mutableStateOf(say(facts?.fat)) }
+    // "How do you measure it?" (board LabelScanB): blank until picked, so a spice's name can start it on Spoon.
+    var picked by remember { mutableStateOf<Measure?>(null) }
+    var weighs by remember { mutableStateOf<Int?>(null) }
     var had by remember { mutableFloatStateOf(1f) }
     var sent by remember { mutableStateOf(false) }
     fun num(s: String) = s.replace(',', '.').toFloatOrNull()?.takeIf { it >= 0f }
@@ -199,6 +202,22 @@ private fun CheckLabel(meal: Meal, photo: LabelPhoto?, facts: LabelText.Facts?, 
             }
         }
     }
+    // A drink is counted in ml, cups and glasses already.
+    val how = picked ?: if (Portions.isSpice(name)) Measure.SPOON else Measure.GRAMS
+    val one = weighs ?: how.guess(name)
+    if (!ml) {
+        Text("How do you measure it?", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Measure.entries.forEach { m -> Key(m.label, how == m, Role.RadioButton) { picked = m; weighs = null } }
+        }
+        if (how.one != null) Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${how.one} weighs about", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Key("\u2212", false, Role.Button, Modifier.semantics { contentDescription = "Lighter" }) { weighs = (one - how.step(one - 1)).coerceAtLeast(1) }
+            Text("$one g", Modifier.widthIn(min = 60.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+            Key("+", false, Role.Button, Modifier.semantics { contentDescription = "Heavier" }) { weighs = (one + how.step(one)).coerceAtMost(999) }
+        }
+        Text("Next time you add it: ${how.next}", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 6.dp))
+    }
     Text("How much did you have?", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf("\u00bd" to 0.5f, "1 serving" to 1f, "1\u00bd" to 1.5f, "2" to 2f).forEach { (label, n) -> Key(label, had == n, Role.RadioButton) { had = n } }
@@ -207,13 +226,24 @@ private fun CheckLabel(meal: Meal, photo: LabelPhoto?, facts: LabelText.Facts?, 
         {
             if (all && !sent) {
                 sent = true
-                // A spice is used by the teaspoon next time, as on the old label form.
-                val measure = if (!ml && Portions.isSpice(name)) "1 teaspoon" to Portions.spoonGuess(name) else null
+                val measure = how.one?.takeIf { !ml }?.let { it to one }
                 onAdd(Barcodes.fromLabel(name.ifBlank { "My food" }, "", g!!, ml, k!!, p!!, cb!!, f!!, facts?.sugars?.takeIf { it <= cb }, measure), g * had)
             }
         },
         Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 54.dp), enabled = all,
     ) { Text(if (all) "Add ${"%,d".format((k!! * had).roundToInt())} kcal to ${meal.low}" else "Fill in the numbers", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
+}
+
+/** What the food is measured in next time, and what the amount screen then offers. */
+private enum class Measure(val label: String, val one: String?, val next: String) {
+    SPOON("Spoon", "1 teaspoon", "\u00bd tsp \u00b7 1 tsp \u00b7 1 tbsp \u00b7 grams"),
+    CUP("Cup", "1 cup", "\u00bd cup \u00b7 1 cup \u00b7 grams"),
+    PIECE("Piece", "1 piece", "1 \u00b7 2 \u00b7 3 pieces \u00b7 grams"),
+    GRAMS("Grams", null, "servings or grams");
+
+    fun guess(name: String): Int = when (this) { SPOON -> Portions.spoonGuess(name); CUP -> Portions.cupGuess(name); else -> 5 }
+    /** A cup moves by 10 g, a spoon by 1; a piece by 1 while it's small, then by 5. */
+    fun step(from: Int): Int = when (this) { CUP -> 10; PIECE -> if (from >= 20) 5 else 1; else -> 1 }
 }
 
 /** The table with a little room around it; the whole photo when its place wasn't clear. */
@@ -248,12 +278,12 @@ private fun NumberBox(label: String, value: String, unit: String, fill: Color, m
 
 // ---- The camera
 
-private fun allowed(context: Context) = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+internal fun cameraAllowed(context: Context) = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
 @Composable
 private fun LabelCamera(onPhoto: (LabelPhoto?) -> Unit, onNoCamera: () -> Unit) {
     val context = LocalContext.current
-    var may by remember { mutableStateOf(allowed(context)) }
+    var may by remember { mutableStateOf(cameraAllowed(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> may = ok; if (!ok) onNoCamera() }
     LaunchedEffect(Unit) { if (!may) ask.launch(Manifest.permission.CAMERA) }
     if (!may) { CameraFrame(busy = false, onSnap = null) {}; return }

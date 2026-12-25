@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -24,6 +26,7 @@ import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.LabelText
 import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.OrderShot
+import com.mrboora.plate.ui.screens.BarcodeFrame
 import com.mrboora.plate.ui.screens.CameraFrame
 import com.mrboora.plate.ui.screens.LabelPhoto
 import com.mrboora.plate.ui.screens.LabelScanSheet
@@ -184,6 +187,50 @@ class LabelScanTest {
         rule.onNodeWithText("Add 45 kcal to lunch").performScrollTo().performClick()
         assertEquals(100f, added.single().second, 0.01f)
         assertTrue(added.single().first.micros.isEmpty())
+    }
+
+    @Test fun measuredByTheCup() {
+        open(listOf(granola))
+        rule.onNodeWithContentDescription("Take the photo").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Next time you add it: servings or grams").assertExists()
+        rule.onNodeWithContentDescription("Food name").performTextReplacement("Honey granola")
+        rule.onNodeWithText("Cup").performScrollTo().performClick(); rule.waitForIdle()
+        val one = com.mrboora.plate.data.Portions.cupGuess("Honey granola")
+        rule.onNodeWithText("$one g").assertExists()
+        rule.onNodeWithContentDescription("Heavier").performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("${one + 10} g").assertExists()
+        rule.onNodeWithText("Add 250 kcal to lunch").performScrollTo()
+        shot("label_measure")
+        rule.onNodeWithText("Add 250 kcal to lunch").performClick()
+        val (food, amount) = added.single()
+        assertEquals("1 cup", food.servingLabel); assertEquals(one + 10f, food.servingG, 0.01f)
+        assertEquals(55f, amount, 0.01f)
+    }
+
+    @Test fun aSpiceStartsOnSpoon() {
+        open(listOf(granola), dark = true)
+        rule.onNodeWithContentDescription("Take the photo").performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("Food name").performTextReplacement("Ground cumin"); rule.waitForIdle()
+        rule.onNodeWithText("1 teaspoon weighs about").performScrollTo()
+        rule.onNodeWithText("Add 250 kcal to lunch").performScrollTo()
+        shot("label_measure_dark")
+        rule.onNodeWithText("Add 250 kcal to lunch").performClick()
+        assertEquals("1 teaspoon", added.single().first.servingLabel)
+    }
+
+    /** The barcode camera (board CanDigits): the box, zoom and light. */
+    @Test fun theTightBarcodeCamera() {
+        var zoom by androidx.compose.runtime.mutableFloatStateOf(2f); var light by androidx.compose.runtime.mutableStateOf(false); var closed = false
+        rule.setContent {
+            PlateTheme { BarcodeFrame(zoom, listOf(1f, 2f, 3f), { zoom = it }, light, { light = it }, { closed = true }) { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Gray)) } }
+        }
+        rule.waitForIdle(); shot("barcode_camera")
+        rule.onNodeWithContentDescription("Zoom 3 times").performClick()
+        rule.onNodeWithText("Light off").performClick(); rule.waitForIdle()
+        shot("barcode_camera_light")
+        rule.onNodeWithText("Light on").assertExists()
+        rule.onNodeWithContentDescription("Close").performClick()
+        assertEquals(3f, zoom); assertTrue(closed)
     }
 
     @Test fun theNewBarcodeCard() {

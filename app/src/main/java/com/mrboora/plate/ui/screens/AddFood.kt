@@ -401,8 +401,13 @@ private fun AddFoodBody(
         }
     }
 
-    /** Opens Google's camera scanner (no camera permission needed); falls back to typing the number. */
-    fun scan() {
+    var showCamera by remember { mutableStateOf(false) }
+    fun scan() { showCamera = true }
+    // Backed out of the camera (often because it wouldn't read): offer typing next.
+    fun closedCamera() { showCamera = false; unknownCode = null; scanMsg = "Camera couldn't read it? Type the 12 or 13 digits printed under the bars." }
+
+    /** Google's scanner needs no camera permission, so it stands in when Plate's own camera can't open; after it, typing the number. */
+    fun googleScan() {
         val options = com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
             .setBarcodeFormats(
                 com.google.mlkit.vision.barcode.common.Barcode.FORMAT_EAN_13,
@@ -416,8 +421,7 @@ private fun AddFoodBody(
         com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(context, options).startScan()
             .addOnSuccessListener { barcode -> barcode.rawValue?.let(::lookupScanned) }
             .addOnFailureListener { showBarcode = true }
-            // Backed out of the camera (often because it wouldn't read): offer typing next.
-            .addOnCanceledListener { unknownCode = null; scanMsg = "Camera couldn't read it? Type the 12 or 13 digits printed under the bars." }
+            .addOnCanceledListener { closedCamera() }
     }
 
     // Browsing: a shelf title ("Drinks", "Restaurants") and, for restaurants, a chain.
@@ -933,6 +937,7 @@ private fun AddFoodBody(
             }
         }
     }
+    if (showCamera) BarcodeCamera(onClose = ::closedCamera, onNoCamera = { showCamera = false; googleScan() }) { code -> showCamera = false; lookupScanned(code) }
     if (showBarcode) {
         BarcodeDialog(lookupBarcode, onDismiss = { showBarcode = false }, onOffline = { code -> showBarcode = false; unknownCode = code; scanMsg = OFFLINE }, onMissing = { code ->
             // Same next step as a scan that found nothing: add it from the label, barcode kept.
