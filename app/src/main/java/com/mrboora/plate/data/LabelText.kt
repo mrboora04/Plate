@@ -73,7 +73,7 @@ object LabelText {
     private fun energy(rows: List<String>): Float? {
         for (i in rows.indices) {
             val r = rows[i]
-            if (!ENERGY.containsMatchIn(r) || "from fat" in r || "daily" in r || "diet" in r) continue
+            if (!ENERGY.containsMatchIn(r) || "from fat" in r || "a day" in r || "diet" in r) continue
             // "Energy 2240 kJ / 535 kcal": the kcal one. "Energy (kcal) 534" and "Calories 160": the number after it.
             KCAL_UNIT.find(r)?.let { m -> number(m.groupValues[2])?.let { return it } }
             val after = r.substring(ENERGY.findAll(r).last().range.last + 1)
