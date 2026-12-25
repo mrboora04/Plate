@@ -362,7 +362,7 @@ private fun Island(dotX: Float?, foods: List<FoodEntry>?, screen: Float) {
 }
 
 /** How many foods the island lists before the rest become "+2 more". */
-private const val ISLAND_FOODS = 6
+private const val ISLAND_FOODS = 5
 
 /** "Masala chai · 1 cup" for one food; for more, one bulleted line each (Boora, Dec 25). */
 internal fun islandLines(foods: List<FoodEntry>): List<String> =
