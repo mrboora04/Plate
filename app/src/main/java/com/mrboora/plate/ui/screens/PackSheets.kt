@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -26,9 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -38,10 +33,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,27 +43,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.mrboora.plate.data.FoodItem
-import com.mrboora.plate.data.Meal
-import com.mrboora.plate.data.PackFood
 import com.mrboora.plate.data.Packs
-import com.mrboora.plate.data.Portions
 import com.mrboora.plate.data.Spelling
-import com.mrboora.plate.ui.components.PlateCard
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PosterType
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 /*
  * Food packs as pop-ups over the screens that were already there (board "Food packs", Boora's OK
- * Dec 22): which foods are yours, one food with its amount, and the places on Profile.
+ * Dec 22): which foods are yours, and the places on Profile.
  */
 
 private val Plum = Color(0xFF6E1E42)
@@ -151,100 +135,8 @@ private fun ColumnScope.YourState(place: Packs.Place, onPick: () -> Unit, onComm
     if (!here) TextButton({ onAskFor(typed.trim()) }, Modifier.align(Alignment.CenterHorizontally), enabled = typed.isNotBlank()) { Text("Ask for my state") }
 }
 
-/** One food from a pack: its numbers, how much in its own serving, and ghee on top where that's eaten. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PackFoodSheet(
-    food: PackFood, addOn: PackFood?, meal: Meal,
-    /** The amount to start from, when it was opened from a row that says one; null is one serving. */
-    startAmount: Float? = null,
-    onDismiss: () -> Unit,
-    /** What to log, and how much in its own unit (g, or ml for a drink). */
-    onAdd: (FoodItem, Float) -> Unit,
-) {
-    val c = Plate.colors
-    val perUnit = Portions.gramsPerMl(food.food)
-    var servings by rememberSaveable(food.id) {
-        mutableFloatStateOf(startAmount?.let { (it * perUnit / food.servingG * 2).roundToInt() / 2f }?.coerceIn(0.5f, 9f) ?: 1f)
-    }
-    var spoons by rememberSaveable(food.id) { mutableIntStateOf(0) }
-    var added by remember { mutableStateOf(false) }
-    val grams = food.servingG * servings
-    val extra = if (addOn != null) addOn.servingG * spoons else 0f
-    fun sum(of: FoodItem.(Float) -> Float) = (food.food.of(grams) + (addOn?.food?.of(extra) ?: 0f)).roundToInt()
-
-    PackSheet(onDismiss) {
-        Text(food.food.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Text(listOf(food.hindi, food.english).filter { it.isNotBlank() }.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = c.muted)
-
-        @Composable fun Numbers(modifier: Modifier) = Column(
-            modifier.border(1.5.dp, c.ink, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        ) {
-            Row {
-                Text("≈${sum { kcalFor(it) }}", Modifier.alignByBaseline(), style = PosterType.title)
-                Text("kcal", Modifier.alignByBaseline().padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
-            }
-            HorizontalDivider(Modifier.padding(top = 6.dp), 4.dp, c.ink)
-            MacroLine("Protein", sum { proteinFor(it) }, c.protein)
-            MacroLine("Carbs", sum { carbsFor(it) }, c.carbs)
-            MacroLine("Fat", sum { fatFor(it) }, c.fat)
-        }
-        @Composable fun Amount(modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(food.amountText(servings), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-            Text("${grams.roundToInt()} ${if (food.drink) "ml" else "g"}", style = MaterialTheme.typography.bodyMedium, color = c.muted)
-        }
-        @Composable fun Step(sign: String, name: String, enabled: Boolean, by: Float) = IconButton(
-            { servings = (servings + by).coerceIn(0.5f, 9f) }, Modifier.size(52.dp), enabled,
-            colors = IconButtonDefaults.iconButtonColors(containerColor = c.card, contentColor = c.accent, disabledContainerColor = c.card.copy(alpha = 0.4f), disabledContentColor = c.accent.copy(alpha = 0.4f)),
-        ) { Text(sign, Modifier.semantics { contentDescription = name }, style = MaterialTheme.typography.headlineSmall) }
-
-        if (LocalDensity.current.fontScale > 1.25f) Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Numbers(Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(40.dp)).background(c.track).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Step("−", "Less", servings > 0.5f, -0.5f)
-                Amount(Modifier.weight(1f))
-                Step("+", "More", servings < 9f, 0.5f)
-            }
-        } else Row(Modifier.padding(top = 14.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Numbers(Modifier.weight(1f).fillMaxHeight())
-            Column(
-                Modifier.width(104.dp).fillMaxHeight().clip(RoundedCornerShape(40.dp)).background(c.track).padding(6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Step("+", "More", servings < 9f, 0.5f)
-                Amount(Modifier.padding(vertical = 4.dp))
-                Step("−", "Less", servings > 0.5f, -0.5f)
-            }
-        }
-        if (addOn != null) {
-            Text("${addOn.food.name} on top", Modifier.padding(top = 14.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                (0..3).forEach { n -> PlaceChip(if (n == 0) "None" else addOn.amountText(n.toFloat()), spoons == n, Role.RadioButton) { spoons = n } }
-            }
-        }
-        Text(com.mrboora.plate.data.Sources.numbersLine(food.food).orEmpty(), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
-        WideButton("Add to ${meal.low}") {
-            // The pop-up is still there while it slides away; a second tap must not add it twice.
-            if (!added) {
-                added = true
-                val logged = if (addOn != null && spoons > 0) Packs.with(food, grams, addOn, extra) else food.food
-                onAdd(logged, (grams + extra) / Portions.gramsPerMl(logged))
-            }
-        }
-    }
-}
-
-@Composable
-private fun MacroLine(name: String, grams: Int, color: Color) {
-    Row(Modifier.padding(top = 8.dp).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(5.dp).fillMaxHeight().background(color))
-        Text(name, Modifier.weight(1f).padding(start = 9.dp, top = 3.dp, bottom = 3.dp), style = MaterialTheme.typography.bodyLarge)
-        Text("$grams g", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun PlaceChip(text: String, on: Boolean, role: Role = Role.Checkbox, onClick: (() -> Unit)?) {
+internal fun PlaceChip(text: String, on: Boolean, role: Role = Role.Checkbox, onClick: (() -> Unit)?) {
     val c = Plate.colors
     val shape = RoundedCornerShape(24.dp)
     val tap = when {

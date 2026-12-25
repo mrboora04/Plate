@@ -31,10 +31,24 @@ MICROS = {"fibre_g": "fibre", "sugars_g": "sugars", "satfat_g": "satfat", "sodiu
           "vitC_mg": "vitC", "vitD_ug": "vitD", "vitE_mg": "vitE", "vitK_ug": "vitK", "vitB6_mg": "vitB6",
           "vitB12_ug": "vitB12", "folate_ug": "folate"}
 OUT = ["id", "category", "kind", "add_to", "name", "hindi", "english", "serving", "serving_g",
-       "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "micros_100g", "status"]
+       "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "micros_100g", "status", "from"]
 # Cooking destroys part of these, and the recipes add up raw ingredients. Unknown is better than too
 # high, so cooked foods say "No info" until the cooking losses are worked out.
 COOKING_LOSS = {"vitC", "folate"}
+# Where a food's numbers come from, for the line under its amount (nutrition's wording, Dec 25). The rest are recipes.
+PRODUCT_LABEL = {"doodh_toned", "doodh_full_cream", "gai_ka_doodh", "bhains_ka_doodh", "doodh_standardised", "doodh_double_toned", "doodh_skimmed", "paneer_plain"}
+HEALTH_CANADA = {"ubla_chawal", "anda_plain", "anda_ubla", "bread_slice", "brown_bread", "cheese_slice", "cheeni", "shahad", "ghee", "peanut_butter",
+                 "chicken_plain", "mutton_plain", "machhli_plain", "jhinga_plain", "ubli_shakarkandi"}
+
+
+def comes_from(food):
+    """"lab" only while the calories are still the ones that were compared with the lab's."""
+    checked = {r["id"]: float(r["kcal_100g_checked"]) for r in rows(pathlib.Path(__file__).with_name("lab_checked.csv"))}
+    if food["id"] in checked and abs(checked[food["id"]] - float(food["kcal_100g"])) <= 1:
+        return "lab"
+    if food["id"] in PRODUCT_LABEL:
+        return "label"
+    return "health_canada" if food["category"] == "fruit" or food["id"] in HEALTH_CANADA else "recipe"
 
 
 def rows(path):
@@ -175,6 +189,8 @@ def main(src, PACK, notion):
     bad = list(problems(foods, names))
     if bad:
         sys.exit("Not written:\n  " + "\n  ".join(bad))
+    for f in foods:
+        f["from"] = comes_from(f)
     out = ROOT / "packs" / PACK["dir"]
     out.mkdir(parents=True, exist_ok=True)
     files = {"foods": text(OUT, foods), "names": text(["food_id", "search_name"], names)}

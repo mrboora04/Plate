@@ -330,7 +330,7 @@ class PacksTest {
 
     private fun aFood(dark: Boolean, name: String) {
         openSaag(dark, name)
-        rule.onNodeWithText("Estimate, not checked yet").assertExists()
+        rule.onNodeWithText("Estimate from a usual recipe.").assertExists()
         rule.onNodeWithText("1 tsp").performScrollTo().performClick()
         shot("packs_food$name")
         rule.onNodeWithText("Add to lunch").performScrollTo().performClick()
@@ -343,11 +343,11 @@ class PacksTest {
     @Test fun aFoodWithGheeDark() = aFood(true, "_dark")
     @Test fun aFoodWithGheeInLargeText() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); aFood(false, "_large_text") }
 
-    @Test fun halfABowlIsTheLeast() {
+    @Test fun halfABowl() {
         openSaag(false, "")
-        rule.onNodeWithContentDescription("Less").performClick()
-        rule.onNodeWithText("½ bowl").assertIsDisplayed()
-        rule.onNodeWithText("Add to lunch").performClick()
+        rule.onNodeWithText("½ bowl").performClick()
+        rule.onNodeWithText("½ bowl · 100 g").assertIsDisplayed()
+        rule.onNodeWithText("Add to lunch").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals("Sarson ka saag" to 100f, logged!!.first.name to logged!!.second)
         assertNull(kept)

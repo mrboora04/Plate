@@ -560,7 +560,8 @@ private fun MealsCard(
             val food by androidx.compose.runtime.produceState<com.mrboora.plate.data.FoodItem?>(null, e) { value = foodFor(e) }
             food?.let { f ->
                 val time = java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a"))
-                AmountSheet(
+                // What's left counts this food at its new amount, not twice.
+                androidx.compose.runtime.CompositionLocalProvider(LocalDayLeft provides LocalDayLeft.current?.plus(e.kcal)) { AmountSheet(
                     f, initial = e.grams, onDismiss = { editing = null },
                     editing = LoggedEdit(
                         "${e.meal.label} · $time", e.meal,
@@ -568,7 +569,7 @@ private fun MealsCard(
                         onRemove = { onDelete(e); editing = null },
                         onAnother = { onDuplicate(e); editing = null },
                     ),
-                ) { _, amount -> onSetAmount(e, amount); editing = null }
+                ) { _, amount -> onSetAmount(e, amount); editing = null } }
             }
         }
         else AmountDialog(e, onDismiss = { editing = null }) { onSetAmount(e, it); editing = null }

@@ -1,6 +1,5 @@
 package com.mrboora.plate.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,10 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -25,12 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.FoodEntry
 import com.mrboora.plate.data.FoodItem
@@ -46,60 +40,31 @@ class AddFlow(
     /** Back to Today; everything logged since that time is lit. */
     val landed: (since: Long) -> Unit,
     val takeBack: (FoodItem, since: Long) -> Unit,
+    /** A pack's food with ghee on it: the plain food to keep, and the row to log. */
+    val addWith: (plain: FoodItem, logged: FoodItem, amount: Float, Meal) -> Unit = { _, logged, amount, meal -> add(logged, amount, meal) },
 )
 
 val LocalAddFlow = androidx.compose.runtime.compositionLocalOf<AddFlow?> { null }
 
-/** Set when Add food sits above the tab bar; told when a food's page wants the whole screen. */
-val LocalAddTabs = androidx.compose.runtime.compositionLocalOf<((Boolean) -> Unit)?> { null }
+/** Add food sits above the tab bar. */
+val LocalAddTabs = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** Rows added with + on this visit, by food key: when, so ✓ can take exactly that one back. */
 internal class AddedRows(val meal: Meal, val since: Map<String, Long>)
 internal val LocalAddedRows = androidx.compose.runtime.compositionLocalOf<AddedRows?> { null }
 
-/** The meal on the amount screen: worked out from the time, or picked. */
-internal class MealPick(val meal: Meal, val picked: Boolean, val onPick: (Meal) -> Unit)
+/** The meal on the amount pop-up; [onPick] is null when it can't be changed there. */
+internal class MealPick(val meal: Meal, val onPick: ((Meal) -> Unit)?)
 internal val LocalMealPick = androidx.compose.runtime.compositionLocalOf<MealPick?> { null }
 
 /** "lunch", "snacks". */
 internal val Meal.low get() = label.lowercase()
-
-/** Why this meal, said out loud. */
-fun whyMeal(picked: Boolean, hour: Int = java.time.LocalTime.now().hour): String = when {
-    picked -> "You picked this"
-    hour in 4..10 -> "Picked because it's morning"
-    hour in 11..15 -> "Picked because it's lunchtime"
-    hour == 16 -> "Picked because it's between lunch and dinner"
-    hour in 17..21 -> "Picked because it's evening"
-    else -> "Picked because it's late. Missed dinner? Change it"
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MealChips(meal: Meal, onPick: (Meal) -> Unit, modifier: Modifier = Modifier) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Meal.entries.forEach { m -> FilterChip(m == meal, { onPick(m) }, label = { Text(m.label) }) }
-    }
-}
-
-/** "For Lunch · Picked because it's lunchtime · Change". */
-@Composable
-internal fun MealRow(pick: MealPick, modifier: Modifier = Modifier) {
-    val c = Plate.colors
-    var open by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.ground).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Schedule, null, Modifier.size(20.dp), tint = c.ink)
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp)) {
-                Text("For ${pick.meal.label}", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    // Opened before the hour changed over, or for a set meal: the time isn't the reason.
-                    if (!pick.picked && pick.meal != Meal.forNow()) "Not right? Change it" else whyMeal(pick.picked),
-                    style = MaterialTheme.typography.bodySmall, color = c.muted)
-            }
-            TextButton({ open = !open }) { Text(if (open) "Done" else "Change") }
-        }
-        if (open) MealChips(pick.meal, { pick.onPick(it); open = false })
     }
 }
 

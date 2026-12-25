@@ -34,7 +34,6 @@ import com.mrboora.plate.ui.screens.AddFlow
 import com.mrboora.plate.ui.screens.AddFoodScreen
 import com.mrboora.plate.ui.screens.Landed
 import com.mrboora.plate.ui.screens.TodayScreen
-import com.mrboora.plate.ui.screens.whyMeal
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PlateTheme
 import org.junit.Assert.assertEquals
@@ -117,24 +116,20 @@ class AddedFlowTest {
         open()
         rule.onNodeWithText("Moong Dal").performClick()
         rule.waitForIdle()
-        // The row said 250 g; the plain serving, so the page opens on last time.
-        rule.onNodeWithText("Same as last time").performClick()
-        rule.waitForIdle(); shot("dal_amount")
+        // The row said 250 g, the plain serving, so the pop-up opens on last time.
+        rule.onNodeWithText("330 g, same as last time", substring = true).assertExists()
+        shot("dal_amount")
         rule.onNodeWithText("Other ways to measure").performScrollTo().performClick()
         rule.waitForIdle(); shot("dal_amount_other_ways")
         rule.onNodeWithText("Your hand").performScrollTo().performClick()
         rule.waitForIdle(); shot("dal_amount_your_hand")
         assertTrue(has("Fist"))
         assertTrue(!has("Palm"))
-        rule.onNodeWithText("My katori").performScrollTo().performClick()
-        rule.onNodeWithContentDescription("More").performScrollTo().performClick()
+        rule.onNodeWithText("2 katoris").performScrollTo().performClick()
+        // Lunch, then dinner.
+        rule.onNodeWithContentDescription("Lunch").performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Change").performScrollTo().performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Dinner").performScrollTo().performClick()
-        rule.waitForIdle()
-        assertTrue(has("You picked this"))
-        rule.onNodeWithText("Add 2 katoris to dinner").performScrollTo().performClick()
+        rule.onNodeWithText("Add to dinner").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(1, added.size)
         assertEquals(Meal.DINNER, added[0].third)
@@ -149,10 +144,9 @@ class AddedFlowTest {
         rule.waitForIdle(); shot("milk_kinds")
         rule.onNodeWithText("Skim").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Exact amount").performClick()
-        rule.onNodeWithContentDescription("More").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("More").performClick()
         rule.waitForIdle(); shot("milk_amount_exact")
-        rule.onNodeWithText("Add 275 ml to lunch").performScrollTo().performClick()
+        rule.onNodeWithText("Add to lunch").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(listOf(Triple("Milk, fluid, skim, 0.1% M.F.", 275f, Meal.LUNCH)), added)
     }
@@ -222,18 +216,11 @@ class AddedFlowTest {
                 editing = com.mrboora.plate.ui.screens.LoggedEdit("Breakfast · 8:10 AM", Meal.BREAKFAST, onMove = {}, onRemove = {}, onAnother = {}),
             ) { _, _ -> }
         }
-        // 118 g is none of the sizes: it says so instead of lighting "Regular 120 g".
+        // 118 g is none of the sizes: it says so instead of "1 banana".
         rule.onNodeWithText("118 g").assertExists()
-        rule.onNodeWithText("Move to another meal").performClick()
+        rule.onNodeWithText("Move to another meal").performScrollTo().performClick()
         rule.waitForIdle(); shot("edit_sheet_move" + if (dark) "_dark" else "")
     }
     @Test fun editSheetLight() = editSheet(false)
     @Test fun editSheetDark() = editSheet(true)
-
-    @Test fun theReasonFitsTheMealItPicked() {
-        (0..23).forEach { h ->
-            val word = when (Meal.forNow(h)) { Meal.BREAKFAST -> "morning"; Meal.LUNCH -> "lunchtime"; Meal.DINNER -> "evening"; Meal.SNACK -> if (h == 16) "between" else "late" }
-            assertTrue("$h", word in whyMeal(false, h))
-        }
-    }
 }

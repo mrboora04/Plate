@@ -563,7 +563,11 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun fruitsHad(): Set<String> = withContext(Dispatchers.Default) { com.mrboora.plate.data.Mix.fruitsHad(dao.allSaved().map { it.name }) }
 
-    suspend fun foodsLogged(): Set<String> = withContext(Dispatchers.Default) { dao.allSaved().map { it.name }.toSet() }
+    /** Every food had before, in small letters, and how many times it was logged. */
+    suspend fun foodsLogged(): Map<String, Int> = withContext(Dispatchers.Default) {
+        val times = dao.timesLogged().first().groupingBy { it.name.substringAfter('|') }.fold(0) { n, row -> n + row.n }
+        dao.allSaved().associate { it.name.trim().lowercase() to 1 } + times
+    }
 
     fun forgetFood(food: FoodItem) = viewModelScope.launch { dao.deleteFood(food.key) }
 

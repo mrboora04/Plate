@@ -192,7 +192,7 @@ class ScreenshotTest {
         val rice = FoodItem("Rice, white, long-grain, cooked", kcal100 = 130f, protein100 = 2.7f, carbs100 = 28f, fat100 = 0.3f, servingG = 195f, servingLabel = "250 ml")
         androidx.compose.foundation.layout.Column(Modifier.padding(20.dp_)) {
             androidx.compose.material3.Text(rice.name, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
-            com.mrboora.plate.ui.screens.MeasuredAmount(rice, "195") {}
+            com.mrboora.plate.ui.screens.AmountSheet(rice, initial = 195f, onDismiss = {}, inline = true) { _, _ -> }
         }
     }
 

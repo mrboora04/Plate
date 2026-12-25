@@ -3,55 +3,69 @@ package com.mrboora.plate
 import androidx.test.core.app.ApplicationProvider
 import com.mrboora.plate.data.AmountTiles
 import com.mrboora.plate.data.CanadianFoods
+import com.mrboora.plate.data.FoodCatalog
 import com.mrboora.plate.data.FoodEntry
 import com.mrboora.plate.data.FoodItem
+import com.mrboora.plate.data.HomemadeHelp
 import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.MilkKinds
 import com.mrboora.plate.data.WaterContainers
 import com.mrboora.plate.data.Yours
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The milk and dal amount screens and "Yours" on Add food (boards MilkFix, DalFix, AddHome). */
+/** What the amount pop-up offers, the milk kinds and "Yours" on Add food (boards NextAmount, MilkFix, AddHome). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AmountTilesTest {
     private val cnf by lazy { CanadianFoods(ApplicationProvider.getApplicationContext()) }
     private val dal = FoodItem("Moong dal", kcal100 = 100f, protein100 = 6f, carbs100 = 15f, fat100 = 2f, servingG = 250f, servingLabel = "250 ml")
     private val katori = WaterContainers.Container("Katori", 180, true)
-    private fun weights(tiles: List<AmountTiles.Tile>) = tiles.mapNotNull { it.each }
+    private fun names(c: AmountTiles.Choices) = c.tiles.map { "${it.name} · ${it.sub}" }
 
-    @Test fun dalHasFourChoicesAndNoRepeatedWeight() {
-        val t = AmountTiles.bowl(dal, last = 330f, mine = WaterContainers.defaults + katori)
-        assertEquals(listOf("last", "bowl", "half", "exact"), t.map { it.key })
-        assertEquals("My katori", t[1].name)
-        assertEquals(weights(t).distinct(), weights(t))
-        // Last time was exactly the bowl: said once, and nothing under "Other ways" repeats a choice.
-        val same = AmountTiles.bowl(dal, last = 180f, mine = listOf(katori))
-        assertEquals(1, same.count { it.each == 180f })
-        val (bowls, kitchen, hand) = AmountTiles.others(dal, same, listOf(katori))
-        assertTrue((bowls + kitchen + hand).none { it.each in weights(same) })
+    @Test fun dalIsMeasuredInYourBowl() {
+        assertEquals(listOf("½ bowl", "1 bowl", "1½ bowls", "2 bowls"), AmountTiles.of(dal).tiles.map { it.name })
+        val t = AmountTiles.of(dal, mine = WaterContainers.defaults + katori)
+        assertEquals(listOf("½ katori", "1 katori", "1½ katoris", "2 katoris"), t.tiles.map { it.name })
+        assertEquals("1 katori · ${t.one!!.toInt()} g", t.sayAll(t.one!!))
+        assertEquals("330 g", t.sayAll(330f))
+        // Nothing under "Other ways" repeats a chip.
+        val (bowls, kitchen, hand) = AmountTiles.others(dal, t.tiles, listOf(katori))
+        assertTrue((bowls + kitchen + hand).none { it.each in t.tiles.map { x -> x.each } })
     }
 
-    @Test fun amountsAreSaidInWords() {
-        val t = AmountTiles.bowl(dal, null, emptyList())
-        assertEquals("2 bowls", AmountTiles.say(t.first { it.key == "bowl" }, 2, null, "g"))
-        assertEquals("1½ bowls", AmountTiles.say(t.first { it.key == "half" }, 3, null, "g"))
-        assertEquals("330 g", AmountTiles.say(t.first { it.key == "exact" }, 1, 330f, "g"))
-        val m = AmountTiles.milk(listOf(WaterContainers.Container("Bottle", 500), WaterContainers.Container("Glass", 300)))
-        assertEquals(listOf("½ cup", "1 cup", "My glass", "Exact amount"), m.map { it.name })
-        assertEquals("300 ml · yours", m[2].sub)
-        assertEquals("2 glasses", AmountTiles.say(m[2], 2, null, "ml"))
-        // No size of their own yet: no tile that repeats 1 cup.
-        assertEquals(listOf("half", "cup", "exact"), AmountTiles.milk(WaterContainers.defaults).map { it.key })
-        assertEquals("cup" to 2, AmountTiles.match(m, 500f))
-        assertNull(AmountTiles.match(m, 330f))
+    @Test fun breadIsCountedAndFruitHasSizes() {
+        val roti = AmountTiles.of(FoodCatalog.foods.first { it.name == "Roti / chapati" })
+        assertTrue(roti.counted)
+        assertEquals("roti", roti.unit)
+        assertEquals(listOf("1 roti", "2 rotis", "3 rotis", "4 rotis"), roti.tiles.map { it.name })
+        assertEquals("2 rotis", roti.sayAll(roti.one!! * 2))
+        val banana = AmountTiles.of(FoodCatalog.foods.first { it.name == "Banana" })
+        assertFalse(banana.counted)
+        assertEquals(3, banana.sizes.size)
+        assertEquals("1 banana · 120 g", banana.sayAll(120f))
+        assertEquals("118 g", banana.sayAll(118f))
+    }
+
+    @Test fun drinksAreInCupsAndYourGlass() {
+        val milk = cnf.byName("Milk, fluid, partly skimmed, 2% M.F.")!!
+        assertEquals(listOf("½ cup · 125 ml", "1 cup · 250 ml", "2 cups · 500 ml", "1½ cups · 375 ml"), names(AmountTiles.of(milk, mine = WaterContainers.defaults)))
+        val mine = AmountTiles.of(milk, mine = listOf(WaterContainers.Container("Bottle", 500), WaterContainers.Container("Glass", 300)))
+        assertTrue(names(mine).toString(), "My glass · 300 ml" in names(mine))
+        assertEquals("275 ml", mine.sayAll(275f))
+    }
+
+    @Test fun homemadeIsInGramsWithLastTime() {
+        val sabji = FoodItem("Aloo sabji", "Homemade", 200f, 4f, 20f, 9f, 200f, perItem = true, source = FoodItem.Source.CUSTOM)
+        val t = AmountTiles.of(sabji, help = HomemadeHelp(lastGrams = 270f, fitsGrams = 330f))
+        assertEquals(200f, t.tiles[0].each)
+        assertEquals(listOf("Last time · 270 g", "Fits today · 330 g"), names(t).slice(1..2))
+        assertEquals("g", t.unit)
     }
 
     @Test fun milkMenuHasOnlyMilkYoursFirst() {

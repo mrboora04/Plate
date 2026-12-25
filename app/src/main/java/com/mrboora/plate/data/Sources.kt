@@ -25,7 +25,7 @@ object Sources {
         food.origin == MENU && food.isEstimate -> "Estimated from the dish"
         food.origin == MENU -> "${food.brand} menu"
         food.origin == PLATE -> "Plate's estimate"
-        food.origin == PACK -> "Estimate, not checked yet"
+        food.origin == PACK -> "Estimate"
         food.origin.isNotBlank() -> food.origin
         else -> null
     }
@@ -38,13 +38,24 @@ object Sources {
     fun numbersLine(food: FoodItem): String? = when {
         food.origin == "Label" -> "From the label"
         food.source == FoodItem.Source.CUSTOM -> "Your recipe"
-        food.origin == PACK -> "Estimate, not checked yet"
+        food.origin == PACK -> packLine(food)
         food.isEstimate || food.origin == PLATE -> "Plate's estimate"
         food.origin == MENU -> "From the restaurant's menu"
         food.origin == "Open Food Facts" -> "From the label (Open Food Facts)"
         food.origin == "Health Canada" -> "Health Canada values for ${plainName(food.name)}"
         food.origin.isNotBlank() -> "From ${food.origin}"
         else -> null
+    }
+
+    /** A pack says for each food what its numbers were made from (nutrition's wording, Dec 25). */
+    private fun packLine(food: FoodItem): String {
+        val f = Packs.find(food.key)
+        return when (f?.from) {
+            "lab" -> "Estimate. Close to an Indian lab test."
+            "label" -> "Estimate from a product label."
+            "health_canada" -> "Health Canada values for ${plainName(f.english.ifBlank { food.name })}"
+            else -> "Estimate from a usual recipe."
+        }
     }
 
     /** "Milk, 2%" → "2% milk", "Cheese, blue" → "blue cheese"; longer names stay as they are. */

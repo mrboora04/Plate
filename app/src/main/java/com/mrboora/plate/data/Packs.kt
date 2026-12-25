@@ -40,6 +40,8 @@ data class PackFood(
     val drink: Boolean,
     /** Goes on these foods instead of being eaten alone (ghee on a roti). */
     val addTo: Set<String> = emptySet(),
+    /** Where the numbers come from: "lab", "label", "health_canada", or a usual recipe. */
+    val from: String = "",
 ) {
     val isAddOn: Boolean get() = addTo.isNotEmpty()
 
@@ -368,6 +370,7 @@ object Packs {
                 ),
                 r["hindi"].orEmpty(), r["english"].orEmpty(), names[id].orEmpty(), serving, grams, drink,
                 r["add_to"].orEmpty().split('|').filter { it.isNotBlank() }.toSet(),
+                r["from"].orEmpty(),
             )
         }
     }
