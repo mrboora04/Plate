@@ -194,7 +194,7 @@ private fun PickRow(p: EatOut.Pick, extra: Boolean, open: Boolean, onWhy: () -> 
             val d = p.dish
             Text(
                 if (p.menu != null || d == null) "We use the number you typed, and remember it for next time."
-                else (if (p.like) "Counted like ${d.name.lowercase()}, the closest you picked. " else "") + "%,d kcal is from ${d.source}".format(d.kcal(p.n).roundToInt()) +
+                else (if (p.like) "Counted like ${d.name.lowercase()}, the closest you picked. " else "") + "%,d".format(d.kcal(p.n).roundToInt()) + " kcal is from ${d.source}" +
                     (if (extra && d.savoury) ", plus ${(d.extraKcal * p.n).roundToInt()} for extra butter." else ".") + " Restaurants vary.",
                 style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp),
             )

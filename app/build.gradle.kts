@@ -98,6 +98,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.services.code.scanner)
+    // Reads the words on an order screenshot, on the phone (board OrderShot).
+    implementation(libs.play.services.text.recognition)
     implementation(libs.androidx.work.runtime.ktx)
     // Read steps only, with permission (premium "Burn from your real week").
     implementation(libs.androidx.health.connect)

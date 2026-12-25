@@ -408,21 +408,53 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** ml of a drink → the grams its per-100 g values need (250 ml milk = 258 g); anything else as is. */
     private fun w(food: FoodItem, amount: Float) = com.mrboora.plate.data.Portions.weight(food, amount)
 
+    private fun entryOf(day: Long, meal: Meal, food: FoodItem, grams: Float, at: Long = System.currentTimeMillis()) =
+        FoodEntry(
+            day = day, meal = meal, name = food.name, brand = food.brand, grams = grams,
+            unit = if (food.perItem) "item" else if (com.mrboora.plate.data.Portions.isDrink(food)) "ml" else "g",
+            portion = grams,
+            kcal = food.kcalFor(w(food, grams)), protein = food.proteinFor(w(food, grams)),
+            carbs = food.carbsFor(w(food, grams)), fat = food.fatFor(w(food, grams)),
+            micros = com.mrboora.plate.data.Micro.encode(com.mrboora.plate.data.Micro.forAmount(food, grams)),
+            kind = com.mrboora.plate.data.AddHabit.kindOf(food, fromPot = food.perItem &&
+                com.mrboora.plate.data.Leftovers.load(getApplication()).any { it.key == food.key }),
+            createdAt = at,
+        )
+
+    /** An order read from a shared picture, waiting for "Add what I ate" (board OrderShot). */
+    private val _order = MutableStateFlow<com.mrboora.plate.data.OrderShot.Order?>(null)
+    val order: StateFlow<com.mrboora.plate.data.OrderShot.Order?> = _order
+    fun closeOrder() { _order.value = null }
+
+    fun readOrder(uri: android.net.Uri) = viewModelScope.launch {
+        val app = getApplication<android.app.Application>()
+        val read = runCatching { com.mrboora.plate.data.OrderReader.read(app, uri) }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            _notice.value = if ((it as? com.google.mlkit.common.MlKitException)?.errorCode == com.google.mlkit.common.MlKitException.UNAVAILABLE)
+                "Getting Plate's text reader ready. Share the picture again in a minute." else "Couldn't read that picture. Try another one."
+            return@launch
+        }
+        val menus = restaurantChains().associate { it.name to restaurantMenu(it.name) }
+        val found = withContext(Dispatchers.Default) { com.mrboora.plate.data.OrderShot.read(read.lines, menus, read.bill) }
+        if (found.rows.isEmpty()) _notice.value = "Couldn't find any food in that picture." else _order.value = found
+    }
+
+    /** What was eaten from an order, on the day and at the time it was ordered. */
+    fun addOrder(at: java.time.LocalDateTime, eaten: List<Pair<FoodItem, Int>>) = viewModelScope.launch {
+        val day = at.toLocalDate().toEpochDay()
+        val time = at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        dao.deleteEstimates(day)
+        eaten.forEach { (food, n) ->
+            dao.addEntry(entryOf(day, Meal.forNow(at.hour), food, n * com.mrboora.plate.data.Portions.usual(food).second, time))
+            rememberFood(food)
+        }
+        _day.value = day
+    }
+
     /** [remember]: false for a one-off ("Just this once"), so it isn't kept among your foods. */
     fun addEntry(meal: Meal, food: FoodItem, grams: Float, remember: Boolean = true) = viewModelScope.launch {
         dao.deleteEstimates(_day.value)
-        dao.addEntry(
-            FoodEntry(
-                day = _day.value, meal = meal, name = food.name, brand = food.brand, grams = grams,
-                unit = if (food.perItem) "item" else if (com.mrboora.plate.data.Portions.isDrink(food)) "ml" else "g",
-                portion = grams,
-                kcal = food.kcalFor(w(food, grams)), protein = food.proteinFor(w(food, grams)),
-                carbs = food.carbsFor(w(food, grams)), fat = food.fatFor(w(food, grams)),
-                micros = com.mrboora.plate.data.Micro.encode(com.mrboora.plate.data.Micro.forAmount(food, grams)),
-                kind = com.mrboora.plate.data.AddHabit.kindOf(food, fromPot = food.perItem &&
-                    com.mrboora.plate.data.Leftovers.load(getApplication()).any { it.key == food.key }),
-            )
-        )
+        dao.addEntry(entryOf(_day.value, meal, food, grams))
         if (remember) rememberFood(food)
         // Eating from a pot leaves fewer leftovers (per-portion foods only).
         if (food.perItem) {

@@ -14,6 +14,7 @@ class MainActivity : ComponentActivity() {
         com.mrboora.plate.data.MenuUpdates.schedule(this)
         takeUpdateRequest(intent)
         takeShortcut(intent)
+        takeOrder(intent)
         takeInstallStatus(intent)
         com.mrboora.plate.widget.Shortcuts.publish(this)
         // Plate's words are English, so the layout stays left-to-right on Arabic, Hebrew and Urdu phones.
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         takeUpdateRequest(intent)
         takeShortcut(intent)
+        takeOrder(intent)
         takeInstallStatus(intent)
     }
 
@@ -56,7 +58,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** A picture shared to Plate: an order screenshot or a photo of a bill. Only another app's content, never a file path. */
+    private fun takeOrder(intent: android.content.Intent?) {
+        if (intent?.action != android.content.Intent.ACTION_SEND) return
+        val uri = androidx.core.content.IntentCompat.getParcelableExtra(intent, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        if (uri?.scheme == "content" && uri.authority?.startsWith(packageName) == false) sharedOrder.value = uri
+        intent.action = android.content.Intent.ACTION_MAIN
+        intent.removeExtra(android.content.Intent.EXTRA_STREAM)
+    }
+
     companion object {
+        val sharedOrder = androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null)
         val updateRequested = androidx.compose.runtime.mutableStateOf(false)
         val shortcut = androidx.compose.runtime.mutableStateOf<String?>(null)
     }

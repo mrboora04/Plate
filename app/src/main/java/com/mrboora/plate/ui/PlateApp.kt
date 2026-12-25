@@ -289,6 +289,19 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         }
     }
 
+    // A picture shared to Plate: read on the phone, then the order opens over Today (board OrderShot).
+    val sharedOrder by com.mrboora.plate.MainActivity.sharedOrder
+    androidx.compose.runtime.LaunchedEffect(sharedOrder) {
+        val uri = sharedOrder ?: return@LaunchedEffect
+        com.mrboora.plate.MainActivity.sharedOrder.value = null
+        nav.popBackStack(Tab.TODAY.route, false)
+        if (com.mrboora.plate.data.Premium.on.value) vm.readOrder(uri)
+        else snackbar.showSnackbar("Reading an order is part of Plate premium.", withDismissAction = true)
+    }
+    val order by vm.order.collectAsStateWithLifecycle()
+    /** An ordered food Plate has no menu numbers for, searched for on Add food. */
+    var orderSearch by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+
     // ---- Food requests. Plate can't see whether the email was sent, so it asks when you come back,
     // and only then saves the request (Profile's "Waiting") and offers a heads-up when it's in.
     // Before (test 2.15.24), a discarded email still showed as Waiting, and the notification
@@ -367,6 +380,18 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     var foodPage by remember { mutableStateOf(false) }
     var addOpened by remember { androidx.compose.runtime.mutableLongStateOf(Long.MAX_VALUE) }
     val showBar = Tab.entries.any { it.route == route } || (onAddFood && !foodPage)
+    // Hidden, not closed, while a food from it is being looked up on Add food.
+    order?.takeIf { !onAddFood }?.let { o ->
+        com.mrboora.plate.ui.screens.OrderSheet(
+            o, onDismiss = vm::closeOrder,
+            onBuild = { name ->
+                vm.showDay(o.time().toLocalDate().toEpochDay())
+                orderSearch = name
+                nav.navigate("add/${Meal.forNow(o.time().hour).name}")
+            },
+            onAdd = vm::addOrder,
+        )
+    }
     // Where the tab bar's bubble last was, so coming back from Add food slides it home.
     var barLast by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var barPick by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
@@ -666,11 +691,14 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 val meal = entry.arguments?.getString("meal")?.let { runCatching { Meal.valueOf(it) }.getOrNull() } ?: Meal.SNACK
                 val opened = androidx.compose.runtime.saveable.rememberSaveable { System.currentTimeMillis() }
                 androidx.compose.runtime.SideEffect { addOpened = opened }
+                val asked = remember { orderSearch }
+                androidx.compose.runtime.LaunchedEffect(Unit) { orderSearch = "" }
                 val below = if (foodPage) 0.dp else pad.calculateBottomPadding()
                 Box(Modifier.padding(bottom = below).consumeWindowInsets(PaddingValues(bottom = below))) {
                 androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalAddTabs provides { open: Boolean -> foodPage = open }) {
                 AddFoodScreen(
                     meal = meal,
+                    startQuery = asked,
                     dayText = dayLabel(day),
                     recent = recent,
                     searchLocal = vm::searchLocal,

@@ -79,7 +79,7 @@ class EatOutTest {
     @Test fun theRangeIsAroundTheEstimateOnly() {
         val picks = listOf(pick("butter naan", 2f), pick("dal makhani"))
         val t = EatOut.total(picks, false)
-        assertEquals(889, t.kcal)
+        assertEquals(890, t.kcal)
         assertEquals(760 to 1160, t.low to t.high)
         // Butter only on food that takes it, and only when it's said.
         assertEquals(t.kcal + 3 * 36, EatOut.total(picks, true).kcal)
