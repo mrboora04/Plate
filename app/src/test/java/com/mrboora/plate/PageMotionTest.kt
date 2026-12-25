@@ -150,7 +150,8 @@ class PageMotionTest {
     @Test fun waterPoursIn() {
         openToday()
         rule.mainClock.autoAdvance = false
-        rule.runOnUiThread { water.value = 1250 }
+        rule.runOnUiThread { water.value = 1250; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
         rule.mainClock.advanceTimeBy(220)
         shot("water_filling")
         rule.mainClock.advanceTimeBy(2_500)
