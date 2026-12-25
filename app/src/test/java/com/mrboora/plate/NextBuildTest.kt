@@ -229,7 +229,7 @@ class NextBuildTest {
             TodayScreen(profileOf(), Nutrition.targets(profileOf()), today.toEpochDay(), three, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true)
         }
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithContentDescription("Honey Cruller Donut, ${com.mrboora.plate.ui.screens.timeText(three[0])}", substring = true).performClick()
+        rule.onNodeWithContentDescription("Honey Cruller Donut and 2 more, ${com.mrboora.plate.ui.screens.timeText(three[0])}").performClick()
         rule.mainClock.advanceTimeBy(1200)
         listOf("Honey Cruller Donut", "Double Double Coffee", "Chicken Wrap").forEach { rule.onNodeWithText("\u2022 $it", substring = true).assertExists() }
         shot("day_island_list$name", settle = false)
