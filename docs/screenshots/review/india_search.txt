@@ -14,7 +14,7 @@ dosa [6 of 12]: Sada dosa/259 · Anda dosa/399 · Ada dosa/346 · Set dosa/338 �
 idli [4 of 7]: Idli/197 · Rava idli/277 · Idli upma/431 · Idli sambar/506 · Imli chawal/526 · Imli sharbat/175 · Imli chutney/88
 biryani [6 of 10]: Anda biryani/609 · Veg biryani/515 · Machhli biryani/688 · Soya biryani/602 · Chicken biryani/609 · Jhinga biryani/584 · Kappa biriyani/633 · Mutton biryani/700 · Paneer biryani/720
 rajma [6 of 6]: Rajma/241 · Rajma aloo/353 · Rajma soup/321 · Rajma chawal/479 · Rajma chaat/258 · Rajma masala/332
-chole [5 of 6]: Chole/262 · Chole chawal/501 · Chana chaat/295 · Chole kulche/610 · Chole bhature/585 · Murgh musallam/513
+chole [6 of 7]: Chole/262 · Aloo chana/371 · Chole chawal/501 · Chana chaat/295 · Chole kulche/610 · Chole bhature/585 · Murgh musallam/513
 samosa [3 of 3]: Aloo samosa/271 · Samosa chaat/570 · Samosa plate/404
 sabji [6 of 35]: Aloo ki sabji/182 · Tori ki sabji/105 · Ghiye ki sabji/95 · Bhindi ki sabji/141 · Karele ki sabji/121 · Arbi ki sabji/252 · Poori sabji/511 · Soya sabji/192 · Suran sabji/271
 boiled egg [1 of 1]: Ubla anda/167
@@ -43,4 +43,4 @@ bhindi [6 of 8]: Bhindi ki sabji/141 · Dal bhindi/249 · Aloo bhindi/181 · Bhi
 ladyfinger [1 of 1]: Bhindi ki sabji/141
 okra [4 of 4]: Bhindi ki sabji/141 · Bhindi masala/135 · Bhinda bataka/229 · Bendakaya pulusu/238
 pakora [3 of 20]: Kadhi pakora/258 · Bread pakoda/362 · Pyaaz pakoda/273 · Aloo pakoda/367 · Soya pakoda/403 · Chana pakoda/492 · Matar pakoda/360 · Gobhi pakoda/265 · Kuttu pakoda/294
-9 ms a search
+12 ms a search
