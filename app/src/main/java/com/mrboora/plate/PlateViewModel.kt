@@ -785,9 +785,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     )
     val nutrientSettings: StateFlow<NutrientSettings> = _nutrientSettings
 
-    private fun dri(file: String) = getApplication<Application>().assets.open(file).bufferedReader().useLines { com.mrboora.plate.data.NutrientGoals.parse(it) }
-    private val driRows by lazy { dri("dri_targets.csv") }
-    private val driRowsIndia by lazy { dri("dri_targets_india.csv") }
+    private val driRows by lazy {
+        getApplication<Application>().assets.open("dri_targets.csv").bufferedReader().useLines { com.mrboora.plate.data.NutrientGoals.parse(it) }
+    }
     val avoidTags by lazy {
         getApplication<Application>().assets.open("foods_i_dont_eat.csv").bufferedReader().useLines { com.mrboora.plate.data.FoodsIDontEat.parse(it) }
     }
@@ -795,8 +795,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** The person's own targets by age and sex, with saturated fat from today's kcal target. */
     fun nutrientGoals(kcal: Int): com.mrboora.plate.data.NutrientGoals {
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return com.mrboora.plate.data.NutrientGoals.LABEL
-        val goals = com.mrboora.plate.data.NutrientGoals
-        return if (_country.value == "IN") goals.forPerson(driRowsIndia, p.sex, p.age, kcal, goals.INDIA) else goals.forPerson(driRows, p.sex, p.age, kcal)
+        return com.mrboora.plate.data.NutrientGoals.forPerson(driRows, p.sex, p.age, kcal, india = _country.value == "IN")
     }
 
     /** What the multivitamin adds on [day], or nothing. */
