@@ -191,9 +191,13 @@ object AmountTiles {
         fun add(t: Tile) { if (all.none { same(it.each, t.each) }) all += t }
         if (last != null && last > 0f) add(Tile("last", "Same as last time", "${n(last)} $unit", last))
         fun serving(key: String, x: Float) = pack.amountText(x).replaceFirstChar(Char::uppercase).let { Tile(key, it, "${n((each * x * 10).roundToInt() / 10f)} $unit", each * x) }
-        add(serving("serving", 1f)); add(serving("half", 0.5f))
+        // Your own bowl goes before half of ours once last time takes a place.
+        fun half() = add(serving("half", 0.5f))
+        add(serving("serving", 1f))
+        if (last == null) half()
         if (!pack.drink) mine.filter { it.bowl }.forEach { b -> bowlGrams(food, pack, b.ml)?.let { g -> add(Tile("b:${b.name}", "My ${b.name.trim().lowercase().removePrefix("my ")}", "${n(g)} g · yours", g)) } }
         else sizes(food, mine).forEach(::add)
+        half()
         val t = all.take(3)
         val left = all.drop(3)
         return Choices(
