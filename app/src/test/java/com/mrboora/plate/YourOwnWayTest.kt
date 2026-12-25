@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -141,6 +142,13 @@ class YourOwnWayTest {
         Explain.level.value = null
         Explain.load(app)
         assertEquals(Explain.Level.NUMBERS, Explain.level.value)
+    }
+    @Test fun closingTheQuestionIsNotAnAnswer() {
+        food()
+        val dismiss = androidx.compose.ui.semantics.SemanticsActions.Dismiss
+        rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(dismiss)).onFirst().performSemanticsAction(dismiss); settle()
+        gone("How should Plate explain food?")
+        assertEquals(null, Explain.level.value)
     }
     @Test fun explainDark() { Explain.level.value = Explain.Level.SIMPLE; food(true); rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple_dark") }
     @Test fun explainAskDark() { food(true); shot("explain_ask_dark") }

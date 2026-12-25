@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
@@ -59,8 +61,9 @@ internal fun FoodExplained(food: FoodItem, amount: Float, modifier: Modifier = M
     val items = remember(food, amount, goals) { Explain.top(food, amount, goals) }
     if (items.isEmpty()) return
     val picked by Explain.level
-    // Closing the question without an answer keeps the names and percentages the app always showed.
-    if (picked == null) AskHowToExplain(onDismiss = { Explain.set(context, Explain.Level.BASICS) }) { Explain.set(context, it) }
+    // Closing the question isn't an answer: this food shows names and percentages, the next one asks again.
+    var closed by remember(food.key) { mutableStateOf(false) }
+    if (picked == null && !closed) AskHowToExplain(onDismiss = { closed = true }) { Explain.set(context, it) }
     val level = picked ?: Explain.Level.BASICS
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEachIndexed { i, it -> ItemCard(it, level, tints(c)[i % 3]) }
@@ -108,7 +111,7 @@ internal fun AskHowToExplain(onDismiss: () -> Unit, onPick: (Explain.Level) -> U
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 18.dp)) {
             Text("How should Plate explain food?", style = PosterType.section, modifier = Modifier.padding(bottom = 6.dp))
             ExplainChoices(null, onPick)
-            Text("Asked once. Change it any time in Profile.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 12.dp))
+            Text("Pick once. Change it any time in Profile.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 12.dp))
         }
     }
 }
