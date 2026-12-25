@@ -261,7 +261,7 @@ private fun Notes(food: FoodItem, weight: Float) {
         food.isEstimate && food.brand == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES -> note("≈ = estimated from the dish and a typical cup.")
         food.isEstimate && food.origin == Sources.MENU && !Sources.platesOwn(food) -> note("≈ = estimated from the dish and serving size; this restaurant doesn't publish nutrition info.")
         food.isEstimate && food.origin != Sources.PACK -> note("≈ = an estimate.")
-        food.estimated.isNotEmpty() -> note("≈ = not published by the restaurant; worked out from its calories, protein and fat.")
+        food.estimated.isNotEmpty() && food.origin != Sources.PACK -> note("≈ = not published by the restaurant; worked out from its calories, protein and fat.")
     }
     MicroLine(food, weight)
     if (food.unknown.isNotEmpty()) note("– = not published${if (food.source == FoodItem.Source.ONLINE) "" else " by the restaurant"}; counted as 0 in your totals.")

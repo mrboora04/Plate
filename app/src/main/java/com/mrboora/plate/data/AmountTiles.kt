@@ -157,7 +157,7 @@ object AmountTiles {
 
     private fun sizes(food: FoodItem, mine: List<WaterContainers.Container>) = Portions.drinkSizes(food, mine).map { s ->
         tile(s.name, s.name, "${n(s.ml)} ml" + if (s.mine) " · yours" else "", s.ml)
-    }
+    }.let { all -> all.filterIndexed { i, t -> all.take(i).none { same(it.each, t.each) } } } // A glass of their own that holds a cup is the cup.
 
     private fun beer(food: FoodItem): Choices {
         val (two, rest) = BeerList.choices(food) ?: (listOf(food.servingG.roundToInt()) to emptyList())
@@ -246,7 +246,7 @@ object AmountTiles {
         val kitchen = Portions.kitchen(food).map { tile("k:${it.name}", it.name, (if (it.exact) "" else "≈") + "${n(it.grams)} g", it.grams) }
         // A food listed by the cup is often had by the half.
         if (said != null && "cup" in said) kitchen.firstOrNull { it.name == "½ cup" }?.let(::add)
-        add(plain(100f)); add(plain(50f))
+        add(plain(100f)); add(plain(50f)); add(plain(200f))
         val t = all.take(3)
         val hand = Portions.hand(food).map { Tile("h:${it.name}", it.name, "${it.means} · ${if (it.exact) "" else "≈"}${n(it.grams)} g", it.grams, by = it.name.lowercase()) }
         return Choices(
