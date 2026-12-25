@@ -1,5 +1,16 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalFocusManager
+import com.mrboora.plate.ui.components.raised
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,28 +87,71 @@ import kotlin.math.roundToInt
 
 /** One food on the plate. [usual] is where it started; [usualName] what that amount is called. */
 internal class MealRow(val label: String, val said: String, val food: FoodItem, val usual: Float, private val usualName: String, start: Float = usual) {
-    var text by mutableStateOf(gramsText(start))
+    /** Grams in one roti, slice or egg, for food you count; null is weighed in grams. So is a typed weight that isn't near a whole or half piece. */
+    val piece: Float? = food.servingG.takeIf { p -> (com.mrboora.plate.data.Portions.countUnit(food) != null || (breadOf(food) != null && p > 0f)) && kotlin.math.abs(start / p * 2 - (start / p * 2).roundToInt()) < 0.05f }
+    private val each = piece ?: 1f
+    /** What one is called beside the number: "roti", "naan", "egg". */
+    val one: String? = if (piece == null) null else breadOf(food) ?: com.mrboora.plate.data.Portions.noun(food)?.takeIf { it.length <= 8 }
+    /** Chosen on a ready plate; emptying the box to type a new number keeps it there. */
+    var on by mutableStateOf(start > 0f)
+    /** What's in the box: a number of pieces, or grams. */
+    var text by mutableStateOf(gramsText(start / each))
     /** Starts off the plate: + puts its usual amount on. */
     private val offered = start == 0f
-    val grams: Float get() = text.replace(',', '.').toFloatOrNull()?.coerceIn(0f, 2000f) ?: 0f
+    val grams: Float get() = text.replace(',', '.').toFloatOrNull()?.times(each)?.coerceIn(0f, 2000f) ?: 0f
     val name: String get() = said.ifBlank { label }.replaceFirstChar { it.uppercase() }
     val note: String
         get() = when {
             grams == 0f -> "Left out"
+            piece != null -> gramsText(grams / each) + " " + com.mrboora.plate.data.Portions.noun(food).orEmpty().let { n -> if (grams <= each || n.endsWith("s")) n else if (n.endsWith("y")) n.dropLast(1) + "ies" else n + "s" }
             gramsText(grams) != gramsText(usual) -> "Your amount"
             else -> usualName
         }
     /** A quarter of the usual amount, to the nearest 5 g; half for spoons of oil and ghee. */
-    val step: Float = if (label == "Oil" || label == "Ghee") (usual / 2).coerceAtLeast(2.5f) else ((usual / 20).roundToInt() * 5f).coerceAtLeast(5f)
-    fun add(by: Float) { text = gramsText(if (offered && grams == 0f && by > 0f) usual else (grams + by).coerceIn(0f, 2000f)) }
+    val step: Float = piece ?: if (label == "Oil" || label == "Ghee") (usual / 2).coerceAtLeast(2.5f) else ((usual / 20).roundToInt() * 5f).coerceAtLeast(5f)
+    fun add(by: Float) { text = gramsText((if (offered && grams == 0f && by > 0f) usual else (grams + by).coerceIn(0f, 2000f)) / each); on = grams > 0f }
+    /** Its usual amount, or off the plate. */
+    fun put(there: Boolean) { text = gramsText((if (there) usual else 0f) / each); on = there }
 }
+
+private val BREADS = listOf("roti", "chapati", "naan", "paratha", "kulcha", "puri", "bhatura")
+
+/** The bread a food is, so it's counted and never weighed. */
+internal fun breadOf(food: FoodItem): String? = plateName(food).lowercase().let { n -> if (n.contains(" with ")) null else BREADS.firstOrNull { Regex("\\b$it\\b").containsMatchIn(n) } }?.let { if (it == "chapati") "roti" else it }
+
+/** "Naan, garlic" for Health Canada's "Indian, bread, naan, garlic (includes roasted onion)". */
+internal fun plateName(food: FoodItem): String {
+    val parts = food.name.substringBefore(" (").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    val own = if (parts.any { it.equals("Indian", true) }) parts.filterNot { it.equals("Indian", true) || it.equals("bread", true) }.take(2) else parts.take(1)
+    return own.joinToString(", ").ifBlank { food.name }.replaceFirstChar { it.uppercase() }
+}
+
+/** Health Canada's naan is a 177 g "1 large"; a counted one is the app's own everyday piece, same numbers per 100 g. */
+internal fun usualBread(food: FoodItem): FoodItem =
+    if (!food.name.contains("Indian,") || breadOf(food) == null) food
+    else com.mrboora.plate.data.FoodCatalog.foods.firstOrNull { it.name.equals(plateName(food), true) } ?: food
+
+/** What was on earlier dhaba plates, for the gold edges: Plate saves a meal's totals, not its foods. */
+internal object PlateHad {
+    private const val KEY = "foods"
+    private fun prefs(context: android.content.Context) = context.getSharedPreferences("dhaba_had", android.content.Context.MODE_PRIVATE)
+    fun load(context: android.content.Context): Set<String> = prefs(context).getStringSet(KEY, null).orEmpty().toSet()
+    fun add(context: android.content.Context, labels: List<String>) = prefs(context).edit().putStringSet(KEY, load(context) + labels).apply()
+
+    /** Had on a plate before, or logged by itself: "Dal (lentil curry)" is Dal, "Rice pudding" isn't Rice. */
+    fun had(label: String, food: FoodItem, plates: Set<String>, logged: Set<String>): Boolean =
+        label in plates || logged.any { n -> n.equals(food.name, true) || n.split(',', '&', '(', '/').any { it.trim().equals(label, true) } }
+}
+
+/** Names of the foods logged before. */
+val LocalFoodsLogged = staticCompositionLocalOf<suspend () -> Set<String>> { { emptySet() } }
 
 /** A plate the page opens with, and the name it starts with, which can be changed. */
 internal class ReadyMeal(val name: String, val rows: List<MealRow>)
 
 /** Only the word itself, or "dhaba food": "chicken thali" is a dish to read. */
 internal fun isPlateWord(query: String): Boolean =
-    Regex("""(?:dhaba|dhabha|thali|thaali)(?: (?:meal|food|khana|plate))?""").matches(query.trim().lowercase())
+    Regex("""(?:dhaba|dhabha|dabha|thali|thaali)(?: (?:meal|food|khana|plate))?""").matches(query.trim().lowercase())
 
 /** A usual dhaba plate: dal, a paneer sabji and two rotis; the rest is listed at none, one tap away. */
 internal suspend fun dhabaPlate(foods: Map<String, FoodItem>, dish: suspend (String) -> FoodItem?): ReadyMeal {
@@ -107,6 +161,7 @@ internal suspend fun dhabaPlate(foods: Map<String, FoodItem>, dish: suspend (Str
         row("Dal", foods["Dal (lentil curry)"], 200f, "1 bowl", true),
         row("Matar paneer", dish("Matar Paneer"), 200f, "1 cup", true),
         row("Roti", foods["Roti / chapati"], 80f, "2 rotis", true),
+        row("Lassi", dish("Meethi lassi"), 250f, "1 glass", false),
         row("Mix veg", dish("Mix Veg Sabji"), 200f, "1 cup", false),
         row("Rice", foods["Basmati rice, cooked"], 160f, "1 cup", false),
         row("Curd", foods["Curd / dahi"], 125f, "½ cup", false),
@@ -208,6 +263,8 @@ internal fun HomeMealScreen(
     onRequest: () -> Unit,
     /** Opens with this plate instead of what was typed. */
     ready: ReadyMeal? = null,
+    /** What the search on a ready plate finds: dishes as well as ingredients. */
+    searchDishes: suspend (String) -> List<FoodItem> = searchIngredients,
     /** Tests and screenshots: draw in place, without the dialog window. */
     inline: Boolean = false,
 ) {
@@ -219,16 +276,20 @@ internal fun HomeMealScreen(
     // With very large text the label and buttons would leave the list no room: scroll it all together.
     val big = LocalDensity.current.fontScale >= 1.5f
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var searching by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+
     fun save() {
         val used = rows.filter { it.grams > 0f }
+        if (ready != null) PlateHad.add(context, used.map { it.label })
         val name = if (ready != null) named.trim().ifBlank { ready.name } else MixNames.home(draft, used.map { it.label to it.said })
         onSave(Mix.build(name, used.map { Mix.Part(it.food, it.grams) }, 1, unit = draft.template?.unit ?: "plate"))
     }
 
     val label: @Composable () -> Unit = {
-        if (ready != null) OutlinedTextField(named, { named = it.take(60) }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Name") }, singleLine = true)
         HomemadeTotals(t, null, Modifier.padding(top = 12.dp), title = if (ready != null) "Your plate" else "Homemade")
-        Text(if (ready != null) "Usual amounts, so an estimate. Change what was on your plate." else "Usual amounts. Change any that differ.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 12.dp))
+        if (ready == null) Text("Usual amounts. Change any that differ.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 12.dp))
         if (draft.unknown.isNotEmpty()) Text(
             "Plate doesn't know " + draft.unknown.joinToString(", ") { "\u201c$it\u201d" } + ". Add something close if it's in the dish.",
             style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp),
@@ -236,15 +297,16 @@ internal fun HomeMealScreen(
     }
 
     val list: @Composable () -> Unit = {
-        rows.forEach { r ->
+        if (ready != null) PlatePicker(rows, searchDishes, searching, { searching = it })
+        rows.filter { ready == null || it.on }.forEach { r ->
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f).alpha(if (r.grams == 0f) 0.6f else 1f)) {
                     Text(r.name, style = MaterialTheme.typography.bodyLarge)
-                    Text(r.note, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    if (ready == null || r.one == null) Text(r.note, style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
-                Stepper("\u2212", "Less ${r.name}", r.grams > 0f) { r.add(-r.step) }
+                Stepper("\u2212", "Less ${r.name}", r.grams > 0f, raised = ready != null) { r.add(-r.step) }
                 Row(
-                    Modifier.width(78.dp).heightIn(min = 44.dp).background(c.card, RoundedCornerShape(12.dp))
+                    Modifier.width(if (ready != null && r.one != null) (78 * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)).dp else 78.dp).heightIn(min = 44.dp).background(c.card, RoundedCornerShape(12.dp))
                         .border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -252,22 +314,28 @@ internal fun HomeMealScreen(
                         r.text, { new -> r.text = new.filter { it.isDigit() || it == '.' || it == ',' }.take(6) }, singleLine = true,
                         textStyle = MaterialTheme.typography.titleMedium.copy(color = c.ink, textAlign = TextAlign.End),
                         cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f).semantics { contentDescription = "Grams of ${r.name}" },
+                        modifier = Modifier.weight(1f).semantics { contentDescription = "${if (r.piece != null) "Number" else "Grams"} of ${r.name}" },
                     )
-                    Text("g", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(start = 3.dp))
+                    if (ready != null && r.one != null) Text(r.one, style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1, modifier = Modifier.padding(start = 3.dp))
+                    if (r.piece == null) Text("g", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(start = 3.dp))
                 }
-                Stepper("+", "More ${r.name}", true) { r.add(r.step) }
+                Stepper("+", "More ${r.name}", true, raised = ready != null) { r.add(r.step) }
             }
             HorizontalDivider(color = c.line)
         }
-        TextButton({ adding = true }, contentPadding = PaddingValues(0.dp)) { Text("Add something") }
+        if (ready == null) TextButton({ adding = true }, contentPadding = PaddingValues(0.dp)) { Text("Add something") }
+        else {
+            Text("Usual amounts, so an estimate.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 12.dp))
+            OutlinedTextField(named, { named = it.take(60) }, Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), label = { Text("Name") }, singleLine = true)
+        }
     }
 
     val foot: @Composable () -> Unit = {
         Button(::save, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp), enabled = t.grams > 0f) {
             Text(if (t.grams > 0f) "Add to ${meal.label.lowercase()}" else "Add something first")
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        // While searching, the room above the keyboard is for what was found.
+        if (!searching) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             TextButton(onLabel) { Text("Scan a label") }
             TextButton(onRequest) { Text("Ask us to add it") }
         }
@@ -284,7 +352,7 @@ internal fun HomeMealScreen(
             if (big) Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { label(); list(); foot() }
             else {
                 label()
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { list() }
+                Column(Modifier.weight(1f).verticalScroll(scroll)) { list() }
                 foot()
             }
         }
@@ -298,13 +366,127 @@ internal fun HomeMealScreen(
 }
 
 @Composable
-private fun Stepper(sign: String, says: String, enabled: Boolean, onClick: () -> Unit) {
+private fun Stepper(sign: String, says: String, enabled: Boolean, raised: Boolean = false, onClick: () -> Unit) {
     val c = Plate.colors
-    Box(
+    val touch = remember { MutableInteractionSource() }
+    if (raised) Box(
+        Modifier.size(44.dp, 47.dp).alpha(if (enabled) 1f else 0.35f).raised(false, CircleShape, touch)
+            .clickable(touch, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = says },
+        contentAlignment = Alignment.Center,
+    ) { Text(sign, style = MaterialTheme.typography.titleLarge, color = c.accent, fontWeight = FontWeight.Bold) }
+    else Box(
         Modifier.size(44.dp).alpha(if (enabled) 1f else 0.35f).background(c.track, CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = says },
         contentAlignment = Alignment.Center,
     ) { Text(sign, style = MaterialTheme.typography.titleLarge, color = c.accent, fontWeight = FontWeight.Bold) }
+}
+
+/**
+ * The top of a dhaba plate (board DhabaTop): search in the bar itself, up to three dishes under it,
+ * then the usual foods as chips. A chosen one stays pushed in; a gold edge means it was had before.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun PlatePicker(rows: MutableList<MealRow>, search: suspend (String) -> List<FoodItem>, open: Boolean, onOpen: (Boolean) -> Unit) {
+    val c = Plate.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val logged = LocalFoodsLogged.current
+    val offered = remember { rows.toList() }
+    val had by produceState(emptySet<String>()) {
+        val names = logged()
+        val plates = PlateHad.load(context)
+        value = offered.filter { PlateHad.had(it.label, it.food, plates, names) }.map { it.label }.toSet()
+    }
+    var q by remember { mutableStateOf("") }
+    var found by remember { mutableStateOf<List<FoodItem>?>(null) }
+    val focus = LocalFocusManager.current
+    val field = remember { FocusRequester() }
+    fun close() { q = ""; focus.clearFocus(); onOpen(false) }
+    LaunchedEffect(q, open) {
+        if (!open) return@LaunchedEffect
+        found = if (q.isBlank()) SUGGESTED.mapNotNull { word -> search(word).firstOrNull { plateName(it).contains(word, true) } }.map(::usualBread) else search(q).map(::usualBread)
+    }
+    PlateCard(Modifier.padding(top = 10.dp), padding = 14.dp) {
+        val touch = remember { MutableInteractionSource() }
+        val dark = c.ground.luminance() < 0.5f
+        Column(
+            Modifier.fillMaxWidth().then(
+                if (open) RoundedCornerShape(26.dp).let { Modifier.padding(bottom = 3.dp).clip(it).background(if (dark) c.line else c.card).border(2.dp, c.ink, it) }
+                else Modifier.raised(false, RoundedCornerShape(32.dp), touch),
+            ),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(touch, null) { field.requestFocus() }.padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.size(48.dp).background(c.accent, CircleShape), contentAlignment = Alignment.Center) { Lens(c.onAccent) }
+                Column(Modifier.weight(1f)) {
+                    val style = MaterialTheme.typography.titleMedium.copy(color = c.ink)
+                    BasicTextField(
+                        q, { q = it.take(40); onOpen(true) }, singleLine = true, textStyle = style, cursorBrush = SolidColor(c.accent),
+                        modifier = Modifier.fillMaxWidth().focusRequester(field).onFocusChanged { if (it.isFocused) onOpen(true) }.semantics { contentDescription = "Search dhaba food" },
+                        decorationBox = { inner -> Box { if (q.isEmpty()) Text("Had something else there?", style = style); inner() } },
+                    )
+                    Text(if (open) "Tap a dish to add it" else "Naan, raita, lassi\u2026", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+            }
+            if (open) Column(Modifier.padding(horizontal = 14.dp)) {
+                val chosen = rows.filter { it.on }.map { it.food.name }.toSet()
+                val shown = found?.filter { it.name !in chosen }?.distinctBy { plateName(it).lowercase() }?.take(3)
+                shown?.forEach { f ->
+                    HorizontalDivider(color = c.ink.copy(alpha = 0.12f))
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(role = Role.Button, onClickLabel = "Add") {
+                            // One of the chips, or taken off before: the same row again.
+                            val row = rows.firstOrNull { it.food.name == f.name }
+                            if (row != null) row.put(true) else rows.add(MealRow(plateName(f), "", f, usualOf(f), f.servingLabel + raw(f)))
+                            close()
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                            Text(plateName(f), style = MaterialTheme.typography.bodyLarge)
+                            Text("${f.servingLabel.ifBlank { "${gramsText(usualOf(f))} g" }}, about ${f.kcalFor(usualOf(f)).roundToInt()} kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        }
+                        Box(Modifier.size(30.dp).background(c.accent, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { Text("+", style = MaterialTheme.typography.titleMedium, color = c.onAccent) }
+                    }
+                }
+                if (q.isNotBlank() && shown?.isEmpty() == true) Text("Nothing found. Try another word.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(color = c.ink.copy(alpha = 0.12f))
+                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { close() }, contentAlignment = Alignment.CenterStart) {
+                    Text("Close", style = MaterialTheme.typography.labelLarge, color = c.muted)
+                }
+            }
+        }
+        if (had.isNotEmpty()) Text("Gold edge: you have had it before", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 10.dp))
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Your usual foods first.
+            offered.sortedByDescending { it.label in had }.forEach { r ->
+                val press = remember(r) { MutableInteractionSource() }
+                Box(
+                    Modifier.heightIn(min = 47.dp).raised(r.on, RoundedCornerShape(10.dp), press, ring = if (r.label in had) HadGold else c.line)
+                        .toggleable(r.on, press, LocalIndication.current, role = Role.Checkbox) { r.put(it) }.padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(if (r.on) "\u2713  ${r.label}" else r.label, style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+    }
+}
+
+/** Shown before anything is typed; what's on the plate already is left out. */
+private val SUGGESTED = listOf("naan", "raita", "lassi", "paratha", "chai")
+
+private fun usualOf(f: FoodItem): Float = f.servingG.takeIf { it > 0f } ?: 100f
+
+/** The board's own magnifier, drawn with a light on the glass. */
+@Composable
+private fun Lens(colour: Color) = androidx.compose.foundation.Canvas(Modifier.size(26.dp)) {
+    val u = size.width / 26
+    fun line(w: Float) = androidx.compose.ui.graphics.drawscope.Stroke(w * u, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    fun at(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * u, y * u)
+    drawCircle(colour, 7.4f * u, at(11f, 11f), style = line(2.8f))
+    drawLine(colour, at(16.6f, 16.6f), at(22f, 22f), 3.8f * u, androidx.compose.ui.graphics.StrokeCap.Round)
+    drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(7.6f * u, 9.6f * u); cubicTo(8.2f * u, 8f * u, 9.5f * u, 7f * u, 11.1f * u, 6.8f * u) }, colour, style = line(1.8f))
 }
 
 /** The ingredient search, over the meal. */

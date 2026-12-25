@@ -118,13 +118,16 @@ fun ProgressScreen(
     onUnlockSelfies: () -> Unit = {},
     /** Cards whose selfie starts out shown (screenshots). */
     selfiesOpen: Set<Long> = emptySet(),
-    /** "Your log vs your scale" card, given what opens the weight dialog; empty to leave it out. */
+    /** Where "Your log vs your scale" stands, for its row on the weight card; null leaves the row out. */
+    logScaleSays: String? = null,
+    /** That row's pop-up, given what opens the weight dialog. */
     logScale: @Composable (onAddWeight: () -> Unit) -> Unit = {},
     /** Premium: the calendar card slides on to nutrients (board NutriClear); null keeps the calendar alone. */
     slides: ProgressNutrients? = null,
 ) {
     val c = Plate.colors
     var logging by remember { mutableStateOf(startLogging) }
+    var comparing by rememberSaveable { mutableStateOf(false) }
     var weightOpen by rememberSaveable { mutableStateOf(false) }
     var shown by rememberSaveable { mutableStateOf(14) }
     val byDay = remember(history) { history.associateBy { it.day } }
@@ -138,39 +141,33 @@ fun ProgressScreen(
     LazyColumn(contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                Eyebrow("Progress")
                 if (streak > 0) {
-                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}) {
-                        Text("$streak", style = PosterType.hero.copy(fontSize = 96.sp, lineHeight = 84.sp), color = c.accent)
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            if (streak == 1) "DAY ON\nTARGET" else "DAYS ON\nTARGET",
-                            style = PosterType.section, modifier = Modifier.padding(bottom = 8.dp),
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                        Text("$streak", style = PosterType.hero.copy(fontSize = 60.sp, lineHeight = 60.sp), color = c.accent)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(if (streak == 1) "DAY ON TARGET" else "DAYS ON TARGET", style = PosterType.section.copy(fontSize = 20.sp, lineHeight = 22.sp))
+                            Text("Days you didn’t log don’t break the run.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        }
                     }
                 } else {
                     Text("EVERY DAY COUNTS", style = PosterType.title)
+                    Text("Log a day within your target to start a streak.", style = MaterialTheme.typography.bodyMedium, color = c.muted)
                 }
-                Text(
-                    if (streak > 0) "Your current run. Days you didn’t log don’t break it."
-                    else "Log a day within your target to start a streak.",
-                    style = MaterialTheme.typography.bodyMedium, color = c.muted,
-                )
             }
         }
         item {
             if (slides == null) MonthCalendar(byDay, onOpenDay, Modifier.padding(horizontal = 16.dp))
             else ProgressSlides(slides, byDay, profile, current, start, onOpenDay, Modifier.padding(horizontal = 16.dp))
         }
-        item { logScale { logging = true } }
-        item { selfies() }
         item {
             WeightCard(
                 current, start, profile.goalWeightKg, weights, weightOpen,
                 onToggle = { weightOpen = !weightOpen }, onLog = { logging = true }, onDelete = onDelete,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = 16.dp), logScaleSays = logScaleSays, onLogScale = { comparing = true },
             )
         }
+        item { selfies() }
         if (history.isEmpty()) {
             item {
                 Text(
@@ -203,6 +200,8 @@ fun ProgressScreen(
         }
         item { Spacer(Modifier.height(12.dp)) }
     }
+
+    if (comparing && logScaleSays != null) ProfileSheet("Your log vs your scale", { comparing = false }) { logScale { comparing = false; logging = true } }
 
     if (logging) {
         val u = LocalUnits.current
@@ -257,23 +256,24 @@ internal fun MonthHeader(ym: YearMonth, line: String, lines: Int = 1, onMonth: (
 /** How a day looks on a month grid; [fill] null leaves it uncoloured. */
 internal class DayLook(val fill: Color?, val text: Color, val says: String, val dashed: Boolean = false)
 
-/** The month itself. [sixRows] keeps its height the same in every month. */
+/** The month itself. [sixRows] keeps its height the same in every month: five rows sit a little further apart than six. */
 @Composable
 internal fun MonthGrid(ym: YearMonth, sixRows: Boolean = false, chosen: LocalDate = LocalDate.now(), onDay: (Long) -> Unit, look: (LocalDate) -> DayLook) {
     val c = Plate.colors
     val today = LocalDate.now()
     val lead = ym.atDay(1).dayOfWeek.value % 7 // Sunday first
     val days = ym.lengthOfMonth()
-    Row(Modifier.padding(top = 10.dp)) {
+    Row(Modifier.padding(top = if (sixRows) 4.dp else 10.dp)) {
         listOf("S", "M", "T", "W", "T", "F", "S").forEach {
             Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = c.muted)
         }
     }
-    for (row in 0 until if (sixRows) 6 else (lead + days + 6) / 7) {
-        Row(Modifier.padding(top = 6.dp)) {
+    Column(if (sixRows) Modifier.padding(top = 4.dp).height(210.dp) else Modifier, verticalArrangement = if (sixRows) Arrangement.SpaceBetween else Arrangement.Top) {
+      for (row in 0 until (lead + days + 6) / 7) {
+        Row(Modifier.padding(top = if (sixRows) 0.dp else 6.dp)) {
             for (col in 0 until 7) {
                 val n = row * 7 + col - lead + 1
-                Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                Box(if (sixRows) Modifier.weight(1f).height(34.dp) else Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
                     if (n in 1..days) {
                         val date = ym.atDay(n)
                         val future = date.isAfter(today)
@@ -297,6 +297,7 @@ internal fun MonthGrid(ym: YearMonth, sixRows: Boolean = false, chosen: LocalDat
                 }
             }
         }
+      }
     }
 }
 
@@ -337,21 +338,25 @@ internal fun StatusKey(modifier: Modifier = Modifier) {
 private fun WeightCard(
     current: Float, start: Float, goal: Float, weights: List<WeightEntry>, open: Boolean,
     onToggle: () -> Unit, onLog: () -> Unit, onDelete: (WeightEntry) -> Unit, modifier: Modifier,
+    logScaleSays: String? = null, onLogScale: () -> Unit = {},
 ) {
     val c = Plate.colors
     val u = LocalUnits.current
     val change = current - start
     PlateCard(modifier.animateContentSize()) {
         Row(Modifier.clickable(onClick = onToggle), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            Column {
                 Eyebrow("Weight")
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(num1(u.weightValue(current)), style = PosterType.number.copy(fontSize = 34.sp, lineHeight = 32.sp))
                     Text(" ${u.weight.label.uppercase()}", style = PosterType.index, color = c.muted, modifier = Modifier.padding(bottom = 3.dp))
                 }
-                val sign = if (change > 0) "+" else if (change < 0) "−" else "±"
-                Text("$sign${u.weight(abs(change))} since you started · goal ${u.weight(goal)}", style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted)
             }
+            val sign = if (change > 0) "+" else if (change < 0) "−" else "±"
+            Text(
+                "$sign${u.weight(abs(change))} since you started\ngoal ${u.weight(goal)}", Modifier.weight(1f).padding(start = 12.dp), textAlign = TextAlign.End,
+                style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted,
+            )
             Icon(
                 Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 if (open) "Hide weight trend" else "Show weight trend",
@@ -364,6 +369,16 @@ private fun WeightCard(
         WeightChart(weights, goal, Modifier.fillMaxWidth().let { if (weights.size < 2) it.heightIn(min = 56.dp) else it.height(if (open) 150.dp else 56.dp) })
         Spacer(Modifier.height(10.dp))
         Button(onLog, Modifier.fillMaxWidth()) { Text("Log today’s weight") }
+        if (logScaleSays != null) {
+            HorizontalDivider(Modifier.padding(top = 12.dp), color = c.line)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onLogScale),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Your log vs your scale", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text("$logScaleSays ›", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+            }
+        }
         if (open && weights.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             weights.reversed().take(30).forEach { w ->

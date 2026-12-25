@@ -220,9 +220,14 @@ object Packs {
                 (own + english).any { Spelling.sounds(it, q) } -> 5
                 else -> return@mapNotNull null
             }
-            f to rank
-        }.sortedWith(compareBy({ it.second }, { it.first.isAddOn }))
-        return Hits(ranked.map { it.first.food }, ranked.count { it.second <= 2 })
+            val whole = (own + english).any { n -> n.split(' ').containsAll(words) }
+            Triple(f, rank, whole)
+        }
+        // With a food that has the whole word, one that only starts with it comes lower: "dal" isn't dalia.
+        val anyWhole = ranked.any { it.third && it.second <= 3 }
+        fun top(h: Triple<PackFood, Int, Boolean>) = h.second <= 2 && (h.third || !anyWhole)
+        val sorted = ranked.sortedWith(compareBy({ if (top(it)) 0 else 1 }, { it.second }, { it.first.isAddOn }))
+        return Hits(sorted.map { it.first.food }, sorted.count(::top))
     }
 
     private fun has(name: String, words: List<String>, loose: Boolean = false): Boolean {

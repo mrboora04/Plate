@@ -1,5 +1,9 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.heightIn
 
 import androidx.compose.ui.semantics.contentDescription
@@ -153,6 +157,8 @@ fun TodayScreen(
     landed: Landed? = null,
     /** Premium: the thin line of today's foods above the date (board DayLine). Never on other days. */
     dayLine: Boolean = false,
+    /** The last days' foods, for the line when it's dragged back past midnight (board DayLoop). */
+    lately: List<FoodEntry> = emptyList(),
     /** Premium: small pictures beside the dishes that have one (board PhotoSticker). */
     pictures: Boolean = false,
 ) {
@@ -167,53 +173,51 @@ fun TodayScreen(
     // A food added on Add food is lit in the meals: show them.
     androidx.compose.runtime.LaunchedEffect(landed?.since) { if (landed != null) onNutrients = false }
     androidx.compose.runtime.LaunchedEffect(landed?.since, arrived) { if (arrived) list.animateScrollToItem(MEALS_ITEM) }
-    LazyColumn(state = list, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // The day line's pop-up covers the date while it's open; a tap anywhere else closes it.
+    val island = remember { DayIsland() }
+    if (!isToday) androidx.compose.runtime.SideEffect { island.picked = null; island.away = false }
+    val dateSeen by androidx.compose.animation.core.animateFloatAsState(if (island.picked == null && !island.away) 1f else 0f, androidx.compose.animation.core.tween(350), label = "date")
+    LazyColumn(
+        Modifier.pointerInput(island) {
+            awaitEachGesture {
+                awaitFirstDown(false, androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                if (!island.onLine) island.picked = null
+                island.onLine = false
+            }
+        },
+        state = list, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         item { banner() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (dayLine && isToday) DayLine(entries)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Older is always to the left; "Today >" shows the way back from a past day.
-                IconButton({ onShiftDay(-1) }, Modifier.size(48.dp)) { Icon(Icons.Rounded.ChevronLeft, "Previous day") }
-                val (top, under, spoken) = dayLines(day)
-                Column(
-                    Modifier.padding(horizontal = 4.dp).semantics(mergeDescendants = true) { contentDescription = spoken },
+            if (dayLine && isToday) DayLine(remember(entries, lately) { lately.filter { it.day != day } + entries }, island = island)
+            Column {
+                if (updateVersion != null) androidx.compose.material3.FilledTonalButton(
+                    onClick = onUpdateTap,
+                    colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = c.accent, contentColor = c.onAccent),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.align(Alignment.End).padding(end = 16.dp),
                 ) {
-                    Text(top, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1)
-                    Text(under, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
+                    Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Update $updateVersion", style = MaterialTheme.typography.labelLarge)
                 }
-                if (isToday) IconButton({}, Modifier.size(48.dp), enabled = false) { Icon(Icons.Rounded.ChevronRight, "Next day") }
-                else {
-                    Spacer(Modifier.width(4.dp))
-                    androidx.compose.material3.FilledTonalButton(
-                        onClick = onToday,
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Go to today" },
-                        contentPadding = PaddingValues(start = 14.dp, end = 8.dp),
-                    ) {
-                        Text("Today", style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                        Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp))
-                    }
+                // Two tight rows (board HeaderTight): the greeting with the day beside it, then the name.
+                val hidden = Modifier.graphicsLayer { alpha = dateSeen }
+                    // Hidden buttons don't take the tap that closes the pop-up.
+                    .then(if (island.picked == null && !island.away) Modifier else Modifier.pointerInput(Unit) {
+                        awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } }
+                    })
+                val hello = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp, lineHeight = 28.sp)
+                if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f) Column(hidden.fillMaxWidth()) {
+                    Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) { DaySwitch(day, isToday, onShiftDay, onToday) }
+                    Text(greeting() + ",", Modifier.padding(horizontal = 20.dp), style = hello, color = c.muted)
+                } else Row(hidden.fillMaxWidth().padding(start = 20.dp, end = if (isToday) 4.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    com.mrboora.plate.ui.components.OneLineText(greeting() + ",", Modifier.weight(1f), style = hello, color = c.muted)
+                    DaySwitch(day, isToday, onShiftDay, onToday)
                 }
-                if (updateVersion != null) {
-                    Spacer(Modifier.weight(1f))
-                    androidx.compose.material3.FilledTonalButton(
-                        onClick = onUpdateTap,
-                        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = c.accent, contentColor = c.onAccent),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier.padding(end = 8.dp),
-                    ) {
-                        Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Update $updateVersion", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
+                FittedName(profile.name.uppercase(), Modifier.fillMaxWidth().padding(horizontal = 20.dp))
             }
-            }
-        }
-        item {
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Text(greeting() + ",", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp, lineHeight = 24.sp), color = c.muted)
-                Text(profile.name.uppercase(), style = PosterType.hero.copy(fontSize = 50.sp, lineHeight = 47.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
         item { Hero(eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT }) }
@@ -263,8 +267,50 @@ private fun MealsOrNutrients(nutrients: Boolean, low: Boolean, modifier: Modifie
     }
 }
 
+/** ‹ the day ›. Older is always to the left; "Today >" shows the way back from a past day. */
+@Composable
+private fun DaySwitch(day: Long, isToday: Boolean, onShiftDay: (Long) -> Unit, onToday: () -> Unit) {
+    val c = Plate.colors
+    IconButton({ onShiftDay(-1) }, Modifier.size(48.dp)) { Icon(Icons.Rounded.ChevronLeft, "Previous day") }
+    val (top, under, spoken) = dayLines(day)
+    Column(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
+        Text(top, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1)
+        Text(under, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
+    }
+    if (isToday) IconButton({}, Modifier.size(48.dp), enabled = false) { Icon(Icons.Rounded.ChevronRight, "Next day") }
+    else {
+        Spacer(Modifier.width(6.dp))
+        androidx.compose.material3.FilledTonalButton(
+            onClick = onToday,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Go to today" },
+            contentPadding = PaddingValues(start = 14.dp, end = 8.dp),
+        ) {
+            Text("Today", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp))
+        }
+    }
+}
+
+/** The name on one line: a long one gets smaller, then only the first name shows, then it ends with dots. */
+@Composable
+private fun FittedName(name: String, modifier: Modifier) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val max = constraints.maxWidth
+        fun style(size: Int) = PosterType.hero.copy(fontSize = size.sp, lineHeight = 52.sp)
+        val (text, size) = remember(name, max, androidx.compose.ui.platform.LocalDensity.current) {
+            fun fit(t: String) = (NAME_BIG downTo NAME_SMALL).firstOrNull { measurer.measure(t, style(it), softWrap = false).size.width <= max }
+            val first = name.trim().substringBefore(' ')
+            fit(name)?.let { name to it } ?: (first to (fit(first) ?: NAME_SMALL))
+        }
+        Text(text, style = style(size), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { contentDescription = name })
+    }
+}
+private const val NAME_BIG = 50
+private const val NAME_SMALL = 34
+
 /** Where the meals card sits in the list above. */
-private const val MEALS_ITEM = 6
+private const val MEALS_ITEM = 5
 
 private fun greeting(): String = when (LocalTime.now().hour) {
     in 5..11 -> "Good morning"

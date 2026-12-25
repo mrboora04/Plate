@@ -1,6 +1,39 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import com.mrboora.plate.ui.theme.PosterType
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.Canvas
+import kotlin.math.floor
+import kotlin.math.ceil
+import java.util.Locale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -62,11 +95,17 @@ import kotlin.math.sin
 
 private const val HOUR_DP = 60f
 
-/** What was logged today, on today's date: the only foods whose time is known. */
-internal fun loggedToday(entries: List<FoodEntry>, today: LocalDate = LocalDate.now()): List<Pair<Float, FoodEntry>> =
+/** How far the line can be dragged from today, each way. */
+internal const val LINE_DAYS = 7
+
+/**
+ * Foods by hour from today's midnight (yesterday's are below 0). Only those logged on the day they
+ * are for: the others' time isn't known.
+ */
+internal fun loggedAround(entries: List<FoodEntry>, today: LocalDate = LocalDate.now()): List<Pair<Float, FoodEntry>> =
     entries.filter { it.unit != MissedDays.UNIT }.mapNotNull { e ->
         val at = Instant.ofEpochMilli(e.createdAt).atZone(ZoneId.systemDefault())
-        if (at.toLocalDate() == today) at.hour + at.minute / 60f to e else null
+        if (at.toLocalDate().toEpochDay() == e.day) (e.day - today.toEpochDay()) * 24f + at.hour + at.minute / 60f to e else null
     }.sortedBy { it.first }
 
 /** Foods logged within [TOGETHER] of each other are one dot, so none hides under another. */
@@ -77,69 +116,111 @@ internal fun dayDots(foods: List<Pair<Float, FoodEntry>>): List<Pair<Float, List
 }
 private const val TOGETHER = 1f / 3
 
+/** Which dot's pop-up is open, by its first food. Today closes it on a tap anywhere else. */
+internal class DayIsland {
+    var picked by mutableStateOf<Long?>(null)
+    /** The finger went down on the line itself, which looks after its own taps. */
+    var onLine = false
+    /** The line was dragged away from now: it names the day it's on, where the date was. */
+    var away by mutableStateOf(false)
+}
+
+private val IslandEase = CubicBezierEasing(.45f, .05f, .25f, 1f)
+private const val OPEN_MS = 640
+private const val CLOSE_MS = 550
+private const val SLIDE_MS = 430
+
 /**
- * Today as a thin line above the date (board DayLine): a wave up to now, a dot for each food at the
- * time it was logged. Drag to look along the day; tap a dot to see what it was.
+ * The days as one thin line above the date (boards DayLine and DayLoop): a wave up to now, a dot for
+ * each food at the time it was logged. It carries on past midnight both ways. Drag to look along it;
+ * tap a dot to see what it was.
  */
 @Composable
-internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, now: LocalTime = LocalTime.now()) {
+internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, now: LocalTime? = null, island: DayIsland = remember { DayIsland() }) {
     val c = Plate.colors
     val density = LocalDensity.current
-    val at = now.hour + now.minute / 60f
-    val foods = remember(entries) { loggedToday(entries) }
+    // The time is written under the line, so it keeps up while Today is open.
+    val clock by produceState(LocalTime.now()) {
+        while (true) { delay(60_000L - System.currentTimeMillis() % 60_000L + 50L); value = LocalTime.now() }
+    }
+    val time = now ?: clock
+    val at = time.hour + time.minute / 60f
+    val today = LocalDate.now()
+    val foods = remember(entries, today) { loggedAround(entries, today) }
     val dots = remember(foods) { dayDots(foods) }
-    // The day starts at 6, or earlier when something was logged earlier (or it's earlier now).
-    val start = minOf(6f, at, foods.firstOrNull()?.first ?: 6f).toInt().toFloat()
+    val first = -24f * LINE_DAYS
+    val last = 24f * (LINE_DAYS + 1)
     var moved by remember { mutableStateOf<Float?>(null) }
     var dragging by remember { mutableFloatStateOf(0f) }
-    var picked by remember { mutableStateOf<Long?>(null) }
-    val centre = (moved ?: at).coerceIn(start, 24f)
+    var picked by island::picked
+    val scope = rememberCoroutineScope()
+    val centre = (moved ?: at).coerceIn(first, last)
+    val away = abs(centre - at) > 0.1f
+    SideEffect { island.away = away }
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = c.muted, fontSize = 11.sp)
+    val dayStyle = labelStyle.copy(color = c.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     // Large text: every second hour, when two names wouldn't fit side by side.
     val everyHours = if (measurer.measure("12 PM", labelStyle).size.width / density.density > HOUR_DP * 0.7f) 2 else 1
+    val had = foods.count { it.first >= 0f }
     val high = 34.dp + with(density) { 14.sp.toDp() }
     Box(modifier.fillMaxWidth().zIndex(1f)) {
         BoxWithConstraints(
-            Modifier.fillMaxWidth().height(high).clipToBounds().semantics { contentDescription = "Your day so far, ${foods.size} food${if (foods.size == 1) "" else "s"} logged" }
+            Modifier.fillMaxWidth().height(high).semantics { contentDescription = "Your day so far, $had food${if (had == 1) "" else "s"} logged" }
+                .pointerInput(island) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); island.onLine = true } }
+                .pointerInput(island) { detectTapGestures { island.picked = null } }
                 .draggable(
-                    rememberDraggableState { px -> moved = ((moved ?: at) - px / density.density / HOUR_DP).coerceIn(start, 24f) },
+                    rememberDraggableState { px -> moved = ((moved ?: at) - px / density.density / HOUR_DP).coerceIn(first, last) },
                     Orientation.Horizontal, onDragStarted = { dragging = 1f; picked = null }, onDragStopped = { dragging = 0f },
                 ),
         ) {
             val mid = maxWidth.value / 2
             fun x(h: Float) = mid + (h - centre) * HOUR_DP
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize().clipToBounds()) {
                 val d = density.density
-                var h = start
-                while (h <= 24f) {
-                    val px = x(h) * d
-                    if (px in -40f * d..size.width + 40f * d) {
-                        val whole = h % 1f == 0f
-                        drawLine(c.line, Offset(px, (if (whole) 26 else 28) * d), Offset(px, 30 * d), 1.5f * d)
-                        if (whole && h.toInt() % everyHours == 0) {
-                            val t = measurer.measure(hourText(h.toInt()), labelStyle)
-                            drawText(t, topLeft = Offset(px - t.size.width / 2f, 32 * d))
+                val half = size.width / 2 / d / HOUR_DP + 1
+                val nowX = x(at) * d
+                val nowText = measurer.measure(time.format(CLOCK), dayStyle.copy(color = c.muted))
+                // An hour that would run into the time now isn't written.
+                fun clear(px: Float, t: androidx.compose.ui.text.TextLayoutResult) = abs(px - nowX) > (t.size.width + nowText.size.width) / 2f + 5 * d
+                drawText(nowText, topLeft = Offset(nowX - nowText.size.width / 2f, 32 * d))
+                for (n in floor((centre - half) * 2).toInt()..ceil((centre + half) * 2).toInt()) {
+                    val px = x(n / 2f) * d
+                    val hour = Math.floorMod(n / 2, 24)
+                    when {
+                        n % 2 != 0 -> drawLine(c.line, Offset(px, 28 * d), Offset(px, 30 * d), 1.5f * d)
+                        hour == 0 -> {
+                            // Midnight says which day begins.
+                            drawLine(c.muted, Offset(px, 8 * d), Offset(px, 30 * d), 2 * d)
+                            val t = measurer.measure(today.plusDays(Math.floorDiv(n, 48).toLong()).format(MIDNIGHT), dayStyle)
+                            if (clear(px, t)) drawText(t, topLeft = Offset(px - t.size.width / 2f, 32 * d))
+                        }
+                        else -> {
+                            drawLine(c.line, Offset(px, 26 * d), Offset(px, 30 * d), 1.5f * d)
+                            if (hour % everyHours == 0) {
+                                val t = measurer.measure(hourText(hour), labelStyle)
+                                if (clear(px, t)) drawText(t, topLeft = Offset(px - t.size.width / 2f, 32 * d))
+                            }
                         }
                     }
-                    h += 0.5f
                 }
                 val line = 3.5f * d
-                val nowX = x(at) * d
-                if (nowX < size.width) drawLine(c.track, Offset(nowX.coerceAtLeast(0f), 17 * d), Offset((x(24f) * d).coerceAtMost(size.width), 17 * d), line, StrokeCap.Round)
-                val from = (x(start) * d).coerceAtLeast(-10 * d)
-                if (nowX > from) {
+                val off = 10 * d
+                if (nowX < size.width) drawLine(c.track, Offset(nowX.coerceAtLeast(-off), 17 * d), Offset(size.width + off, 17 * d), line, StrokeCap.Round)
+                if (nowX > -off) {
                     val wave = Path()
-                    var px = from
-                    // Counted from the day's start, so the wave travels with the drag.
-                    fun y(p: Float) = (17f + 3f * sin((p / d - x(start)) / 5f)) * d
+                    var px = -off
+                    // Counted from now, so the wave travels with the drag.
+                    fun y(p: Float) = (17f + 3f * sin((p - nowX) / d / 5f)) * d
                     wave.moveTo(px, y(px))
-                    val end = nowX.coerceAtMost(size.width + 10 * d)
+                    val end = nowX.coerceAtMost(size.width + off)
                     while (px < end) { px = (px + 2 * d).coerceAtMost(end); wave.lineTo(px, y(px)) }
                     drawPath(wave, c.accent, style = Stroke(line, cap = StrokeCap.Round))
                 }
                 drawRoundRect(c.accent, Offset(nowX - 2 * d, 6 * d), Size(4 * d, 22 * d), CornerRadius(2 * d))
             }
+            // Over the line, under the dots, so it grows out of the dot that was tapped.
+            dots.firstOrNull { it.second.first().id == picked }.let { dot -> Island(dot?.let { x(it.first) }, dot?.second, maxWidth.value) }
             dots.forEach { (hour, had) ->
                 val e = had.first()
                 val px = x(hour)
@@ -147,37 +228,140 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
                     val on = picked == e.id
                     Box(
                         Modifier.offset(x = (px - 22).dp).size(44.dp, 34.dp)
-                            .clickable(role = Role.Button) { picked = if (on) null else e.id }
+                            .clickable(role = Role.Button) {
+                                picked = if (on) null else e.id
+                                // A dot at the very edge comes in a little, so the pop-up can reach it.
+                                val wide = maxWidth.value
+                                if (!on && (px < EDGE || px > wide - EDGE)) scope.launch {
+                                    animate(centre, (centre + (px - px.coerceIn(EDGE, wide - EDGE)) / HOUR_DP).coerceIn(first, last), animationSpec = tween(SLIDE_MS, easing = IslandEase)) { v, _ -> moved = v }
+                                }
+                            }
                             .semantics { contentDescription = e.name + (if (had.size > 1) " and ${had.size - 1} more" else "") + ", ${timeText(e)}" },
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
-                            Modifier.size(if (on) 16.dp else 12.dp).clip(CircleShape).background(if (on) c.accent else c.card)
-                                .border(3.dp, if (on) c.track else c.accent, CircleShape),
+                            Modifier.size(12.dp).clip(CircleShape).background(c.card).border(3.dp, c.accent, CircleShape),
                         )
                     }
                 }
             }
         }
-        val shown = dots.firstOrNull { it.second.first().id == picked }?.second
-        if (shown != null) Text(
-            shown.first().let { e ->
-                (if (shown.size == 1) "${e.name}  ${e.amountText}" else shown.joinToString(", ") { it.name.substringBefore(" (").substringBefore(',') }) +
-                    ", ${timeText(e)}, " + "%,d".format(shown.sumOf { it.kcal.toDouble() }.roundToInt()) + " kcal"
-            },
-            Modifier.align(Alignment.TopCenter).offset(y = high + 2.dp).padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(c.ink)
-                .clickable { picked = null }.padding(horizontal = 14.dp, vertical = 7.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodySmall, color = c.ground, maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
-        else if (moved?.let { abs(it - at) > 0.1f } == true) Text(
-            "Now",
-            Modifier.align(Alignment.TopEnd).offset(y = high + 2.dp).padding(end = 8.dp).clip(RoundedCornerShape(16.dp)).background(c.track)
-                .clickable(role = Role.Button) { moved = null }.padding(horizontal = 14.dp, vertical = 7.dp),
-            style = MaterialTheme.typography.labelLarge, color = c.accent,
-        )
+        if (picked == null && away) Row(
+            Modifier.align(Alignment.TopCenter).wrapContentHeight(Alignment.Top, unbounded = true).offset(y = high + 6.dp)
+                .clip(RoundedCornerShape(26.dp)).background(c.card).border(1.dp, c.line, RoundedCornerShape(26.dp)).padding(start = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(awayText(floor(centre / 24f).toInt(), today), style = MaterialTheme.typography.labelLarge, color = c.ink, maxLines = 1)
+            Box(
+                Modifier.padding(start = 8.dp).clickable(role = Role.Button) {
+                    scope.launch { animate(centre, at, animationSpec = tween(SLIDE_MS, easing = IslandEase)) { v, _ -> moved = v }; moved = null }
+                }.heightIn(min = 48.dp).padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "Now", Modifier.clip(RoundedCornerShape(16.dp)).background(c.track).padding(horizontal = 14.dp, vertical = 7.dp),
+                    style = MaterialTheme.typography.labelLarge, color = c.accent,
+                )
+            }
+        }
     }
 }
 
+private val CLOCK = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+private val MIDNIGHT = DateTimeFormatter.ofPattern("EEE d", Locale.ENGLISH)
+
+/** The day the line was dragged to: "Tomorrow, Fri Dec 25". */
+internal fun awayText(days: Int, today: LocalDate): String {
+    val date = today.plusDays(days.toLong()).format(DateTimeFormatter.ofPattern("EEE MMM d", Locale.ENGLISH))
+    return when (days) { 0 -> "Today, $date"; 1 -> "Tomorrow, $date"; -1 -> "Yesterday, $date"; else -> date }
+}
+
+/** Nearer the screen's edge than this, the pop-up's neck can't reach a dot. */
+private const val EDGE = 54f
+
+/**
+ * What a dot was (board DayIsland): a small island that grows out of the dot, with the time, the
+ * calories and the food. Another dot keeps the island where it is; only its neck slides across.
+ */
+@Composable
+private fun Island(dotX: Float?, foods: List<FoodEntry>?, screen: Float) {
+    val c = Plate.colors
+    val open = dotX != null && foods != null
+    // Kept while it closes.
+    var last by remember { mutableStateOf<Pair<Float, List<FoodEntry>>?>(null) }
+    if (open) last = dotX!! to foods!!
+    val t = remember { Animatable(0f) }
+    LaunchedEffect(open) {
+        if (open) t.animateTo(1f, tween(OPEN_MS, easing = LinearEasing))
+        else if (t.value > 0f) { t.animateTo(0f, tween(CLOSE_MS, easing = LinearEasing)); last = null }
+    }
+    val (at, had) = last ?: return
+    val wide = (232 * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)).coerceAtMost(screen - 32f)
+    val leftTo = if (at > 16f + wide - 38f) (at + 38f - wide).coerceAtMost(screen - 16f - wide) else 16f
+    // The first dot's place is where it starts; only a change of dot slides.
+    val key = had.first().id
+    val slide = remember { Animatable(1f) }
+    var from by remember { mutableStateOf(at to leftTo) }
+    var shownKey by remember { mutableStateOf(key) }
+    var to by remember { mutableStateOf(at to leftTo) }
+    val f = IslandEase.transform(slide.value)
+    if (shownKey != key) { from = (from.first + (to.first - from.first) * f) to (from.second + (to.second - from.second) * f); shownKey = key }
+    to = at to leftTo
+    var slidKey by remember { mutableStateOf(key) }
+    LaunchedEffect(key) { if (slidKey != key) { slidKey = key; slide.snapTo(0f); slide.animateTo(1f, tween(SLIDE_MS, easing = LinearEasing)) } }
+    val k = if (slidKey != key) 0f else f
+    val neck = from.first + (to.first - from.first) * k
+    val left = from.second + (to.second - from.second) * k
+
+    val gone = 1f - t.value
+    val scale = if (open) .06f + .94f * IslandEase.transform(t.value) else 1f - .94f * IslandEase.transform(gone)
+    val seen = if (open) t.value / .15f else (1f - gone) / .15f
+    val words = if (open) (t.value * OPEN_MS - 340f) / 300f else 1f - gone * CLOSE_MS / 170f
+    Box(
+        Modifier.wrapContentHeight(Alignment.Top, unbounded = true).offset(left.dp, 9.dp).width(wide.dp)
+            .graphicsLayer {
+                transformOrigin = TransformOrigin((neck - left).dp.toPx() / size.width, 8.dp.toPx() / size.height)
+                scaleX = scale; scaleY = scale; alpha = seen.coerceIn(0f, 1f)
+            }
+            .drawBehind {
+                val top = 19.dp.toPx()
+                drawRoundRect(c.ink, Offset(0f, top), Size(size.width, size.height - top), CornerRadius(20.dp.toPx()))
+                // The neck: a round end behind the dot, flaring into the island.
+                val x = (neck - left - 22f).dp.toPx()
+                drawCircle(c.ink, 8.dp.toPx(), Offset(x + 22.dp.toPx(), 8.dp.toPx()))
+                fun px(v: Float) = x + v.dp.toPx()
+                fun py(v: Float) = (8 + v).dp.toPx()
+                drawPath(Path().apply {
+                    moveTo(px(14f), py(0f)); cubicTo(px(15f), py(7f), px(8f), py(11f), px(0f), py(12f))
+                    lineTo(px(44f), py(12f)); cubicTo(px(36f), py(11f), px(29f), py(7f), px(30f), py(0f)); close()
+                }, c.ink)
+            }
+            .padding(top = 19.dp).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        AnimatedContent(
+            had, Modifier.fillMaxWidth().graphicsLayer { alpha = words.coerceIn(0f, 1f) }, contentKey = { it.first().id }, label = "what it was",
+            transitionSpec = { fadeIn(tween(260, 190)) togetherWith fadeOut(tween(170)) using null },
+        ) { l ->
+            Column {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(timeText(l.first()), Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = c.ground.copy(alpha = .75f))
+                    Row(Modifier.alignByBaseline()) {
+                        Text("%,d".format(l.sumOf { it.kcal.toDouble() }.roundToInt()), Modifier.alignByBaseline(), style = PosterType.number.copy(fontSize = 21.sp, lineHeight = 23.sp), color = c.ground)
+                        Text(" kcal", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = c.ground)
+                    }
+                }
+                Text(islandNames(l), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = c.ground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** "Masala chai · 1 cup" for one food, "Dal, Roti, Basmati rice +1" for more. */
+internal fun islandNames(foods: List<FoodEntry>): String =
+    if (foods.size == 1) foods[0].let { "${it.name} · ${it.amountText}" }
+    else foods.take(3).joinToString(", ") { it.name.substringBefore(" (").substringBefore(',').substringBefore(" / ") } + if (foods.size > 3) " +${foods.size - 3}" else ""
+
 private fun hourText(h: Int) = when (h) { 0, 24 -> "12 AM"; 12 -> "12 PM"; else -> if (h < 12) "$h AM" else "${h - 12} PM" }
-private fun timeText(e: FoodEntry): String =
+internal fun timeText(e: FoodEntry): String =
     Instant.ofEpochMilli(e.createdAt).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH))

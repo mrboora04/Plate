@@ -13,6 +13,7 @@ class SoundSearchTest {
         assertTrue(Spelling.sounds("Paneer tikka", "panir tika"))
         assertTrue(Spelling.sounds("Dhokla", "dokla"))
         assertTrue(Spelling.sounds("Kheer", "khir"))
+        assertTrue(Spelling.sounds("Paneer", "paaner"))
     }
 
     @Test fun aWholeNameDropsNearMisses() {

@@ -90,7 +90,9 @@ object AmountTiles {
         fun sub(p: Portions.Portion) = "${if (p.exact) "" else "≈"}${n(p.grams)} ${p.unit}"
         val bowls = Portions.myBowls(food, mine).drop(1).filter { fresh(it.grams) }.map { Tile("b:${it.name}", it.name, sub(it), it.grams, it.name.lowercase()) }
         val kitchen = Portions.kitchen(food).filter { it.name != "1 tsp" && fresh(it.grams) }.map { tile("k:${it.name}", it.name, sub(it), it.grams) }
-        val hand = Portions.hand(food).filter { fresh(it.grams) }.map { Tile("h:${it.name}", it.name, "${it.means} · ${sub(it)}", it.grams, it.name.lowercase()) }
+        // Nobody measures dal by "a piece".
+        val dal = Regex("""\b(dal|daal|dhal)\b""").containsMatchIn(food.name.lowercase())
+        val hand = Portions.hand(food).filter { fresh(it.grams) && !(dal && it.name == "Palm") }.map { Tile("h:${it.name}", it.name, "${it.means} · ${sub(it)}", it.grams, it.name.lowercase()) }
         return Triple(bowls, kitchen, hand)
     }
 

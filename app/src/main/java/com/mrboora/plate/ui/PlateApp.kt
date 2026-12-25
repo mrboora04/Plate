@@ -77,6 +77,7 @@ fun PlateApp(vm: PlateViewModel = viewModel()) {
     androidx.compose.runtime.CompositionLocalProvider(
         com.mrboora.plate.ui.components.LocalUnits provides units,
         com.mrboora.plate.ui.screens.LocalFruitsHad provides { vm.fruitsHad() },
+        com.mrboora.plate.ui.screens.LocalFoodsLogged provides { vm.foodsLogged() },
         com.mrboora.plate.ui.screens.LocalExtraCountry provides extraCountry,
         com.mrboora.plate.ui.screens.LocalHomes provides (setOf(homeCountry, extraCountry).filter { it.isNotEmpty() } + homePacks.chosen.map { it.country }).toSet(),
     ) {
@@ -477,6 +478,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     updateVersion = update?.versionName,
                     onUpdateTap = { update?.let { vm.showUpdate(); com.mrboora.plate.data.AppUpdates.oneTap(context, it) } },
                     dayLine = com.mrboora.plate.data.Premium.on.value,
+                    lately = remember(day) { vm.lately() }.collectAsStateWithLifecycle(emptyList()).value,
                     pictures = com.mrboora.plate.data.Premium.on.value && com.mrboora.plate.data.TodayExtras.pictures.value,
                     waterContainers = waterContainers,
                     onSaveContainers = vm::saveWaterContainers,
@@ -589,13 +591,13 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     },
+                    logScaleSays = bodyCheck?.takeIf { com.mrboora.plate.data.Premium.on.value }?.let { com.mrboora.plate.ui.screens.logScaleSays(it) },
                     logScale = { addWeight ->
                         // Premium (Dec 7): hidden when the premium switch is off.
                         bodyCheck?.takeIf { com.mrboora.plate.data.Premium.on.value }?.let { r ->
                             com.mrboora.plate.ui.screens.LogScaleCard(
                                 r, profile, currentKg, burnFactor, PlateViewModel.today(),
                                 onApply = vm::applyBurnFactor, onAddWeight = addWeight,
-                                modifier = Modifier.padding(horizontal = 16.dp),
                             )
                         }
                     },

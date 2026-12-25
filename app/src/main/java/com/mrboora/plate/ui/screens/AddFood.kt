@@ -1,6 +1,5 @@
 package com.mrboora.plate.ui.screens
 
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
 
 import androidx.compose.foundation.layout.width
@@ -37,6 +36,10 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.mrboora.plate.ui.components.raised
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -964,6 +967,10 @@ private fun AddFoodBody(
             onLabel = { homeMeal = null; scan() },
             onRequest = { homeMeal = null; showRequest = true },
             ready = readyMeal,
+            // Dishes first, then ingredients; restaurant items have no weight to change.
+            searchDishes = { q ->
+                (searchLocal(q).filter { !it.perItem && it.servingG > 0f && (it.brand.isBlank() || it.origin == com.mrboora.plate.data.Sources.PACK) } + searchIngredients(q)).distinctBy { it.name }
+            },
         )
     }
     if (showRequest) {
@@ -1741,6 +1748,18 @@ internal fun RequestForm(
     }
 }
 
+/** − or + on the amount's counter, raised like the choices under it. */
+@Composable
+private fun StepButton(sign: String, onClick: () -> Unit) {
+    val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(
+        Modifier.size(48.dp, 51.dp).raised(false, androidx.compose.foundation.shape.CircleShape, touch)
+            .clickable(touch, androidx.compose.foundation.LocalIndication.current, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics { contentDescription = if (sign == "+") "More" else "Less" },
+        contentAlignment = Alignment.Center,
+    ) { Text(sign, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge) }
+}
+
 /**
  * A food you weigh or scoop (board AmountCompact, approved Dec 23): a label box with the exact
  * amount on its counter, then Grams, Spoons and cups, or Your hand, one row at a time.
@@ -1765,7 +1784,7 @@ internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Un
     // Opens on the row that holds the amount it starts at.
     var tab by remember(food) { mutableStateOf(rows.indexOfFirst { r -> r.second.any { it.third == g } }.coerceAtLeast(0)) }
     val gg = Portions.weight(food, g ?: 0f)
-    val number = remember { androidx.compose.ui.focus.FocusRequester() }
+    var typing by remember(food) { mutableStateOf(false) }
     fun step(by: Int) {
         val v = g ?: 0f
         val size = if (v + by < 10f) 1f else if (v + by < 50f) 5f else 10f
@@ -1778,19 +1797,19 @@ internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Un
                 Text("${if (food.isEstimate) "≈" else ""}${food.kcalFor(gg).roundToInt()}", style = PosterType.section)
                 Text(" kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            IconButton({ step(-1) }, Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(c.ground)) { Text("−", style = MaterialTheme.typography.titleLarge) }
+            StepButton("−") { step(-1) }
             androidx.compose.foundation.text.BasicTextField(
                 text, onText, singleLine = true,
                 textStyle = MaterialTheme.typography.titleMedium.copy(color = if (g == null) c.over else c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 // An edge, so it reads as something to type in (board AmountCompact).
-                modifier = Modifier.padding(start = 6.dp).width((60 * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)).dp).heightIn(min = 44.dp).border(2.dp, if (g == null && text.isNotBlank()) c.over else c.accent, RoundedCornerShape(12.dp))
-                    .focusRequester(number).semantics { contentDescription = "Exact amount in grams" },
+                modifier = Modifier.padding(start = 6.dp).width((60 * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)).dp).heightIn(min = 44.dp).border(2.dp, if (g == null && text.isNotBlank()) c.over else c.ink, RoundedCornerShape(12.dp))
+                    .semantics { contentDescription = "Exact amount in grams" },
                 decorationBox = { field -> Box(Modifier.padding(horizontal = 6.dp), contentAlignment = Alignment.Center) { field() } },
             )
             Text(" g", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 6.dp))
-            IconButton({ step(1) }, Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(c.ground)) { Text("+", style = MaterialTheme.typography.titleLarge) }
+            StepButton("+") { step(1) }
         }
         androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp), thickness = 2.dp, color = c.ink)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1815,7 +1834,7 @@ internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Un
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.ground).padding(4.dp)) {
         rows.forEachIndexed { i, r ->
             Box(
-                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (tab == i) c.line else c.ground).clickable { tab = i },
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (tab == i) c.line else c.ground).clickable { tab = i; typing = false },
                 contentAlignment = Alignment.Center,
             ) { Text(r.first, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         }
@@ -1825,40 +1844,59 @@ internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Un
     // One lit choice, even when two weigh the same.
     val lit = row.indexOfFirst { it.third == g }
     @Composable
-    fun Tile(modifier: Modifier, name: String, sub: String?, on: Boolean, own: Boolean = false, onClick: () -> Unit) = Column(
-        modifier.fillMaxHeight().heightIn(min = 56.dp).clip(RoundedCornerShape(14.dp)).background(if (on) c.line else c.card)
-            .then(if (own) Modifier.dashedEdge(c.accent) else Modifier.border(1.dp, if (on) c.accent else c.line, RoundedCornerShape(14.dp)))
-            .clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-    ) {
-        Text(name, style = MaterialTheme.typography.labelLarge, color = if (own) c.accent else c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = if (own) c.accent else c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    fun Tile(modifier: Modifier, name: String, sub: String?, on: Boolean, pencil: Boolean = false, onClick: () -> Unit) {
+        val touch = remember(name) { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        Column(
+            modifier.fillMaxHeight().heightIn(min = 59.dp).raised(on, RoundedCornerShape(14.dp), touch)
+                .clickable(touch, androidx.compose.foundation.LocalIndication.current, onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Large text needs the whole width for the words.
+                if (pencil && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.2f) Icon(Icons.Rounded.Edit, null, Modifier.size(16.dp))
+                Text(name, style = MaterialTheme.typography.labelLarge, color = c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
+    /** "Your grams", tapped: the same box takes the number, starting from what's there. */
+    @Composable
+    fun OwnBox(modifier: Modifier) {
+        var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(text, androidx.compose.ui.text.TextRange(0, text.length))) }
+        val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        val style = MaterialTheme.typography.titleMedium.copy(color = c.ink)
+        val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        Row(
+            modifier.fillMaxHeight().heightIn(min = 59.dp).raised(true, RoundedCornerShape(14.dp), touch, typing = true)
+                .clickable(touch, null) { focus.requestFocus() }.padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.foundation.text.BasicTextField(
+                // − and + change it too.
+                if (field.text == text) field else field.copy(text = text, selection = androidx.compose.ui.text.TextRange(text.length)),
+                { v -> if (v.text.length <= 6 && v.text.all { it.isDigit() || it == '.' || it == ',' }) { field = v; if (v.text != text) onText(v.text) } },
+                singleLine = true, textStyle = style, cursorBrush = androidx.compose.ui.graphics.SolidColor(c.accent),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Min).widthIn(min = 12.dp).focusRequester(focus).semantics { contentDescription = "Your grams" },
+            )
+            Text(" g", style = style)
+        }
     }
     val tiles: List<@Composable (Modifier) -> Unit> = row.mapIndexed<Triple<String, String?, Float>, @Composable (Modifier) -> Unit> { i, (name, sub, amount) ->
-        { m -> Tile(m, name, sub, i == lit) { onText(amount.clean()) } }
+        { m -> Tile(m, name, sub, i == lit && !typing) { typing = false; onText(amount.clean()) } }
     } + (if (tab == 0) listOf<@Composable (Modifier) -> Unit>({ m ->
-        // "Type it": empties the number and opens the keyboard on it.
-        Tile(m, "Type it", "your grams", on = false, own = true) { onText(""); number.requestFocus() }
+        if (typing) OwnBox(m) else Tile(m, "Your grams", null, on = false, pencil = true) { typing = true }
     }) else emptyList())
     val across = if (tiles.size > 5) 3 else tiles.size.coerceAtLeast(1)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.chunked(across).forEach { line ->
-            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 line.forEach { it(Modifier.weight(1f)) }
                 repeat(across - line.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
-}
-
-/** The dashed edge of a choice you fill in yourself. */
-private fun Modifier.dashedEdge(color: androidx.compose.ui.graphics.Color) = drawBehind {
-    val w = 1.5.dp.toPx()
-    drawRoundRect(
-        color, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2), size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(w, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-    )
 }
 
 /**
@@ -1927,7 +1965,7 @@ private fun HomemadeRows(
         val ink = if (on) c.onDay else c.ink
         Column(
             Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(bg)
-                .border(if (picked) 2.dp else 1.dp, if (picked) c.accent else c.muted.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                .border(if (picked) 2.dp else 1.dp, if (picked) (if (on) c.onDay else c.ink) else c.muted.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
                 .clickable { onPick(key, g ?: grams) }.padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = ink)

@@ -1,5 +1,7 @@
 package com.mrboora.plate.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -135,8 +137,7 @@ fun AmountTilePicker(
     }
 }
 
-/** "Other ways to measure", closed until tapped: other bowls, spoons and cups, and your hand. */
-@OptIn(ExperimentalLayoutApi::class)
+/** "Other ways to measure", closed until tapped: spoons and cups, your hand, or other bowls, one row at a time. */
 @Composable
 fun OtherMeasures(
     bowls: List<AmountTiles.Tile>, kitchen: List<AmountTiles.Tile>, hand: List<AmountTiles.Tile>,
@@ -144,14 +145,11 @@ fun OtherMeasures(
 ) {
     val c = Plate.colors
     var open by remember { mutableStateOf(false) }
-    @Composable fun chips(label: String, list: List<AmountTiles.Tile>, extra: (@Composable () -> Unit)? = null) {
-        if (list.isEmpty() && extra == null) return
-        Text(label, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 10.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            list.forEach { t -> FilterChip(t.key == picked, { onTile(t) }, label = { Text("${t.name} · ${t.sub}") }) }
-            extra?.invoke()
-        }
-    }
+    val rows = listOf("Spoons and cups" to kitchen, "Your hand" to hand, "Your bowls" to bowls)
+        .filter { it.second.isNotEmpty() || (it.first == "Your bowls" && addBowl != null) }
+    var tab by remember { mutableStateOf<String?>(null) }
+    // Opens on the row that holds the pick.
+    val shown = rows.firstOrNull { it.first == tab } ?: rows.firstOrNull { r -> r.second.any { it.key == picked } } ?: rows.firstOrNull()
     Column(modifier) {
         HorizontalDivider(color = c.line)
         Row(
@@ -161,10 +159,36 @@ fun OtherMeasures(
             Text("Other ways to measure", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
         }
-        if (open) {
-            chips("Your bowls", bowls, addBowl?.let { l -> { AssistChip(onAddBowl, label = { Text(l) }) } })
-            chips("Spoons and cups", kitchen)
-            chips("No scale? Your hand", hand)
+        if (open && shown != null) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.ground).padding(4.dp)) {
+                rows.forEach { r ->
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (r.first == shown.first) c.line else c.ground).clickable { tab = r.first },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(r.first, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
+                }
+            }
+            val cells: List<Pair<String, AmountTiles.Tile?>> = shown.second.map { it.name to it } +
+                (if (shown.first == "Your bowls" && addBowl != null) listOf(addBowl to null) else emptyList())
+            Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                cells.chunked(2).forEach { line ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        line.forEach { (name, t) ->
+                            val on = t != null && t.key == picked
+                            val touch = remember(name) { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                            Column(
+                                Modifier.weight(1f).fillMaxHeight().heightIn(min = 59.dp).raised(on, RoundedCornerShape(14.dp), touch)
+                                    .selectable(on, touch, androidx.compose.foundation.LocalIndication.current) { if (t != null) onTile(t) else onAddBowl() }.padding(horizontal = 4.dp, vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                            ) {
+                                Text(name, style = MaterialTheme.typography.labelLarge, color = c.ink, textAlign = TextAlign.Center)
+                                if (t != null) Text(t.sub, style = MaterialTheme.typography.labelSmall, color = c.muted, textAlign = TextAlign.Center)
+                            }
+                        }
+                        repeat(2 - line.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
         }
     }
 }

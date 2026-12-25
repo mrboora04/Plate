@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.CanadianFoods
@@ -153,10 +154,101 @@ class NextBuildTest {
     @Test fun theDayLineSaysWhatWasHad() {
         show { Column(Modifier.padding(top = 40.dp)) { DayLine(foods, now = LocalTime.of(14, 40)) } }
         rule.onNodeWithContentDescription("Dal (lentil curry) and 3 more, 1:05 PM").performClick()
-        rule.onNodeWithText("Dal, Roti / chapati, Basmati rice, Kachri chutney, 1:05 PM, 707 kcal").assertExists()
+        rule.waitForIdle()
+        rule.onNodeWithText("Dal, Roti, Basmati rice +1", substring = true).assertExists()
+        rule.onNodeWithText("707", substring = true).assertExists()
         shot("day_line_tip")
-        // Only today's own food: one logged today for another date isn't on it, nor one from yesterday.
-        assertEquals(1, com.mrboora.plate.ui.screens.loggedToday(listOf(ate("Now", at(9, 0)), ate("Then", at(9, 0, today.minusDays(1))))).size)
+        // By hours from today's midnight; one logged for another day than it was typed on has no known time.
+        val around = com.mrboora.plate.ui.screens.loggedAround(
+            listOf(ate("Now", at(9, 0)), ate("Then", at(21, 0, today.minusDays(1))), ate("Late", at(9, 0)).copy(day = today.minusDays(1).toEpochDay())), today,
+        )
+        assertEquals(listOf(-3f to "Then", 9f to "Now"), around.map { it.first to it.second.name })
+    }
+
+    /** Board DayLoop: the line carries on past midnight, says which day it's on, and Now goes back. */
+    private fun loop(name: String, dark: Boolean) {
+        val lately = listOf(ate("Rajma", at(21, 0, today.minusDays(1)), 300f, 200f))
+        show(dark) {
+            TodayScreen(profileOf(), Nutrition.targets(profileOf()), today.toEpochDay(), foods, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true, lately = lately, pictures = true)
+        }
+        val line = rule.onNodeWithContentDescription("Your day so far, 6 foods logged")
+        fun drag(hours: Float) {
+            var left = hours * 60 * rule.density.density
+            while (kotlin.math.abs(left) > 1f) {
+                val step = left.coerceIn(-900f, 900f)
+                line.performTouchInput { val y = 3f; down(androidx.compose.ui.geometry.Offset(centerX - step / 2, y)); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(step / 10, 0f)) }; up() }
+                left -= step
+            }
+            rule.waitForIdle()
+        }
+        val hour = LocalTime.now().let { it.hour + it.minute / 60f }
+        drag(hour - 29f)
+        rule.onNodeWithText("Tomorrow, ", substring = true).assertExists()
+        shot("day_loop_tomorrow$name")
+        drag(34f)
+        rule.onNodeWithText("Yesterday, ", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Rajma, 9:00 PM").assertExists()
+        shot("day_loop_yesterday$name")
+        rule.onNodeWithText("Now").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Yesterday, ", substring = true).assertDoesNotExist()
+    }
+    @Test fun dayLoop() = loop("", false)
+    @Test fun dayLoopDark() = loop("_dark", true)
+    @Test fun dayLoopLarge() { large(); loop("_large", false) }
+
+    /** Board DayIsland: it grows out of the dot, the date steps aside, another dot slides the neck, and a tap elsewhere closes it. */
+    private fun island(name: String, dark: Boolean) {
+        val now = LocalTime.now()
+        // Around now, wherever that is, so both dots are on the screen.
+        val a = maxOf(now.minusMinutes(150), LocalTime.of(0, 1)).takeIf { now.hour >= 3 } ?: LocalTime.of(0, 1)
+        val two = listOf(ate("Dal (lentil curry)", at(a.hour, a.minute), 232f, 200f), ate("Masala chai", at(a.plusMinutes(75).hour, a.plusMinutes(75).minute), 105f, 200f))
+        show(dark) {
+            TodayScreen(profileOf(), Nutrition.targets(profileOf()), today.toEpochDay(), two, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true, pictures = true)
+        }
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("Dal (lentil curry), ${com.mrboora.plate.ui.screens.timeText(two[0])}").performClick()
+        if (!dark) { rule.mainClock.advanceTimeBy(250); shot("day_island_growing", settle = false) }
+        rule.mainClock.advanceTimeBy(1000)
+        shot("day_island$name", settle = false)
+        rule.onNodeWithContentDescription("Masala chai, ${com.mrboora.plate.ui.screens.timeText(two[1])}").performClick()
+        if (!dark) { rule.mainClock.advanceTimeBy(250); shot("day_island_sliding", settle = false) }
+        rule.mainClock.advanceTimeBy(1000)
+        rule.onNodeWithText("Masala chai · ", substring = true).assertExists()
+        shot("day_island_second$name", settle = false)
+        rule.onNodeWithText("Good ", substring = true).performClick()
+        rule.mainClock.advanceTimeBy(1200)
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        rule.onNodeWithText("Masala chai · ", substring = true).assertDoesNotExist()
+    }
+    @Test fun dayIsland() = island("", false)
+    @Test fun dayIslandDark() = island("_dark", true)
+    @Test fun dayIslandLarge() { large(); island("_large", false) }
+
+    /** Board HeaderTight: a long name gets smaller, then only the first name, then dots. */
+    private fun header(name: String, file: String) {
+        show { TodayScreen(profileOf().copy(name = name), Nutrition.targets(profileOf()), today.toEpochDay(), foods, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true) }
+        shot(file)
+    }
+    @Test fun headerLongName() { header("Ananya Krishnamurthy", "header_long"); rule.onNodeWithText("ANANYA KRISHNAMURTHY").assertExists() }
+    @Test fun headerFirstNameOnly() { header("Priyadarshini Ramaswamy Venkataraman", "header_first"); rule.onNodeWithText("PRIYADARSHINI").assertExists() }
+    @Test fun headerOneLongWord() = header("Venkatalakshminarasimhacharyulu", "header_dots")
+    @Test fun headerPastDay() {
+        show { TodayScreen(profileOf(), Nutrition.targets(profileOf()), today.toEpochDay() - 2, foods, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true, updateVersion = "2.16.14") }
+        shot("header_past_day")
+    }
+
+    /** Board ProfileTop: the pace that was chosen, and the one the date means. */
+    @Test fun goalPaceWords() {
+        val u = com.mrboora.plate.data.Units.Prefs()
+        val p = profileOf()
+        assertEquals("Your goal: lose 0.5 kg a week", com.mrboora.plate.ui.screens.goalLine(p, u))
+        assertEquals("Your goal: stay at 75 kg", com.mrboora.plate.ui.screens.goalLine(p.copy(goal = com.mrboora.plate.data.Goal.MAINTAIN), u))
+        // 5 kg in 50 days.
+        assertEquals("0.7 kg a week", com.mrboora.plate.ui.screens.actualPace(p, 80f, 50L, 0L, u))
+        assertEquals("1.0 kg a week", com.mrboora.plate.ui.screens.actualPace(p.copy(goal = com.mrboora.plate.data.Goal.GAIN, goalWeightKg = 90f), 80f, 70L, 0L, u))
+        assertNull(com.mrboora.plate.ui.screens.actualPace(p, 80f, null, 0L, u))
     }
 
     @Test fun picturesOnlyForWhatTheyShow() {
@@ -176,11 +268,13 @@ class NextBuildTest {
         show(dark) { Column(Modifier.padding(16.dp).padding(top = 40.dp)) { MeasuredAmount(jeera, text.value) { text.value = it } } }
         rule.onNodeWithText("Grams").performClick()
         shot("amount_box$name")
-        rule.onNodeWithText("Type it").performClick()
+        rule.onNodeWithText("Your grams").performClick()
         rule.waitForIdle()
-        assertEquals("", text.value)
-        rule.onNodeWithContentDescription("Exact amount in grams").assertIsFocused()
-        rule.onNodeWithContentDescription("Exact amount in grams").performTextReplacement("37")
+        // It starts from the amount that was there, and takes the number where it was tapped.
+        assertEquals("100", text.value)
+        rule.onNodeWithContentDescription("Your grams").assertIsFocused()
+        rule.onNodeWithContentDescription("Your grams").performTextReplacement("37")
+        shot("amount_box_typing$name")
         assertEquals("37", text.value)
     }
     @Test fun typeYourOwnGrams() = amount("", false)
@@ -239,7 +333,7 @@ class NextBuildTest {
     // ---- Dhaba
 
     @Test fun onlyTheWordOpensThePlate() {
-        listOf("dhaba", "Thali", "dhaba food ", "thali meal").forEach { assertTrue(it, isPlateWord(it)) }
+        listOf("dhaba", "dabha", "Thali", "dhaba food ", "thali meal").forEach { assertTrue(it, isPlateWord(it)) }
         listOf("chicken thali", "dhaba dal", "thal").forEach { assertFalse(it, isPlateWord(it)) }
     }
 
@@ -249,12 +343,36 @@ class NextBuildTest {
         shot("dhaba_search$name")
         rule.onNodeWithText("Dhaba meal").performClick()
         waitFor("Usual amounts, so an estimate")
-        listOf("Dal", "Matar paneer", "Roti", "Rice", "Ghee", "Salad").forEach { rule.onNodeWithText(it).assertExists() }
+        listOf("Rice", "Ghee", "Salad").forEach { rule.onNodeWithText(it).assertExists() }
+        // Chosen: a ticked chip, and a row in the list. The rest are only chips.
+        listOf("Dal", "Matar paneer", "Roti").forEach { rule.onNodeWithText("\u2713  $it").assertExists(); rule.onNodeWithText(it).assertExists() }
+        rule.onNodeWithContentDescription("More Rice").assertDoesNotExist()
         shot("dhaba_plate$name")
+        // Search is in the bar itself.
+        rule.onNodeWithContentDescription("Search dhaba food").performClick()
+        waitFor("Tap a dish to add it")
+        rule.onNodeWithContentDescription("Search dhaba food").performTextReplacement("naan")
+        waitFor("Naan, whole wheat")
+        rule.onNodeWithText("1 piece, about 260 kcal").assertExists()
+        shot("dhaba_searching$name")
+        rule.onNodeWithText("Naan").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Tap a dish to add it").assertDoesNotExist()
+        rule.onNodeWithContentDescription("More Naan").assertExists()
+        shot("dhaba_added$name")
     }
     @Test fun dhabaPlate() {
         dhaba("", false)
-        rule.onNodeWithContentDescription("More Ghee").performClick()
+        // Rotis are counted, not weighed.
+        fun rotis(n: String) = assertEquals(n, rule.onNodeWithContentDescription("Number of Roti").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+        rotis("2")
+        rule.onNodeWithContentDescription("More Roti").performClick()
+        rotis("3")
+        rule.onNodeWithContentDescription("Less Roti").performClick()
+        // Down to none takes it off the plate.
+        rule.onNodeWithContentDescription("Less Naan").performClick()
+        rule.onNodeWithContentDescription("Less Naan").assertDoesNotExist()
+        rule.onNodeWithText("Ghee").performClick()
         rule.onNodeWithContentDescription("Less Matar paneer").performClick()
         rule.onNodeWithText("Add to lunch").performClick()
         rule.waitForIdle()
@@ -262,6 +380,11 @@ class NextBuildTest {
         // Dal 200 g, paneer 150 g, two rotis and a teaspoon of ghee.
         assertEquals(200f + 150f + 80f + 5f, saved!!.servingG, 1f)
         assertTrue(saved!!.isEstimate)
+        // Next time those have the gold edge.
+        assertEquals(setOf("Dal", "Matar paneer", "Roti", "Ghee"), com.mrboora.plate.ui.screens.PlateHad.load(rule.activity))
+        val rice = FoodItem("Basmati rice, cooked", kcal100 = 130f, protein100 = 3f, carbs100 = 28f, fat100 = 0f, servingG = 160f, servingLabel = "1 cup")
+        assertFalse(com.mrboora.plate.ui.screens.PlateHad.had("Rice", rice, emptySet(), setOf("Rice pudding")))
+        assertTrue(com.mrboora.plate.ui.screens.PlateHad.had("Rice", rice, emptySet(), setOf("Rice, chicken & aloo")))
     }
     @Test fun dhabaPlateDark() = dhaba("_dark", true)
     @Test fun dhabaPlateLarge() { large(); dhaba("_large", false) }

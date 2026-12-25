@@ -1,9 +1,9 @@
 # Notes for the next test build (shown in the Update card on test builds)
 
-- Today has a Nutrients tab beside Meals: pick what's low, see what one food would add
-- New Profile: your first and latest photo, one goal date, and a pop-up behind every row
-- Progress: swipe the calendar for nutrients by month and the last 7 days
-- Type what's on your own multivitamin bottle
-- Today shows a line of the day, small pictures of dishes, and what you usually have at this time
-- Search forgives joined words and spelling, and "dhaba" gives you a whole plate
-- Type your own grams, see who added a food, and shakes with Indian fruit and buffalo milk
+- Tap a dot on the day line: a small pop-up shows what you had, and the line carries on past midnight
+- Top of Today is tighter, with the time under the line
+- Dhaba meal: search and your usual foods are on top, and rotis are counted
+- Progress takes less room, and "Your log vs your scale" is a row on the weight card
+- Profile shows the pace your goal date really means
+- What you chose has a ring in the text colour, and "Your grams" is typed in place
+- Search: "dal" comes before dalia, and "dabha" and "paaner" work

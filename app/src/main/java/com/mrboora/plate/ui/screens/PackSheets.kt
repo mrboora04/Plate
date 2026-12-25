@@ -253,7 +253,7 @@ private fun PlaceChip(text: String, on: Boolean, role: Role = Role.Checkbox, onC
         else -> Modifier.clip(shape).toggleable(on, role = role) { onClick() }
     }
     Box(
-        tap.clip(shape).background(if (on) c.track else Color.Transparent).border(1.5.dp, if (on) c.accent else c.line, shape)
+        tap.clip(shape).background(if (on) c.track else Color.Transparent).border(1.5.dp, if (on) c.ink else c.line, shape)
             .heightIn(min = 48.dp).padding(horizontal = 15.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.SemiBold else null) }

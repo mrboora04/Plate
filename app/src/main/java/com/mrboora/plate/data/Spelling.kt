@@ -91,7 +91,8 @@ object Spelling {
         val joined = asked.joinToString("")
         if (joined.length < 4) return false
         val has = soundCache.getOrPut(name) { name.lowercase().replace("'", "").replace("’", "").split(split).filter { it.isNotEmpty() }.map(::sound) }
-        if (asked.all { q -> q.length >= 2 && has.any { it.startsWith(q) } }) return true
+        // One letter out after that is still the same word, when both are long ("paaner", "paneer").
+        if (asked.all { q -> q.length >= 2 && has.any { it.startsWith(q) || (q.length >= 5 && it.length >= 5 && it[0] == q[0] && distance(q, it) <= 1) } }) return true
         return has.indices.any { i -> has.subList(i, has.size).joinToString("").startsWith(joined) }
     }
 
