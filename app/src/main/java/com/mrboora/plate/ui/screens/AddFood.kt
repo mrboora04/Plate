@@ -561,7 +561,7 @@ private fun AddFoodBody(
         label = "food page",
     ) { open ->
     CompositionLocalProvider(LocalShared provides SharedScopes(this@SharedTransitionLayout, this@AnimatedContent)) {
-    if (open != null && !isBeerSheet(open) && com.mrboora.plate.data.Packs.find(open.key) == null) {
+    if (open != null && !isBeerSheet(open) && (com.mrboora.plate.data.Packs.find(open.key) == null || com.mrboora.plate.data.MilkKinds.isMilk(open))) {
         FoodPage(
             open, pickedFrom, onBack = { picked = null; pickedAmount = null; mealPicked = null },
             // Only dishes have parts to change (Dec 10 words).
@@ -994,7 +994,7 @@ private fun AddFoodBody(
         }
     }
     // A pack's food opens over the list too (board Food packs).
-    picked?.let { f -> com.mrboora.plate.data.Packs.find(f.key) }?.let { f ->
+    picked?.takeIf { !com.mrboora.plate.data.MilkKinds.isMilk(it) }?.let { f -> com.mrboora.plate.data.Packs.find(f.key) }?.let { f ->
         PackFoodSheet(f, com.mrboora.plate.data.Packs.addOnFor(f), meal, pickedAmount, onDismiss = { picked = null; pickedAmount = null }) { logged, amount ->
             val since = System.currentTimeMillis()
             if (logged.key == f.food.key) onAdd(f.food, amount) else onAddWith(f.food, logged, amount)

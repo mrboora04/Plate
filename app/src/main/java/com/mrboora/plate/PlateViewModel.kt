@@ -785,9 +785,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     )
     val nutrientSettings: StateFlow<NutrientSettings> = _nutrientSettings
 
-    private val driRows by lazy {
-        getApplication<Application>().assets.open("dri_targets.csv").bufferedReader().useLines { com.mrboora.plate.data.NutrientGoals.parse(it) }
-    }
+    private fun dri(file: String) = getApplication<Application>().assets.open(file).bufferedReader().useLines { com.mrboora.plate.data.NutrientGoals.parse(it) }
+    private val driRows by lazy { dri("dri_targets.csv") }
+    private val driRowsIndia by lazy { dri("dri_targets_india.csv") }
     val avoidTags by lazy {
         getApplication<Application>().assets.open("foods_i_dont_eat.csv").bufferedReader().useLines { com.mrboora.plate.data.FoodsIDontEat.parse(it) }
     }
@@ -795,7 +795,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** The person's own targets by age and sex, with saturated fat from today's kcal target. */
     fun nutrientGoals(kcal: Int): com.mrboora.plate.data.NutrientGoals {
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return com.mrboora.plate.data.NutrientGoals.LABEL
-        return com.mrboora.plate.data.NutrientGoals.forPerson(driRows, p.sex, p.age, kcal)
+        val goals = com.mrboora.plate.data.NutrientGoals
+        return if (_country.value == "IN") goals.forPerson(driRowsIndia, p.sex, p.age, kcal, goals.INDIA) else goals.forPerson(driRows, p.sex, p.age, kcal)
     }
 
     /** What the multivitamin adds on [day], or nothing. */
@@ -933,12 +934,12 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         dao.lastOf(food.name, food.brand)?.takeIf { it.unit == unit }?.grams
     }
 
-    /** The milks to switch between on the amount screen: yours, most logged first, then Health Canada's. */
+    /** The milks to switch between on the amount screen: yours, most logged first, then Health Canada's, or in India the kinds sold there. */
     suspend fun milkKinds(food: FoodItem): List<Pair<String, FoodItem>>? = withContext(Dispatchers.Default) {
         val counts = dao.timesLogged().first().associate { it.name to it.n }
-        val mine = dao.allSaved().filter { it.name.contains("milk", ignoreCase = true) }.map(::current)
+        val mine = dao.allSaved().filter { it.name.contains("milk", ignoreCase = true) || it.name.contains("doodh", ignoreCase = true) }.map(::current)
             .sortedByDescending { counts["${it.brand.trim()}|${it.name.trim()}".lowercase()] ?: 0 }
-        com.mrboora.plate.data.MilkKinds.of(food, mine, canadian::byName)
+        com.mrboora.plate.data.MilkKinds.of(food, mine, canadian::byName, india = _country.value == "IN")
     }
 
     suspend fun searchOnline(query: String): Result<List<FoodItem>> = runCatching { com.mrboora.plate.data.OnlineFoods.search(query, _country.value, _extraCountry.value) }

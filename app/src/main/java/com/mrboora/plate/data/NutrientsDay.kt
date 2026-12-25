@@ -211,7 +211,7 @@ object NutrientsDay {
     fun number(v: Float): String = if (v < 10f) "%.1f".format(v).removeSuffix(".0") else "%,d".format(v.roundToInt())
 
     fun footer(estimated: Int, g: NutrientGoals = NutrientGoals.LABEL): String {
-        val head = if (g.personal) "Targets: Health Canada, for your age and sex." else "Targets: Health Canada daily values."
+        val head = if (g.personal) "Targets: ${g.by}, for your age and sex." else "Targets: Health Canada daily values."
         return head + when (estimated) {
             0 -> ""
             1 -> " 1 estimated day (≈) and days not logged are left out."

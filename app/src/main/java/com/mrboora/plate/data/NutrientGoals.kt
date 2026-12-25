@@ -4,13 +4,13 @@ import kotlin.math.roundToInt
 
 /**
  * The person's own nutrient targets (nutrition thread, Dec 16): Health Canada / NASEM Dietary
- * Reference Intakes by age and sex, from assets/dri_targets.csv. Under 19, or no row: the label
+ * Reference Intakes by age and sex, from assets/dri_targets.csv; in India, ICMR-NIN 2020 from dri_targets_india.csv. Under 19, or no row: the label
  * daily value ([Micro.dv]). Saturated fat is 10% of the kcal target ÷ 9.
  *
  * "High" only where the upper limit counts food (ul_counts_food = yes); salt, sugar and saturated
  * fat stay "more than a day's worth" lines instead.
  */
-class NutrientGoals(private val targets: Map<Micro, Float>, private val uppers: Map<Micro, Float>, val personal: Boolean) {
+class NutrientGoals(private val targets: Map<Micro, Float>, private val uppers: Map<Micro, Float>, val personal: Boolean, val by: String = HEALTH_CANADA) {
     fun target(m: Micro): Float = targets[m] ?: m.dv
     /** Above this from food is "high"; null for most (and always for the keep-under ones). */
     fun upper(m: Micro): Float? = if (m.limit) null else uppers[m]
@@ -22,7 +22,7 @@ class NutrientGoals(private val targets: Map<Micro, Float>, private val uppers: 
         val amount = (if (n >= 10f) "%,d".format(n.roundToInt()) else "%.1f".format(n).removeSuffix(".0")) + " " + m.unit
         return when {
             m == Micro.SODIUM -> "under $amount a day"
-            m == Micro.SUGARS || (m.limit && !personal) -> "Health Canada's $amount daily value"
+            (m == Micro.SUGARS && by == HEALTH_CANADA) || (m.limit && !personal) -> "Health Canada's $amount daily value"
             m.limit -> "under $amount a day for you"
             personal -> "$amount a day for you"
             else -> "$amount a day"
@@ -32,6 +32,8 @@ class NutrientGoals(private val targets: Map<Micro, Float>, private val uppers: 
     data class Row(val key: String, val sex: String, val ageMin: Int, val ageMax: Int, val target: String, val upper: Float?, val ulFood: Boolean)
 
     companion object {
+        const val HEALTH_CANADA = "Health Canada"
+        const val INDIA = "ICMR-NIN 2020"
         val LABEL = NutrientGoals(emptyMap(), emptyMap(), personal = false)
 
         fun parse(lines: Sequence<String>): List<Row> = lines.drop(1).filter { it.isNotBlank() }.mapNotNull { l ->
@@ -42,7 +44,7 @@ class NutrientGoals(private val targets: Map<Micro, Float>, private val uppers: 
         }.toList()
 
         /** Targets for [sex] at [age]; [kcal] = the day's kcal target, for saturated fat. */
-        fun forPerson(rows: List<Row>, sex: Sex?, age: Int, kcal: Int): NutrientGoals {
+        fun forPerson(rows: List<Row>, sex: Sex?, age: Int, kcal: Int, by: String = HEALTH_CANADA): NutrientGoals {
             if (sex == null || age < 19) return LABEL
             val s = if (sex == Sex.MALE) "M" else "F"
             val targets = mutableMapOf<Micro, Float>()
@@ -58,7 +60,7 @@ class NutrientGoals(private val targets: Map<Micro, Float>, private val uppers: 
                 targets[m] = t
                 if (r.ulFood && r.upper != null) uppers[m] = r.upper
             }
-            return NutrientGoals(targets, uppers, personal = true)
+            return NutrientGoals(targets, uppers, personal = true, by)
         }
     }
 }
