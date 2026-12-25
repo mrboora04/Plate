@@ -5,16 +5,32 @@
       "id": "IN-HR",
       "name": "Haryana",
       "country": "IN",
-      "version": 2,
+      "version": 5,
       "minApp": 86,
       "foodCount": 35,
       "foods": {
         "path": "india/haryana/foods.csv",
-        "sha256": "ff0c529f2be93c7e6082593f98ab208f1ed4f3d976a1743d644037b221ee5293"
+        "sha256": "31a74a9b2009b9342e3350b0b72ef9de5a78ced7b0d978aa01e43334327114ee"
       },
       "names": {
         "path": "india/haryana/names.csv",
-        "sha256": "620c7f298a7a836db34b19e5a5d4374874870ff74735e1dbdd78efc1452d2a51"
+        "sha256": "d70a42fc567a7b506c851ba819e763186680c22d5d6a0ce9cedc034592e18830"
+      }
+    },
+    {
+      "id": "IN",
+      "name": "India",
+      "country": "IN",
+      "version": 10,
+      "minApp": 89,
+      "foodCount": 924,
+      "foods": {
+        "path": "india/all/foods.csv",
+        "sha256": "dd4ae6dbdabf916acbd7d82ce99e0c5bcd96646a9bbf87c37d97b77532df26db"
+      },
+      "names": {
+        "path": "india/all/names.csv",
+        "sha256": "c0204258da08cc5aede02ca88ad4a64fab0fb5d0db31b39d3792774f2df271c4"
       }
     }
   ]

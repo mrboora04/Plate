@@ -11,6 +11,7 @@ class PlateApplication : Application() {
         com.mrboora.plate.data.Premium.load(this)
         com.mrboora.plate.data.NutrientsShown.load(this)
         com.mrboora.plate.data.TodayExtras.load(this)
+        com.mrboora.plate.data.Explain.load(this)
     }
 
     /** A new phone language resets Java's locale: keep numbers English with 0-9 digits. */

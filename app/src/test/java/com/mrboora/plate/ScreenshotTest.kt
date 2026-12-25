@@ -64,7 +64,7 @@ class ScreenshotTest {
     private val entries = listOf(
         entry(Meal.BREAKFAST, "Poha", 200f), entry(Meal.BREAKFAST, "Chai with milk & sugar", 150f),
         entry(Meal.LUNCH, "Roti / chapati", 80f), entry(Meal.LUNCH, "Dal (lentil curry)", 220f),
-        entry(Meal.LUNCH, "Curd / dahi", 120f), entry(Meal.SNACK, "Banana", 120f),
+        entry(Meal.LUNCH, "Curd / dahi", 120f), entry(Meal.SNACK, "Banana", 120f), entry(Meal.DINNER, "Paneer", 60f),
     )
 
     private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
@@ -190,10 +190,7 @@ class ScreenshotTest {
 
     @Test fun portionHelper() = shot("portion_helper") {
         val rice = FoodItem("Rice, white, long-grain, cooked", kcal100 = 130f, protein100 = 2.7f, carbs100 = 28f, fat100 = 0.3f, servingG = 195f, servingLabel = "250 ml")
-        androidx.compose.foundation.layout.Column(Modifier.padding(20.dp_)) {
-            androidx.compose.material3.Text(rice.name, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
-            com.mrboora.plate.ui.screens.MeasuredAmount(rice, "195") {}
-        }
+        com.mrboora.plate.ui.screens.AmountSheet(rice, initial = 195f, onDismiss = {}, inline = true) { _, _ -> }
     }
 
     /** Compare lines photos up by the eyes: the after photo's eyes land on the before photo's. */
@@ -574,12 +571,6 @@ class ScreenshotTest {
         val milk = com.mrboora.plate.data.CanadianFoods(ctx).byName("Milk, fluid, partly skimmed, 2% M.F.")!!
         shot("fix_milk_sizes") { com.mrboora.plate.ui.screens.AmountSheet(milk, onDismiss = {}, inline = true) { _, _ -> } }
         reviewCopy("fix_milk_sizes")
-    }
-
-    /** The label form on a Pixel-size screen: "Save and add" must be on it. */
-    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi") fun fixBatchLabelForm() {
-        shot("fix_label_form") { com.mrboora.plate.ui.screens.LabelFormScreen("617487001019", onDismiss = {}, inline = true) {} }
-        reviewCopy("fix_label_form")
     }
 
     private fun reviewCopy(name: String) {

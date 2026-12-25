@@ -24,8 +24,8 @@ android {
         applicationId = "com.mrboora.plate"
         minSdk = 26
         targetSdk = 35
-        versionCode = 88
-        versionName = "2.16.14"
+        versionCode = 89
+        versionName = "2.16.15"
         // Where the app looks for updates: main for releases; test builds pass
         // -Pplate.updateBranch=<test branch> so updates can be tried before a release.
         buildConfigField("String", "UPDATE_BRANCH", "\"${project.findProperty("plate.updateBranch") ?: "main"}\"")
@@ -98,6 +98,16 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.services.code.scanner)
+    // Reads the words on an order screenshot, on the phone (board OrderShot).
+    implementation(libs.play.services.text.recognition)
+    // The camera inside the "Scan the label" pop-up (board LabelScan).
+    implementation(libs.androidx.camera.camera2)
+    // Draws the code for sharing a dish (board ShareDish).
+    implementation(libs.zxing.core)
+    implementation(libs.play.services.barcode.scanning)
+    implementation(libs.androidx.camera.view)
+    // Already inside the app through Google's libraries; the camera's answers are its futures.
+    implementation(libs.guava)
     implementation(libs.androidx.work.runtime.ktx)
     // Read steps only, with permission (premium "Burn from your real week").
     implementation(libs.androidx.health.connect)

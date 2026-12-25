@@ -134,7 +134,7 @@ class AddedFlowTest {
         rule.onNodeWithText("Dinner").performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue(has("You picked this"))
-        rule.onNodeWithText("Add 2 katoris to dinner").performScrollTo().performClick()
+        rule.onNodeWithText("Add to dinner").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(1, added.size)
         assertEquals(Meal.DINNER, added[0].third)
@@ -152,7 +152,7 @@ class AddedFlowTest {
         rule.onNodeWithText("Exact amount").performClick()
         rule.onNodeWithContentDescription("More").performScrollTo().performClick()
         rule.waitForIdle(); shot("milk_amount_exact")
-        rule.onNodeWithText("Add 275 ml to lunch").performScrollTo().performClick()
+        rule.onNodeWithText("Add to lunch").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(listOf(Triple("Milk, fluid, skim, 0.1% M.F.", 275f, Meal.LUNCH)), added)
     }

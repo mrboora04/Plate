@@ -82,13 +82,14 @@ object Portions {
         // Nut butters are dense pastes, not loose nuts: about 1.08 g/ml.
         has(n, "peanut butter", "almond butter", "cashew butter", "nut butter", "tahini") -> 1.08f
         has(n, "butter", "margarine", "shortening") && !has(n, "peanut butter", "nut butter") -> 0.95f
+        // "Honey granola" is granola, not honey.
+        has(n, "cereal", "flakes", "puffed", "granola", "oats", "muesli") -> 0.35f
         has(n, "honey", "syrup", "molasses", "jam", "jelly", "marmalade") -> 1.4f
         has(n, "sugar") -> 0.85f
         has(n, "flour", "besan", "atta", "cornstarch") -> 0.55f
         has(n, "salt") -> 1.2f
         has(n, "almond", "cashew", "peanut", "pistachio", "walnut", "pecan", "nut", "seed") -> 0.6f
         has(n, "lettuce", "spinach", "greens", "kale", "arugula", "salad") -> 0.25f
-        has(n, "cereal", "flakes", "puffed", "granola", "oats") -> 0.35f
         has(n, "rice", "quinoa", "pasta", "noodle", "spaghetti", "macaroni", "couscous", "poha", "upma") -> 0.75f
         isDrinkName(n) -> 1.03f
         has(n, "dal", "lentil", "curry", "soup", "stew", "chili", "yogurt", "yoghurt", "sauce", "gravy", "raita", "dahi") -> 1.0f

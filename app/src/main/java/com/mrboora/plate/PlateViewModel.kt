@@ -315,6 +315,20 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         refreshWidgets()
     }
 
+    /** Steps as last read; null when they're off or can't be read. */
+    val steps: StateFlow<com.mrboora.plate.data.HealthSteps.Read?> = _steps
+
+    /** The kcal aim for a normal weekday and a normal day off. */
+    fun weekAims(p: com.mrboora.plate.data.Profile, s: com.mrboora.plate.data.WeekBurn.Setup, r: com.mrboora.plate.data.HealthSteps.Read?, burn: Float): Pair<Int, Int> {
+        val plain = s.copy(swapped = null)
+        val monday = LocalDate.of(2024, 1, 1)
+        fun aim(dayOff: Boolean): Int {
+            val day = (0L..6L).map(monday::plusDays).firstOrNull { plain.isDayOff(it) == dayOff } ?: monday
+            return Nutrition.targets(p, burn, com.mrboora.plate.data.WeekBurn.factorFor(day, plain, p.activity.factor, r?.averages)).kcal
+        }
+        return aim(false) to aim(true)
+    }
+
     /** Reads steps again (only when the person turned steps on and gave permission). */
     fun refreshSteps() {
         val s = _weekBurn.value
@@ -331,7 +345,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     fun forecastLevels(): ((Long) -> Float)? {
         if (!com.mrboora.plate.data.Premium.on.value) return null
         val s = _weekBurn.value
-        if (s.workdayFactor == null && s.dayOffFactor == null && !s.stepsOn) return null
+        if (!s.answered) return null
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return null
         val st = _steps.value
         val t = today()
@@ -408,21 +422,72 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** ml of a drink → the grams its per-100 g values need (250 ml milk = 258 g); anything else as is. */
     private fun w(food: FoodItem, amount: Float) = com.mrboora.plate.data.Portions.weight(food, amount)
 
+    private fun entryOf(day: Long, meal: Meal, food: FoodItem, grams: Float, at: Long = System.currentTimeMillis()) =
+        FoodEntry(
+            day = day, meal = meal, name = food.name, brand = food.brand, grams = grams,
+            unit = if (food.perItem) "item" else if (com.mrboora.plate.data.Portions.isDrink(food)) "ml" else "g",
+            portion = grams,
+            kcal = food.kcalFor(w(food, grams)), protein = food.proteinFor(w(food, grams)),
+            carbs = food.carbsFor(w(food, grams)), fat = food.fatFor(w(food, grams)),
+            micros = com.mrboora.plate.data.Micro.encode(com.mrboora.plate.data.Micro.forAmount(food, grams)),
+            kind = com.mrboora.plate.data.AddHabit.kindOf(food, fromPot = food.perItem &&
+                com.mrboora.plate.data.Leftovers.load(getApplication()).any { it.key == food.key }),
+            createdAt = at,
+        )
+
+    /** An order read from a shared picture, waiting for "Add what I ate" (board OrderShot). */
+    private val _order = MutableStateFlow<com.mrboora.plate.data.OrderShot.Order?>(null)
+    val order: StateFlow<com.mrboora.plate.data.OrderShot.Order?> = _order
+    fun closeOrder() { _order.value = null }
+
+    fun readOrder(uri: android.net.Uri) = viewModelScope.launch {
+        val app = getApplication<android.app.Application>()
+        val read = runCatching { com.mrboora.plate.data.OrderReader.read(app, uri) }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            _notice.value = if ((it as? com.google.mlkit.common.MlKitException)?.errorCode == com.google.mlkit.common.MlKitException.UNAVAILABLE)
+                "Getting Plate's text reader ready. Share the picture again in a minute." else "Couldn't read that picture. Try another one."
+            return@launch
+        }
+        val menus = restaurantChains().associate { it.name to com.mrboora.plate.data.OrderShot.menu(restaurantMenu(it.name), _country.value) }
+        val found = withContext(Dispatchers.Default) { com.mrboora.plate.data.OrderShot.read(read.lines, menus, read.bill) }
+        if (found.rows.isEmpty()) _notice.value = "Couldn't find any food in that picture." else _order.value = found
+    }
+
+    /** A dish somebody sent, waiting for "Save to my foods" (board ShareDish). */
+    private val _dish = MutableStateFlow<FoodItem?>(null)
+    val dish: StateFlow<FoodItem?> = _dish
+    fun closeDish() { _dish.value = null }
+
+    fun takeDish(uri: android.net.Uri) = viewModelScope.launch {
+        offerDish(withContext(Dispatchers.IO) { com.mrboora.plate.data.DishShare.fromFile(getApplication(), uri) })
+    }
+    fun takeDishCode(code: String) = offerDish(com.mrboora.plate.data.DishShare.fromCode(code))
+
+    private fun offerDish(food: FoodItem?) {
+        if (food == null) _notice.value = "That isn't a dish Plate can read. Ask them to send it again." else _dish.value = food
+    }
+
+    /** Your own copy, never over a dish you already have. */
+    fun saveDish(food: FoodItem) = viewModelScope.launch {
+        dao.saveFood(com.mrboora.plate.data.DishShare.freeName(food, dao.allSaved().map { it.key }.toSet()).toSaved(custom = true))
+    }
+
+    /** What was eaten from an order, on the day and at the time it was ordered. */
+    fun addOrder(at: java.time.LocalDateTime, eaten: List<Pair<FoodItem, Int>>) = viewModelScope.launch {
+        val day = at.toLocalDate().toEpochDay()
+        val time = at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        dao.deleteEstimates(day)
+        eaten.forEach { (food, n) ->
+            dao.addEntry(entryOf(day, Meal.forNow(at.hour), food, n * com.mrboora.plate.data.Portions.usual(food).second, time))
+            rememberFood(food)
+        }
+        _day.value = day
+    }
+
     /** [remember]: false for a one-off ("Just this once"), so it isn't kept among your foods. */
     fun addEntry(meal: Meal, food: FoodItem, grams: Float, remember: Boolean = true) = viewModelScope.launch {
         dao.deleteEstimates(_day.value)
-        dao.addEntry(
-            FoodEntry(
-                day = _day.value, meal = meal, name = food.name, brand = food.brand, grams = grams,
-                unit = if (food.perItem) "item" else if (com.mrboora.plate.data.Portions.isDrink(food)) "ml" else "g",
-                portion = grams,
-                kcal = food.kcalFor(w(food, grams)), protein = food.proteinFor(w(food, grams)),
-                carbs = food.carbsFor(w(food, grams)), fat = food.fatFor(w(food, grams)),
-                micros = com.mrboora.plate.data.Micro.encode(com.mrboora.plate.data.Micro.forAmount(food, grams)),
-                kind = com.mrboora.plate.data.AddHabit.kindOf(food, fromPot = food.perItem &&
-                    com.mrboora.plate.data.Leftovers.load(getApplication()).any { it.key == food.key }),
-            )
-        )
+        dao.addEntry(entryOf(_day.value, meal, food, grams))
         if (remember) rememberFood(food)
         // Eating from a pot leaves fewer leftovers (per-portion foods only).
         if (food.perItem) {
@@ -453,6 +518,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun restoreEntry(entry: FoodEntry) = viewModelScope.launch { dao.addEntry(entry.copy(id = 0)) }
+
+    /** "Keep it" on a food just removed: the very same row again. */
+    fun putBack(entry: FoodEntry) = viewModelScope.launch { dao.deleteEntry(entry); dao.addEntry(entry) }
 
     /** The ✓ on an Add food row, tapped again: takes back that one food, nothing else added since. */
     fun takeBack(food: FoodItem, since: Long) = viewModelScope.launch {
@@ -569,7 +637,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun rememberFood(food: FoodItem) {
         val existing = dao.savedFood(food.key)
-        dao.saveFood(food.toSaved(custom = existing?.custom == true || food.source == FoodItem.Source.CUSTOM))
+        val kept = food.toSaved(custom = existing?.custom == true || food.source == FoodItem.Source.CUSTOM)
+        // Logging it again from a place that doesn't carry the recipe mustn't lose it.
+        dao.saveFood(if (kept.recipe.isEmpty() && existing != null) kept.copy(recipe = existing.recipe) else kept)
     }
 
     /** Redraws the home-screen widgets. */
@@ -619,7 +689,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val variants = com.mrboora.plate.data.Spelling.twins(q, twinGroups)
         val seen = HashSet<String>()
         // Your place's own foods first; one that only has the word in its English name comes a little lower.
-        val local = withContext(Dispatchers.Default) { variants.map(com.mrboora.plate.data.Packs::search) }
+        val local = withContext(Dispatchers.Default) { variants.map { v -> com.mrboora.plate.data.Packs.search(v, abroad = _country.value != "IN") } }
         val top = local.flatMap { it.foods.take(it.first) }.filter { seen.add(it.key) }
         val lower = local.flatMap { it.foods.drop(it.first) }.filter { seen.add(it.key) }
         val common = com.mrboora.plate.data.Spelling.fullNameOnly(searchCommon(q, variants, seen), q)
@@ -795,7 +865,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** The person's own targets by age and sex, with saturated fat from today's kcal target. */
     fun nutrientGoals(kcal: Int): com.mrboora.plate.data.NutrientGoals {
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return com.mrboora.plate.data.NutrientGoals.LABEL
-        return com.mrboora.plate.data.NutrientGoals.forPerson(driRows, p.sex, p.age, kcal)
+        return com.mrboora.plate.data.NutrientGoals.forPerson(driRows, p.sex, p.age, kcal, india = _country.value == "IN")
     }
 
     /** What the multivitamin adds on [day], or nothing. */
@@ -933,12 +1003,16 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         dao.lastOf(food.name, food.brand)?.takeIf { it.unit == unit }?.grams
     }
 
-    /** The milks to switch between on the amount screen: yours, most logged first, then Health Canada's. */
+    /** The milks to switch between on the amount screen: yours, most logged first, then Health Canada's, or in India the kinds sold there. */
+    private val families by lazy { com.mrboora.plate.data.FoodFamilies.load(getApplication()) }
+
+    /** The kinds to switch between on the amount sheet: milk, or any family with two or more on the phone. */
     suspend fun milkKinds(food: FoodItem): List<Pair<String, FoodItem>>? = withContext(Dispatchers.Default) {
         val counts = dao.timesLogged().first().associate { it.name to it.n }
-        val mine = dao.allSaved().filter { it.name.contains("milk", ignoreCase = true) }.map(::current)
+        val mine = dao.allSaved().filter { it.name.contains("milk", ignoreCase = true) || it.name.contains("doodh", ignoreCase = true) }.map(::current)
             .sortedByDescending { counts["${it.brand.trim()}|${it.name.trim()}".lowercase()] ?: 0 }
-        com.mrboora.plate.data.MilkKinds.of(food, mine, canadian::byName)
+        com.mrboora.plate.data.MilkKinds.of(food, mine, canadian::byName, india = _country.value == "IN")
+            ?: families.of(food, canadian::byName)
     }
 
     suspend fun searchOnline(query: String): Result<List<FoodItem>> = runCatching { com.mrboora.plate.data.OnlineFoods.search(query, _country.value, _extraCountry.value) }
@@ -1009,7 +1083,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private fun FoodItem.toSaved(custom: Boolean) = SavedFood(
         key, name.trim(), brand.trim(), kcal100, protein100, carbs100, fat100, servingG, custom,
         System.currentTimeMillis(), perItem, estimated, servingLabel, drink,
-        com.mrboora.plate.data.Micro.encode(micros),
+        com.mrboora.plate.data.Micro.encode(micros), recipe?.encode().orEmpty(),
     )
 
     companion object {

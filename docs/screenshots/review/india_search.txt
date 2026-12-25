@@ -1,0 +1,46 @@
+dal [6 of 79]: Mix dal/192 · Moong dal/164 · Arhar dal/216 · Matar dal/225 · Sabut urad dal/242 · Chana dal/236 · Dal tadka/245 · Palak dal/235 · Lauki moong dal/214
+roti [6 of 16]: Gehu ki roti/121 · Bajre ki roti/229 · Missi roti/191 · Sel roti/411 · Akki roti/283 · Naan/268 · Ragi rotti/336 · Makki ki roti/181 · Dibba rotti/378
+chicken [6 of 39]: Chicken kaccha/119 · Dal chicken/381 · Butter chicken/356 · Chilli chicken/420 · Ghee roast chicken/416 · Chicken 65/459 · Chicken soup/139 · Chicken wrap/489 · Chicken poha/560
+rice [6 of 81]: Ubla chawal/292 · Meethe chawal/304 · Matar chawal/470 · Soya chawal/584 · Bhindi chawal/460 · Dahi chawal/333 · Galho/540 · Jadoh/566 · Nimbu chawal/373
+chawal [6 of 32]: Ubla chawal/292 · Meethe chawal/304 · Dal chawal/544 · Dahi chawal/333 · Imli chawal/526 · Soya chawal/584 · Aloo pulao/379 · Chana chawal/641 · Gobhi chawal/467
+paneer [6 of 39]: Paneer/312 · Dal paneer/409 · Aloo paneer/371 · Matar paneer/327 · Handi paneer/386 · Palak paneer/300 · Shahi paneer/434 · Chilli paneer/560 · Kadhai paneer/348
+aloo [6 of 59]: Dum aloo/244 · Dal aloo/289 · Dahi aloo/215 · Ubla aloo/115 · Jeera aloo/185 · Rajma aloo/353 · Aloo beans ki sabji/161 · Aloo gajar ki sabji/170 · Palak aloo/170
+milk [6 of 38]: Doodh/147 · Doodh dalia/272 · Rose milk/226 · Toned doodh/145 · Badam doodh/246 · Skimmed doodh/82 · Kesar doodh/245 · Gai ka doodh/167 · Haldi doodh/178
+doodh [6 of 22]: Doodh/147 · Toned doodh/145 · Kesar doodh/245 · Badam doodh/246 · Haldi doodh/178 · Gai ka doodh/167 · Muesli doodh/449 · Skimmed doodh/82 · Bhains ka doodh/227
+chai [3 of 11]: Masala chai/121 · Kali chai/40 · Doodh chai/100 · Cham cham/311 · Aloo chaat/175 · Chana chaat/295 · Fruit chaat/141 · Papdi chaat/330 · Bhutta chaat/192
+tea [4 of 4]: Masala chai/121 · Doodh chai/100 · Green tea/2 · Kali chai/40
+paratha [6 of 28]: Aloo paratha/320 · Anda paratha/357 · Dal paratha/390 · Soya paratha/431 · Besan paratha/354 · Cheeni paratha/387 · Jowar paratha/304 · Makki paratha/307 · Matar paratha/373
+dosa [6 of 12]: Sada dosa/259 · Anda dosa/399 · Ada dosa/346 · Set dosa/338 · Neer dosa/325 · Rava dosa/360 · Pesarattu/312 · Pyaaz dosa/349 · Masala dosa/358
+idli [4 of 7]: Idli/197 · Rava idli/277 · Idli upma/431 · Idli sambar/506 · Imli chawal/526 · Imli sharbat/175 · Imli chutney/88
+biryani [6 of 10]: Anda biryani/609 · Veg biryani/515 · Mutton biryani/662 · Machhli biryani/688 · Soya biryani/602 · Chicken biryani/609 · Jhinga biryani/584 · Kappa biriyani/633 · Paneer biryani/720
+rajma [6 of 6]: Rajma/241 · Rajma aloo/353 · Rajma soup/321 · Rajma chawal/479 · Rajma chaat/258 · Rajma masala/332
+chole [6 of 10]: Chole/262 · Aloo chana/371 · Chole chawal/501 · Chana chaat/295 · Chole kulche/610 · Chole bhature/585 · Pinni/339 · Atta biscuit/162 · Murgh musallam/513
+samosa [3 of 3]: Aloo samosa/271 · Samosa chaat/570 · Samosa plate/404
+sabji [6 of 35]: Aloo ki sabji/182 · Tori ki sabji/105 · Ghiye ki sabji/95 · Bhindi ki sabji/141 · Karele ki sabji/121 · Arbi ki sabji/252 · Poori sabji/511 · Soya sabji/192 · Suran sabji/271
+boiled egg [1 of 1]: Ubla anda/167
+yogurt [6 of 29]: Dahi/106 · Dahi vada/219 · Bathue ka raita/91 · Matar raita/175 · Mishti doi/263 · Paratha dahi/413 · Shrikhand/349 · Mix veg raita/162 · Dahi puri/417
+white rice [1 of 1]: Ubla chawal/292
+plain rice [1 of 1]: Ubla chawal/292
+black tea [1 of 1]: Kali chai/40
+banana [6 of 9]: Kela/106 · Kela shake/273 · Kela halwa/370 · Kela juice/268 · Kaccha kela sabji/326 · Pazham pori/345 · Meen pollichathu/423 · Vazhakkai poriyal/453 · Unniyappam/335
+egg [6 of 27]: Anda/83 · Anda fry/118 · Ubla anda/167 · Dal anda/389 · Anda dosa/399 · Anda roll/492 · Anda poha/584 · Anda curry/269 · Anda keema/307
+anda [6 of 81]: Anda/83 · Dal anda/389 · Ubla anda/167 · Anda fry/118 · Anda dosa/399 · Anda roll/492 · Anda poha/584 · Anda curry/269 · Anda keema/307
+curd [6 of 7]: Dahi/106 · Dahi baigana/222 · Sepu vadi/354 · Dahi chawal/333 · Doi machh/349 · Mambazha pulissery/369 · Madra/421
+dahi [6 of 10]: Dahi/106 · Paratha dahi/413 · Dahi vada/219 · Dahi chawal/333 · Dahi puri/417 · Dahi aloo/215 · Dahi kebab/321 · Dahi baigana/222 · Dahi vada plate/403
+lassi [4 of 6]: Meethi lassi/168 · Chaach/42 · Aam lassi/179 · Namkeen lassi/108 · Doodh dalia/272 · Lapsi/439
+poha [6 of 8]: Poha plate/522 · Anda poha/584 · Aloo poha/513 · Matar poha/492 · Paneer poha/651 · Chicken poha/560 · Poda pitha/442 · Chhena poda/336
+upma [6 of 10]: Upma/305 · Idli upma/431 · Oats upma/362 · Sabudana upma/510 · Bread upma/385 · Dalia upma/381 · Vermicelli upma/411 · Khara bath/342 · Suji upma plate/369
+maggi [1 of 1]: Maggi/268
+halwa [6 of 19]: Gajar ka halwa/282 · Seb halwa/314 · Aloo halwa/436 · Doodh halwa/431 · Kela halwa/370 · Kaju halwa/378 · Atta halwa/445 · Suji halwa/465 · Besan halwa/324
+gulab jamun [1 of 1]: Gulab jamun/375
+butter chicken [2 of 2]: Butter chicken/356 · Butter chicken naan/584
+palak paneer [1 of 1]: Palak paneer/300
+naan [4 of 5]: Naan/268 · Garlic naan/290 · Dal makhani naan/536 · Butter chicken naan/584 · Kerala chicken stew/557
+thali [6 of 30]: Anda thali/956 · Soya thali/946 · Veg thali/825 · Goan thali/810 · Jain thali/838 · Mini thali/666 · Machhli thali/828 · Mutton thali/973 · Vrat thali/806
+khichdi [6 of 7]: Khichdi/242 · Bajre ki khichdi/266 · Dal khichdi/512 · Oats khichdi/501 · Sabudana khichdi/369 · Jowar khichdi/345 · Khichdi kadhi/657
+curry [6 of 70]: Aloo ki sabji/182 · Ghiye ki sabji/95 · Tori ki sabji/105 · Anda curry/269 · Jhinga curry/311 · Khar/225 · Machhli curry/343 · Mutton curry/372 · Avial/308
+bhindi [6 of 8]: Bhindi ki sabji/141 · Dal bhindi/249 · Aloo bhindi/181 · Bhindi raita/193 · Bhindi masala/135 · Bhindi chawal/460 · Bhindi pakoda/317 · Bhinda bataka/229
+ladyfinger [1 of 1]: Bhindi ki sabji/141
+okra [6 of 9]: Bhindi ki sabji/141 · Dal bhindi/249 · Bhindi chawal/460 · Bhindi masala/135 · Bhindi pakoda/317 · Bhindi raita/193 · Bhinda bataka/229 · Aloo bhindi/181 · Bendakaya pulusu/238
+pakora [3 of 20]: Kadhi pakora/258 · Bread pakoda/362 · Pyaaz pakoda/273 · Aloo pakoda/367 · Soya pakoda/403 · Chana pakoda/492 · Matar pakoda/360 · Gobhi pakoda/265 · Kuttu pakoda/294
+12 ms a search

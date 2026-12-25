@@ -69,10 +69,15 @@ class PacksTest {
     private fun served(path: String): ByteArray =
         if (path == "manifest.json") manifest.replace(Regex("\"minApp\": \\d+"), "\"minApp\": 1").toByteArray() else fromRepo(path)
 
-    @Before fun start() { Packs.fetch = ::served; Packs.remove(app, "IN-HR"); Packs.setCanada(app, true); Packs.seen() }
-    @After fun stop() { Packs.remove(app, "IN-HR"); Packs.setCanada(app, true); Packs.seen(); Packs.fetch = realFetch }
+    @Before fun start() { Packs.fetch = ::served; Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.setCanada(app, true); Packs.seen() }
+    @After fun stop() { Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.setCanada(app, true); Packs.seen(); Packs.fetch = realFetch }
 
     private fun haryana() { Packs.add(app, "IN-HR"); assertTrue(runBlocking { Packs.sync(app) }) }
+    /** As on a phone that never took India out: a state brings the whole country's foods. */
+    private fun india(id: String = "IN-HR") {
+        app.getSharedPreferences("plate_packs", Context.MODE_PRIVATE).edit().clear().commit()
+        Packs.add(app, id); assertTrue(runBlocking { Packs.sync(app) })
+    }
     private fun names(q: String) = Packs.search(q).foods.map { it.name }
 
     @Test fun dalIsNotDalia() {
@@ -161,7 +166,7 @@ class PacksTest {
         assertTrue("chapati" + names("chapati"), "Gehu ki roti" in names("chapati"))
         assertTrue(names("pizza").isEmpty())
         // "milk" is only in the English name of buffalo milk, so the everyday milks stay above it.
-        assertEquals(0, Packs.search("milk").first)
+        assertEquals(0, Packs.search("milk", abroad = true).first)
         assertTrue("Bhains ka doodh" in names("milk"))
     }
 
@@ -182,6 +187,80 @@ class PacksTest {
     @Test fun hindiSpellingsAreTheSame() {
         assertEquals(Packs.plain("राब\u095Cी"), Packs.plain("राब\u0921\u093Cी"))
         assertEquals(Packs.plain("मूँग"), Packs.plain("मूंग"))
+    }
+
+    // ---- All of India ----
+
+    @Test fun haryanaBringsIndiaAndWins() {
+        india()
+        assertEquals(listOf("IN-HR", "IN"), Packs.state.value.chosen.map { it.id })
+        val foods = Packs.state.value.foods
+        assertTrue("${foods.size}", foods.size > 850)
+        assertEquals("Haryana", foods.first { it.id == "kadhi" }.food.brand)
+        assertEquals(foods.size, foods.map { it.id }.toSet().size)
+        assertEquals("Jeera chawal", names("jeera chawal").first())
+        // Taken out by hand, it stays out.
+        Packs.remove(app, "IN"); assertTrue(runBlocking { Packs.sync(app) })
+        assertEquals(35, Packs.state.value.foods.size)
+    }
+
+    @Test fun indiaAlone() {
+        india("IN")
+        assertEquals(listOf("India"), Packs.state.value.chosen.map { it.name })
+        assertEquals("Bajre ki roti", names("bajra roti").first())
+        val all = Packs.state.value.foods.associateBy { it.id }
+        assertEquals("ghee", Packs.addOnFor(all.getValue("gehu_roti"))?.id)
+        assertEquals("Gehu ki roti", names("phulka").first())
+        assertEquals("Kulcha", names("kulcha").first())
+        assertEquals("Gur", names("jaggery").first())
+        assertEquals("Pyaaz", names("kanda").first())
+        assertEquals("Maggi", names("maggi noodles").first())
+        assertEquals("Lapsi", names("lapsi").first())
+        // Two typed names with a common word never push everything else out.
+        assertTrue(Packs.search("dal").first <= 8)
+    }
+
+    @Test fun indiasDrinksAreInMl() {
+        india("IN")
+        val wrong = Packs.state.value.foods.filter { it.drink != Portions.isDrink(it.food) }.map { "${it.id} ${it.drink}" }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test fun indiasMilks() {
+        india()
+        val milk = com.mrboora.plate.data.MilkKinds
+        val buffalo = Packs.state.value.foods.first { it.id == "bhains_ka_doodh" }.food
+        assertTrue(milk.isMilk(buffalo))
+        val kinds = milk.of(buffalo, emptyList(), { null }, india = true)!!
+        assertEquals(kinds.map { it.first }.toString(), 7, kinds.size)
+        assertEquals(buffalo.name, kinds.first().first)
+        // Someone else's milk in Canada still gets Health Canada's.
+        assertFalse(milk.isMilk(Packs.state.value.foods.first { it.id == "badam_doodh" }.food))
+    }
+
+    /** What people will type, for reading through (docs/screenshots/review/india_search.txt). */
+    @Test fun indiaSearches() {
+        india()
+        val out = listOf(
+            "dal", "roti", "chicken", "rice", "chawal", "paneer", "aloo", "milk", "doodh", "chai", "tea", "paratha", "dosa", "idli", "biryani", "rajma", "chole",
+            "samosa", "sabji", "boiled egg", "yogurt", "white rice", "plain rice", "black tea", "banana", "egg", "anda", "curd", "dahi", "lassi", "poha", "upma", "maggi", "halwa", "gulab jamun", "butter chicken", "palak paneer", "naan", "thali", "khichdi", "curry", "bhindi", "ladyfinger", "okra", "pakora",
+        ).joinToString("\n") { q -> Packs.search(q).let { h -> "$q [${h.first} of ${h.foods.size}]: " + h.foods.take(9).joinToString(" · ") { it.name + "/" + it.kcalFor(it.servingG).toInt() } } }
+        val t = System.nanoTime(); repeat(20) { Packs.search("butter chicken") }
+        File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
+            .resolve("india_search.txt").writeText("$out\n${(System.nanoTime() - t) / 20_000_000} ms a search\n")
+        assertEquals("Butter chicken", names("butter chicken").first())
+        assertTrue(names("rice").take(6).toString(), "Ubla chawal" in names("rice").take(6))
+        // In Canada, India's many chicken dishes wait behind the common ones.
+        assertEquals(0, Packs.search("chicken", abroad = true).first)
+        assertTrue(Packs.search("butter chicken", abroad = true).first > 0)
+    }
+
+    @Test fun indiasSaltLimit() {
+        val goals = com.mrboora.plate.data.NutrientGoals
+        val m = com.mrboora.plate.data.Micro.SODIUM
+        assertEquals(2000f, goals.forPerson(emptyList(), com.mrboora.plate.data.Sex.MALE, 30, 2000, india = true).target(m))
+        assertEquals(2300f, goals.forPerson(emptyList(), com.mrboora.plate.data.Sex.MALE, 30, 2000).target(m))
+        assertTrue(com.mrboora.plate.data.NutrientsDay.footer(0, goals.forPerson(emptyList(), null, 30, 2000, india = true)).endsWith("Salt limit: World Health Organization."))
     }
 
     // ---- Amounts ----
@@ -270,9 +349,8 @@ class PacksTest {
 
     @Test fun halfABowlIsTheLeast() {
         openSaag(false, "")
-        rule.onNodeWithContentDescription("Less").performClick()
-        rule.onNodeWithText("½ bowl").assertIsDisplayed()
-        rule.onNodeWithText("Add to lunch").performClick()
+        rule.onNodeWithText("½ bowl").performScrollTo().performClick()
+        rule.onNodeWithText("Add to lunch").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals("Sarson ka saag" to 100f, logged!!.first.name to logged!!.second)
         assertNull(kept)

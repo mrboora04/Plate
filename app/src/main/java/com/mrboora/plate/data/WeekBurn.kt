@@ -21,8 +21,8 @@ import kotlin.math.roundToInt
 object WeekBurn {
     enum class Level(val label: String, val detail: String, val factor: Float) {
         SITTING("Mostly sitting", "Desk, car, sofa", 1.2f),
-        ON_FEET("On your feet", "Walking, standing, chores", 1.4f),
-        ACTIVE("Active", "Lots of walking or a workout", 1.6f),
+        ON_FEET("On my feet", "Walking, standing, chores", 1.4f),
+        ACTIVE("Active work", "Lots of walking or a workout", 1.6f),
         VERY("Very active", "Physical work or hard training", 1.8f);
 
         companion object {
@@ -52,8 +52,13 @@ object WeekBurn {
         val workdayFactor: Float? = null,
         val dayOffFactor: Float? = null,
         val stepsOn: Boolean = false,
+        /** The one day (epoch day) that counts as the other kind: a day off taken on a Tuesday, a Saturday shift. */
+        val swapped: Long? = null,
     ) {
         fun isDayOff(d: DayOfWeek) = d in daysOff
+        fun isDayOff(date: LocalDate) = isDayOff(date.dayOfWeek) != (date.toEpochDay() == swapped)
+        /** Something was set, so the week's levels are used instead of the profile's single one. */
+        val answered: Boolean get() = workdayFactor != null || dayOffFactor != null || stepsOn
     }
 
     val DEFAULT_DAYS_OFF = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
@@ -65,7 +70,7 @@ object WeekBurn {
         val from = today.minusDays(STEP_DAYS.toLong())
         val days = stepsByDay.filter { (d, n) -> d >= from && d < today && n > 0 }
         fun avg(dayOff: Boolean): Int? {
-            val v = days.filter { s.isDayOff(it.key.dayOfWeek) == dayOff }.values
+            val v = days.filter { s.isDayOff(it.key) == dayOff }.values
             return if (v.size < MIN_STEP_DAYS) null else v.average().roundToInt()
         }
         return StepAverages(avg(false), avg(true))
@@ -76,7 +81,7 @@ object WeekBurn {
      * person's answer for that kind of day, else their single profile level.
      */
     fun factorFor(date: LocalDate, s: Setup, profileFactor: Float, steps: StepAverages? = null): Float {
-        val dayOff = s.isDayOff(date.dayOfWeek)
+        val dayOff = s.isDayOff(date)
         val fromSteps = if (s.stepsOn && steps != null) (if (dayOff) steps.dayOff else steps.workday) else null
         fromSteps?.let { return Level.fromSteps(it).factor }
         return (if (dayOff) s.dayOffFactor else s.workdayFactor) ?: profileFactor
@@ -89,7 +94,7 @@ object WeekBurn {
     fun factorToday(date: LocalDate, s: Setup, profileFactor: Float, steps: StepAverages?, stepsToday: Long?): Float {
         val base = factorFor(date, s, profileFactor, steps)
         if (!s.stepsOn || stepsToday == null || steps == null) return base
-        val usual = (if (s.isDayOff(date.dayOfWeek)) steps.dayOff else steps.workday) ?: return base
+        val usual = (if (s.isDayOff(date)) steps.dayOff else steps.workday) ?: return base
         val todayLevel = Level.fromSteps(stepsToday.toInt()).factor
         if (stepsToday < usual) return base
         return todayLevel.coerceIn(base, base * (1f + DAY_CAP))
@@ -125,7 +130,7 @@ object WeekBurn {
         val daysOff = p.getString("daysOff", null)?.split(',')?.filter { it.isNotBlank() }
             ?.mapNotNull { runCatching { DayOfWeek.valueOf(it) }.getOrNull() }?.toSet() ?: DEFAULT_DAYS_OFF
         fun f(k: String) = if (p.contains(k)) p.getFloat(k, 1.2f).coerceIn(1.2f, 1.8f) else null
-        return Setup(daysOff, f("workday"), f("dayOff"), p.getBoolean("steps", false))
+        return Setup(daysOff, f("workday"), f("dayOff"), p.getBoolean("steps", false), p.getLong("swapped", -1L).takeIf { it >= 0 })
     }
 
     fun save(c: Context, s: Setup) {
@@ -134,6 +139,7 @@ object WeekBurn {
             if (s.workdayFactor != null) putFloat("workday", s.workdayFactor) else remove("workday")
             if (s.dayOffFactor != null) putFloat("dayOff", s.dayOffFactor) else remove("dayOff")
             putBoolean("steps", s.stepsOn)
+            if (s.swapped != null) putLong("swapped", s.swapped) else remove("swapped")
         }.apply()
     }
 

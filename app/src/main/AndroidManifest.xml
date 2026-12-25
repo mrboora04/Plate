@@ -5,6 +5,9 @@
     <!-- To say whether a food pack is downloading or waiting for internet. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- To scan a barcode or photograph a nutrition label inside the app. Asked the first time; pictures are read on the phone and not kept. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Installs Plate's own updates from inside the app; Android still asks the user every time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Premium "Burn from your real week": read steps from Health Connect, only after the person
@@ -26,11 +29,11 @@
         android:label="@string/app_name"
         android:supportsRtl="false"
         android:theme="@style/Theme.Plate">
-        <!-- Download Google's barcode scanner UI when the app is installed, so the first scan is instant. -->
+        <!-- Download Google's barcode scanner UI and text reader when the app is installed, so the first use is instant. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode_ui" />
-        <!-- Lets the camera app write a selfie into Plate's private cache. Nothing else is shared. -->
+            android:value="barcode_ui,barcode,ocr" />
+        <!-- Lets the camera app write a selfie into Plate's private cache, and hands over a dish being shared. Nothing else is shared. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.capture"
@@ -47,6 +50,24 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Share an order screenshot, or a photo of a bill, to Plate. It's read on the phone and not kept. -->
+            <intent-filter android:label="Log an order">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- A dish somebody sent from Plate: opened from a chat or mail, or shared on to Plate. -->
+            <intent-filter android:label="Save a dish">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter android:label="Save a dish">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
         <!-- Health Connect shows this when the person taps "privacy" on Plate's steps permission.

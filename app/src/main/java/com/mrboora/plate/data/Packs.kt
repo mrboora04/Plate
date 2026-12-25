@@ -40,8 +40,22 @@ data class PackFood(
     val drink: Boolean,
     /** Goes on these foods instead of being eaten alone (ghee on a roti). */
     val addTo: Set<String> = emptySet(),
+    /** Where the numbers come from: "lab", "label", "health_canada", or a usual recipe. */
+    val from: String = "",
+    /** "dal", "bread", "sweet": the list it was collected in. */
+    val category: String = "",
 ) {
     val isAddOn: Boolean get() = addTo.isNotEmpty()
+
+    // Worked out once: every key typed looks through all of a pack.
+    internal val plainEnglish by lazy { Packs.plain(english) }
+    /** The English name is listed among the names too ("buffalo milk"): it isn't what people there call it. */
+    internal val plainOwn by lazy {
+        val e = plainEnglish.split(' ')
+        (listOf(food.name, hindi) + names).map(Packs::plain).filter { n -> ' ' !in n || !e.containsAll(n.split(' ')) }.distinct()
+    }
+    internal val plainName by lazy { Packs.plain(food.name) }
+    internal val plainAll by lazy { plainOwn + plainEnglish }
 
     /** "½ bowl", "1½ bowls", "3 rotis", "12 pieces" for [servings] of it. */
     fun amountText(servings: Float): String {
@@ -71,7 +85,12 @@ object Packs {
     /** A place that has a pack. [sample] is for its tile, before anything is downloaded. */
     data class Place(val id: String, val name: String, val country: String, val sample: String)
 
-    val places = listOf(Place("IN-HR", "Haryana", "IN", "Bajre ki roti, saag, churma and 32 more"))
+    /** The whole country's foods. A state's own come first, and win where both have a food. */
+    const val INDIA = "IN"
+    val places = listOf(
+        Place("IN-HR", "Haryana", "IN", "Bajre ki roti, saag, churma and 32 more"),
+        Place(INDIA, "India", "IN", "Dal, sabji, dosa, biryani and more"),
+    )
     fun place(id: String) = places.first { it.id == id }
 
     enum class Status { OFF, GETTING, WAITING, READY }
@@ -83,6 +102,8 @@ object Packs {
         val arrived: Set<String> = emptySet(),
         /** Canadian and US menus and beers. */
         val canada: Boolean = true,
+        /** Places the last manifest had something for: a pack that isn't out yet isn't offered. */
+        val offered: Set<String> = setOf("IN-HR"),
     ) {
         val chosen: List<Place> get() = places.filter { (status[it.id] ?: Status.OFF) != Status.OFF }
         val waiting: Place? get() = places.firstOrNull { status[it.id] == Status.GETTING || status[it.id] == Status.WAITING }
@@ -103,6 +124,9 @@ object Packs {
     private const val CHOSEN = "chosen"
     private const val ASKED = "asked"
     private const val CANADA = "canada"
+    private const val OFFERED = "offered"
+    /** Taken out by hand, so a state doesn't bring it back. */
+    private const val TAKEN_OUT = "taken_out"
     private const val WORK = "packs"
     private val BASE get() = "https://raw.githubusercontent.com/mrboora04/Plate/${BuildConfig.UPDATE_BRANCH}/packs/"
 
@@ -116,16 +140,32 @@ object Packs {
     private fun chosen(context: Context): Set<String> =
         prefs(context).getStringSet(CHOSEN, emptySet()).orEmpty().filter { id -> places.any { it.id == id } }.toSet()
 
+    private fun takenOut(context: Context): Set<String> = prefs(context).getStringSet(TAKEN_OUT, emptySet()).orEmpty().toSet()
+    private fun offered(context: Context): Set<String> = prefs(context).getStringSet(OFFERED, null) ?: setOf("IN-HR")
+
     /** Reads what's on the phone. Call when the app opens; [sync] then gets what's missing. */
     fun load(context: Context) {
-        val on = chosen(context)
+        val chosen = chosen(context)
+        val on = places.map { it.id }.filter { it in chosen }
         val foods = on.associateWith { read(context, it) }
         val canada = prefs(context).let { p -> if (p.contains(CANADA)) p.getBoolean(CANADA, true) else Country.get(context) != "IN" }
         _state.update { was ->
             State(
                 on.associateWith { if (foods[it] != null) Status.READY else if (online(context)) Status.GETTING else Status.WAITING },
-                on.flatMap { foods[it].orEmpty() }, was.arrived.intersect(on), canada,
+                onlyOnce(on.map { foods[it].orEmpty() }), was.arrived.intersect(on.toSet()), canada, offered(context),
             )
+        }
+    }
+
+    /** Each food once: the first pack with an id or a name keeps it, so the state's kadhi hides the country's. */
+    internal fun onlyOnce(packs: List<List<PackFood>>): List<PackFood> {
+        val ids = HashSet<String>(); val names = HashSet<String>()
+        // Nutrition's pick: India's buffalo milk replaces Haryana's older one.
+        val better = packs.any { p -> p.any { it.id == "bhains_ka_doodh" } }
+        return packs.map { p -> if (better) p.filter { it.id != "bhains_doodh" } else p }.flatMap { pack ->
+            val new = pack.filter { it.id !in ids && plain(it.food.name) !in names }
+            pack.forEach { ids += it.id; names += plain(it.food.name) }
+            new
         }
     }
 
@@ -137,13 +177,13 @@ object Packs {
 
     /** Adds a place. [sync] downloads it; the queued work does it later when the phone is offline. */
     fun add(context: Context, id: String) {
-        prefs(context).edit().putStringSet(CHOSEN, chosen(context) + id).putBoolean(ASKED, true).apply()
+        prefs(context).edit().putStringSet(CHOSEN, chosen(context) + id).putStringSet(TAKEN_OUT, takenOut(context) - id).putBoolean(ASKED, true).apply()
         load(context)
     }
 
     /** Takes a place's foods out of search. What's in the diary stays as it was logged. */
     fun remove(context: Context, id: String) {
-        prefs(context).edit().putStringSet(CHOSEN, chosen(context) - id).apply()
+        prefs(context).edit().putStringSet(CHOSEN, chosen(context) - id).putStringSet(TAKEN_OUT, takenOut(context) + id).apply()
         folder(context, id).deleteRecursively()
         load(context)
     }
@@ -158,11 +198,16 @@ object Packs {
     /** Downloads chosen packs that are missing or have a newer version. True when nothing is left to get. */
     suspend fun sync(context: Context): Boolean = withContext(Dispatchers.IO) {
         busy.withLock {
-            val want = chosen(context)
-            if (want.isEmpty()) return@withLock true
+            if (chosen(context).isEmpty()) return@withLock true
             val done = runCatching {
-                val packs = JSONObject(fetch("manifest.json").decodeToString()).getJSONArray("packs")
-                (0 until packs.length()).map { packs.getJSONObject(it) }.filter { it.getString("id") in want }.map { p ->
+                val packs = JSONObject(fetch("manifest.json").decodeToString()).getJSONArray("packs").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+                val ready = packs.filter { it.getInt("minApp") <= BuildConfig.VERSION_CODE }.map { it.getString("id") }.toSet()
+                // A state's foods come with the whole country's, also for someone who picked the state before those were out.
+                val had = chosen(context)
+                val country = had.map { place(it).country }.filter { c -> c in ready && c !in takenOut(context) && places.any { it.id == c } }
+                prefs(context).edit().putStringSet(OFFERED, ready).putStringSet(CHOSEN, had + country).apply()
+                val want = had + country
+                packs.filter { it.getString("id") in want }.map { p ->
                     p.getInt("minApp") > BuildConfig.VERSION_CODE || p.getInt("version") <= version(context, p.getString("id")) ||
                         runCatching { install(context, p) }.getOrDefault(false)
                 }.all { it }
@@ -190,7 +235,9 @@ object Packs {
     fun find(key: String): PackFood? = _state.value.foods.firstOrNull { it.food.key == key }
 
     /** What can go on [food]: ghee on a roti, dal or khichdi. */
-    fun addOnFor(food: PackFood): PackFood? = _state.value.foods.firstOrNull { food.id in it.addTo && it.food.brand == food.food.brand }
+    fun addOnFor(food: PackFood): PackFood? =
+        // One at a time: the one that changes the number most, so ghee before pickle.
+        _state.value.foods.filter { food.id in it.addTo }.maxByOrNull { it.food.kcal100 }
 
     /** Foods with every typed word in their names, best first. The [first] ones have it in a name people there use. */
     data class Hits(val foods: List<FoodItem>, val first: Int)
@@ -201,34 +248,48 @@ object Packs {
         return rest.filterNot { it.brand == RestaurantFoods.BOWL_DISHES && plain(it.name) in names }
     }
 
-    fun search(query: String): Hits {
+    /** [abroad]: outside India, the whole country's foods come after the common ones, unless that's the very name typed. */
+    fun search(query: String, abroad: Boolean = false): Hits {
         val q = plain(query)
         val words = q.split(' ').filter { it.isNotEmpty() }
         if (q.length < 2) return Hits(emptyList(), 0)
+        /** How well one name fits, best 0. A dish is named by its last word: "jeera rice" is rice, "rice pudding" isn't. */
+        fun fit(n: String): Int? = when {
+            n == q -> 0
+            n.endsWith(" $q") -> 1
+            n.split(' ').containsAll(words) -> 2
+            has(n, words) -> 3
+            else -> null
+        }
+        class Hit(val food: PackFood, val rank: Int, val length: Int, englishOnly: Boolean = false) {
+            // "milk" in Canada: buffalo milk only has it in English, so the everyday milks stay above it.
+            val top = rank <= 2 && (!abroad || rank <= 0 || (food.food.brand != place(INDIA).name && !englishOnly))
+        }
         val ranked = _state.value.foods.mapNotNull { f ->
-            val english = plain(f.english)
-            // The English name is listed among the names too ("buffalo milk"): it isn't what people there call it.
-            val own = (listOf(f.food.name, f.hindi) + f.names).map(::plain).filter { n -> ' ' !in n || !english.split(' ').containsAll(n.split(' ')) }
-            val rank = when {
-                own.any { it == q } -> 0
-                (own + english).any { it.startsWith(q) } -> 1
-                own.any { n -> has(n, words) } -> 2
-                has(english, words) -> 3
+            // Its own name before a name it shares: "lapsi" is lapsi first, then the sweet dalia some call that.
+            if (f.plainName == q) return@mapNotNull Hit(f, -1, 0)
+            val own = f.plainOwn.mapNotNull { n -> fit(n)?.let { it to n.length } }
+            // The English name counts too, just under what people there call it.
+            val english = fit(f.plainEnglish)?.let { maxOf(it, 1) to f.plainEnglish.length }
+            val best = (own + listOfNotNull(english)).minWithOrNull(compareBy({ it.first }, { it.second }))
+            val rank = best?.first ?: when {
                 // A word typed a little wrong, or an English word with a local one ("mustard saag").
-                has((own + english).joinToString(" "), words, loose = true) -> 4
+                has(f.plainAll.joinToString(" "), words, loose = true) -> 4
                 // Joined, split or spelled by sound ("gulabjamun").
-                (own + english).any { Spelling.sounds(it, q) } -> 5
+                f.plainAll.any { Spelling.sounds(it, q) } -> 5
                 else -> return@mapNotNull null
             }
-            val whole = (own + english).any { n -> n.split(' ').containsAll(words) }
-            Triple(f, rank, whole)
+            Hit(f, rank, best?.second ?: f.food.name.length, own.isEmpty())
         }
-        // With a food that has the whole word, one that only starts with it comes lower: "dal" isn't dalia.
-        val anyWhole = ranked.any { it.third && it.second <= 3 }
-        fun top(h: Triple<PackFood, Int, Boolean>) = h.second <= 2 && (h.third || !anyWhole)
-        val sorted = ranked.sortedWith(compareBy({ if (top(it)) 0 else 1 }, { it.second }, { it.first.isAddOn }))
-        return Hits(sorted.map { it.first.food }, sorted.count(::top))
+        // Nothing has the whole word: what starts with it is the best there is ("saa" on the way to saag).
+        val typing = ranked.none { it.rank <= 2 }
+        fun top(h: Hit) = h.top || (typing && h.rank == 3 && !abroad)
+        val sorted = ranked.sortedWith(compareBy({ if (top(it)) 0 else 1 }, { it.rank }, { it.food.isAddOn }, { it.food.food.brand == place(INDIA).name }, { it.length }))
+        // A whole country has dozens of dals: past the first few, the common foods get their turn.
+        return Hits(sorted.map { it.food.food }, sorted.count(::top).coerceAtMost(maxOf(TOP, sorted.count { it.rank <= 0 })))
     }
+
+    private const val TOP = 6
 
     private fun has(name: String, words: List<String>, loose: Boolean = false): Boolean {
         val own = name.split(' ')
@@ -311,6 +372,7 @@ object Packs {
                 ),
                 r["hindi"].orEmpty(), r["english"].orEmpty(), names[id].orEmpty(), serving, grams, drink,
                 r["add_to"].orEmpty().split('|').filter { it.isNotBlank() }.toSet(),
+                r["from"].orEmpty(), r["category"].orEmpty(),
             )
         }
     }

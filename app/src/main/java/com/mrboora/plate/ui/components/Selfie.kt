@@ -154,16 +154,22 @@ private class FrontCamera : ActivityResultContracts.TakePicture() {
 class SelfieTakers(val takePhoto: () -> Unit)
 
 @Composable
-fun rememberSelfieTakers(onCaptured: () -> Unit, onNoCamera: () -> Unit): SelfieTakers {
+fun rememberSelfieTakers(onCaptured: () -> Unit, onNoCamera: () -> Unit, onRefused: () -> Unit = onNoCamera): SelfieTakers {
     val context = LocalContext.current
     val camera = rememberLauncherForActivityResult(FrontCamera()) { ok -> if (ok) onCaptured() }
     var tips by remember { mutableStateOf(false) }
-    fun open() {
+    fun launch() {
         try {
             camera.launch(Selfies.captureUri(context))
         } catch (e: ActivityNotFoundException) {
             onNoCamera()
         }
+    }
+    // Once an app asks for the camera itself (the label scan), Android wants its yes for the camera app too.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) launch() else onRefused() }
+    fun open() {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) launch()
+        else ask.launch(android.Manifest.permission.CAMERA)
     }
     // Tips first (photos taken the same way line up best), until "Don't show again".
     if (tips) SelfieTips(onDismiss = { tips = false }, onCamera = { tips = false; open() })

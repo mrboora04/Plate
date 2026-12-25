@@ -40,7 +40,6 @@ import com.mrboora.plate.ui.components.DishPicture
 import com.mrboora.plate.ui.screens.AddFoodScreen
 import com.mrboora.plate.ui.screens.DayLine
 import com.mrboora.plate.ui.screens.LocalHomes
-import com.mrboora.plate.ui.screens.MeasuredAmount
 import com.mrboora.plate.ui.screens.ShakeBuilder
 import com.mrboora.plate.ui.screens.TodayScreen
 import com.mrboora.plate.ui.screens.UsualTimeBubble
@@ -263,19 +262,17 @@ class NextBuildTest {
     // ---- Amount box
 
     private fun amount(name: String, dark: Boolean) {
-        val text = mutableStateOf("100")
-        val jeera = FoodItem("Whole jeera", kcal100 = 375f, protein100 = 18f, carbs100 = 44f, fat100 = 22f, servingG = 6f, servingLabel = "1 tbsp", origin = "Label")
-        show(dark) { Column(Modifier.padding(16.dp).padding(top = 40.dp)) { MeasuredAmount(jeera, text.value) { text.value = it } } }
-        rule.onNodeWithText("Grams").performClick()
+        var logged = 0f
+        val jeera = FoodItem("Whole jeera", kcal100 = 375f, protein100 = 18f, carbs100 = 44f, fat100 = 22f, servingG = 100f, servingLabel = "100 g", origin = "Label")
+        show(dark) { Column(Modifier.padding(top = 40.dp)) { com.mrboora.plate.ui.screens.AmountSheet(jeera, onDismiss = {}, inline = true) { _, g -> logged = g } } }
         shot("amount_box$name")
-        rule.onNodeWithText("Your grams").performClick()
+        rule.onNodeWithText("Exact amount").performClick()
         rule.waitForIdle()
-        // It starts from the amount that was there, and takes the number where it was tapped.
-        assertEquals("100", text.value)
-        rule.onNodeWithContentDescription("Your grams").assertIsFocused()
-        rule.onNodeWithContentDescription("Your grams").performTextReplacement("37")
+        // It starts from the amount that was lit, and takes the number on the counter.
+        rule.onNodeWithContentDescription("Exact amount in grams").performTextReplacement("37")
         shot("amount_box_typing$name")
-        assertEquals("37", text.value)
+        rule.onNodeWithText("Add").performClick()
+        assertEquals(37f, logged, 0f)
     }
     @Test fun typeYourOwnGrams() = amount("", false)
     @Test fun typeYourOwnGramsDark() = amount("_dark", true)

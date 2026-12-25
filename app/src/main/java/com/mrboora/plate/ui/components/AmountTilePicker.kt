@@ -3,6 +3,13 @@ package com.mrboora.plate.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,136 +73,152 @@ import kotlin.math.roundToInt
 /** What's picked: a tile, how many of it, and the typed amount when it's "Exact amount". */
 data class TilePick(val key: String, val times: Int = 1, val exact: String = "")
 
+/** The numbers of what's picked, as on a food label: the amount and its calories over a thick rule, then the three macros. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LabelBox(amount: String, kcal: String, macros: List<Triple<String, String, Color>>, modifier: Modifier = Modifier) {
+    val c = Plate.colors
+    Column(modifier.fillMaxWidth().border(1.5.dp, c.ink, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(amount, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.alignByBaseline()) {
+                Text(kcal, Modifier.alignByBaseline(), style = PosterType.title)
+                Text(" kcal", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = c.muted)
+            }
+        }
+        HorizontalDivider(Modifier.padding(top = 4.dp, bottom = 8.dp), 4.dp, c.ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            macros.forEach { (name, value, color) ->
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(color))
+                }
+            }
+        }
+    }
+}
+
 /**
- * Four big choices, one lit at a time, and a counter (boards MilkFix and DalFix). With "Exact
- * amount" picked the counter becomes the ml or grams: − and + move it by 25, or type it.
+ * Four big choices, one lit at a time, then a counter with "Other ways to measure" beside it (board
+ * AddOne). With "Exact amount" picked the counter is the amount itself: − and + move it, or type it.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AmountTilePicker(
-    question: String,
-    tiles: List<AmountTiles.Tile>,
+    choices: AmountTiles.Choices,
     /** The picked choice, which can be one of the folded ones. */
     picked: AmountTiles.Tile,
     pick: TilePick,
-    unit: String,
-    hint: String,
     onPick: (TilePick) -> Unit,
     onTile: (AmountTiles.Tile) -> Unit,
+    /** "+ My bowl" under Your bowls; null when this food isn't eaten from one, or there are enough. */
+    onAddBowl: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val c = Plate.colors
     val exact = picked.each == null
+    val unit = choices.unit
+    val rows = choices.others + (if (onAddBowl != null && choices.others.none { it.first == AmountTiles.BOWLS }) listOf(AmountTiles.BOWLS to emptyList<AmountTiles.Tile>()) else emptyList())
+    // Opened on a folded choice (a logged cup of dal), the fold is open.
+    var open by remember(choices.way) { mutableStateOf(false) }
+    val unfolded = open || choices.tiles.none { it.key == picked.key }
     Column(modifier) {
-        Text(question.uppercase(), style = PosterType.section)
-        Column(Modifier.padding(top = 10.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            tiles.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { t ->
-                        val on = t.key == pick.key
-                        val shape = RoundedCornerShape(14.dp)
-                        Column(
-                            Modifier.weight(1f).fillMaxHeight().heightIn(min = 64.dp).clip(shape)
-                                .background(if (on) c.track else Color.Transparent)
-                                .border(1.dp, if (on) c.track else c.muted.copy(alpha = 0.35f), shape)
-                                .selectable(on, role = Role.RadioButton) { onTile(t) }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Text(t.name, style = MaterialTheme.typography.titleMedium)
-                            Text(if (on && t.each == null) "${pick.exact.ifBlank { "0" }} $unit" else t.sub, style = MaterialTheme.typography.bodyMedium, color = c.muted)
-                        }
-                    }
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            choices.tiles.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { t -> Choice(t, t.key == pick.key, Modifier.weight(1f)) { onTile(t) } }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (exact) "How much?" else "How many?", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    if (exact) "${if (unit == "g") "grams" else unit}, in steps of ${AmountTiles.STEP.toInt()}" else hint,
-                    style = MaterialTheme.typography.bodyMedium, color = c.muted,
+        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.clip(RoundedCornerShape(28.dp)).background(c.ground).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val now = com.mrboora.plate.data.Numbers.parse(pick.exact) ?: 0f
+                fun step(by: Int) {
+                    if (exact) onPick(pick.copy(exact = "%.1f".format(java.util.Locale.US, AmountTiles.step(choices.way, now, by)).removeSuffix(".0")))
+                    else onPick(pick.copy(times = (pick.times + by).coerceIn(1, Portions.MAX_COUNT)))
+                }
+                FilledTonalIconButton({ step(-1) }, Modifier.size(48.dp), enabled = if (exact) now > (if (choices.way == AmountTiles.Way.ITEM) 0.5f else 1f) else pick.times > 1) { Icon(Icons.Rounded.Remove, "Less") }
+                if (exact) Row(Modifier.widthIn(min = 100.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    val said = when (unit) { "g" -> "Exact amount in grams"; "ml" -> "Exact amount in ml"; else -> "Exact amount" }
+                    BasicTextField(
+                        pick.exact, { v -> onPick(pick.copy(exact = v.filter { it.isDigit() || it == '.' || it == ',' }.take(6))) },
+                        singleLine = true, cursorBrush = SolidColor(c.accent),
+                        textStyle = MaterialTheme.typography.titleMedium.copy(color = c.ink, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.width(IntrinsicSize.Min).widthIn(min = 56.dp).semantics { contentDescription = said },
+                        // An edge, so it reads as something to type in (board AmountCompact).
+                        decorationBox = { field -> Box(Modifier.heightIn(min = 44.dp).border(1.5.dp, c.ink, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { field() } },
+                    )
+                    if (unit.isNotEmpty()) Text(" $unit", style = MaterialTheme.typography.titleMedium)
+                } else Text(
+                    AmountTiles.counter(picked, pick.times, unit), Modifier.widthIn(min = 100.dp).padding(horizontal = 6.dp),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                 )
+                FilledTonalIconButton({ step(1) }, Modifier.size(48.dp)) { Icon(Icons.Rounded.Add, "More") }
             }
-            val now = com.mrboora.plate.data.Numbers.parse(pick.exact) ?: 0f
-            fun step(by: Int) {
-                if (exact) onPick(pick.copy(exact = (now + by * AmountTiles.STEP).coerceIn(AmountTiles.STEP, 5000f).roundToInt().toString()))
-                else onPick(pick.copy(times = (pick.times + by).coerceIn(1, Portions.MAX_COUNT)))
+            if (rows.isNotEmpty() && choices.tiles.any { it.key == picked.key }) TextButton({ open = !open }, Modifier.align(Alignment.CenterVertically).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Text(if (unfolded) "Fewer ways" else if (rows.size == 1 && rows[0].first.startsWith("Other")) rows[0].first else "Other ways to measure")
             }
-            FilledTonalIconButton({ step(-1) }, Modifier.size(52.dp), enabled = if (exact) now > AmountTiles.STEP else pick.times > 1) { Icon(Icons.Rounded.Remove, "Less") }
-            if (exact) BasicTextField(
-                pick.exact, { v -> onPick(pick.copy(exact = v.filter { it.isDigit() || it == '.' || it == ',' }.take(6))) },
-                singleLine = true, cursorBrush = SolidColor(c.accent),
-                textStyle = MaterialTheme.typography.headlineSmall.copy(color = c.ink, textAlign = TextAlign.Center),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.widthIn(min = 72.dp, max = 110.dp).semantics { contentDescription = "Exact amount in ${if (unit == "g") "grams" else unit}" },
-                decorationBox = { field ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) { field(); HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = c.muted) }
-                },
-            ) else Text("${pick.times}", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 56.dp))
-            FilledTonalIconButton({ step(1) }, Modifier.size(52.dp)) { Icon(Icons.Rounded.Add, "More") }
         }
+        if (unfolded && rows.isNotEmpty()) OtherMeasures(rows, picked.key, onTile, onAddBowl, Modifier.padding(top = 8.dp))
     }
 }
 
-/** "Other ways to measure", closed until tapped: spoons and cups, your hand, or other bowls, one row at a time. */
+/** One choice, the same in the four and in the folded rows: the look of a chosen one is SelectRing's. */
 @Composable
-fun OtherMeasures(
-    bowls: List<AmountTiles.Tile>, kitchen: List<AmountTiles.Tile>, hand: List<AmountTiles.Tile>,
-    picked: String, onTile: (AmountTiles.Tile) -> Unit, addBowl: String?, onAddBowl: () -> Unit, modifier: Modifier = Modifier,
+private fun Choice(t: AmountTiles.Tile, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = Plate.colors
+    val shape = RoundedCornerShape(16.dp)
+    val touch = remember(t.key) { MutableInteractionSource() }
+    Column(
+        modifier.fillMaxHeight().heightIn(min = 60.dp).raised(on, shape, touch)
+            // "Fits your day" keeps its own colour.
+            .background(if (t.day) c.dayOn else Color.Transparent)
+            .selectable(on, touch, LocalIndication.current, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(t.name, style = MaterialTheme.typography.titleSmall, color = if (t.day) c.onDay else c.ink)
+        if (t.sub.isNotBlank()) Text(t.sub, style = MaterialTheme.typography.bodySmall, color = if (t.day) c.onDay else c.muted)
+    }
+}
+
+/** The folded choices: spoons and cups, your hand, your bowls or other sizes, one row at a time. */
+@Composable
+private fun OtherMeasures(
+    rows: List<Pair<String, List<AmountTiles.Tile>>>, picked: String, onTile: (AmountTiles.Tile) -> Unit, onAddBowl: (() -> Unit)?, modifier: Modifier = Modifier,
 ) {
     val c = Plate.colors
-    var open by remember { mutableStateOf(false) }
-    val rows = listOf("Spoons and cups" to kitchen, "Your hand" to hand, "Your bowls" to bowls)
-        .filter { it.second.isNotEmpty() || (it.first == "Your bowls" && addBowl != null) }
     var tab by remember { mutableStateOf<String?>(null) }
     // Opens on the row that holds the pick.
-    val shown = rows.firstOrNull { it.first == tab } ?: rows.firstOrNull { r -> r.second.any { it.key == picked } } ?: rows.firstOrNull()
+    val shown = rows.firstOrNull { it.first == tab } ?: rows.firstOrNull { r -> r.second.any { it.key == picked } } ?: rows.first()
     Column(modifier) {
-        HorizontalDivider(color = c.line)
-        Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Hide" else "Show") { open = !open }.heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Other ways to measure", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
-        }
-        if (open && shown != null) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.ground).padding(4.dp)) {
-                rows.forEach { r ->
-                    Box(
-                        Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (r.first == shown.first) c.line else c.ground).clickable { tab = r.first },
-                        contentAlignment = Alignment.Center,
-                    ) { Text(r.first, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
-                }
+        if (rows.size > 1) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(16.dp)).background(c.ground).padding(4.dp)) {
+            rows.forEach { r ->
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (r.first == shown.first) c.line else c.ground).clickable { tab = r.first },
+                    contentAlignment = Alignment.Center,
+                ) { Text(r.first, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
             }
-            val cells: List<Pair<String, AmountTiles.Tile?>> = shown.second.map { it.name to it } +
-                (if (shown.first == "Your bowls" && addBowl != null) listOf(addBowl to null) else emptyList())
-            Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                cells.chunked(2).forEach { line ->
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        line.forEach { (name, t) ->
-                            val on = t != null && t.key == picked
-                            val touch = remember(name) { androidx.compose.foundation.interaction.MutableInteractionSource() }
-                            Column(
-                                Modifier.weight(1f).fillMaxHeight().heightIn(min = 59.dp).raised(on, RoundedCornerShape(14.dp), touch)
-                                    .selectable(on, touch, androidx.compose.foundation.LocalIndication.current) { if (t != null) onTile(t) else onAddBowl() }.padding(horizontal = 4.dp, vertical = 6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                            ) {
-                                Text(name, style = MaterialTheme.typography.labelLarge, color = c.ink, textAlign = TextAlign.Center)
-                                if (t != null) Text(t.sub, style = MaterialTheme.typography.labelSmall, color = c.muted, textAlign = TextAlign.Center)
-                            }
-                        }
-                        repeat(2 - line.size) { Spacer(Modifier.weight(1f)) }
+        }
+        val cells: List<AmountTiles.Tile?> = shown.second + (if (shown.first == AmountTiles.BOWLS && onAddBowl != null) listOf(null) else emptyList())
+        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            cells.chunked(2).forEach { line ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    line.forEach { t ->
+                        if (t != null) Choice(t, t.key == picked, Modifier.weight(1f)) { onTile(t) }
+                        else Choice(AmountTiles.Tile("+", "+ My bowl", "", null), false, Modifier.weight(1f)) { onAddBowl?.invoke() }
                     }
+                    repeat(2 - line.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
     }
 }
 
-/** The milk's own name as a button: tap it to switch which milk, your usual first. */
+/** Which kind it is, as a button (3.25% milk, low fat curd): tap it to switch, your usual first. */
 @Composable
-fun MilkKindPicker(kinds: List<Pair<String, FoodItem>>, kind: Int, from: String?, onKind: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun KindPicker(kinds: List<Pair<String, FoodItem>>, kind: Int, from: String?, onKind: (Int) -> Unit, modifier: Modifier = Modifier, what: String = "kind") {
     val c = Plate.colors
     var open by remember { mutableStateOf(false) }
     Column(modifier) {
@@ -205,7 +228,7 @@ fun MilkKindPicker(kinds: List<Pair<String, FoodItem>>, kind: Int, from: String?
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(kinds[kind].first.removeSuffix(MilkKinds.USUAL), color = c.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
-                Icon(Icons.Rounded.ExpandMore, "Change the milk", tint = c.ink)
+                Icon(Icons.Rounded.ExpandMore, "Change the $what", tint = c.ink)
             }
             DropdownMenu(open, { open = false }, shape = RoundedCornerShape(18.dp), containerColor = c.card, border = androidx.compose.foundation.BorderStroke(1.dp, c.line)) {
                 // Your usual first, wherever the one you opened sits.
@@ -215,7 +238,7 @@ fun MilkKindPicker(kinds: List<Pair<String, FoodItem>>, kind: Int, from: String?
                         {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                                 Text(label, fontWeight = if (i == kind) FontWeight.SemiBold else null, modifier = Modifier.weight(1f))
-                                Text("${f.kcalFor(Portions.weight(f, 250f)).roundToInt()} kcal a cup", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                Text(if (Portions.isDrink(f)) "${f.kcalFor(Portions.weight(f, 250f)).roundToInt()} kcal a cup" else "${f.kcalFor(100f).roundToInt()} kcal in 100 g", style = MaterialTheme.typography.bodySmall, color = c.muted)
                             }
                         },
                         { open = false; onKind(i) },
@@ -224,6 +247,6 @@ fun MilkKindPicker(kinds: List<Pair<String, FoodItem>>, kind: Int, from: String?
                 }
             }
         }
-        Text((from?.let { "From $it · " } ?: "") + "tap to change the milk", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp))
+        Text((from?.let { "From $it · " } ?: "") + "tap to change the $what", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp))
     }
 }

@@ -16,9 +16,16 @@ object MilkKinds {
         "Milk, fluid, partly skimmed, 1% M.F.", "Milk, fluid, partly skimmed, 2% M.F.",
         "Milk, fluid, chocolate, partly skimmed, 1% M.F.",
     )
+    /** The kinds sold in India, in the India food pack: toned first (nutrition's pick, Dec 25). */
+    internal val INDIA = listOf(
+        "doodh_toned", "doodh_full_cream", "gai_ka_doodh", "bhains_ka_doodh", "doodh_standardised", "doodh_double_toned", "doodh_skimmed",
+    )
+    private fun indian(food: FoodItem) = food.origin == Sources.PACK && Packs.find(food.key)?.id.let { it in INDIA || it == "doodh_plain" }
+
     const val USUAL = ", your usual"
 
     fun isMilk(food: FoodItem): Boolean {
+        if (indian(food)) return true
         val n = "${food.name} ${food.brand}".lowercase()
         return !food.perItem && MILK.containsMatchIn(food.name.lowercase()) && !NOT.containsMatchIn(n) && Portions.isDrink(food)
     }
@@ -43,7 +50,7 @@ object MilkKinds {
 
     /** "Milk · 3.25%" in a list of foods; anything that isn't plain milk keeps its own name. */
     fun shortName(food: FoodItem): String =
-        if (!isMilk(food)) food.name else kind(food).let { if (it == food.name) it else "Milk · $it" }
+        if (!isMilk(food) || indian(food)) food.name else kind(food).let { if (it == food.name) it else "Milk · $it" }
 
     /** A logged row's name: Health Canada's long milk names read "Milk · 3.25%", as in the lists. */
     fun rowName(name: String, brand: String): String {
@@ -54,7 +61,7 @@ object MilkKinds {
 
     /** "3.25% · Gay Lea", "Skim", "Chocolate 1%". */
     fun label(food: FoodItem): String =
-        if (food.brand.isBlank() || Sources.platesOwn(food)) kind(food) else "${kind(food)} · ${food.brand}"
+        if (indian(food)) food.name else if (food.brand.isBlank() || Sources.platesOwn(food)) kind(food) else "${kind(food)} · ${food.brand}"
 
     private fun kind(food: FoodItem): String {
         val n = food.name.lowercase()
@@ -73,10 +80,11 @@ object MilkKinds {
      * The menu for [food], which stays first in the result (it's the one picked). [mine]: milks the
      * person logged before, most used first. Null when it isn't milk.
      */
-    fun of(food: FoodItem, mine: List<FoodItem>, byName: (String) -> FoodItem?): List<Pair<String, FoodItem>>? {
+    fun of(food: FoodItem, mine: List<FoodItem>, byName: (String) -> FoodItem?, india: Boolean = false): List<Pair<String, FoodItem>>? {
         if (!isMilk(food)) return null
         val yours = mine.filter(::isMilk)
-        val all = (listOf(food) + yours.take(3) + STANDARD.mapNotNull(byName)).distinctBy { label(it) }
+        val sold = if (india || indian(food)) INDIA.mapNotNull { id -> Packs.state.value.foods.firstOrNull { it.id == id }?.food } else emptyList()
+        val all = (listOf(food) + yours.take(3) + sold.ifEmpty { STANDARD.mapNotNull(byName) }).distinctBy { label(it) }
         val usual = yours.firstOrNull()?.let(::label)
         return all.map { (label(it) + if (label(it) == usual) USUAL else "") to it }
     }

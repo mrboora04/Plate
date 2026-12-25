@@ -1,0 +1,69 @@
+family,id,label,order
+Roti,IN:gehu_roti,Wheat,1
+Roti,IN:tandoori_roti,Tandoori,2
+Roti,IN:bajra_roti,Bajra,3
+Roti,IN:jowar_roti,Jowar,4
+Roti,IN:makki_roti,Makki,5
+Roti,IN:missi_roti,Missi,6
+Roti,IN:kuttu_roti,Kuttu,7
+Roti,IN:rumali_roti,Rumali,8
+Dal,IN:arhar_dal,Toor (arhar),1
+Dal,IN:moong_dal,Moong,2
+Dal,IN:masoor_dal,Masoor,3
+Dal,IN:chana_dal,Chana,4
+Dal,IN:mix_dal,Mixed,5
+Rice,IN:ubla_chawal,White,1
+Rice,"Grains, rice, brown, long-grain, cooked",Brown,2
+Rice,"Grains, rice, white, long-grain, parboiled, cooked",Parboiled,3
+Curd,IN:dahi_plain,Full fat,1
+Curd,"Yogourt (yogurt), 2-3.9% M.F., plain",Medium fat,2
+Curd,"Yogourt (yogurt), low fat, 0.5-1.9% M.F., plain",Low fat,3
+Curd,"Yogourt (yogurt), fat free, 0-0.5% M.F., plain",Fat free,4
+Curd,"Yogourt (yogurt), Greek style, 2% M.F., plain","Greek, 2%",5
+Chai,IN:doodh_chai,Milk tea,1
+Chai,IN:masala_chai,Masala,2
+Chai,IN:kali_chai,Black,3
+Chai,"Tea, green, brewed",Green,4
+Coffee,IN:filter_coffee,Filter,1
+Coffee,IN:kali_coffee,Black,2
+Coffee,IN:cold_coffee,Cold,3
+Coffee,"Coffee latte, prepared with whole milk",Latte,4
+Lassi,IN:lassi,Sweet,1
+Lassi,IN:namkeen_lassi,Salted,2
+Lassi,IN:aam_lassi,Mango,3
+Lassi,IN:chaach,Chaach,4
+Lassi,IN:jeera_chaach,Jeera chaach,5
+Bread,IN:bread_slice,White,1
+Bread,IN:brown_bread,Brown,2
+Bread,"Bread, multigrain, commercial",Multigrain,3
+Egg,IN:anda_plain,Boiled,1
+Egg,IN:anda_fry,Fried,2
+Egg,"Egg, chicken, whole, cooked, poached",Poached,3
+Egg,"Egg, chicken, whole, cooked, scrambled or omelet",Scrambled,4
+Dosa,IN:sada_dosa,Plain,1
+Dosa,IN:rava_dosa,Rava,2
+Dosa,IN:set_dosa,Set,3
+Dosa,IN:neer_dosa,Neer,4
+Idli,IN:idli,Plain,1
+Idli,IN:rava_idli,Rava,2
+Khichdi,IN:moong_khichdi,Moong,1
+Khichdi,IN:dal_khichdi,Dal,2
+Khichdi,IN:bajra_khichdi,Bajra,3
+Khichdi,IN:jowar_khichdi,Jowar,4
+Khichdi,IN:oats_khichdi,Oats,5
+Raita,IN:kheera_raita,Cucumber,1
+Raita,IN:boondi_raita,Boondi,2
+Raita,IN:mix_veg_raita,Mix veg,3
+Raita,IN:pyaaz_raita,Onion,4
+Raita,IN:bathua_raita,Bathua,5
+Dalia,IN:dalia_namkeen,Salted,1
+Dalia,IN:dalia_meetha,Sweet,2
+Naan,IN:naan,Plain,1
+Naan,IN:garlic_naan,Garlic,2
+Paratha,IN:namak_mirch_paratha,Salt and chilli,1
+Paratha,IN:laccha_paratha,Laccha,2
+Kachori,IN:pyaaz_kachori,Onion,1
+Kachori,IN:moong_dal_kachori,Moong dal,2
+Butter,IN:makhan,White,1
+Butter,"Butter, regular",Salted,2
+Butter,"Butter, light, salted",Light,3

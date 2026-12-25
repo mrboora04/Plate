@@ -84,13 +84,18 @@ internal fun SearchOnlineLink(onClick: () -> Unit) {
 
 /** A scan that didn't end in a food: an unknown code, no internet, or a camera that couldn't read it. */
 @Composable
-internal fun ScanFailedCard(msg: String, code: String?, onLabel: () -> Unit, onNumber: () -> Unit, onRequest: () -> Unit, onDismiss: () -> Unit) {
+internal fun ScanFailedCard(msg: String, code: String?, onLabel: () -> Unit, onScan: () -> Unit, onNumber: () -> Unit, onRequest: () -> Unit, onDismiss: () -> Unit) {
     val c = Plate.colors
     val unknown = code != null && msg != OFFLINE
     Column {
         DashedTitle(if (unknown) "New barcode" else "Couldn't read it")
         Text(if (unknown) code!! else msg, style = MaterialTheme.typography.bodyMedium, color = c.muted)
-        Button(onLabel, Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp)) { Text("Type its label") }
+        if (unknown) Text("Take a photo of its label and Plate fills it in.", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+        // A label can be kept only with its barcode (board LabelScan).
+        if (code != null) {
+            Button(onScan, Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 54.dp)) { Text("Scan the label") }
+            TextButton(onLabel, Modifier.align(Alignment.CenterHorizontally)) { Text("Type it instead") }
+        } else Button(onLabel, Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp)) { Text("Type its label") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             TextButton(onNumber) { Text(if (code == null) "Type the number" else "Fix the number") }
             if (code != null) TextButton(onRequest) { Text("Ask us to add it") }

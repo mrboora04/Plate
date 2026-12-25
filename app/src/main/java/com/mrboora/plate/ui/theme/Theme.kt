@@ -42,6 +42,11 @@ data class PlateColors(
     val dayUnder: Color,
     /** Text on those pastels. */
     val onDay: Color,
+    /** A faint colour behind each meal's rows (board Feel). */
+    val breakfast: Color,
+    val lunch: Color,
+    val snack: Color,
+    val dinner: Color,
 )
 
 val LightPlate = PlateColors(
@@ -52,16 +57,19 @@ val LightPlate = PlateColors(
     skyDeep = Color(0xFFA9B7F2), protein = Color(0xFFD2477A), carbs = Color(0xFFE88A3C),
     fat = Color(0xFF8A6BD6), water = Color(0xFF5C7CE0), good = Color(0xFF2F8A5B), over = Color(0xFFB3261E),
     dayOn = Color(0xFFB4E3C4), dayOver = Color(0xFFFFCFB3), dayUnder = Color(0xFFCAD3FB), onDay = Color(0xFF3A2230),
+    breakfast = Color(0xFFFDF5E3), lunch = Color(0xFFFCF0E8), snack = Color(0xFFF7F0F1), dinner = Color(0xFFF3EFFA),
 )
 
+/** Grey, not plum (board Feel, Boora's OK Dec 25). */
 val DarkPlate = PlateColors(
-    ground = Color(0xFF1B1317), card = Color(0xFF261B21), ink = Color(0xFFF6E7ED),
-    muted = Color(0xFFC6A9B7), line = Color(0xFF3A2A32), accent = Color(0xFFFF7AA8),
-    onAccent = Color(0xFF3A0F22), track = Color(0xFF3D2A34), peach = Color(0xFF8A4E40),
+    ground = Color(0xFF242326), card = Color(0xFF2F2E32), ink = Color(0xFFF6E7ED),
+    muted = Color(0xFFC9C3C8), line = Color(0xFF444248), accent = Color(0xFFFF7AA8),
+    onAccent = Color(0xFF3A0F22), track = Color(0xFF444248), peach = Color(0xFF8A4E40),
     pink = Color(0xFF9C4864), lilac = Color(0xFF6E4682), sky = Color(0xFF2C3557),
     skyDeep = Color(0xFF4A5794), protein = Color(0xFFFF7AA8), carbs = Color(0xFFFFB067),
     fat = Color(0xFFB9A2FF), water = Color(0xFF8FA8FF), good = Color(0xFF6FD29B), over = Color(0xFFFF8A80),
     dayOn = Color(0xFF9FD8B4), dayOver = Color(0xFFF7BD9E), dayUnder = Color(0xFFB4C0F2), onDay = Color(0xFF2A1A22),
+    breakfast = Color(0xFF3B382F), lunch = Color(0xFF3D3531), snack = Color(0xFF3B3438), dinner = Color(0xFF37353F),
 )
 
 val LocalPlateColors = staticCompositionLocalOf { LightPlate }
