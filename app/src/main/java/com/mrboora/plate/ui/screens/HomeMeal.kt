@@ -126,6 +126,11 @@ internal fun plateName(food: FoodItem): String {
     return own.joinToString(", ").ifBlank { food.name }.replaceFirstChar { it.uppercase() }
 }
 
+/** Health Canada's naan is a 177 g "1 large"; a counted one is the app's own everyday piece, same numbers per 100 g. */
+internal fun usualBread(food: FoodItem): FoodItem =
+    if (!food.name.contains("Indian,") || breadOf(food) == null) food
+    else com.mrboora.plate.data.FoodCatalog.foods.firstOrNull { it.name.equals(plateName(food), true) } ?: food
+
 /** What was on earlier dhaba plates, for the gold edges: Plate saves a meal's totals, not its foods. */
 internal object PlateHad {
     private const val KEY = "foods"
@@ -399,7 +404,7 @@ private fun PlatePicker(rows: MutableList<MealRow>, search: suspend (String) -> 
     fun close() { q = ""; focus.clearFocus(); onOpen(false) }
     LaunchedEffect(q, open) {
         if (!open) return@LaunchedEffect
-        found = if (q.isBlank()) SUGGESTED.mapNotNull { word -> search(word).firstOrNull { plateName(it).contains(word, true) } } else search(q)
+        found = if (q.isBlank()) SUGGESTED.mapNotNull { word -> search(word).firstOrNull { plateName(it).contains(word, true) } }.map(::usualBread) else search(q).map(::usualBread)
     }
     PlateCard(Modifier.padding(top = 10.dp), padding = 14.dp) {
         val touch = remember { MutableInteractionSource() }

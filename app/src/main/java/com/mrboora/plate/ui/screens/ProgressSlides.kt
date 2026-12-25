@@ -215,7 +215,7 @@ private fun NutrientSlide(
     }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "$day: $words ›", style = MaterialTheme.typography.titleSmall,
+            "$day: ${words.substringBeforeLast(' ')}\u00A0${words.substringAfterLast(' ')}\u00A0›", style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(onClickLabel = "Open this day") { onOpenDay(chosen) }.wrapContentHeight(),
         )
         TextButton(onWeek, Modifier.heightIn(min = 48.dp)) { Text("Last 7 days ›") }

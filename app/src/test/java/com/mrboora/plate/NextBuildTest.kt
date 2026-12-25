@@ -353,6 +353,7 @@ class NextBuildTest {
         waitFor("Tap a dish to add it")
         rule.onNodeWithContentDescription("Search dhaba food").performTextReplacement("naan")
         waitFor("Naan, whole wheat")
+        rule.onNodeWithText("1 piece, about 260 kcal").assertExists()
         shot("dhaba_searching$name")
         rule.onNodeWithText("Naan").performClick()
         rule.waitForIdle()
