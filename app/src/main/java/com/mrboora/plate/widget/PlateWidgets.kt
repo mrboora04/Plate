@@ -119,10 +119,10 @@ internal fun stateFlow(context: Context): Flow<WidgetState> {
 internal suspend fun loadState(context: Context): WidgetState = stateFlow(context).first()
 
 // ---- Colours: Plate's palette, light and dark ----------------------------------------------
-private val Card = ColorProvider(day = Color(0xFFFFF9F6), night = Color(0xFF261B21))
+private val Card = ColorProvider(day = Color(0xFFFFF9F6), night = Color(0xFF2F2E32))
 private val Ink = ColorProvider(day = Color(0xFF3A2230), night = Color(0xFFF6E7ED))
-private val Muted = ColorProvider(day = Color(0xFF6E4A5C), night = Color(0xFFC6A9B7))
-private val Track = ColorProvider(day = Color(0xFFEED6DD), night = Color(0xFF3D2A34))
+private val Muted = ColorProvider(day = Color(0xFF6E4A5C), night = Color(0xFFC9C3C8))
+private val Track = ColorProvider(day = Color(0xFFEED6DD), night = Color(0xFF444248))
 private val WaterBlue = ColorProvider(day = Color(0xFF5C7CE0), night = Color(0xFF8FA8FF))
 private val Accent = ColorProvider(day = Color(0xFFD2477A), night = Color(0xFFFF7AA8))
 

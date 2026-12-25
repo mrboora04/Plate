@@ -64,7 +64,7 @@ class ScreenshotTest {
     private val entries = listOf(
         entry(Meal.BREAKFAST, "Poha", 200f), entry(Meal.BREAKFAST, "Chai with milk & sugar", 150f),
         entry(Meal.LUNCH, "Roti / chapati", 80f), entry(Meal.LUNCH, "Dal (lentil curry)", 220f),
-        entry(Meal.LUNCH, "Curd / dahi", 120f), entry(Meal.SNACK, "Banana", 120f),
+        entry(Meal.LUNCH, "Curd / dahi", 120f), entry(Meal.SNACK, "Banana", 120f), entry(Meal.DINNER, "Paneer", 60f),
     )
 
     private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {

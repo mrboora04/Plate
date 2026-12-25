@@ -512,6 +512,14 @@ private fun ContainersDialog(
 
 private const val LIT_MS = 5_000L
 
+/** The faint colour behind a meal's rows. */
+private fun com.mrboora.plate.ui.theme.PlateColors.of(meal: Meal): Color = when (meal) {
+    Meal.BREAKFAST -> breakfast
+    Meal.LUNCH -> lunch
+    Meal.DINNER -> dinner
+    Meal.SNACK -> snack
+}
+
 /** "1:12 PM", when it was logged. */
 private fun clock(e: FoodEntry): String =
     java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a"))
@@ -587,11 +595,12 @@ private fun MealsCard(
             }
             FilledTonalIconButton(onAdd) { Icon(Icons.Rounded.Add, "Add food") }
         }
+        if (items.isNotEmpty() || gone.isNotEmpty()) HorizontalDivider(Modifier.padding(top = 8.dp), color = c.line)
         // A row on its way out is still in the list until the diary has let go of it.
         val here = items.filter { e -> gone.none { it.id == e.id } }
         (here + gone).sortedBy { it.createdAt }.forEach { e -> androidx.compose.runtime.key(e.id) {
             val i = here.indexOf(e)
-            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.line)
+            Spacer(Modifier.height(6.dp))
             if (i < 0) {
                 fun back() { gone.remove(e); onPutBack(e) }
                 RemovedRow(e, onKeep = ::back, onChange = { back(); editing = e }, onGone = { gone.remove(e) })
@@ -600,13 +609,14 @@ private fun MealsCard(
             } else {
                 val isLit = lit.any { it.id == e.id }
                 val glow by androidx.compose.animation.animateColorAsState(if (isLit) c.good.copy(alpha = 0.14f) else c.good.copy(alpha = 0f), androidx.compose.animation.core.tween(400), label = "just added")
+                val tint = c.of(e.meal)
                 val into = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
                 androidx.compose.runtime.LaunchedEffect(isLit) { if (isLit) { kotlinx.coroutines.delay(500); into.bringIntoView() } }
                 SlideToRemove(e.name, slid == e.id, { slid = if (it) e.id else slid.takeIf { s -> s != e.id } }, { cut(e) }) {
-                Column(Modifier.bringIntoViewRequester(into).clip(RoundedCornerShape(16.dp)).background(glow).padding(vertical = if (isLit) 6.dp else 0.dp, horizontal = if (isLit) 6.dp else 0.dp)) {
+                Column(Modifier.bringIntoViewRequester(into).clip(RoundedCornerShape(16.dp)).background(tint).background(glow).padding(horizontal = 10.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 // A picture takes the number's place; with one in the list, every name starts at the same edge.
-                if (pics.isEmpty()) IndexLabel(i + 1, Modifier.padding(start = 4.dp, end = 10.dp).widthIn(min = 20.dp))
+                if (pics.isEmpty()) IndexLabel(i + 1, Modifier.padding(end = 10.dp).widthIn(min = 20.dp))
                 else Box(Modifier.padding(end = 8.dp).width(40.dp), contentAlignment = Alignment.Center) {
                     val pic = pics[e.id]
                     if (pic != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(pic), null, Modifier.size(38.dp))
@@ -615,7 +625,7 @@ private fun MealsCard(
                 Column(Modifier.weight(1f).clickable { if (slid != null) slid = null else editing = e }) {
                     MenuLine(
                         com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
-                        background = glow.compositeOver(c.card),
+                        background = glow.compositeOver(tint),
                     )
                     val brand = if (e.brand.isNotBlank() && e.brand != com.mrboora.plate.data.Sources.PLATE_LIST) "${e.brand} · " else ""
                     val time = java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault())
