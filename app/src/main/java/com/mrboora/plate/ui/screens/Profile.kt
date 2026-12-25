@@ -408,7 +408,7 @@ internal fun goalLine(p: Profile, u: Units.Prefs): String = when (p.goal) {
 internal fun actualPace(profile: Profile, currentKg: Float, goalDay: Long?, today: Long, u: Units.Prefs): String? {
     if (profile.goal == Goal.MAINTAIN || goalDay == null || goalDay - today < 7) return null
     val v = u.weightRaw(abs(currentKg - profile.goalWeightKg) * 7f / (goalDay - today))
-    return if (v < 0.05f) null else "%.1f ${u.weight.label} a week".format(v)
+    return if (v < 0.05f) null else "%.1f".format(v) + " ${u.weight.label} a week"
 }
 
 /** Up to two decimals: 0.5 kg, 1.1 lb, 0.25 kg. */

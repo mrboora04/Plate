@@ -66,7 +66,7 @@ class ProgressSlidesTest {
     }
     private val history = History.summarise(entries, emptyList(), weights, targets.kcal)
 
-    private val check = com.mrboora.plate.data.BodyCheck.Result(com.mrboora.plate.data.BodyCheck.Outcome.NOT_YET, weeks = 1, mostDaysLogged = true, weeksNeeded = 3, weighIns = 1, weighInsNeeded = 2)
+    private val check = com.mrboora.plate.data.BodyCheck.Result(com.mrboora.plate.data.BodyCheck.Outcome.NOT_YET, weeks = 1, mostDaysLogged = true, weeksNeeded = 7, weighIns = 1, weighInsNeeded = 2)
 
     private fun show(dark: Boolean = false) = rule.setContent {
         PlateTheme(dark = dark) {
@@ -108,9 +108,9 @@ class ProgressSlidesTest {
         show()
         rule.waitForIdle()
         save("progress_two")
-        rule.onNodeWithText("1 of 4 weeks ›", useUnmergedTree = true).performClick()
+        rule.onNodeWithText("1 of 8 weeks ›", useUnmergedTree = true).performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("3 more weeks of logs").assertExists()
+        rule.onNodeWithText("7 more weeks of logs").assertExists()
         // The pop-up's button opens the weight box.
         rule.onNodeWithText("Add today's weight").performClick()
         rule.waitForIdle()

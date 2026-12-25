@@ -212,7 +212,7 @@ fun TodayScreen(
                 if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f) Column(hidden.fillMaxWidth()) {
                     Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) { DaySwitch(day, isToday, onShiftDay, onToday) }
                     Text(greeting() + ",", Modifier.padding(horizontal = 20.dp), style = hello, color = c.muted)
-                } else Row(hidden.fillMaxWidth().padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                } else Row(hidden.fillMaxWidth().padding(start = 20.dp, end = if (isToday) 4.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     com.mrboora.plate.ui.components.OneLineText(greeting() + ",", Modifier.weight(1f), style = hello, color = c.muted)
                     DaySwitch(day, isToday, onShiftDay, onToday)
                 }
