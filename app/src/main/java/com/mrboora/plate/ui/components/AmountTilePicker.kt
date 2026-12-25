@@ -175,10 +175,10 @@ fun OtherMeasures(
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         line.forEach { (name, t) ->
                             val on = t != null && t.key == picked
+                            val touch = remember(name) { androidx.compose.foundation.interaction.MutableInteractionSource() }
                             Column(
-                                Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp).clip(RoundedCornerShape(14.dp)).background(if (on) c.line else c.card)
-                                    .border(1.dp, if (on) c.accent else c.line, RoundedCornerShape(14.dp))
-                                    .selectable(on) { if (t != null) onTile(t) else onAddBowl() }.padding(horizontal = 4.dp, vertical = 6.dp),
+                                Modifier.weight(1f).fillMaxHeight().heightIn(min = 59.dp).raised(on, RoundedCornerShape(14.dp), touch)
+                                    .selectable(on, touch, androidx.compose.foundation.LocalIndication.current) { if (t != null) onTile(t) else onAddBowl() }.padding(horizontal = 4.dp, vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                             ) {
                                 Text(name, style = MaterialTheme.typography.labelLarge, color = c.ink, textAlign = TextAlign.Center)

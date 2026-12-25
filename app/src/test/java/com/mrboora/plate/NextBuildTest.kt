@@ -242,11 +242,13 @@ class NextBuildTest {
         show(dark) { Column(Modifier.padding(16.dp).padding(top = 40.dp)) { MeasuredAmount(jeera, text.value) { text.value = it } } }
         rule.onNodeWithText("Grams").performClick()
         shot("amount_box$name")
-        rule.onNodeWithText("Type it").performClick()
+        rule.onNodeWithText("Your grams").performClick()
         rule.waitForIdle()
-        assertEquals("", text.value)
-        rule.onNodeWithContentDescription("Exact amount in grams").assertIsFocused()
-        rule.onNodeWithContentDescription("Exact amount in grams").performTextReplacement("37")
+        // It starts from the amount that was there, and takes the number where it was tapped.
+        assertEquals("100", text.value)
+        rule.onNodeWithContentDescription("Your grams").assertIsFocused()
+        rule.onNodeWithContentDescription("Your grams").performTextReplacement("37")
+        shot("amount_box_typing$name")
         assertEquals("37", text.value)
     }
     @Test fun typeYourOwnGrams() = amount("", false)
