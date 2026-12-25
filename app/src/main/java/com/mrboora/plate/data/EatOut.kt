@@ -62,6 +62,8 @@ object EatOut {
         val word = food.serving.substringAfter(' ', "").ifBlank { "serving" }
         val name = SHORT[food.id] ?: food.food.name
         return when {
+            // "100 g" of paneer is one serving, not a hundred of something.
+            word == "g" || word == "ml" -> Dish(food, name, "serving", food.servingG, false)
             // "6 pieces" of golgappe come as one plate.
             many > 1f && word == "pieces" -> Dish(food, name, "plate of ${many.toInt()}", food.servingG, false)
             many <= 1f || word in DISHES -> Dish(food, name, word, food.servingG, word !in DISHES)

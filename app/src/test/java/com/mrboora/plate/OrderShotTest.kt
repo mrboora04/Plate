@@ -42,7 +42,7 @@ class OrderShotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val app: Context = ApplicationProvider.getApplicationContext()
-    private val menus by lazy { RestaurantFoods(app).apply { country = "CA" }.let { r -> r.chains().associate { it.name to r.menu(it.name) } } }
+    private val menus by lazy { RestaurantFoods(app).apply { country = "CA" }.let { r -> r.chains().associate { it.name to OrderShot.menu(r.menu(it.name), "CA") } } }
     private val now = LocalDateTime.of(2026, 12, 25, 9, 0)
 
     /** Rows of text down a picture; a tab puts the next words on the same height, further right. */

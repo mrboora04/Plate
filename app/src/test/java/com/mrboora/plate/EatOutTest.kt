@@ -82,7 +82,7 @@ class EatOutTest {
         assertEquals(890, t.kcal)
         assertEquals(760 to 1160, t.low to t.high)
         // Butter only on food that takes it, and only when it's said.
-        assertEquals(t.kcal + 3 * 36, EatOut.total(picks, true).kcal)
+        assertEquals(t.kcal + 107.5f, EatOut.total(picks, true).kcal.toFloat(), 1.5f)
         assertEquals(EatOut.total(listOf(pick("sweet lassi")), false).kcal, EatOut.total(listOf(pick("sweet lassi")), true).kcal)
         // A number from the menu has no range.
         val typed = listOf(pick("dal makhani").copy(menu = 400))
@@ -107,6 +107,7 @@ class EatOutTest {
         val f = EatOut.search("paneer lababdar", foods)
         assertTrue(f.closest)
         assertTrue(f.dishes.map { it.name }.toString(), f.dishes.any { "paneer" in it.name.lowercase() })
+        assertTrue(f.dishes.map { it.kcal(1f) }.toString(), f.dishes.all { it.kcal(1f) > 50 })
         assertTrue(EatOut.search("zzqx", foods).dishes.isEmpty())
     }
 

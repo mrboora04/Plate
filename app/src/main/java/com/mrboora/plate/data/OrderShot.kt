@@ -25,6 +25,9 @@ object OrderShot {
         fun time(): LocalDateTime = at ?: read
     }
 
+    /** The menu as sold in the person's country: another country's row has other sizes and numbers. */
+    fun menu(foods: List<FoodItem>, country: String): List<FoodItem> = foods.filter { country in it.countries }.ifEmpty { foods }
+
     fun read(lines: List<Line>, menus: Map<String, List<FoodItem>>, bill: Boolean = false, now: LocalDateTime = LocalDateTime.now()): Order {
         val rows = join(lines)
         val chain = chain(rows, menus.keys)
@@ -162,10 +165,9 @@ object OrderShot {
         val said = r.said
         // Its size, or the end of a long name, is on the next lines.
         val tries = r.more.take(6).map { "${r.said} $it" } + if (r.more.size > 1) listOf("${r.said} ${r.more[0]} ${r.more[1]}") else emptyList()
-        if (hit == null || hit.guessed) {
-            val better = tries.mapNotNull { match(it, names) }
-            hit = better.firstOrNull { !it.guessed } ?: hit ?: better.firstOrNull()
-        }
+        val better = tries.mapNotNull { match(it, names) }
+        val sized = r.more.any { m -> words(m).let { w -> w.isNotEmpty() && w.all { it in SIZES } } }
+        if (hit == null || hit.guessed || sized) hit = better.firstOrNull { !it.guessed } ?: hit ?: better.firstOrNull()
         if (hit != null) return listOf(Row(said, hit.food, r.qty, hit.guessed))
         // A meal Plate has no numbers for, with its parts listed under it: count the parts.
         val parts = r.more.mapNotNull { m -> match(m.removePrefix("1 "), names)?.let { Row(m, it.food, r.qty, it.guessed) } }
@@ -182,7 +184,7 @@ object OrderShot {
     /** The size most people mean, when the order doesn't say. */
     private val USUAL = listOf("medium", "grande", "6inch", "small", "large")
     private val SAY = mapOf("med" to "medium", "md" to "medium", "sm" to "small", "sml" to "small", "lg" to "large", "lrg" to "large", "xl" to "xlarge", "meal" to "combo", "pieces" to "pc", "piece" to "pc", "pcs" to "pc", "pce" to "pc")
-    private val FILL = setOf("the", "world", "famous", "a", "an", "and", "n", "with", "w", "of", "pc", "sandwich", "burger")
+    private val FILL = setOf("the", "world", "famous", "a", "an", "and", "n", "with", "w", "of", "pc", "sandwich", "burger", "sandwiches", "burgers")
 
     private fun plain(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.US)
 
@@ -190,8 +192,8 @@ object OrderShot {
         val t = plain(name).replace(Regex("['’`®™]"), "")
             .replace(Regex("""\b(6|six)[- ]?(inch|in|")(?![a-z])"""), " 6inch ").replace(Regex("""\b(foot[- ]?long|12[- ]?(inch|in|"))(?![a-z])"""), " footlong ")
             .replace(Regex("""\b(x|extra)[- ]large\b"""), " xlarge ").replace(Regex("""(\d)(pcs?|pieces?)\b"""), "$1 pc")
-        val all = t.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }.map { SAY[it] ?: it }.map { if (it.length > 3 && it.endsWith("s") && !it.endsWith("ss")) it.dropLast(1) else it }
-        return if (short) all.filter { it !in FILL }.ifEmpty { all } else all.filter { it !in setOf("the", "and", "n", "with", "pc") }
+        val all = t.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }.map { SAY[it] ?: it }.filter { !short || it !in FILL }.map { if (it.length > 3 && it.endsWith("s") && !it.endsWith("ss")) it.dropLast(1) else it }
+        return if (short) all else all.filter { it !in setOf("the", "and", "n", "with", "pc") }
     }
 
     private fun same(a: String, b: String) = a == b || (a.length >= 5 && b.length >= 5 && a.none(Char::isDigit) && Spelling.distance(a, b) <= 1)

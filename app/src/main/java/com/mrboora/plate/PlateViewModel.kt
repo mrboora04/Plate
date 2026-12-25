@@ -434,7 +434,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
                 "Getting Plate's text reader ready. Share the picture again in a minute." else "Couldn't read that picture. Try another one."
             return@launch
         }
-        val menus = restaurantChains().associate { it.name to restaurantMenu(it.name) }
+        val menus = restaurantChains().associate { it.name to com.mrboora.plate.data.OrderShot.menu(restaurantMenu(it.name), _country.value) }
         val found = withContext(Dispatchers.Default) { com.mrboora.plate.data.OrderShot.read(read.lines, menus, read.bill) }
         if (found.rows.isEmpty()) _notice.value = "Couldn't find any food in that picture." else _order.value = found
     }
