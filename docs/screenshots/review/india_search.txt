@@ -1,0 +1,41 @@
+dal [6 of 79]: Dal fry/237 · Dal anda/389 · Dal aloo/289 · Dal tadka/245 · Dal baati/594 · Dal kaddu/240 · Dal gobhi/236 · Dal matar/268 · Dal beans/242
+roti [6 of 16]: Gehu ki roti/121 · Naan/268 · Sel roti/411 · Akki roti/283 · Missi roti/191 · Ragi rotti/336 · Dibba rotti/378 · Rumali roti/235 · Bajre ki roti/229
+chicken [6 of 39]: Thukpa/467 · Chicken 65/459 · Chicken soup/139 · Chicken wrap/489 · Chicken poha/560 · Chicken curry/332 · Chicken tikka/301 · Chicken korma/396 · Chicken momos/126
+rice [6 of 44]: Kheer/241 · Khichdi/242 · Chekkalu/403 · Sakinalu/412 · Unniyappam/335 · Ari pathiri/357 · Galho/540 · Jadoh/566 · Kanika/597
+chawal [6 of 32]: Kheer/241 · Dal chawal/544 · Aloo pulao/379 · Dahi chawal/333 · Imli chawal/526 · Soya chawal/584 · Ubla chawal/292 · Matar pulao/365 · Chana chawal/641
+paneer [6 of 39]: Paneer/312 · Paneer dosa/521 · Paneer wrap/606 · Paneer poha/651 · Paneer tikka/417 · Paneer korma/458 · Paneer momos/166 · Paneer kebab/535 · Paneer salad/312
+aloo [6 of 59]: Aloo sem/210 · Aloo soya/295 · Aloo arbi/267 · Aloo soup/257 · Aloo poha/513 · Aloo gobhi/161 · Aloo posto/282 · Aloo chana/371 · Aloo keema/353
+milk [6 of 14]: Kalakand/288 · Doodh chai/100 · Doodh barfi/326 · Rose milk/226 · Badam doodh/246 · Skimmed doodh/82 · Full cream doodh/217 · Double toned doodh/115 · Standardised doodh/177
+doodh [6 of 22]: Doodh/147 · Bhains ka doodh/242 · Doodh pak/243 · Doodh chai/100 · Doodh dalia/272 · Doodh barfi/326 · Doodh halwa/431 · Doodh dalia plate/486 · Toned doodh/145
+chai [3 of 11]: Masala chai/121 · Kali chai/40 · Doodh chai/100 · Cham cham/311 · Aloo chaat/175 · Chana chaat/295 · Fruit chaat/141 · Papdi chaat/330 · Bhutta chaat/192
+tea [1 of 3]: Green tea/2 · Kali chai/40 · Doodh chai/100
+paratha [6 of 28]: Paratha dahi/413 · Dal paratha/390 · Aloo paratha/320 · Anda paratha/357 · Soya paratha/431 · Besan paratha/354 · Jowar paratha/304 · Makki paratha/307 · Matar paratha/373
+dosa [6 of 12]: Sada dosa/259 · Ada dosa/346 · Set dosa/338 · Anda dosa/399 · Neer dosa/325 · Pesarattu/312 · Rava dosa/360 · Pyaaz dosa/349 · Masala dosa/358
+idli [4 of 7]: Idli/197 · Idli upma/431 · Idli sambar/506 · Rava idli/277 · Imli chawal/526 · Imli sharbat/175 · Imli chutney/88
+biryani [6 of 10]: Veg biryani/515 · Anda biryani/609 · Soya biryani/602 · Jhinga biryani/584 · Kappa biriyani/633 · Mutton biryani/700 · Paneer biryani/720 · Chicken biryani/609 · Machhli biryani/688
+rajma [6 of 6]: Rajma/241 · Rajma aloo/353 · Rajma soup/321 · Rajma chaat/258 · Rajma masala/332 · Rajma chawal/479
+chole [5 of 6]: Chole/262 · Chana chaat/295 · Chole kulche/610 · Chole chawal/501 · Chole bhature/585 · Murgh musallam/513
+samosa [3 of 3]: Aloo samosa/271 · Samosa chaat/570 · Samosa plate/404
+sabji [6 of 34]: Veg biryani/515 · Chole/262 · Soya sabji/192 · Aloo matar/187 · Kala chana/251 · Palak aloo/170 · Poori sabji/511 · Suran sabji/271 · Bathua aloo/187
+banana [4 of 6]: Kela/106 · Kela shake/273 · Pazham pori/345 · Meen pollichathu/423 · Unniyappam/335 · Vazhakkai poriyal/453
+egg [6 of 15]: Anda dosa/399 · Anda roll/492 · Anda curry/269 · Anda salad/198 · Anda bhurji/258 · Anda cutlet/278 · Anda burger/436 · Anda biryani/609 · Anda paratha/357
+anda [6 of 34]: Anda/83 · Anda fry/118 · Anda dosa/399 · Anda roll/492 · Anda poha/584 · Anda curry/269 · Anda keema/307 · Anda salad/198 · Anda chaat/194
+curd [2 of 6]: Doi machh/349 · Dahi chawal/333 · Madra/421 · Sepu vadi/354 · Dahi baigana/222 · Mambazha pulissery/369
+dahi [6 of 10]: Dahi/106 · Dahi vada/219 · Dahi puri/417 · Dahi aloo/215 · Dahi kebab/321 · Dahi chawal/333 · Dahi baigana/222 · Dahi vada plate/403 · Dahi bhalla plate/429
+lassi [4 of 6]: Meethi lassi/168 · Chaach/42 · Aam lassi/179 · Namkeen lassi/108 · Lapsi/439 · Doodh dalia/272
+poha [6 of 8]: Poha plate/522 · Aloo poha/513 · Anda poha/584 · Matar poha/492 · Paneer poha/651 · Chicken poha/560 · Poda pitha/442 · Chhena poda/336
+upma [6 of 9]: Upma/305 · Idli upma/431 · Oats upma/362 · Bread upma/385 · Dalia upma/381 · Sabudana upma/510 · Rava upma plate/378 · Suji upma plate/369 · Vermicelli upma/411
+maggi [0 of 0]: 
+halwa [6 of 19]: Seb halwa/314 · Aloo halwa/436 · Kaju halwa/378 · Kela halwa/370 · Atta halwa/445 · Suji halwa/465 · Badam halwa/405 · Besan halwa/324 · Doodh halwa/431
+gulab jamun [1 of 1]: Gulab jamun/375
+butter chicken [2 of 2]: Butter chicken/356 · Butter chicken naan/584
+palak paneer [1 of 1]: Palak paneer/300
+naan [4 of 5]: Naan/268 · Garlic naan/290 · Dal makhani naan/536 · Butter chicken naan/584 · Kerala chicken stew/557
+thali [6 of 30]: Veg thali/825 · Anda thali/956 · Goan thali/810 · Jain thali/838 · Mini thali/666 · Soya thali/946 · Vrat thali/806 · Tamil thali/826 · Andhra thali/748
+khichdi [6 of 7]: Khichdi/242 · Khichdi kadhi/657 · Dal khichdi/512 · Oats khichdi/501 · Jowar khichdi/345 · Bajre ki khichdi/266 · Sabudana khichdi/369
+curry [6 of 46]: Khar/225 · Mix veg/164 · Gushtaba/416 · Anda curry/269 · Rogan josh/414 · Malai kofta/444 · Masor tenga/308 · Jhinga curry/311 · Mutton curry/417
+bhindi [6 of 8]: Bhindi ki sabji/141 · Bhindi raita/193 · Bhindi masala/135 · Bhindi chawal/460 · Bhindi pakoda/317 · Dal bhindi/249 · Aloo bhindi/181 · Bhinda bataka/229
+ladyfinger [1 of 1]: Bhindi ki sabji/141
+okra [4 of 4]: Bhindi ki sabji/141 · Bhindi masala/135 · Bhinda bataka/229 · Bendakaya pulusu/238
+pakora [3 of 20]: Kadhi pakora/258 · Bread pakoda/362 · Pyaaz pakoda/273 · Aloo pakoda/367 · Soya pakoda/403 · Chana pakoda/492 · Matar pakoda/360 · Gobhi pakoda/265 · Kuttu pakoda/294
+13 ms a search
