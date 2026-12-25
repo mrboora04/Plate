@@ -1,11 +1,11 @@
 {
-  "versionCode": 87,
-  "versionName": "2.16.13",
+  "versionCode": 88,
+  "versionName": "2.16.14",
   "notes": [
-    "Today has a Nutrients tab beside Meals: pick what's low, see what one food would add",
-    "New Profile: your first and latest photo, one goal date, and a pop-up behind every row",
-    "Progress: swipe the calendar for nutrients by month and the last 7 days"
+    "Tap a dot on the day line: a small pop-up shows what you had, and the line carries on past midnight",
+    "Top of Today is tighter, with the time under the line",
+    "Dhaba meal: search and your usual foods are on top, and rotis are counted"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "3f998ce3f35786353bffc014ef1fd365b67b929ed9a7ea17707b32d26fb31090"
+  "sha256": "0fc7c9bcbfd3011c27760f9c65a62df0862e3aa198c4b36425cc97ba64cfa618"
 }
