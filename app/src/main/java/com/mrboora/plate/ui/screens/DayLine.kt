@@ -1,6 +1,7 @@
 package com.mrboora.plate.ui.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -341,7 +342,8 @@ private fun Island(dotX: Float?, foods: List<FoodEntry>?, screen: Float) {
     ) {
         AnimatedContent(
             had, Modifier.fillMaxWidth().graphicsLayer { alpha = words.coerceIn(0f, 1f) }, contentKey = { it.first().id }, label = "what it was",
-            transitionSpec = { fadeIn(tween(260, 190)) togetherWith fadeOut(tween(170)) using null },
+            // The island grows or shrinks downward when the next dot has more or fewer foods.
+            transitionSpec = { fadeIn(tween(260, 190)) togetherWith fadeOut(tween(170)) using SizeTransform(clip = false) { _, _ -> tween(SLIDE_MS, easing = IslandEase) } },
         ) { l ->
             Column {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -351,16 +353,22 @@ private fun Island(dotX: Float?, foods: List<FoodEntry>?, screen: Float) {
                         Text(" kcal", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = c.ground)
                     }
                 }
-                Text(islandNames(l), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = c.ground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                islandLines(l).forEach {
+                    Text(it, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = c.ground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
 }
 
-/** "Masala chai · 1 cup" for one food, "Dal, Roti, Basmati rice +1" for more. */
-internal fun islandNames(foods: List<FoodEntry>): String =
-    if (foods.size == 1) foods[0].let { "${it.name} · ${it.amountText}" }
-    else foods.take(3).joinToString(", ") { it.name.substringBefore(" (").substringBefore(',').substringBefore(" / ") } + if (foods.size > 3) " +${foods.size - 3}" else ""
+/** How many foods the island lists before the rest become "+2 more". */
+private const val ISLAND_FOODS = 6
+
+/** "Masala chai · 1 cup" for one food; for more, one bulleted line each (Boora, Dec 25). */
+internal fun islandLines(foods: List<FoodEntry>): List<String> =
+    if (foods.size == 1) listOf(foods[0].let { "${it.name} · ${it.amountText}" })
+    else foods.take(ISLAND_FOODS).map { "\u2022 " + it.name.substringBefore(" (").substringBefore(',').substringBefore(" / ") } +
+        listOfNotNull("+${foods.size - ISLAND_FOODS} more".takeIf { foods.size > ISLAND_FOODS })
 
 private fun hourText(h: Int) = when (h) { 0, 24 -> "12 AM"; 12 -> "12 PM"; else -> if (h < 12) "$h AM" else "${h - 12} PM" }
 internal fun timeText(e: FoodEntry): String =

@@ -221,6 +221,23 @@ class NextBuildTest {
         rule.waitForIdle()
         rule.onNodeWithText("Masala chai · ", substring = true).assertDoesNotExist()
     }
+    /** Foods logged together are listed one under the other. */
+    private fun several(name: String, dark: Boolean) {
+        val t = LocalTime.now().let { if (it.hour >= 3) it.minusMinutes(90) else LocalTime.of(0, 1) }
+        val three = listOf("Honey Cruller Donut", "Double Double Coffee (Medium)", "Chicken Wrap, Grilled").map { ate(it, at(t.hour, t.minute), 200f, 100f) }
+        show(dark) {
+            TodayScreen(profileOf(), Nutrition.targets(profileOf()), today.toEpochDay(), three, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true)
+        }
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("Honey Cruller Donut, ${com.mrboora.plate.ui.screens.timeText(three[0])}", substring = true).performClick()
+        rule.mainClock.advanceTimeBy(1200)
+        listOf("Honey Cruller Donut", "Double Double Coffee", "Chicken Wrap").forEach { rule.onNodeWithText("\u2022 $it", substring = true).assertExists() }
+        shot("day_island_list$name", settle = false)
+        rule.mainClock.autoAdvance = true
+    }
+    @Test fun dayIslandList() = several("", false)
+    @Test fun dayIslandListDark() = several("_dark", true)
+
     @Test fun dayIsland() = island("", false)
     @Test fun dayIslandDark() = island("_dark", true)
     @Test fun dayIslandLarge() { large(); island("_large", false) }
