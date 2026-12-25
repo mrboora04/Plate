@@ -1,5 +1,9 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.heightIn
 
 import androidx.compose.ui.semantics.contentDescription
@@ -153,6 +157,8 @@ fun TodayScreen(
     landed: Landed? = null,
     /** Premium: the thin line of today's foods above the date (board DayLine). Never on other days. */
     dayLine: Boolean = false,
+    /** The last days' foods, for the line when it's dragged back past midnight (board DayLoop). */
+    lately: List<FoodEntry> = emptyList(),
     /** Premium: small pictures beside the dishes that have one (board PhotoSticker). */
     pictures: Boolean = false,
 ) {
@@ -167,12 +173,31 @@ fun TodayScreen(
     // A food added on Add food is lit in the meals: show them.
     androidx.compose.runtime.LaunchedEffect(landed?.since) { if (landed != null) onNutrients = false }
     androidx.compose.runtime.LaunchedEffect(landed?.since, arrived) { if (arrived) list.animateScrollToItem(MEALS_ITEM) }
-    LazyColumn(state = list, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // The day line's pop-up covers the date while it's open; a tap anywhere else closes it.
+    val island = remember { DayIsland() }
+    if (!isToday) androidx.compose.runtime.SideEffect { island.picked = null; island.away = false }
+    val dateSeen by androidx.compose.animation.core.animateFloatAsState(if (island.picked == null && !island.away) 1f else 0f, androidx.compose.animation.core.tween(350), label = "date")
+    LazyColumn(
+        Modifier.pointerInput(island) {
+            awaitEachGesture {
+                awaitFirstDown(false, androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                if (!island.onLine) island.picked = null
+                island.onLine = false
+            }
+        },
+        state = list, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         item { banner() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (dayLine && isToday) DayLine(entries)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (dayLine && isToday) DayLine(remember(entries, lately) { lately.filter { it.day != day } + entries }, island = island)
+            Row(
+                Modifier.fillMaxWidth().graphicsLayer { alpha = dateSeen }
+                    // Hidden buttons don't take the tap that closes the pop-up.
+                    .then(if (island.picked == null && !island.away) Modifier else Modifier.pointerInput(Unit) {
+                        awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } }
+                    })
+                    .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Older is always to the left; "Today >" shows the way back from a past day.
                 IconButton({ onShiftDay(-1) }, Modifier.size(48.dp)) { Icon(Icons.Rounded.ChevronLeft, "Previous day") }
                 val (top, under, spoken) = dayLines(day)

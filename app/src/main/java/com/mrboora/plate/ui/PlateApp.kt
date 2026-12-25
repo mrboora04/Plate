@@ -477,6 +477,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     updateVersion = update?.versionName,
                     onUpdateTap = { update?.let { vm.showUpdate(); com.mrboora.plate.data.AppUpdates.oneTap(context, it) } },
                     dayLine = com.mrboora.plate.data.Premium.on.value,
+                    lately = remember(day) { vm.lately() }.collectAsStateWithLifecycle(emptyList()).value,
                     pictures = com.mrboora.plate.data.Premium.on.value && com.mrboora.plate.data.TodayExtras.pictures.value,
                     waterContainers = waterContainers,
                     onSaveContainers = vm::saveWaterContainers,

@@ -209,6 +209,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private val _day = MutableStateFlow(today())
     val day: StateFlow<Long> = _day
 
+    /** The days the line on Today can be dragged back to. */
+    fun lately(): kotlinx.coroutines.flow.Flow<List<FoodEntry>> = if (com.mrboora.plate.data.Premium.on.value) dao.entriesBetween(today() - com.mrboora.plate.ui.screens.LINE_DAYS, today()) else kotlinx.coroutines.flow.flowOf(emptyList())
+
     val entries: StateFlow<List<FoodEntry>> = _day.flatMapLatest { dao.entries(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
