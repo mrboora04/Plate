@@ -379,6 +379,8 @@ private fun AddFoodBody(
     var pickedAmount by remember { mutableStateOf<Float?>(null) }
     var showBarcode by remember { mutableStateOf(false) }
     var showCreate by remember { mutableStateOf(false) }
+    /** "Type it instead": the label pop-up opens on its numbers, without the camera. */
+    var labelTyped by remember { mutableStateOf(false) }
     // The barcode that wasn't found: Create opens the label form with it.
     var unknownCode by remember { mutableStateOf<String?>(null) }
     var suggestion by remember { mutableStateOf<String?>(null) }
@@ -662,7 +664,8 @@ private fun AddFoodBody(
                     } else {
                         ScanFailedCard(
                             msg, unknownCode,
-                            onLabel = { scanMsg = null; showCreate = true },
+                            onLabel = { if (unknownCode == null) scanMsg = null; labelTyped = true; showCreate = true },
+                            onScan = { labelTyped = false; showCreate = true },
                             onNumber = { scanMsg = null; showBarcode = true },
                             onRequest = { scanMsg = null; showRequest = true },
                             onDismiss = { scanMsg = null; unknownCode = null },
@@ -1016,10 +1019,13 @@ private fun AddFoodBody(
     val labelSave = LocalLabelSave.current
     val code = unknownCode
     if (showCreate && code != null && labelSave != null) {
-        LabelFormScreen(code, onDismiss = { showCreate = false; unknownCode = null }) { food ->
-            showCreate = false; unknownCode = null
+        // Closing it goes back to the card, so a barcode isn't lost by a stray tap.
+        LabelScanSheet(meal, labelTyped, onDismiss = { showCreate = false }) { food, amount ->
+            showCreate = false; scanMsg = null; unknownCode = null
+            val since = System.currentTimeMillis()
             labelSave(food, code)
-            pickedFrom = null; pickedAmount = food.servingG; picked = food
+            onAdd(food, amount)
+            landed(since)
         }
     } else if (showCreate) {
         CreateFoodDialog(initialName = query, onDismiss = { showCreate = false }) { food ->

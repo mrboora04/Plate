@@ -100,6 +100,9 @@ dependencies {
     implementation(libs.play.services.code.scanner)
     // Reads the words on an order screenshot, on the phone (board OrderShot).
     implementation(libs.play.services.text.recognition)
+    // The camera inside the "Scan the label" pop-up (board LabelScan).
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.view)
     implementation(libs.androidx.work.runtime.ktx)
     // Read steps only, with permission (premium "Burn from your real week").
     implementation(libs.androidx.health.connect)

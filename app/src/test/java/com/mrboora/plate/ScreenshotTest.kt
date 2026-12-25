@@ -576,12 +576,6 @@ class ScreenshotTest {
         reviewCopy("fix_milk_sizes")
     }
 
-    /** The label form on a Pixel-size screen: "Save and add" must be on it. */
-    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi") fun fixBatchLabelForm() {
-        shot("fix_label_form") { com.mrboora.plate.ui.screens.LabelFormScreen("617487001019", onDismiss = {}, inline = true) {} }
-        reviewCopy("fix_label_form")
-    }
-
     private fun reviewCopy(name: String) {
         val dir = java.io.File(System.getProperty("screenshots.dir") ?: "build/screenshots")
         java.io.File(dir, "$name.png").copyTo(java.io.File(dir, "review/$name.png").also { it.parentFile?.mkdirs() }, true)

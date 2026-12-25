@@ -321,7 +321,7 @@ private fun KcalBox(text: String, says: String, onText: (String) -> Unit) {
 
 /** A key that stays pushed in while chosen. */
 @Composable
-private fun Key(text: String, on: Boolean, role: Role, modifier: Modifier = Modifier, side: Int = 13, onClick: () -> Unit) {
+internal fun Key(text: String, on: Boolean, role: Role, modifier: Modifier = Modifier, side: Int = 13, onClick: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val shape: Shape = RoundedCornerShape(14.dp)
     Box(

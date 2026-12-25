@@ -42,7 +42,6 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -161,6 +160,8 @@ fun TodayScreen(
     lately: List<FoodEntry> = emptyList(),
     /** Premium: small pictures beside the dishes that have one (board PhotoSticker). */
     pictures: Boolean = false,
+    /** "Keep it" on a food just removed: the same row again. */
+    onPutBack: (FoodEntry) -> Unit = {},
 ) {
     val c = Plate.colors
     val eaten = entries.sumOf { it.kcal.toDouble() }.toFloat()
@@ -225,7 +226,7 @@ fun TodayScreen(
         item(key = "selfie") { selfie() }
         item(key = "meals") {
             val meals = @Composable {
-                MealsCard(entries, { onAdd(Meal.forNow()) }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed, pictures)
+                MealsCard(entries, { onAdd(Meal.forNow()) }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed, pictures, day, onPutBack)
             }
             if (nutrientsTab == null) meals() else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 MealsOrNutrients(onNutrients, nutrientsLow, Modifier.padding(horizontal = 16.dp)) { onNutrients = it }
@@ -426,12 +427,7 @@ private fun WaterCard(
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             repeat(cups) { i ->
-                Icon(
-                    Icons.Rounded.WaterDrop,
-                    contentDescription = null,
-                    tint = if (i < filled) c.water else c.track,
-                    modifier = Modifier.weight(1f).height(26.dp).clickable { onWater((i + 1) * 250 - ml) },
-                )
+                com.mrboora.plate.ui.components.FillingDrop(i < filled, Modifier.weight(1f).height(28.dp).clickable { onWater((i + 1) * 250 - ml) })
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -535,8 +531,15 @@ private fun MealsCard(
     onDuplicate: (FoodEntry) -> Unit = {},
     landed: Landed? = null,
     pictures: Boolean = false,
+    day: Long = 0L,
+    onPutBack: (FoodEntry) -> Unit = {},
 ) {
     val c = Plate.colors
+    /** Rows removed a moment ago: they stay, faded, in their place for a few seconds. */
+    val gone = remember(day) { androidx.compose.runtime.mutableStateListOf<FoodEntry>() }
+    /** The row slid open, with its Remove showing. */
+    var slid by remember(day) { mutableStateOf<Long?>(null) }
+    fun cut(e: FoodEntry) { slid = null; if (gone.none { it.id == e.id }) { gone += e; onDelete(e) } }
     val pics = if (pictures) items.associate { it.id to com.mrboora.plate.ui.components.DishPicture.of(it.name) }.filterValues { it != null } else emptyMap()
     /** Which meal was it? for a row that was just added. */
     var asking by remember(landed?.since) { mutableStateOf<Long?>(null) }
@@ -565,7 +568,7 @@ private fun MealsCard(
                     editing = LoggedEdit(
                         "${e.meal.label} · $time", e.meal,
                         onMove = { m -> onMove(e, m); editing = null },
-                        onRemove = { onDelete(e); editing = null },
+                        onRemove = { cut(e); editing = null },
                         onAnother = { onDuplicate(e); editing = null },
                     ),
                 ) { _, amount -> onSetAmount(e, amount); editing = null }
@@ -584,15 +587,22 @@ private fun MealsCard(
             }
             FilledTonalIconButton(onAdd) { Icon(Icons.Rounded.Add, "Add food") }
         }
-        items.forEachIndexed { i, e ->
+        // A row on its way out is still in the list until the diary has let go of it.
+        val here = items.filter { e -> gone.none { it.id == e.id } }
+        (here + gone).sortedBy { it.createdAt }.forEach { e -> androidx.compose.runtime.key(e.id) {
+            val i = here.indexOf(e)
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.line)
-            if (e.unit == com.mrboora.plate.data.MissedDays.UNIT) {
+            if (i < 0) {
+                fun back() { gone.remove(e); onPutBack(e) }
+                RemovedRow(e, onKeep = ::back, onChange = { back(); editing = e }, onGone = { gone.remove(e) })
+            } else if (e.unit == com.mrboora.plate.data.MissedDays.UNIT) {
                 EstimateRow(e, onEdit = { editing = e }, onLogReal = onAdd)
             } else {
                 val isLit = lit.any { it.id == e.id }
                 val glow by androidx.compose.animation.animateColorAsState(if (isLit) c.good.copy(alpha = 0.14f) else c.good.copy(alpha = 0f), androidx.compose.animation.core.tween(400), label = "just added")
                 val into = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
                 androidx.compose.runtime.LaunchedEffect(isLit) { if (isLit) { kotlinx.coroutines.delay(500); into.bringIntoView() } }
+                SlideToRemove(e.name, slid == e.id, { slid = if (it) e.id else slid.takeIf { s -> s != e.id } }, { cut(e) }) {
                 Column(Modifier.bringIntoViewRequester(into).clip(RoundedCornerShape(16.dp)).background(glow).padding(vertical = if (isLit) 6.dp else 0.dp, horizontal = if (isLit) 6.dp else 0.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 // A picture takes the number's place; with one in the list, every name starts at the same edge.
@@ -602,7 +612,7 @@ private fun MealsCard(
                     if (pic != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(pic), null, Modifier.size(38.dp))
                     else IndexLabel(i + 1)
                 }
-                Column(Modifier.weight(1f).clickable { editing = e }) {
+                Column(Modifier.weight(1f).clickable { if (slid != null) slid = null else editing = e }) {
                     MenuLine(
                         com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
                         background = glow.compositeOver(c.card),
@@ -624,13 +634,14 @@ private fun MealsCard(
                     FilledTonalIconButton({ onAddPortion(e) }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Rounded.Add, "Add another ${e.name}", modifier = Modifier.size(20.dp))
                     }
-                    IconButton({ onDelete(e) }) { Icon(Icons.Rounded.Close, "Remove ${e.name}", tint = c.muted) }
+                    IconButton({ cut(e) }) { Icon(Icons.Rounded.Close, "Remove ${e.name}", tint = c.muted) }
                 }
                 }
                 if (isLit && landed != null) JustAddedLine(e.meal, onChange = { asking = e.id }, onRemove = { removed = e; landed.onRemove(e) })
                 }
+                }
             }
-        }
+        } }
         removed?.let { r ->
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.line)
             RemovedLine(r.name) { removed = null; landed?.onPutBack?.invoke(r) }

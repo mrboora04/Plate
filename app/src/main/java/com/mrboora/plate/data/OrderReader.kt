@@ -24,17 +24,25 @@ object OrderReader {
     suspend fun read(context: Context, uri: Uri): Read {
         val bill = withContext(Dispatchers.IO) { fromCamera(context, uri) }
         val image = withContext(Dispatchers.IO) { load(context, uri) }
+        return Read(words(image), bill)
+    }
+
+    /** The words on a photo taken in the app. */
+    suspend fun words(picture: Bitmap): List<OrderShot.Line> = words(InputImage.fromBitmap(picture, 0))
+
+    private suspend fun words(image: InputImage): List<OrderShot.Line> {
         val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val lines = suspendCancellableCoroutine { go ->
-            go.invokeOnCancellation { reader.close() }
-            reader.process(image)
-                .addOnSuccessListener { text ->
-                    if (go.isActive) go.resume(text.textBlocks.flatMap { it.lines }.mapNotNull { l -> l.boundingBox?.let { OrderShot.Line(l.text, it.left, it.top, it.bottom) } })
-                }
-                .addOnFailureListener { if (go.isActive) go.resumeWithException(it) }
+        try {
+            return suspendCancellableCoroutine { go ->
+                reader.process(image)
+                    .addOnSuccessListener { text ->
+                        if (go.isActive) go.resume(text.textBlocks.flatMap { it.lines }.mapNotNull { l -> l.boundingBox?.let { OrderShot.Line(l.text, it.left, it.top, it.bottom) } })
+                    }
+                    .addOnFailureListener { if (go.isActive) go.resumeWithException(it) }
+            }
+        } finally {
+            reader.close()
         }
-        reader.close()
-        return Read(lines, bill)
     }
 
     /** A photo carries its camera's name; a screenshot doesn't. */

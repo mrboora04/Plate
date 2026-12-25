@@ -486,6 +486,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restoreEntry(entry: FoodEntry) = viewModelScope.launch { dao.addEntry(entry.copy(id = 0)) }
 
+    /** "Keep it" on a food just removed: the very same row again. */
+    fun putBack(entry: FoodEntry) = viewModelScope.launch { dao.deleteEntry(entry); dao.addEntry(entry) }
+
     /** The ✓ on an Add food row, tapped again: takes back that one food, nothing else added since. */
     fun takeBack(food: FoodItem, since: Long) = viewModelScope.launch {
         dao.entriesIn(_day.value, _day.value)

@@ -38,10 +38,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -61,10 +62,21 @@ import com.mrboora.plate.ui.screens.dayLabel
 import com.mrboora.plate.ui.theme.Plate
 import kotlinx.coroutines.launch
 
-private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    TODAY("today", "Today", Icons.Rounded.Restaurant),
-    PROGRESS("progress", "Progress", Icons.AutoMirrored.Rounded.ShowChart),
-    PROFILE("profile", "Profile", Icons.Rounded.Person),
+/** The four tabs, in the order they lie side by side. */
+private const val TODAY = 0
+private const val ADD = 1
+private const val PROGRESS = 2
+private const val PROFILE = 3
+private const val HOME = "home"
+
+private val PAGE = androidx.compose.animation.core.tween<Float>(320, easing = com.mrboora.plate.ui.components.TabBar.EASE)
+
+/** A card that swipes sideways keeps its own drag at its last slide: the page doesn't change under it. */
+private val KeepSideways = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource) =
+        androidx.compose.ui.geometry.Offset(available.x, 0f)
+    override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity) =
+        androidx.compose.ui.unit.Velocity(available.x, 0f)
 }
 
 @Composable
@@ -98,7 +110,14 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     // Which screen is open, for a crash report (no content, just the screen's name).
-    com.mrboora.plate.data.CrashLog.screen = backStack?.destination?.route.orEmpty()
+    val editing = backStack?.destination?.route == "edit"
+    val still = com.mrboora.plate.ui.components.reduceMotion()
+    // The four tabs lie side by side (board PageMotion): drag sideways or tap a tab, and the page slides.
+    val pager = androidx.compose.foundation.pager.rememberPagerState { 4 }
+    /** The tab that's open; it changes when a drag is let go, not halfway through it. */
+    var at by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(TODAY) }
+    val route = if (editing) "edit" else listOf("today", "add", "progress", "profile")[at]
+    com.mrboora.plate.data.CrashLog.screen = route
     // Plate closed by itself last time: offer to send what went wrong (only if the user taps Send).
     val appContext = androidx.compose.ui.platform.LocalContext.current
     var crash by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.mrboora.plate.data.CrashLog.take(appContext)) }
@@ -120,7 +139,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             dismissButton = { androidx.compose.material3.TextButton({ crash = null }) { Text("Not now") } },
         )
     }
-    val route = backStack?.destination?.route
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -135,6 +153,37 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     // Set after Add on an amount screen: Today shows what was logged since then lit (board AddedFlow).
     var landedSince by remember { mutableStateOf<Long?>(null) }
     val country by vm.country.collectAsStateWithLifecycle()
+
+    // ---- Moving between the tabs.
+    var foodPage by remember { mutableStateOf(false) }
+    /** Counts visits to Add food, so each one starts clean. */
+    var addVisit by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    /** The meal Add food was opened for; null is the one that fits the time of day. */
+    var addMeal by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Meal?>(null) }
+    var addOpened by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableLongStateOf(Long.MAX_VALUE) }
+    /** Where Add food was opened from, for the back button. */
+    var addFrom by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(TODAY) }
+    fun arrive(tab: Int) {
+        if (tab == at) return
+        if (tab == ADD) { addFrom = at; addOpened = System.currentTimeMillis() }
+        // Today lights what was added on this visit, however Add food was left.
+        else if (at == ADD && landedSince == null && entries.any { it.createdAt >= addOpened }) landedSince = addOpened
+        at = tab
+    }
+    fun go(tab: Int) {
+        arrive(tab)
+        if (editing) nav.popBackStack(HOME, false)
+        scope.launch { if (still) pager.scrollToPage(tab) else pager.animateScrollToPage(tab, animationSpec = PAGE) }
+    }
+    fun openAdd(meal: Meal) { if (at != ADD) addVisit++; addMeal = meal; go(ADD) }
+    val dragged by pager.interactionSource.collectIsDraggedAsState()
+    val arrived by androidx.compose.runtime.rememberUpdatedState(::arrive)
+    androidx.compose.runtime.LaunchedEffect(pager) {
+        androidx.compose.runtime.snapshotFlow { if (dragged) null else pager.targetPage }.collect { if (it != null) arrived(it) }
+    }
+    androidx.compose.runtime.LaunchedEffect(pager.settledPage, at) {
+        if (at != ADD && pager.settledPage != ADD) { addVisit++; addMeal = null; foodPage = false }
+    }
     val packs by vm.packs.collectAsStateWithLifecycle()
     val askPlace by vm.askPlace.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
@@ -263,6 +312,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     }
     val takers = com.mrboora.plate.ui.components.rememberSelfieTakers(
         onCaptured = { vm.saveSelfie(day, done = ::selfieSaved) },
+        onRefused = { scope.launch { snackbar.showSnackbar("A selfie needs the camera. You can allow it for Plate in your phone's Settings.") } },
         onNoCamera = { scope.launch { snackbar.showSnackbar("No camera app found. Pick a photo instead.") } },
     )
     if (comparing) com.mrboora.plate.ui.components.SelfieCompare(selfieDays, selfieVersion) { comparing = false }
@@ -280,11 +330,11 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 vm.addWater(b.ml)
                 snackbar.showSnackbar("Added ${b.ml} ml of water", withDismissAction = true)
             }
-            com.mrboora.plate.widget.Shortcuts.FOOD -> nav.navigate("add/${Meal.forNow().name}")
+            com.mrboora.plate.widget.Shortcuts.FOOD -> openAdd(Meal.forNow())
             com.mrboora.plate.widget.Shortcuts.SELFIE -> takers.takePhoto()
             com.mrboora.plate.widget.Shortcuts.WEIGHT -> {
                 openWeightLog = true
-                nav.navigate(Tab.PROGRESS.route) { launchSingleTop = true }
+                go(PROGRESS)
             }
         }
     }
@@ -294,7 +344,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     androidx.compose.runtime.LaunchedEffect(sharedOrder) {
         val uri = sharedOrder ?: return@LaunchedEffect
         com.mrboora.plate.MainActivity.sharedOrder.value = null
-        nav.popBackStack(Tab.TODAY.route, false)
+        go(TODAY)
         if (com.mrboora.plate.data.Premium.on.value) vm.readOrder(uri)
         else snackbar.showSnackbar("Reading an order is part of Plate premium.", withDismissAction = true)
     }
@@ -376,10 +426,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     }
 
     // Add food keeps the tabs under it; a food's amount page takes the whole screen.
-    val onAddFood = route?.startsWith("add/") == true
-    var foodPage by remember { mutableStateOf(false) }
-    var addOpened by remember { androidx.compose.runtime.mutableLongStateOf(Long.MAX_VALUE) }
-    val showBar = Tab.entries.any { it.route == route } || (onAddFood && !foodPage)
+    val onAddFood = at == ADD
+    val showBar = !editing && !(onAddFood && foodPage)
     // Hidden, not closed, while a food from it is being looked up on Add food.
     order?.takeIf { !onAddFood }?.let { o ->
         com.mrboora.plate.ui.screens.OrderSheet(
@@ -387,15 +435,11 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             onBuild = { name ->
                 vm.showDay(o.time().toLocalDate().toEpochDay())
                 orderSearch = name
-                nav.navigate("add/${Meal.forNow(o.time().hour).name}")
+                openAdd(Meal.forNow(o.time().hour))
             },
             onAdd = vm::addOrder,
         )
     }
-    // Where the tab bar's bubble last was, so coming back from Add food slides it home.
-    var barLast by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
-    var barPick by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
-    val still = com.mrboora.plate.ui.components.reduceMotion()
     val iconPicks = remember { com.mrboora.plate.ui.components.TabIconPicks() }
     // Add food's picture follows what you usually add at this time of day (checked each time the bar shows).
     val hourNow = java.time.LocalTime.now().hour
@@ -424,54 +468,34 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         bottomBar = {
             if (showBar) {
                 // Today, Add food, Progress, Profile (boards "One tab to the next" + "Tab icons").
-                // Add food isn't a place you stay: the bubble starts towards it, then Add food opens for
-                // the meal that fits the time of day; back slides the bubble home again.
-                val tabIndex = when { onAddFood -> 1; route == Tab.PROGRESS.route -> 2; route == Tab.PROFILE.route -> 3; else -> 0 }
-                val shown = barPick ?: tabIndex
                 com.mrboora.plate.ui.components.PlateTabBar(
-                    selected = shown,
-                    from = barLast,
+                    selected = at,
                     still = still,
                     picks = iconPicks,
                     addKind = addKind,
                     letter = profile.name.trim().firstOrNull { it.isLetter() },
-                    onSelect = { i ->
-                        if (i == 1) {
-                            if (!onAddFood) {
-                            barPick = 1
-                            scope.launch {
-                                if (!still) kotlinx.coroutines.delay(220)
-                                barLast = 1
-                                nav.navigate("add/${Meal.forNow().name}")
-                                barPick = null
-                            }
-                            }
-                        } else {
-                            if (onAddFood) {
-                                // Today lights what was added on this visit, as the back arrow does.
-                                if (entries.any { it.createdAt >= addOpened }) landedSince = addOpened
-                                nav.popBackStack()
-                            }
-                            val tab = if (i == 2) Tab.PROGRESS else if (i == 3) Tab.PROFILE else Tab.TODAY
-                            nav.navigate(tab.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    },
+                    drag = { if (dragged) pager.currentPage + pager.currentPageOffsetFraction else null },
+                    onSelect = ::go,
                 )
-                androidx.compose.runtime.SideEffect { if (barPick == null) barLast = shown }
             }
         },
     ) { pad ->
         // The status bar stays clear: lists stop below it instead of scrolling under the clock, where
         // a row can't be tapped (test 2.15.24: Profile's "Body weight kg / lb" under the status bar).
         val content = PaddingValues(bottom = pad.calculateBottomPadding() + 28.dp)
-        NavHost(nav, startDestination = Tab.TODAY.route, modifier = Modifier.padding(top = pad.calculateTopPadding())
+        NavHost(nav, startDestination = HOME, modifier = Modifier.padding(top = pad.calculateTopPadding())
             // Consumed, so screens with their own statusBarsPadding (Add food, builders) don't add it twice.
             .consumeWindowInsets(PaddingValues(top = pad.calculateTopPadding()))) {
-            composable(Tab.TODAY.route) {
+            composable(HOME) {
+                // Back goes to Today first; from Add food, to where it was opened.
+                androidx.activity.compose.BackHandler(at != TODAY) { go(if (onAddFood && addFrom != ADD) addFrom else TODAY) }
+                androidx.compose.foundation.pager.HorizontalPager(
+                    pager, Modifier.fillMaxSize(), userScrollEnabled = !foodPage, verticalAlignment = Alignment.Top,
+                    flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pager, snapAnimationSpec = PAGE, snapPositionalThreshold = 0.18f),
+                ) { page ->
+                Box(Modifier.fillMaxSize().nestedScroll(KeepSideways)) {
+                when (page) {
+            TODAY -> {
                 val nutrientSettings by vm.nutrientSettings.collectAsStateWithLifecycle()
                 val nutrientGoals = remember(targets.kcal, profile, vm.country.collectAsStateWithLifecycle().value) { vm.nutrientGoals(targets.kcal) }
                 val nutrientHooks = if (!com.mrboora.plate.data.Premium.on.value) null else remember(vm, nutrientSettings, day, profile.age) {
@@ -486,16 +510,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 TodayScreen(
                     profile, targets, day, entries, water, content,
                     onShiftDay = vm::shiftDay, onToday = vm::goToToday,
-                    onAdd = { nav.navigate("add/${it.name}") },
-                    onDelete = { e ->
-                        vm.deleteEntry(e)
-                        scope.launch {
-                            // Long, not the default for a snackbar with an action (until dismissed): it stayed for minutes in test 2.15.24.
-                            if (snackbar.showSnackbar("Removed ${e.name}", "Undo", withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
-                                vm.restoreEntry(e)
-                            }
-                        }
-                    },
+                    onAdd = { openAdd(it) },
+                    onDelete = { vm.deleteEntry(it) },
+                    onPutBack = vm::putBack,
                     onWater = vm::addWater,
                     onAddPortion = vm::addPortion,
                     onDuplicate = vm::duplicateEntry,
@@ -526,7 +543,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                             var justHid by remember { mutableStateOf(false) }
                             val hidden by com.mrboora.plate.data.NutrientsShown.hidden
                             if (!hidden) com.mrboora.plate.ui.screens.NutrientsTeaser(
-                                onSee = { nav.navigate(Tab.PROFILE.route) { launchSingleTop = true } },
+                                onSee = { go(PROFILE) },
                                 onHide = { com.mrboora.plate.data.NutrientsShown.set(context, true); justHid = true },
                                 modifier = pad,
                             ) else if (justHid) com.mrboora.plate.ui.screens.NutrientsHiddenLine(
@@ -566,7 +583,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 val missedDaysDue = !askPlace && !missedLater && day == today0 && missed.isNotEmpty() && !com.mrboora.plate.data.MissedDays.putOffToday(context, today0)
                 // "Your 4:20 snack?" (board UsualTime): once a day for a meal, only when Today is free of other pop-ups.
                 var usual by remember { mutableStateOf<Pair<String, List<com.mrboora.plate.data.UsualTime.Food>>?>(null) }
-                val quiet = !askPlace && landedSince == null && crash == null && notifyAsk == null && sentCheck == null && !comparing && snackbar.currentSnackbarData == null && barPick == null
+                val quiet = !askPlace && landedSince == null && crash == null && notifyAsk == null && sentCheck == null && !comparing && snackbar.currentSnackbarData == null && at == TODAY && !pager.isScrollInProgress
                 androidx.compose.runtime.LaunchedEffect(quiet, missedDaysDue, day) {
                     val meal = Meal.forNow()
                     val today1 = PlateViewModel.today()
@@ -598,7 +615,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     )
                 }
             }
-            composable(Tab.PROGRESS.route) {
+            PROGRESS -> {
                 // The weight dialog opens once from the shortcut, then the flag is cleared.
                 androidx.compose.runtime.LaunchedEffect(Unit) { openWeightLog = false }
                 ProgressScreen(
@@ -628,14 +645,11 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     },
                     onOpenDay = { d ->
                         vm.showDay(d)
-                        nav.navigate(Tab.TODAY.route) {
-                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                        }
+                        go(TODAY)
                     },
                 )
             }
-            composable(Tab.PROFILE.route) {
+            PROFILE -> {
                 val nutrientSettings by vm.nutrientSettings.collectAsStateWithLifecycle()
                 ProfileScreen(
                     profile, targets, currentKg, com.mrboora.plate.data.StartWeight.get(context) ?: weights.firstOrNull()?.kg ?: profile.weightKg, content,
@@ -687,10 +701,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     },
                 )
             }
-            composable("add/{meal}") { entry ->
-                val meal = entry.arguments?.getString("meal")?.let { runCatching { Meal.valueOf(it) }.getOrNull() } ?: Meal.SNACK
-                val opened = androidx.compose.runtime.saveable.rememberSaveable { System.currentTimeMillis() }
-                androidx.compose.runtime.SideEffect { addOpened = opened }
+            ADD -> androidx.compose.runtime.key(addVisit) {
+                val meal = remember(addMeal) { addMeal ?: Meal.forNow() }
                 val asked = remember { orderSearch }
                 androidx.compose.runtime.LaunchedEffect(Unit) { orderSearch = "" }
                 val below = if (foodPage) 0.dp else pad.calculateBottomPadding()
@@ -713,7 +725,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onCreate = { vm.createFood(it) },
                     onForget = { vm.forgetFood(it) },
                     onAdd = { food, g -> vm.addEntry(meal, food, g) },
-                    onBack = { nav.popBackStack() },
+                    onBack = { go(if (addFrom != ADD) addFrom else TODAY) },
                     mixIngredients = vm::mixIngredients,
                     searchIngredients = vm::searchIngredients,
                     onSaveMix = { food, count -> vm.saveMix(meal, food, count) },
@@ -729,7 +741,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     ideaHooks = remember(vm) { com.mrboora.plate.ui.screens.IdeaHooks(vm::mealIdeas, vm::addIdea, vm::cooked, vm::clearLeftover, vm::favourites, vm::lastNight, vm::favouriteListing, vm::saveFavourite, vm::recipeOf, vm::eatenBefore) },
                     flow = com.mrboora.plate.ui.screens.AddFlow(
                         add = { food, amount, m -> vm.addEntry(m, food, amount) },
-                        landed = { since -> landedSince = since; nav.popBackStack(Tab.TODAY.route, false) },
+                        landed = { since -> landedSince = since; go(TODAY) },
                         takeBack = { food, since -> vm.takeBack(food, since) },
                     ),
                     yours = vm::yours,
@@ -738,6 +750,10 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onCreateFromLabel = vm::createFromLabel,
                     targets = targets,
                 )
+                }
+                }
+            }
+                }
                 }
                 }
             }

@@ -5,6 +5,9 @@
     <!-- To say whether a food pack is downloading or waiting for internet. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- To photograph a nutrition label inside the app. Asked the first time; the photo is read on the phone and not kept. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Installs Plate's own updates from inside the app; Android still asks the user every time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Premium "Burn from your real week": read steps from Health Connect, only after the person

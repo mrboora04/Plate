@@ -197,7 +197,7 @@ class ThreeWaysTest {
         var asked = false
         show(true) {
             Column(Modifier.padding(16.dp)) {
-                ScanFailedCard("627386006206. Copy the label once and it's saved for next time.", "627386006206", {}, {}, { asked = true }, {})
+                ScanFailedCard("627386006206. Copy the label once and it's saved for next time.", "627386006206", {}, {}, {}, { asked = true }, {})
             }
         }
         shot("ways_barcode_dark")

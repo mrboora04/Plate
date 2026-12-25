@@ -119,6 +119,8 @@ fun PlateTabBar(
     picks: TabIconPicks = remember { TabIconPicks() },
     addKind: Int = 0,
     letter: Char? = null,
+    /** Where between the tabs a finger is dragging the page now (1.4), or null: the bubble goes with it. */
+    drag: () -> Float? = { null },
 ) {
     val c = Plate.colors
     val dark = c.ground.luminance() < 0.5f
@@ -138,6 +140,18 @@ fun PlateTabBar(
     val touch = remember { List(4) { Animatable(if (it == from) TabArt.TOUCH_MS else 0f) } }
     val mix = remember { List(4) { Animatable(1f) } }
     var shownBefore by remember { androidx.compose.runtime.mutableIntStateOf(from) }
+    val picked by androidx.compose.runtime.rememberUpdatedState(selected.toFloat())
+    fun near(tab: Int, x: Float) = (1f - kotlin.math.abs(x - tab)).coerceIn(0f, 1f)
+    // While a page is dragged the bubble follows it; let go, it slides on from there.
+    LaunchedEffect(still) {
+        if (!still) androidx.compose.runtime.snapshotFlow(drag).collect { x ->
+            if (x != null) { pos.snapTo(x); for (i in 0..3) rise[i].snapTo(near(i, x)) }
+            else if (pos.value != pos.targetValue || pos.value != picked) {
+                launch { pos.animateTo(picked, tween(TabBar.SLIDE_MS, easing = TabBar.EASE)) }
+                for (i in 0..3) launch { rise[i].animateTo(near(i, picked), tween(TabBar.SLIDE_MS, easing = TabBar.EASE)) }
+            }
+        }
+    }
     LaunchedEffect(selected, still) {
         val left = shownBefore
         shownBefore = selected
