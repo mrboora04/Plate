@@ -130,7 +130,7 @@ internal fun TodayAim(w: RealWeek, aim: Int, today: LocalDate, modifier: Modifie
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(w.aims, style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 2.dp))
-        DayKind(off, ::pick)
+        DayKind(off) { pick(it) } // not ::pick: a reference to a local function compares equal after the state it captured changes
         Text(
             if (swapped) "Just for today. Tomorrow goes back to your normal week."
             else if (off) "Working today? One tap to swap, just for today." else "Off work or on a shift today? One tap to swap, just for today.",
