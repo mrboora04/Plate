@@ -112,6 +112,7 @@ class AddOneTest {
     private val beer by lazy { com.mrboora.plate.data.BeerList(app).let { b -> b.all().first { com.mrboora.plate.data.BeerList.choices(it.food) != null }.food } }
     private fun beer(name: String, dark: Boolean) {
         com.mrboora.plate.data.Premium.on.value = true
+        com.mrboora.plate.data.Explain.level.value = com.mrboora.plate.data.Explain.Level.BASICS
         open(beer, dark)
         shot("one_beer$name")
         rule.onNodeWithContentDescription("More").performScrollTo().performClick()

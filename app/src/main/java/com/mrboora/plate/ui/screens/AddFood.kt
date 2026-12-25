@@ -196,6 +196,7 @@ fun AddFoodScreen(
         LocalIdeas provides ideaHooks,
         LocalAddFlow provides flow,
         LocalLastAmount provides lastAmount,
+        LocalRebuild provides remember(searchIngredients, onCreate) { Rebuild(searchIngredients, onCreate) },
         LocalMilkKinds provides milkKinds,
         LocalLabelSave provides onCreateFromLabel,
         LocalRecentKeys provides recent.take(30).map { it.key }.toSet(),

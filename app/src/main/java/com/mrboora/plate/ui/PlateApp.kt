@@ -100,7 +100,12 @@ fun PlateApp(vm: PlateViewModel = viewModel()) {
                 ProfileState.Loading -> Unit
                 is ProfileState.Ready ->
                     if (s.profile == null) OnboardingScreen(onUnits = vm::setUnits) { vm.saveProfile(it, logWeight = true) }
-                    else Main(vm, s.profile)
+                    else {
+                        // A food's vitamins are said against this person's own day.
+                        val kcal = vm.targets.collectAsStateWithLifecycle().value?.kcal ?: 0
+                        val goals = remember(kcal, s.profile, homeCountry) { vm.nutrientGoals(kcal) }
+                        androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalNutrientGoals provides goals) { Main(vm, s.profile) }
+                    }
             }
         }
     }
@@ -299,6 +304,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     androidx.compose.runtime.DisposableEffect(lifecycle) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) { vm.lockSelfies(); comparing = false }
+            // Today's steps have moved on, or were turned off in Health Connect meanwhile.
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) vm.refreshSteps()
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -432,8 +439,44 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
             onAddWorkout = vm::addWorkout, onDeleteWorkout = vm::deleteWorkout,
             history = history, workoutsByDay = workoutsByDay, levelFor = levelFor,
-            dayOffToday = weekSetup.isDayOff(java.time.LocalDate.ofEpochDay(PlateViewModel.today()).dayOfWeek),
+            dayOffToday = weekSetup.isDayOff(java.time.LocalDate.ofEpochDay(PlateViewModel.today())),
             includeLow = forecastLow, onIncludeLow = { forecastLow = it },
+        )
+    }
+
+    // "Burn from your real week" (premium): what's set, and turning steps on through Health Connect.
+    val realWeek: com.mrboora.plate.ui.screens.RealWeek? = if (!com.mrboora.plate.data.Premium.on.value) null else {
+        val W = com.mrboora.plate.data.WeekBurn
+        val H = com.mrboora.plate.data.HealthSteps
+        val setup by vm.weekBurn.collectAsStateWithLifecycle()
+        val read by vm.steps.collectAsStateWithLifecycle()
+        val burn by vm.burnFactor.collectAsStateWithLifecycle()
+        fun turnOn() = vm.saveWeekBurn(vm.weekBurn.value.copy(stepsOn = true))
+        val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.health.connect.client.PermissionController.createRequestPermissionResultContract(),
+        ) { got ->
+            if (got.containsAll(H.PERMISSIONS)) turnOn()
+            else scope.launch {
+                W.asked(context, PlateViewModel.today())
+                // The phone stops showing its question after two refusals; Health Connect can still allow it.
+                val go = snackbar.showSnackbar("Steps are still off. You can allow them for Plate in Health Connect.", "Open", withDismissAction = true)
+                if (go == SnackbarResult.ActionPerformed) runCatching { context.startActivity(androidx.health.connect.client.HealthConnectClient.getHealthConnectManageDataIntent(context)) }
+            }
+        }
+        val aims = remember(profile, currentKg, setup, read, burn) { vm.weekAims(profile.copy(weightKg = currentKg), setup, read, burn) }
+        com.mrboora.plate.ui.screens.RealWeek(
+            setup, aims.first, aims.second, read?.averages, onChange = vm::saveWeekBurn,
+            onSteps = { on ->
+                if (!on) vm.saveWeekBurn(setup.copy(stepsOn = false))
+                else if (H.available(context)) scope.launch { if (H.granted(context)) turnOn() else runCatching { ask.launch(H.PERMISSIONS) } }
+                else scope.launch {
+                    val go = snackbar.showSnackbar("Steps need the Health Connect app on this phone.", "Get it", withDismissAction = true)
+                    if (go == SnackbarResult.ActionPerformed) runCatching {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.google.android.apps.healthdata")))
+                    }
+                }
+            },
+            onNotNow = { W.asked(context, PlateViewModel.today()) },
         )
     }
 
@@ -553,14 +596,19 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         if (nutrientHooks == null && day == PlateViewModel.today()) {
                             var justHid by remember { mutableStateOf(false) }
                             val hidden by com.mrboora.plate.data.NutrientsShown.hidden
+                            var premiumInfo by remember { mutableStateOf(false) }
+                            if (premiumInfo) com.mrboora.plate.ui.screens.PremiumInfo { premiumInfo = false }
                             if (!hidden) com.mrboora.plate.ui.screens.NutrientsTeaser(
-                                onSee = { go(PROFILE) },
+                                onSee = { premiumInfo = true },
                                 onHide = { com.mrboora.plate.data.NutrientsShown.set(context, true); justHid = true },
                                 modifier = pad,
                             ) else if (justHid) com.mrboora.plate.ui.screens.NutrientsHiddenLine(
                                 { com.mrboora.plate.data.NutrientsShown.set(context, false); justHid = false }, pad,
                             )
                         }
+                    },
+                    dayAim = realWeek?.takeIf { it.setup.answered }?.let { w ->
+                        { com.mrboora.plate.ui.screens.TodayAim(w, targets.kcal, java.time.LocalDate.ofEpochDay(PlateViewModel.today()), Modifier.padding(horizontal = 16.dp)) }
                     },
                     selfie = {
                         val has = day in selfieDays
@@ -629,6 +677,18 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             PROGRESS -> {
                 // The weight dialog opens once from the shortcut, then the flag is cleared.
                 androidx.compose.runtime.LaunchedEffect(Unit) { openWeightLog = false }
+                // Steps would tell the days apart better: asked here at most once in two weeks (board RealWeek).
+                var askSteps by remember { mutableStateOf(false) }
+                androidx.compose.runtime.LaunchedEffect(at, realWeek?.setup) {
+                    val s = realWeek?.setup
+                    val W = com.mrboora.plate.data.WeekBurn
+                    askSteps = at == PROGRESS && s != null && s.answered && com.mrboora.plate.data.HealthSteps.available(context) &&
+                        W.shouldAsk(W.loadAsk(context), s, PlateViewModel.today(), premiumJustOn = false, featureNeedsIt = true)
+                }
+                if (askSteps) {
+                    fun done(never: Boolean = false) { askSteps = false; com.mrboora.plate.data.WeekBurn.asked(context, PlateViewModel.today(), never) }
+                    com.mrboora.plate.ui.screens.StepsAsk(onAllow = { done(); realWeek?.onSteps?.invoke(true) }, onNotNow = { done() }, onNever = { done(never = true) })
+                }
                 ProgressScreen(
                     profile, targets, weights, history, content, vm::logWeight, vm::deleteWeight,
                     startLogging = openWeightLog,
@@ -681,6 +741,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                             .onFailure { scope.launch { snackbar.showSnackbar("No file manager found to pick the files.") } }
                     },
                     forecast = forecast(),
+                    week = realWeek,
                     selfieSettings = {
                         com.mrboora.plate.ui.components.SelfieSettings(
                             count = selfieDays.size, locked = selfieLock, canLock = com.mrboora.plate.data.Selfies.canLock(context),

@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,11 +42,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.AmountTiles
+import com.mrboora.plate.data.DishRebuild
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.HomemadeAmount
 import com.mrboora.plate.data.HomemadeHelp
@@ -73,7 +78,7 @@ class LoggedEdit(val subtitle: String, val meal: Meal, val onMove: (Meal) -> Uni
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun AmountSheet(
-    food: FoodItem,
+    opened: FoodItem,
     initial: Float? = null,
     onDismiss: () -> Unit,
     foodTypes: suspend (FoodItem) -> List<Pair<String, FoodItem>>? = { null },
@@ -91,6 +96,9 @@ internal fun AmountSheet(
 ) {
     val c = Plate.colors
     val context = LocalContext.current
+    /** An old dish that was just given its ingredients here (board RebuildMix), or the food as it was opened. */
+    var rebuilt by remember(opened) { mutableStateOf<FoodItem?>(null) }
+    val food = rebuilt ?: opened
 
     // ---- Which kind
     val kindsOf = LocalMilkKinds.current
@@ -119,11 +127,11 @@ internal fun AmountSheet(
     val last by produceState<Float?>(null, food) { if (editing == null) value = lastAmount?.invoke(food) }
     var containers by remember { mutableStateOf(WaterContainers.load(context)) }
     val choices = remember(chosen, last, help, containers) { AmountTiles.choices(chosen, containers, last, pack, isBeerSheet(chosen), if (home) help else null) }
-    var pick by remember(food) { mutableStateOf(TilePick(choices.start)) }
-    var touched by remember(food) { mutableStateOf(false) }
+    var pick by remember(opened) { mutableStateOf(TilePick(choices.start)) }
+    var touched by remember(opened) { mutableStateOf(false) }
     // The amount in g, ml or items: what's lit, or what was typed.
     fun amountOf(p: TilePick): Float? = choices.all.firstOrNull { it.key == p.key }.let { t -> if (t?.each != null) t.each * p.times else p.exact.toNumber() }
-    var amount by remember(food) { mutableStateOf(initial?.times(per) ?: amountOf(pick)) }
+    var amount by remember(opened) { mutableStateOf(initial?.times(per) ?: amountOf(pick)) }
     fun choose(p: TilePick) { pick = p; amount = amountOf(p) }
     fun light(a: Float) {
         val at = AmountTiles.match(choices.all, a, if (choices.way == AmountTiles.Way.COUNTED) Portions.MAX_COUNT else 12)
@@ -201,6 +209,18 @@ internal fun AmountSheet(
             onAddBowl = if (AmountTiles.bowlGrams(chosen, pack, 250) != null && !home && WaterContainers.bowls(containers).size < WaterContainers.MAX) ({ addingBowl = true }) else null,
             modifier = Modifier.padding(top = 10.dp),
         )
+        val rebuild = LocalRebuild.current
+        if (rebuild != null && editing == null && Premium.on.value) {
+            if (rebuilt != null) QuietBox("\u2713") { Text("Ingredients saved. From now on, Nutrients counts this dish. Calories now come from the ingredients.", style = MaterialTheme.typography.bodyMedium) }
+            else if (DishRebuild.needs(opened)) {
+                var building by remember { mutableStateOf(false) }
+                QuietBox("i") {
+                    Text("Plate knows the calories for this dish, but not what's in it, so vitamins and minerals show \u201cNo info\u201d.", style = MaterialTheme.typography.bodyMedium)
+                    TextButton({ building = true }, contentPadding = PaddingValues(0.dp), modifier = Modifier.heightIn(min = 48.dp)) { Text("Add its ingredients") }
+                }
+                if (building) RebuildDishScreen(opened, rebuild.search, onDismiss = { building = false }) { made -> building = false; rebuild.save(made); rebuilt = made }
+            }
+        }
         if (addOn != null) {
             Text("${addOn.food.name} on top", Modifier.padding(top = 10.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,9 +267,23 @@ internal fun AmountSheet(
 /** Under the name: a pack food's Hindi and English names, a brand, a beer's strength, or who measured it. */
 private fun sourceLine(food: FoodItem, packNames: String?): String = when {
     packNames != null -> packNames
+    HomemadeAmount.isHomemade(food) && food.source == FoodItem.Source.CUSTOM -> if (food.recipe != null) "Homemade \u00b7 your recipe" else "Homemade \u00b7 saved by you"
     isBeerSheet(food) -> com.mrboora.plate.data.BeerList.abvOf(food)?.let { "${com.mrboora.plate.data.BeerList.abvText(it)} beer" }.orEmpty()
     food.brand.isNotBlank() && !Sources.platesOwn(food) -> food.brand
     else -> Sources.measuredBy(food).orEmpty()
+}
+
+/** A quiet note between the amount and Add: no red, no warning. */
+@Composable
+private fun QuietBox(mark: String, content: @Composable ColumnScope.() -> Unit) {
+    val c = Plate.colors
+    Row(
+        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.ground).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(mark, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, color = c.muted)
+        Column(Modifier.weight(1f), content = content)
+    }
 }
 
 /** What the ≈ and the – mean, and the vitamins worth knowing: small print, under the button. */
@@ -263,7 +297,8 @@ private fun Notes(food: FoodItem, weight: Float) {
         food.isEstimate && food.origin != Sources.PACK -> note("≈ = an estimate.")
         food.estimated.isNotEmpty() && food.origin != Sources.PACK -> note("≈ = not published by the restaurant; worked out from its calories, protein and fat.")
     }
-    MicroLine(food, weight)
+    // Premium says it your way (board Explain); everyone else keeps the one line.
+    if (Premium.on.value) FoodExplained(food, weight, Modifier.padding(top = 12.dp)) else MicroLine(food, weight)
     if (food.unknown.isNotEmpty()) note("– = not published${if (food.source == FoodItem.Source.ONLINE) "" else " by the restaurant"}; counted as 0 in your totals.")
 }
 

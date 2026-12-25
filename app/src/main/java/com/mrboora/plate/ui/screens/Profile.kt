@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -131,6 +132,8 @@ fun ProfileScreen(
     /** Foods I don't eat (premium); null hides its row. */
     avoid: Set<String>? = null,
     onAvoid: (Set<String>) -> Unit = {},
+    /** "Burn from your real week" (premium); null hides its row. */
+    week: RealWeek? = null,
 ) {
     val c = Plate.colors
     val u = LocalUnits.current
@@ -186,8 +189,12 @@ fun ProfileScreen(
         item {
             val rows = buildList {
                 add(Triple("Daily target", "%,d kcal".format(targets.kcal), Popup.TARGET))
+                if (week != null) add(Triple("Your real week", if (week.setup.answered) week.aims else "Not set", Popup.WEEK))
                 add(Triple("Your foods", packs.summary, Popup.FOODS))
-                if (avoid != null) add(Triple("Foods I don't eat", dontEatLine(avoid), Popup.AVOID))
+                if (avoid != null) {
+                    add(Triple("Foods I don't eat", dontEatLine(avoid), Popup.AVOID))
+                    add(Triple("How food is explained", com.mrboora.plate.data.Explain.level.value?.label ?: "Not picked", Popup.EXPLAIN))
+                }
                 if (selfieSettings != null) add(Triple("Selfies", (photos?.days?.size ?: 0).let { if (it == 0) "None yet" else "$it photo${if (it == 1) "" else "s"}" }, Popup.SELFIES))
                 add(Triple("Units", listOf(u.weight.label, u.height.label, u.volume.label).joinToString(", "), Popup.UNITS))
                 if (requests.isNotEmpty()) {
@@ -254,6 +261,10 @@ fun ProfileScreen(
             YourFoodsChoices(packs, onAddPlace, onRemovePlace, onCanada, setOf(country, extraCountry))
         }
         Popup.AVOID -> if (avoid != null) ProfileSheet("Foods I don't eat", close) { FoodsIDontEatChoices(avoid, onAvoid) }
+        Popup.WEEK -> if (week != null) ProfileSheet("Your real week", close) { RealWeekBody(week) }
+        Popup.EXPLAIN -> ProfileSheet("How food is explained", close) {
+            ExplainChoices(com.mrboora.plate.data.Explain.level.value) { com.mrboora.plate.data.Explain.set(context, it) }
+        }
         Popup.SELFIES -> if (selfieSettings != null) ProfileSheet("Selfies", close) { selfieSettings() }
         Popup.UNITS -> ProfileSheet("Units", close) { UnitsChoices(u, onUnits) }
         Popup.NUMBERS -> ProfileSheet("Your numbers", close) {
@@ -295,7 +306,7 @@ fun ProfileScreen(
 }
 
 /** Profile's pop-ups, one open at a time. */
-private enum class Popup { FORECAST, TARGET, FOODS, AVOID, SELFIES, UNITS, NUMBERS, REQUESTS, MORE, DATA }
+private enum class Popup { FORECAST, TARGET, FOODS, AVOID, WEEK, EXPLAIN, SELFIES, UNITS, NUMBERS, REQUESTS, MORE, DATA }
 
 /** How long a changed row stays lit. */
 private const val WASH_MS = 1_400L
@@ -450,6 +461,9 @@ fun PremiumCard(modifier: Modifier = Modifier) {
             }
             androidx.compose.material3.Switch(on, { com.mrboora.plate.data.Premium.set(context, it) })
         }
+        var info by remember { mutableStateOf(false) }
+        TextButton({ info = true }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text("See what's in it") }
+        if (info) PremiumInfo { info = false }
         if (on) {
             ExtraSwitch("Dish pictures", "Small pictures beside dishes that have one", com.mrboora.plate.data.TodayExtras.pictures.value) { com.mrboora.plate.data.TodayExtras.setPictures(context, it) }
             ExtraSwitch("Usual foods", "Offers what you often have about now", com.mrboora.plate.data.TodayExtras.usual.value) { com.mrboora.plate.data.TodayExtras.setUsual(context, it) }

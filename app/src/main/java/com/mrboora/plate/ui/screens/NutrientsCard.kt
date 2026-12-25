@@ -352,11 +352,11 @@ fun NutrientsTeaser(onSee: () -> Unit, onHide: () -> Unit, modifier: Modifier = 
     ) {
         Header()
         Text(
-            "See vitamins and minerals from your own food, with one tip a day from what you already eat.",
+            "With Premium, this card shows vitamins, minerals, fibre, salt and sugar from what you log.",
             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp),
         )
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onSee, Modifier.heightIn(min = 48.dp)) { Text("See what's in it") }
+            OutlinedButton(onSee, Modifier.heightIn(min = 48.dp)) { Text("What's in Premium") }
             Spacer(Modifier.width(8.dp))
             TextButton(onHide, Modifier.heightIn(min = 48.dp)) { Text("Hide") }
         }

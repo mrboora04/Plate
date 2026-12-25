@@ -162,6 +162,8 @@ fun TodayScreen(
     pictures: Boolean = false,
     /** "Keep it" on a food just removed: the same row again. */
     onPutBack: (FoodEntry) -> Unit = {},
+    /** Premium: today's aim and which kind of day it is, under the ring (board RealWeek); null leaves it out. */
+    dayAim: (@Composable () -> Unit)? = null,
 ) {
     val c = Plate.colors
     val eaten = entries.sumOf { it.kcal.toDouble() }.toFloat()
@@ -221,7 +223,12 @@ fun TodayScreen(
             }
             }
         }
-        item { Hero(eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT }) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Hero(eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT })
+                if (isToday) dayAim?.invoke()
+            }
+        }
         item { WaterCard(waterMl, profile.waterGoalMl, onWater, waterContainers, onSaveContainers, Modifier.padding(horizontal = 16.dp)) }
         item(key = "selfie") { selfie() }
         item(key = "meals") {

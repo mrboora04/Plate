@@ -315,6 +315,20 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         refreshWidgets()
     }
 
+    /** Steps as last read; null when they're off or can't be read. */
+    val steps: StateFlow<com.mrboora.plate.data.HealthSteps.Read?> = _steps
+
+    /** The kcal aim for a normal weekday and a normal day off. */
+    fun weekAims(p: com.mrboora.plate.data.Profile, s: com.mrboora.plate.data.WeekBurn.Setup, r: com.mrboora.plate.data.HealthSteps.Read?, burn: Float): Pair<Int, Int> {
+        val plain = s.copy(swapped = null)
+        val monday = LocalDate.of(2024, 1, 1)
+        fun aim(dayOff: Boolean): Int {
+            val day = (0L..6L).map(monday::plusDays).firstOrNull { plain.isDayOff(it) == dayOff } ?: monday
+            return Nutrition.targets(p, burn, com.mrboora.plate.data.WeekBurn.factorFor(day, plain, p.activity.factor, r?.averages)).kcal
+        }
+        return aim(false) to aim(true)
+    }
+
     /** Reads steps again (only when the person turned steps on and gave permission). */
     fun refreshSteps() {
         val s = _weekBurn.value
@@ -331,7 +345,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     fun forecastLevels(): ((Long) -> Float)? {
         if (!com.mrboora.plate.data.Premium.on.value) return null
         val s = _weekBurn.value
-        if (s.workdayFactor == null && s.dayOffFactor == null && !s.stepsOn) return null
+        if (!s.answered) return null
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return null
         val st = _steps.value
         val t = today()

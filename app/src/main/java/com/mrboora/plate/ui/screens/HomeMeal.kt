@@ -187,7 +187,7 @@ internal fun DhabaRow(onOpen: () -> Unit) {
 
 private fun gramsText(g: Float): String = ((g * 10).roundToInt() / 10f).let { if (it % 1f == 0f) "${it.toInt()}" else "$it" }
 
-private fun raw(food: FoodItem): String = when {
+internal fun raw(food: FoodItem): String = when {
     Regex("\\bcooked\\b|\\bboiled\\b", RegexOption.IGNORE_CASE).containsMatchIn(food.name) -> ", cooked"
     Regex("\\braw\\b", RegexOption.IGNORE_CASE).containsMatchIn(food.name) -> ", raw"
     else -> ""
@@ -299,28 +299,7 @@ internal fun HomeMealScreen(
     val list: @Composable () -> Unit = {
         if (ready != null) PlatePicker(rows, searchDishes, searching, { searching = it })
         rows.filter { ready == null || it.on }.forEach { r ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f).alpha(if (r.grams == 0f) 0.6f else 1f)) {
-                    Text(r.name, style = MaterialTheme.typography.bodyLarge)
-                    if (ready == null || r.one == null) Text(r.note, style = MaterialTheme.typography.bodySmall, color = c.muted)
-                }
-                Stepper("\u2212", "Less ${r.name}", r.grams > 0f, raised = ready != null) { r.add(-r.step) }
-                Row(
-                    Modifier.width(if (ready != null && r.one != null) (78 * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)).dp else 78.dp).heightIn(min = 44.dp).background(c.card, RoundedCornerShape(12.dp))
-                        .border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BasicTextField(
-                        r.text, { new -> r.text = new.filter { it.isDigit() || it == '.' || it == ',' }.take(6) }, singleLine = true,
-                        textStyle = MaterialTheme.typography.titleMedium.copy(color = c.ink, textAlign = TextAlign.End),
-                        cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.weight(1f).semantics { contentDescription = "${if (r.piece != null) "Number" else "Grams"} of ${r.name}" },
-                    )
-                    if (ready != null && r.one != null) Text(r.one, style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1, modifier = Modifier.padding(start = 3.dp))
-                    if (r.piece == null) Text("g", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(start = 3.dp))
-                }
-                Stepper("+", "More ${r.name}", true, raised = ready != null) { r.add(r.step) }
-            }
+            AmountRow(r, ready != null)
             HorizontalDivider(color = c.line)
         }
         if (ready == null) TextButton({ adding = true }, contentPadding = PaddingValues(0.dp)) { Text("Add something") }
@@ -365,8 +344,36 @@ internal fun HomeMealScreen(
     else com.mrboora.plate.ui.components.FullScreenDialog(onDismiss) { content() }
 }
 
+/** One food and how much of it: −, the number, +. [plate] is the raised look of a dhaba plate. */
 @Composable
-private fun Stepper(sign: String, says: String, enabled: Boolean, raised: Boolean = false, onClick: () -> Unit) {
+internal fun AmountRow(r: MealRow, plate: Boolean) {
+    val c = Plate.colors
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).alpha(if (r.grams == 0f) 0.6f else 1f)) {
+            Text(r.name, style = MaterialTheme.typography.bodyLarge)
+            if (!plate || r.one == null) Text(r.note, style = MaterialTheme.typography.bodySmall, color = c.muted)
+        }
+        Stepper("\u2212", "Less ${r.name}", r.grams > 0f, raised = plate) { r.add(-r.step) }
+        Row(
+            Modifier.width(if (plate && r.one != null) (78 * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)).dp else 78.dp).heightIn(min = 44.dp).background(c.card, RoundedCornerShape(12.dp))
+                .border(1.dp, c.line, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicTextField(
+                r.text, { new -> r.text = new.filter { it.isDigit() || it == '.' || it == ',' }.take(6) }, singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(color = c.ink, textAlign = TextAlign.End),
+                cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f).semantics { contentDescription = "${if (r.piece != null) "Number" else "Grams"} of ${r.name}" },
+            )
+            if (plate && r.one != null) Text(r.one, style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1, modifier = Modifier.padding(start = 3.dp))
+            if (r.piece == null) Text("g", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(start = 3.dp))
+        }
+        Stepper("+", "More ${r.name}", true, raised = plate) { r.add(r.step) }
+    }
+}
+
+@Composable
+internal fun Stepper(sign: String, says: String, enabled: Boolean, raised: Boolean = false, onClick: () -> Unit) {
     val c = Plate.colors
     val touch = remember { MutableInteractionSource() }
     if (raised) Box(
@@ -491,7 +498,7 @@ internal fun Lens(colour: Color) = androidx.compose.foundation.Canvas(Modifier.s
 
 /** The ingredient search, over the meal. */
 @Composable
-private fun AddSomething(search: suspend (String) -> List<FoodItem>, onDismiss: () -> Unit, onPick: (FoodItem) -> Unit) {
+internal fun AddSomething(search: suspend (String) -> List<FoodItem>, onDismiss: () -> Unit, onPick: (FoodItem) -> Unit) {
     val c = Plate.colors
     var q by remember { mutableStateOf("") }
     var found by remember { mutableStateOf<List<FoodItem>>(emptyList()) }

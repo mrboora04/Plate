@@ -111,6 +111,7 @@ class ShareDishTest {
 
     @Test fun shareFromTheDish() {
         com.mrboora.plate.data.Premium.on.value = true
+        com.mrboora.plate.data.Explain.level.value = com.mrboora.plate.data.Explain.Level.BASICS
         show { AmountSheet(pinni, onDismiss = {}, inline = true, homemade = { com.mrboora.plate.data.HomemadeHelp() }) { _, _ -> } }
         rule.onNodeWithText("Share this dish").assertExists()
         shot("share_from_dish")
