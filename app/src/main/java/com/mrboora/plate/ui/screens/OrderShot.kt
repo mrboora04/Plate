@@ -175,7 +175,8 @@ private fun Item(row: OrderShot.Row, food: FoodItem, n: Int, on: Boolean, enable
         ) {
             val box = RoundedCornerShape(8.dp)
             Box(Modifier.size(28.dp).background(if (on) c.accent else Color.Transparent, box).border(2.dp, c.accent, box).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                if (on) Text("\u2713", style = MaterialTheme.typography.titleMedium, color = c.onAccent)
+                // The box keeps its size, so the tick does too, or large text cuts it.
+                if (on) Text("\u2713", style = MaterialTheme.typography.titleMedium.copy(fontSize = with(LocalDensity.current) { 16.dp.toSp() }), color = c.onAccent)
             }
             Column(Modifier.weight(1f).alpha(if (on) 1f else 0.6f)) {
                 Text(name, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 19.sp))
