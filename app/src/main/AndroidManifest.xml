@@ -33,7 +33,7 @@
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="barcode_ui,barcode,ocr" />
-        <!-- Lets the camera app write a selfie into Plate's private cache. Nothing else is shared. -->
+        <!-- Lets the camera app write a selfie into Plate's private cache, and hands over a dish being shared. Nothing else is shared. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.capture"
@@ -56,6 +56,18 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- A dish somebody sent from Plate: opened from a chat or mail, or shared on to Plate. -->
+            <intent-filter android:label="Save a dish">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter android:label="Save a dish">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
         <!-- Health Connect shows this when the person taps "privacy" on Plate's steps permission.

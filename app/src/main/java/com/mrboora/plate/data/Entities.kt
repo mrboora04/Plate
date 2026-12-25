@@ -119,6 +119,8 @@ data class SavedFood(
     @ColumnInfo(defaultValue = "0") val drink: Boolean = false,
     /** Same as [FoodItem.micros] (per 100 g/ml or per item), as [Micro.encode] writes them. */
     @ColumnInfo(defaultValue = "") val micros: String = "",
+    /** Same as [FoodItem.recipe], as [Recipe.encode] writes it. */
+    @ColumnInfo(defaultValue = "") val recipe: String = "",
 )
 
 @Entity(tableName = "weight")
@@ -171,6 +173,8 @@ data class FoodItem(
     val origin: String = "",
     /** Countries it's sold in ("CA", "US"): a restaurant menu's country, or a product's. Empty when unknown. */
     val countries: Set<String> = emptySet(),
+    /** What a dish made in Plate went into it, for sharing it; null for everything else. */
+    val recipe: Recipe? = null,
 ) {
     /** True when the whole item is an estimate (calories included), not the restaurant's published numbers. */
     val isEstimate: Boolean get() = 'k' in estimated
@@ -194,6 +198,7 @@ fun SavedFood.toItem() = FoodItem(
     estimated = estimated,
     drink = drink,
     micros = Micro.decode(micros),
+    recipe = Recipe.decode(recipe),
     // Older saved foods have no serving name: borrow it from Plate's list when the name matches.
     servingLabel = servingLabel.ifBlank { FoodCatalog.foods.firstOrNull { it.name == name }?.servingLabel.orEmpty() },
 )

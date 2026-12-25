@@ -89,6 +89,7 @@ fun PlateApp(vm: PlateViewModel = viewModel()) {
     val homePacks by vm.packs.collectAsStateWithLifecycle()
     androidx.compose.runtime.CompositionLocalProvider(
         com.mrboora.plate.ui.components.LocalUnits provides units,
+        com.mrboora.plate.ui.screens.LocalTakeDish provides { code -> if (com.mrboora.plate.data.Premium.on.value) vm.takeDishCode(code) else vm.showNotice("Dishes from friends are part of Plate premium.") },
         com.mrboora.plate.ui.screens.LocalFruitsHad provides { vm.fruitsHad() },
         com.mrboora.plate.ui.screens.LocalFoodsLogged provides { vm.foodsLogged() },
         com.mrboora.plate.ui.screens.LocalExtraCountry provides extraCountry,
@@ -349,6 +350,16 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         if (com.mrboora.plate.data.Premium.on.value) vm.readOrder(uri)
         else snackbar.showSnackbar("Reading an order is part of Plate premium.", withDismissAction = true)
     }
+    // A dish somebody sent: opened as a file, or its code scanned (board ShareDish).
+    val sharedDish by com.mrboora.plate.MainActivity.sharedDish
+    androidx.compose.runtime.LaunchedEffect(sharedDish) {
+        val uri = sharedDish ?: return@LaunchedEffect
+        com.mrboora.plate.MainActivity.sharedDish.value = null
+        if (com.mrboora.plate.data.Premium.on.value) vm.takeDish(uri)
+        else snackbar.showSnackbar("Dishes from friends are part of Plate premium.", withDismissAction = true)
+    }
+    val dish by vm.dish.collectAsStateWithLifecycle()
+    dish?.let { d -> com.mrboora.plate.ui.screens.DishForYouSheet(d, onDismiss = vm::closeDish) { vm.saveDish(d) } }
     val order by vm.order.collectAsStateWithLifecycle()
     /** An ordered food Plate has no menu numbers for, searched for on Add food. */
     var orderSearch by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }

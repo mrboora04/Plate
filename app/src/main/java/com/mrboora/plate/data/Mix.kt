@@ -47,6 +47,7 @@ object Mix {
             perItem = true,
             estimated = "k",
             micros = micros(parts).mapValues { it.value / n },
+            recipe = Recipe(parts.filter { it.grams > 0f }.map { Recipe.Ingredient(it.food.name, it.grams, if (it.food.perItem) "" else "g") }, n).takeIf { it.parts.isNotEmpty() },
         )
     }
 

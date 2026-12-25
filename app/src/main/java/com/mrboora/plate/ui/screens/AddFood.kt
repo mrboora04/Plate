@@ -388,7 +388,9 @@ private fun AddFoodBody(
     var scanMsg by remember { mutableStateOf<String?>(null) } // "loading" while looking up a scanned code
     val context = androidx.compose.ui.platform.LocalContext.current
 
+    val takeDish = LocalTakeDish.current
     fun lookupScanned(code: String) {
+        if (com.mrboora.plate.data.DishShare.isCode(code)) { scanMsg = null; takeDish(code); return }
         scanMsg = "loading"
         scope.launch {
             lookupBarcode(code).fold(
@@ -1565,6 +1567,12 @@ internal fun AmountSheet(
                         "Add" + (said?.let { " $it" } ?: "") + what
                     },
                 )
+            }
+            // A dish you made can go to someone else (board ShareDish).
+            if (homemadeMode && editing == null && food.source == FoodItem.Source.CUSTOM && com.mrboora.plate.data.Premium.on.value) {
+                var sharing by remember { mutableStateOf(false) }
+                androidx.compose.material3.OutlinedButton({ sharing = true }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp)) { Text("Share this dish") }
+                if (sharing) ShareDishSheet(food) { sharing = false }
             }
             if (editing != null) {
                 // The meal list opens here, under Save, instead of over it (board SmallFixes).

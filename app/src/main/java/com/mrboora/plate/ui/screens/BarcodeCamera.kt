@@ -70,6 +70,7 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import com.mrboora.plate.data.DishShare
 import com.mrboora.plate.ui.components.FullScreenDialog
 
 // The camera is dark in both themes, with the board's own shades.
@@ -106,7 +107,7 @@ internal fun BarcodeCamera(onClose: () -> Unit, onNoCamera: () -> Unit, onCode: 
     }
     DisposableEffect(owner) {
         val scanner = BarcodeScanning.getClient(
-            BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E).build(),
+            BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E, Barcode.FORMAT_QR_CODE).build(),
         )
         // One answer only, whichever comes first.
         var over = false
@@ -144,7 +145,8 @@ private fun look(scanner: BarcodeScanner, image: ImageProxy, onCode: (String) ->
     val y = (if (sideways) image.width else image.height) / 2
     scanner.process(InputImage.fromMediaImage(picture, turn))
         .addOnSuccessListener { codes ->
-            codes.filter { !it.rawValue.isNullOrBlank() }
+            // Of the square codes only a dish from another Plate counts; packets carry web links in theirs.
+            codes.filter { b -> !b.rawValue.isNullOrBlank() && (b.format != Barcode.FORMAT_QR_CODE || DishShare.isCode(b.rawValue!!)) }
                 .minByOrNull { b -> b.boundingBox?.let { kotlin.math.abs(it.centerX() - x) + kotlin.math.abs(it.centerY() - y) } ?: Int.MAX_VALUE }
                 ?.let { onCode(it.rawValue!!) }
         }

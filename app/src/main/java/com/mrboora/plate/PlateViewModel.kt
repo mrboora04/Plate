@@ -439,6 +439,25 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         if (found.rows.isEmpty()) _notice.value = "Couldn't find any food in that picture." else _order.value = found
     }
 
+    /** A dish somebody sent, waiting for "Save to my foods" (board ShareDish). */
+    private val _dish = MutableStateFlow<FoodItem?>(null)
+    val dish: StateFlow<FoodItem?> = _dish
+    fun closeDish() { _dish.value = null }
+
+    fun takeDish(uri: android.net.Uri) = viewModelScope.launch {
+        offerDish(withContext(Dispatchers.IO) { com.mrboora.plate.data.DishShare.fromFile(getApplication(), uri) })
+    }
+    fun takeDishCode(code: String) = offerDish(com.mrboora.plate.data.DishShare.fromCode(code))
+
+    private fun offerDish(food: FoodItem?) {
+        if (food == null) _notice.value = "That isn't a dish Plate can read. Ask them to send it again." else _dish.value = food
+    }
+
+    /** Your own copy, never over a dish you already have. */
+    fun saveDish(food: FoodItem) = viewModelScope.launch {
+        dao.saveFood(com.mrboora.plate.data.DishShare.freeName(food, dao.allSaved().map { it.key }.toSet()).toSaved(custom = true))
+    }
+
     /** What was eaten from an order, on the day and at the time it was ordered. */
     fun addOrder(at: java.time.LocalDateTime, eaten: List<Pair<FoodItem, Int>>) = viewModelScope.launch {
         val day = at.toLocalDate().toEpochDay()
@@ -604,7 +623,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun rememberFood(food: FoodItem) {
         val existing = dao.savedFood(food.key)
-        dao.saveFood(food.toSaved(custom = existing?.custom == true || food.source == FoodItem.Source.CUSTOM))
+        val kept = food.toSaved(custom = existing?.custom == true || food.source == FoodItem.Source.CUSTOM)
+        // Logging it again from a place that doesn't carry the recipe mustn't lose it.
+        dao.saveFood(if (kept.recipe.isEmpty() && existing != null) kept.copy(recipe = existing.recipe) else kept)
     }
 
     /** Redraws the home-screen widgets. */
@@ -1044,7 +1065,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private fun FoodItem.toSaved(custom: Boolean) = SavedFood(
         key, name.trim(), brand.trim(), kcal100, protein100, carbs100, fat100, servingG, custom,
         System.currentTimeMillis(), perItem, estimated, servingLabel, drink,
-        com.mrboora.plate.data.Micro.encode(micros),
+        com.mrboora.plate.data.Micro.encode(micros), recipe?.encode().orEmpty(),
     )
 
     companion object {

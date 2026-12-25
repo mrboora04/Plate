@@ -60,15 +60,23 @@ class MainActivity : ComponentActivity() {
 
     /** A picture shared to Plate: an order screenshot or a photo of a bill. Only another app's content, never a file path. */
     private fun takeOrder(intent: android.content.Intent?) {
+        if (intent?.action == android.content.Intent.ACTION_VIEW && intent.data?.scheme == "content") {
+            if (intent.data?.authority?.startsWith(packageName) == false) sharedDish.value = intent.data
+            intent.action = android.content.Intent.ACTION_MAIN
+            intent.data = null
+            return
+        }
         if (intent?.action != android.content.Intent.ACTION_SEND) return
         val uri = androidx.core.content.IntentCompat.getParcelableExtra(intent, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)
-        if (uri?.scheme == "content" && uri.authority?.startsWith(packageName) == false) sharedOrder.value = uri
+        if (uri?.scheme == "content" && uri.authority?.startsWith(packageName) == false) (if (intent.type?.startsWith("image/") == true) sharedOrder else sharedDish).value = uri
         intent.action = android.content.Intent.ACTION_MAIN
         intent.removeExtra(android.content.Intent.EXTRA_STREAM)
     }
 
     companion object {
         val sharedOrder = androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null)
+        /** A dish file opened with Plate, or shared to it. */
+        val sharedDish = androidx.compose.runtime.mutableStateOf<android.net.Uri?>(null)
         val updateRequested = androidx.compose.runtime.mutableStateOf(false)
         val shortcut = androidx.compose.runtime.mutableStateOf<String?>(null)
     }

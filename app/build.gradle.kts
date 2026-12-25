@@ -102,9 +102,11 @@ dependencies {
     implementation(libs.play.services.text.recognition)
     // The camera inside the "Scan the label" pop-up (board LabelScan).
     implementation(libs.androidx.camera.camera2)
+    // Draws the code for sharing a dish (board ShareDish).
+    implementation(libs.zxing.core)
     implementation(libs.play.services.barcode.scanning)
     implementation(libs.androidx.camera.view)
-    implementation(libs.androidx.concurrent.futures)
+    implementation(libs.guava.listenablefuture)
     implementation(libs.androidx.work.runtime.ktx)
     // Read steps only, with permission (premium "Burn from your real week").
     implementation(libs.androidx.health.connect)
