@@ -1,16 +1,31 @@
 #!/usr/bin/env python3
-"""Turns the nutrition thread's checked CSVs into a food pack the app can download.
+"""Turns collected food data into the food packs the app downloads.
 
     python3 tools/packs/build_pack.py <folder with haryana_foods.csv and haryana_names.csv>
+    python3 tools/packs/build_pack.py IN <folder with in_foods.csv and in_names.csv>
 
-Writes packs/india/haryana/{foods,names}.csv and packs/manifest.json. Stops, writing nothing, when
+The second takes the Notion tables' own columns (plate-data-format.md) and leaves out rows on HOLD,
+ingredients, and foods that break a rule, naming each one.
+
+Writes packs/india/.../{foods,names}.csv and packs/manifest.json. Stops, writing nothing, when
 the data breaks a rule. The version goes up by itself when the files changed.
 Phones read packs/ from the branch they get updates from, so a push is all it takes to send new data.
 """
 import csv, hashlib, io, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-PACK = dict(id="IN-HR", name="Haryana", country="IN", minApp=86, dir="india/haryana", src="haryana")
+PACKS = {
+    "IN-HR": dict(id="IN-HR", name="Haryana", country="IN", minApp=86, dir="india/haryana", src="haryana"),
+    "IN": dict(id="IN", name="India", country="IN", minApp=89, dir="india/all", src="in"),
+}
+# The same milk as bhains_ka_doodh, with older numbers.
+LEFT_OUT = {"bhains_doodh"}
+POURED = {"glass", "glasses", "cup", "cups", "bottle"}
+# Notion's nutrient columns and the app's names for them.
+MICROS = {"fibre_g": "fibre", "sugars_g": "sugars", "satfat_g": "satfat", "sodium_mg": "sodium", "potassium_mg": "potassium",
+          "calcium_mg": "calcium", "iron_mg": "iron", "magnesium_mg": "magnesium", "zinc_mg": "zinc", "vitA_ug": "vitA",
+          "vitC_mg": "vitC", "vitD_ug": "vitD", "vitE_mg": "vitE", "vitK_ug": "vitK", "vitB6_mg": "vitB6",
+          "vitB12_ug": "vitB12", "folate_ug": "folate"}
 OUT = ["id", "category", "kind", "add_to", "name", "hindi", "english", "serving", "serving_g",
        "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "micros_100g", "status"]
 # Cooking destroys part of these, and the recipes add up raw ingredients. Unknown is better than too
@@ -56,17 +71,95 @@ def problems(foods, names):
             continue
         if not 0 < g <= 1000 or not 0 <= k <= 902 or p + c + fat > 101:
             yield f"{i}: impossible numbers"
-        if abs(4 * p + 4 * c + 9 * fat - k) > max(15, 0.15 * k):
+        # Fibre gives about half of what other carbs do, so a high-fibre food may honestly be lower.
+        fibre = float(dict(m.split("=") for m in f["micros_100g"].split(";") if m).get("fibre") or 0)
+        full, slack = 4 * p + 4 * c + 9 * fat, max(15, 0.15 * k)
+        if not full - 2 * fibre - slack <= k <= full + slack:
             yield f"{i}: {k} kcal doesn't fit its protein, carbs and fat"
     for n in names:
         if n["food_id"] not in ids:
             yield f"name {n['search_name']!r}: no food {n['food_id']}"
 
 
-def main(src):
-    foods, names = rows(src / f"{PACK['src']}_foods.csv"), rows(src / f"{PACK['src']}_names.csv")
+def number(text):
+    """Notion's 21.1677 as the app needs it: four figures are plenty."""
+    return "" if text in ("", None) else f"{float(text):.4g}" if abs(float(text)) < 1000 else f"{float(text):.0f}"
+
+
+def plain(name):
+    return re.sub(r"[^a-z0-9\u0900-\u097f]", "", name.lower())
+
+
+def from_notion(foods, names):
+    """The app's columns from Notion's. Left out: HOLD, ingredients, and any food without a main name."""
+    # Everyone in India gets the state foods too (jeera chawal is only there); the country's own row wins.
+    order = ["IN", "common", "IN-HR"]
+    foods = sorted((f for f in foods if f["pack"] in order and f["kind"] in ("food", "addon")), key=lambda f: order.index(f["pack"]))
+    seen_ids = set()
+    foods = [f for f in foods if f["id"] not in LEFT_OUT and not (f["id"] in seen_ids or seen_ids.add(f["id"]))]
+    # "Bhel plate" beside "Bhel" is the same food twice in search.
+    foods = [f for f in foods if not (f["id"].endswith("_plate") and f["id"].removesuffix("_plate") in seen_ids)]
+    by = {}
+    for n in names:
+        by.setdefault((n["pack"], n["id"]), []).append(n)
+    out, out_names = [], []
     for f in foods:
-        if f["category"] not in ("Drinks", "Add-ons"):
+        mine = by.get((f["pack"], f["id"]), [])
+        main = next((n["name"] for n in mine if n["main"].lower() == "yes"), "")
+        if not main:
+            print(f"left out {f['id']}: no main name")
+            continue
+        main = main[0].upper() + main[1:]
+        # The number of ml it's eaten in; aamras and soup are in a bowl, by weight.
+        drink = f["basis"] == "100ml" or (f["category"] == "drink" and f["serving_label"].split(" ")[-1] in POURED)
+        mine = [n for n in mine if not (re.search("[A-Za-z]", n["name"]) and re.search("[\u0900-\u097f]", n["name"]))]
+        out.append({
+            "id": f["id"], "category": "Drinks" if drink else f["category"], "kind": f["kind"], "add_to": f["add_to"],
+            "name": main, "hindi": next((n["name"] for n in mine if n["lang"] == "hi" and n["script"] == "Deva"), ""),
+            "english": next((n["name"] for n in mine if n["lang"] == "en" and n["name"] != main), ""),
+            "serving": f["serving_label"], "serving_g": number(f["serving_ml"] or f["serving_g"]),
+            "kcal_100g": number(f["kcal"]), "protein_100g": number(f["protein_g"]), "carbs_100g": number(f["carbs_g"]), "fat_100g": number(f["fat_g"]),
+            "micros_100g": ";".join(f"{app}={number(f[c])}" for c, app in sorted(MICROS.items(), key=lambda m: m[1]) if f.get(c) not in ("", None)),
+            "status": f["status"],
+        })
+        seen = {plain(main)}
+        for n in mine:
+            if plain(n["name"]) and plain(n["name"]) not in seen:
+                seen.add(plain(n["name"]))
+                out_names.append({"food_id": f["id"], "search_name": n["name"]})
+    return out, out_names
+
+
+def add_starters(foods, names):
+    """The Haryana foods made before the Notion tables (bajre ki roti, saag): everyone in India gets them."""
+    folder = ROOT / "packs" / PACKS["IN-HR"]["dir"]
+    ids, shown = {f["id"] for f in foods}, {plain(f["name"]) for f in foods}
+    more = [f for f in rows(folder / "foods.csv") if f["id"] not in ids | LEFT_OUT and plain(f["name"]) not in shown]
+    new = {f["id"] for f in more}
+    # Ghee goes on the starters' rotis too.
+    on = {f["id"]: f["add_to"] for f in rows(folder / "foods.csv")}
+    for f in foods:
+        f["add_to"] = "|".join(dict.fromkeys(filter(None, f["add_to"].split("|") + on.get(f["id"], "").split("|"))))
+    return foods + more, names + [n for n in rows(folder / "names.csv") if n["food_id"] in new]
+
+
+def main(src, PACK, notion):
+    foods, names = rows(src / f"{PACK['src']}_foods.csv"), rows(src / f"{PACK['src']}_names.csv")
+    if notion:
+        foods, names = add_starters(*from_notion(foods, names))
+        ids = {f["id"] for f in foods}
+        for f in foods:
+            f["add_to"] = "|".join(a for a in f["add_to"].split("|") if a in ids)
+        # One bad row in a thousand doesn't stop the rest; it's named so it can be fixed in Notion.
+        while bad := {b.split(":")[0]: b for b in problems(foods, names)}:
+            print("\n".join(f"left out {b}" for b in bad.values()))
+            before = len(foods)
+            foods = [f for f in foods if f["id"] not in bad and f["name"].strip().lower() not in bad]
+            names = [n for n in names if n["food_id"] in {f["id"] for f in foods}]
+            if len(foods) == before:
+                sys.exit("Not written: can't leave the above out")
+    for f in foods:
+        if not notion and f["category"] not in ("Drinks", "Add-ons"):
             f["micros_100g"] = ";".join(m for m in f["micros_100g"].split(";") if m.split("=")[0] not in COOKING_LOSS)
     bad = list(problems(foods, names))
     if bad:
@@ -89,4 +182,5 @@ def main(src):
 
 
 if __name__ == "__main__":
-    main(pathlib.Path(sys.argv[1]))
+    which = sys.argv[1] if sys.argv[1] in PACKS else "IN-HR"
+    main(pathlib.Path(sys.argv[-1]), PACKS[which], which == "IN")

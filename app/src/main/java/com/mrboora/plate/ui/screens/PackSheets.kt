@@ -265,7 +265,7 @@ private fun PlaceChip(text: String, on: Boolean, role: Role = Role.Checkbox, onC
 internal fun YourFoodsChoices(packs: Packs.State, onAdd: (String) -> Unit, onRemove: (String) -> Unit, onCanada: (Boolean) -> Unit, countries: Set<String> = Packs.places.map { it.country }.toSet()) {
     FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // A place shows with its country, or when it was already added.
-        Packs.places.filter { it.country in countries || it in packs.chosen }.forEach { p ->
+        Packs.places.filter { (it.country in countries && it.id in packs.offered) || it in packs.chosen }.forEach { p ->
             val on = p in packs.chosen
             PlaceChip("${if (on) "✓" else "+"} ${p.name}", on) { if (on) onRemove(p.id) else onAdd(p.id) }
         }

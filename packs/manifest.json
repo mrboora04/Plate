@@ -16,6 +16,22 @@
         "path": "india/haryana/names.csv",
         "sha256": "620c7f298a7a836db34b19e5a5d4374874870ff74735e1dbdd78efc1452d2a51"
       }
+    },
+    {
+      "id": "IN",
+      "name": "India",
+      "country": "IN",
+      "version": 2,
+      "minApp": 89,
+      "foodCount": 922,
+      "foods": {
+        "path": "india/all/foods.csv",
+        "sha256": "5b192ceee6ba44c36b18c10b7a004b2323d76127b89c4de3006c8265ae24099e"
+      },
+      "names": {
+        "path": "india/all/names.csv",
+        "sha256": "a1e98a4c8c218d475d1f1bad6e702d10e3e2bbe9bff1638de26cfda3bce68f45"
+      }
     }
   ]
 }
