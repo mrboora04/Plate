@@ -492,6 +492,8 @@ private fun AddFoodBody(
             ?.takeIf { searchLocal(it).isNotEmpty() || searchMine(it).isNotEmpty() } else null
     }
 
+    // Rows hold ::quickAdd, which can outlive the meal it was made with.
+    val mealNow by androidx.compose.runtime.rememberUpdatedState(meal)
     /** Logs the usual serving straight away: one item, or the food's serving size in grams. */
     fun quickAdd(food: FoodItem, amount: Float) {
         val since = System.currentTimeMillis()
@@ -500,7 +502,7 @@ private fun AddFoodBody(
             flow == null -> { onAdd(food, amount); onBack() }
             // Its ✓ again: take back the one just added.
             before != null -> flow.takeBack(food, before)
-            else -> { flow.add(food, amount, meal); plussed[food.key] = since }
+            else -> { flow.add(food, amount, mealNow); plussed[food.key] = since }
         }
     }
     /** Exactly what the row shows: a tablespoon of peanut butter, one roti, 100 g of cake. */

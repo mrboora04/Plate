@@ -215,7 +215,7 @@ fun ProfileScreen(
             }
             PlateCard(side, padding = 0.dp) {
                 rows.forEachIndexed { i, (label, value, opens) ->
-                    OpenRow(label, value, last = i == rows.lastIndex, washed = washed == opens) { before = opens to value; sheet = opens }
+                    OpenRow(label, value, last = i == rows.lastIndex, washed = washed == opens, below = opens == Popup.WEEK && week?.setup?.answered == true) { before = opens to value; sheet = opens }
                 }
             }
         }

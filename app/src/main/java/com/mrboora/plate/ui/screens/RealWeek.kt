@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.WeekBurn
 import com.mrboora.plate.ui.components.PlateCard
@@ -95,7 +97,8 @@ internal fun RealWeekBody(w: RealWeek) {
                 Text("Steps from your phone", style = MaterialTheme.typography.bodyLarge)
                 Text(w.stepsLine, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            Switch(w.setup.stepsOn, null)
+            // Material's own "off" fades into the card, and read as switched off for good.
+            Switch(w.setup.stepsOn, null, colors = SwitchDefaults.colors(uncheckedThumbColor = c.muted, uncheckedTrackColor = c.card, uncheckedBorderColor = c.muted))
         }
         HorizontalDivider(color = c.line)
         Levels("A normal weekday", w.setup.workdayFactor) { w.onChange(w.setup.copy(workdayFactor = it)) }
@@ -104,12 +107,13 @@ internal fun RealWeekBody(w: RealWeek) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Levels(question: String, factor: Float?, onPick: (Float) -> Unit) {
     Text(question, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        WeekBurn.Level.entries.forEach { l -> FilterChip(factor == l.factor, { onPick(l.factor) }, label = { Text(l.label) }) }
+    WeekBurn.Level.entries.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            pair.forEach { l -> FilterChip(factor == l.factor, { onPick(l.factor) }, label = { Text(l.label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = Modifier.weight(1f)) }
+        }
     }
 }
 

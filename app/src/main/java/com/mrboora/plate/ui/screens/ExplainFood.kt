@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +80,8 @@ internal fun FoodExplained(food: FoodItem, amount: Float, modifier: Modifier = M
 private fun ItemCard(item: Explain.Item, level: Explain.Level, tint: Color) {
     val c = Plate.colors
     val simple = level == Explain.Level.SIMPLE
+    // With large text, "A good amount" beside the words squeezes them into a thin column.
+    val under = simple && LocalDensity.current.fontScale > 1.15f
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(lerp(c.card, tint, 0.16f)).padding(horizontal = 14.dp, vertical = 11.dp)
             .semantics(mergeDescendants = true) {},
@@ -88,8 +91,9 @@ private fun ItemCard(item: Explain.Item, level: Explain.Level, tint: Color) {
                 (if (simple) Explain.does(item.micro) else null) ?: item.micro.label, Modifier.weight(1f).alignByBaseline(),
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
             )
-            Text(if (simple) item.much else "${item.pct}%", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
+            if (!under) Text(if (simple) item.much else "${item.pct}%", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End)
         }
+        if (under) Text(item.much, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 2.dp))
         Text(
             when (level) {
                 Explain.Level.SIMPLE -> item.micro.label

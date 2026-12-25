@@ -227,9 +227,9 @@ internal fun ProfileSheet(title: String, onDismiss: () -> Unit, content: @Compos
     }
 }
 
-/** A row that opens a pop-up: its name, what it's set to, and an arrow. */
+/** A row that opens a pop-up: its name, what it's set to (beside it, or [below] when that's long), and an arrow. */
 @Composable
-internal fun OpenRow(label: String, value: String = "", last: Boolean = false, labelColor: Color = Plate.colors.ink, washed: Boolean = false, onClick: () -> Unit) {
+internal fun OpenRow(label: String, value: String = "", last: Boolean = false, labelColor: Color = Plate.colors.ink, washed: Boolean = false, below: Boolean = false, onClick: () -> Unit) {
     val c = Plate.colors
     val wash by animateColorAsState(c.good.copy(alpha = if (washed) 0.14f else 0f), tween(400), label = "just changed")
     Column(Modifier.background(wash)) {
@@ -237,8 +237,11 @@ internal fun OpenRow(label: String, value: String = "", last: Boolean = false, l
             Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = labelColor)
-            if (value.isNotEmpty()) Text(
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = labelColor)
+                if (below) Text(value, style = MaterialTheme.typography.bodyMedium, color = c.muted)
+            }
+            if (value.isNotEmpty() && !below) Text(
                 value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.muted,
                 textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )

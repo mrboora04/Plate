@@ -59,7 +59,7 @@ class AddOneTest {
         com.mrboora.plate.data.WaterContainers.addBowl(app, "Katori", 150)
         Packs.add(app, "IN-HR"); assertTrue(runBlocking { Packs.sync(app) })
     }
-    @After fun stop() { Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.seen(); Packs.fetch = realFetch }
+    @After fun stop() { Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.seen(); Packs.fetch = realFetch; com.mrboora.plate.data.Premium.on.value = false }
 
     private var logged: Pair<FoodItem, Float>? = null
 
@@ -88,8 +88,11 @@ class AddOneTest {
     private fun add() { tap("Add to lunch") }
 
     private fun dal(name: String, dark: Boolean) {
+        // Premium sees the vitamins as cards on Indian foods too.
+        if (dark) { com.mrboora.plate.data.Premium.on.value = true; com.mrboora.plate.data.Explain.level.value = com.mrboora.plate.data.Explain.Level.SIMPLE }
         open(pack("arhar_dal"), dark, last = 250f)
         shot("one_dal$name")
+        if (dark) { rule.onNodeWithText("Numbers").performScrollTo(); rule.waitForIdle(); shot("one_dal_explained") }
         tap("My katori"); rule.onNodeWithContentDescription("More").performScrollTo().performClick()
         add()
         assertEquals(2f * com.mrboora.plate.data.AmountTiles.bowlGrams(pack("arhar_dal"), Packs.find(pack("arhar_dal").key), 150)!!, logged!!.second, 0.01f)
