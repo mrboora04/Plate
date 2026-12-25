@@ -128,6 +128,7 @@ anda_thali,अंडा थाली
 assamese_thali,असमिया थाली
 andhra_thali,आंध्रा थाली
 anda_plain,अंडा
+anda_plain,Egg
 aloo_pitika,alu pitika
 aloo_pitika,Assamese mashed potato
 adadiya,adadiya pak
@@ -383,6 +384,8 @@ dahi_puri,दही पूरी
 dal_baati_churma,दाल बाटी चूरमा
 dahi_plain,दही
 dahi_plain,Plain dahi
+dahi_plain,Curd
+dahi_plain,Yogurt
 dal_shorba,दाल शोरबा
 dal_khichdi,दाल खिचड़ी
 dahi_aloo,दही आलू
@@ -417,6 +420,7 @@ dahi_bhalla_plate,दही भल्ला प्लेट
 doodh_dalia_plate,दूध दलिया प्लेट
 dalia_upma,दलिया उपमा
 doodh_plain,दूध
+doodh_plain,Milk
 doi_machh,doi mach
 doi_machh,curd fish curry
 dhokar_dalna,dhokar dalna curry
@@ -1289,6 +1293,7 @@ akhrot,अखरोट
 bread_slice,White bread
 bread_slice,ब्रेड स्लाइस
 bread_slice,sandwich bread
+bread_slice,Bread
 badam,बादाम
 badam,Almonds
 cheese_slice,चीज़ स्लाइस
@@ -1437,6 +1442,7 @@ chole,छोले
 chole,Chole ki sabji
 chole,Chickpea curry
 chole,chhole
+chole,Chickpeas
 chaulai_sabji,चौलाई की सब्ज़ी
 chaulai_sabji,Amaranth leaves sabji
 chaulai_sabji,Chaulai sabji
@@ -1638,6 +1644,7 @@ masala_chai,Adrak chai
 masala_chai,Chai
 masala_chai,masala cha
 masala_chai,cutting chai
+masala_chai,Tea
 nariyal_ladoo,नारियल लड्डू
 nariyal_ladoo,Nariyal ke ladoo
 nariyal_ladoo,Coconut ladoo
@@ -1704,6 +1711,7 @@ pudina_chutney,Pudine ki chutney
 rajma,Rajmah
 rajma,Rajma curry
 rajma,राजमा
+rajma,Kidney bean curry
 rajma_chawal,राजमा चावल
 rajma_chawal,rajma sadam
 rajma_chawal,rajma bhat
@@ -1923,6 +1931,7 @@ golgappa,phuchka
 golgappa,gup chup
 golgappa,phulki
 golgappa,pakodi
+chaach,buttermilk
 gehu_roti,phulka
 gehu_roti,फुल्का
 kheer,chawal ki kheer
