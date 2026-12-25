@@ -4,13 +4,6 @@ import androidx.compose.ui.focus.focusRequester
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.produceState
-import androidx.compose.material.icons.rounded.RiceBowl
-import androidx.compose.material.icons.rounded.LunchDining
-import androidx.compose.material.icons.rounded.Egg
-import androidx.compose.material.icons.rounded.LocalPizza
-import androidx.compose.material.icons.rounded.BakeryDining
-import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material.icons.rounded.SoupKitchen
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -19,8 +12,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.LocalDrink
 import androidx.compose.ui.unit.sp
+import com.mrboora.plate.R
 import com.mrboora.plate.ui.components.MenuLine
 import com.mrboora.plate.data.Portions
 import com.mrboora.plate.ui.theme.PosterType
@@ -751,12 +744,12 @@ private fun AddFoodBody(
                             WayTile("I ate out", "Restaurant, dhaba, street food, sweets", Modifier.weight(1f)) { eatOut = true }
                         }
                         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            WayTile("Make it yourself", "Homemade, chai, roti, shake…", Modifier.weight(1f)) { showMake = true }
-                            WayTile("Restaurants", if (names.isEmpty()) "Menus by chain" else names.joinToString(", ") + "…", Modifier.weight(1f)) { shelf = "Restaurants"; chain = null }
+                            WayTile("Make it yourself", "Homemade, chai, roti, shake…", Modifier.weight(1f), R.drawable.way_home) { showMake = true }
+                            WayTile("Restaurants", if (names.isEmpty()) "Menus by chain" else names.joinToString(", ") + "…", Modifier.weight(1f), R.drawable.way_restaurants) { shelf = "Restaurants"; chain = null }
                         }
                         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            WayTile("Scan a barcode", "Packaged food", Modifier.weight(1f), ::scan)
-                            WayTile("Browse foods", "Drinks, snacks, dishes…", Modifier.weight(1f)) { showGroups = true }
+                            WayTile("Scan a barcode", "Packaged food", Modifier.weight(1f), R.drawable.way_scan, ::scan)
+                            WayTile("Browse foods", "Drinks, snacks, dishes…", Modifier.weight(1f), R.drawable.way_browse) { showGroups = true }
                         }
                     }
                 }
@@ -920,13 +913,13 @@ private fun AddFoodBody(
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text("MAKE IT YOURSELF", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BuilderTile(Icons.Rounded.SoupKitchen, "Homemade") { showMake = false; openBuilder("sabji") }
-                BuilderTile(Icons.Rounded.LocalDrink, "Shake") { showMake = false; showShake = true }
+                BuilderTile(R.drawable.make_homemade, "Homemade") { showMake = false; openBuilder("sabji") }
+                BuilderTile(R.drawable.make_shake, "Shake") { showMake = false; showShake = true }
                 listOf(
-                    Triple(Icons.Rounded.LocalCafe, "Chai", "chai"), Triple(Icons.Rounded.BakeryDining, "Roti meal", "roti"),
-                    Triple(Icons.Rounded.LocalPizza, "Pizza", "pizza"), Triple(Icons.Rounded.Egg, "Eggs", "omelette"),
-                    Triple(Icons.Rounded.LunchDining, "Sandwich", "sandwich"), Triple(Icons.Rounded.RiceBowl, "Rice bowl", "rice bowl"),
-                ).forEach { (icon, label, word) -> BuilderTile(icon, label) { showMake = false; openBuilder(word) } }
+                    Triple(R.drawable.make_chai, "Chai", "chai"), Triple(R.drawable.make_roti, "Roti meal", "roti"),
+                    Triple(R.drawable.make_pizza, "Pizza", "pizza"), Triple(R.drawable.make_eggs, "Eggs", "omelette"),
+                    Triple(R.drawable.make_sandwich, "Sandwich", "sandwich"), Triple(R.drawable.make_ricebowl, "Rice bowl", "rice bowl"),
+                ).forEach { (picture, label, word) -> BuilderTile(picture, label) { showMake = false; openBuilder(word) } }
             }
             TextButton({ showMake = false; showCreate = true }, Modifier.padding(top = 8.dp)) { Text("Know the calories? Type them in") }
         }
@@ -1087,31 +1080,35 @@ internal fun PlusOrDone(name: String, done: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** "Restaurants · McDonald's, Tim Hortons…": a plain tile. */
+/** "Restaurants · McDonald's, Tim Hortons…": a plain tile, or one led by its painted picture (board AddTiles). */
 @Composable
-private fun WayTile(title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
+private fun WayTile(title: String, sub: String, modifier: Modifier, picture: Int? = null, onClick: () -> Unit) {
     val c = Plate.colors
+    val align = if (picture == null) null else androidx.compose.ui.text.style.TextAlign.Center
     Column(
         modifier.fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(c.card).border(1.dp, c.line, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalAlignment = if (picture == null) Alignment.Start else Alignment.CenterHorizontally,
     ) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        Text(sub, style = MaterialTheme.typography.bodySmall, color = c.muted)
+        if (picture != null) Painted(picture, 56.dp, Modifier.padding(bottom = 6.dp))
+        Text(title, style = MaterialTheme.typography.titleSmall, textAlign = align)
+        Text(sub, style = MaterialTheme.typography.bodySmall, color = c.muted, textAlign = align)
     }
 }
 
-/** A builder: an icon tile and its name ("Home-cooked", "Chai"); tapping opens it with its usual recipe. */
+/** One of Plate's painted pictures. They are one set: always drawn whole, at the same size as their neighbours. */
 @Composable
-private fun BuilderTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    val c = Plate.colors
+private fun Painted(picture: Int, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) =
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(picture), null, modifier.size(size))
+
+/** A builder: its painted picture and name ("Homemade", "Chai"); tapping opens it with its usual recipe. */
+@Composable
+private fun BuilderTile(picture: Int, label: String, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        // Narrow enough that the next tile peeks in at the edge, so it's clear the row scrolls.
         modifier = Modifier.width(76.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)).clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = "Make $label", onClick = onClick).padding(vertical = 4.dp),
     ) {
-        Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(c.card), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = c.accent, modifier = Modifier.size(26.dp))
-        }
+        Painted(picture, 68.dp)
         Spacer(Modifier.height(6.dp))
         com.mrboora.plate.ui.components.WholeWordsText(label, style = MaterialTheme.typography.labelMedium.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
     }

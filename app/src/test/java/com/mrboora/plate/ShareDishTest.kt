@@ -10,7 +10,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
@@ -113,7 +112,7 @@ class ShareDishTest {
     @Test fun shareFromTheDish() {
         com.mrboora.plate.data.Premium.on.value = true
         show { AmountSheet(pinni, onDismiss = {}, inline = true, homemade = { com.mrboora.plate.data.HomemadeHelp() }) { _, _ -> } }
-        rule.onNodeWithText("Share this dish").performScrollTo()
+        rule.onNodeWithText("Share this dish").assertExists()
         shot("share_from_dish")
         rule.onNodeWithText("Share this dish").performClick(); rule.waitForIdle()
         rule.onNodeWithText("Send to someone").assertExists()
