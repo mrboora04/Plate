@@ -218,8 +218,9 @@ class NextBuildTest {
         shot("day_island_second$name", settle = false)
         rule.onNodeWithText("Good ", substring = true).performClick()
         rule.mainClock.advanceTimeBy(1200)
-        rule.onNodeWithText("Masala chai · ", substring = true).assertDoesNotExist()
         rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        rule.onNodeWithText("Masala chai · ", substring = true).assertDoesNotExist()
     }
     @Test fun dayIsland() = island("", false)
     @Test fun dayIslandDark() = island("_dark", true)

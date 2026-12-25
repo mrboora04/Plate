@@ -29,13 +29,13 @@ private val EDGE = 3.dp
  * it's pressed, and stays down with a ring in the text colour once it's the chosen one.
  */
 @Composable
-internal fun Modifier.raised(chosen: Boolean, shape: Shape, touch: InteractionSource): Modifier {
+internal fun Modifier.raised(chosen: Boolean, shape: Shape, touch: InteractionSource, typing: Boolean = false): Modifier {
     val c = Plate.colors
     val dark = c.ground.luminance() < 0.5f
     val pressed by touch.collectIsPressedAsState()
     val sunk by animateFloatAsState(if (pressed || chosen) 1f else 0f, tween(90), label = "pressed")
     val edge = if (dark) c.ground else c.track
-    val fill = if (chosen) (if (dark) c.ground else c.track) else if (dark) c.line else c.card
+    val fill = if (chosen) (if (dark) c.ground else if (typing) c.card else c.track) else if (dark) c.line else c.card
     return padding(bottom = EDGE)
         .graphicsLayer { translationY = EDGE.toPx() * sunk }
         .drawBehind { if (sunk < 1f) translate(top = EDGE.toPx() * (1 - sunk)) { drawOutline(shape.createOutline(size, layoutDirection, this), edge) } }

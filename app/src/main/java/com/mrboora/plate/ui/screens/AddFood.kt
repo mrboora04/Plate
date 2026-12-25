@@ -1863,7 +1863,7 @@ internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Un
         val style = MaterialTheme.typography.titleMedium.copy(color = c.ink)
         val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Row(
-            modifier.fillMaxHeight().heightIn(min = 59.dp).raised(true, RoundedCornerShape(14.dp), touch)
+            modifier.fillMaxHeight().heightIn(min = 59.dp).raised(true, RoundedCornerShape(14.dp), touch, typing = true)
                 .clickable(touch, null) { focus.requestFocus() }.padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
