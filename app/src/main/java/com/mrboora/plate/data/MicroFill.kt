@@ -17,6 +17,18 @@ object MicroFill {
         return own.copy(micros = Micro.encode(merged))
     }
 
+    /**
+     * A saved food from before vitamins were kept gets them from Plate's everyday list or Health
+     * Canada by name, scaled to its own calories (2.16.15 test: a saved Banana had no vitamin cards
+     * and no "explain food" question). Its own numbers stay; branded and per-item foods are left alone.
+     */
+    fun saved(item: FoodItem, byName: (String) -> FoodItem? = { null }): FoodItem {
+        if (item.micros.isNotEmpty() || item.perItem || item.brand.isNotBlank() || item.kcal100 <= 1f) return item
+        val twin = FoodCatalog.foods.firstOrNull { it.name == item.name && it.micros.isNotEmpty() } ?: byName(item.name)
+        if (twin == null || twin.perItem || twin.kcal100 <= 1f || twin.micros.isEmpty()) return item
+        return item.copy(micros = twin.micros.mapValues { it.value * item.kcal100 / twin.kcal100 })
+    }
+
     private fun from(e: FoodEntry, f: FoodItem): FoodEntry? {
         if (f.micros.isEmpty()) return null
         val m = if (f.kcal100 > 1f && e.kcal > 0f) f.micros.mapValues { it.value * e.kcal / f.kcal100 }

@@ -275,7 +275,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private fun current(saved: SavedFood): FoodItem {
         val item = saved.toItem()
         if (saved.custom) return item
-        return (restaurants.find(saved.key) ?: com.mrboora.plate.data.Packs.find(saved.key)?.food)?.copy(source = FoodItem.Source.SAVED) ?: item
+        return (restaurants.find(saved.key) ?: com.mrboora.plate.data.Packs.find(saved.key)?.food)?.copy(source = FoodItem.Source.SAVED)
+            ?: com.mrboora.plate.data.MicroFill.saved(item, canadian::byName)
     }
 
     /** The latest logged weight, falling back to the profile's weight. */
