@@ -12,13 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
@@ -40,7 +40,7 @@ import com.mrboora.plate.ui.components.DishPicture
 import com.mrboora.plate.ui.screens.AddFoodScreen
 import com.mrboora.plate.ui.screens.DayLine
 import com.mrboora.plate.ui.screens.LocalHomes
-import com.mrboora.plate.ui.screens.AmountSheet
+import com.mrboora.plate.ui.screens.MeasuredAmount
 import com.mrboora.plate.ui.screens.ShakeBuilder
 import com.mrboora.plate.ui.screens.TodayScreen
 import com.mrboora.plate.ui.screens.UsualTimeBubble
@@ -263,15 +263,19 @@ class NextBuildTest {
     // ---- Amount box
 
     private fun amount(name: String, dark: Boolean) {
-        var logged = 0f
+        val text = mutableStateOf("100")
         val jeera = FoodItem("Whole jeera", kcal100 = 375f, protein100 = 18f, carbs100 = 44f, fat100 = 22f, servingG = 6f, servingLabel = "1 tbsp", origin = "Label")
-        show(dark) { Column(Modifier.padding(top = 40.dp)) { AmountSheet(jeera, onDismiss = {}, inline = true) { _, g -> logged = g } } }
+        show(dark) { Column(Modifier.padding(16.dp).padding(top = 40.dp)) { MeasuredAmount(jeera, text.value) { text.value = it } } }
+        rule.onNodeWithText("Grams").performClick()
         shot("amount_box$name")
-        rule.onNodeWithContentDescription("Amount in grams").performTextReplacement("37")
+        rule.onNodeWithText("Your grams").performClick()
         rule.waitForIdle()
+        // It starts from the amount that was there, and takes the number where it was tapped.
+        assertEquals("100", text.value)
+        rule.onNodeWithContentDescription("Your grams").assertIsFocused()
+        rule.onNodeWithContentDescription("Your grams").performTextReplacement("37")
         shot("amount_box_typing$name")
-        rule.onNodeWithText("Add").performScrollTo().performClick()
-        assertEquals(37f, logged, 0.01f)
+        assertEquals("37", text.value)
     }
     @Test fun typeYourOwnGrams() = amount("", false)
     @Test fun typeYourOwnGramsDark() = amount("_dark", true)
@@ -338,20 +342,20 @@ class NextBuildTest {
         waitFor("Dhaba meal")
         shot("dhaba_search$name")
         rule.onNodeWithText("Dhaba meal").performClick()
-        waitFor("So far")
+        waitFor("Usual amounts, so an estimate")
         listOf("Rice", "Ghee", "Salad").forEach { rule.onNodeWithText(it).assertExists() }
         // Chosen: a ticked chip, and a row in the list. The rest are only chips.
         listOf("Dal", "Matar paneer", "Roti").forEach { rule.onNodeWithText("\u2713  $it").assertExists(); rule.onNodeWithText(it).assertExists() }
         rule.onNodeWithContentDescription("More Rice").assertDoesNotExist()
         shot("dhaba_plate$name")
         // Search is in the bar itself.
-        rule.onNodeWithContentDescription("Search food for your plate").performClick()
+        rule.onNodeWithContentDescription("Search dhaba food").performClick()
         waitFor("Tap a dish to add it")
-        rule.onNodeWithContentDescription("Search food for your plate").performTextReplacement("naan")
+        rule.onNodeWithContentDescription("Search dhaba food").performTextReplacement("naan")
         waitFor("Naan, whole wheat")
         rule.onNodeWithText("1 piece, about 260 kcal").assertExists()
         shot("dhaba_searching$name")
-        rule.onNodeWithText("1 piece, about 260 kcal").performClick()
+        rule.onNodeWithText("Naan").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Tap a dish to add it").assertDoesNotExist()
         rule.onNodeWithContentDescription("More Naan").assertExists()
@@ -377,10 +381,10 @@ class NextBuildTest {
         assertEquals(200f + 150f + 80f + 5f, saved!!.servingG, 1f)
         assertTrue(saved!!.isEstimate)
         // Next time those have the gold edge.
-        assertEquals(mapOf("Dal" to 1, "Matar paneer" to 1, "Roti" to 1, "Ghee" to 1), com.mrboora.plate.ui.screens.PlateHad.load(rule.activity))
+        assertEquals(setOf("Dal", "Matar paneer", "Roti", "Ghee"), com.mrboora.plate.ui.screens.PlateHad.load(rule.activity))
         val rice = FoodItem("Basmati rice, cooked", kcal100 = 130f, protein100 = 3f, carbs100 = 28f, fat100 = 0f, servingG = 160f, servingLabel = "1 cup")
-        assertEquals(0, com.mrboora.plate.ui.screens.PlateHad.times("Rice", rice, emptyMap(), mapOf("rice pudding" to 4)))
-        assertEquals(3, com.mrboora.plate.ui.screens.PlateHad.times("Rice", rice, mapOf("Rice" to 1), mapOf("rice, chicken & aloo" to 2)))
+        assertFalse(com.mrboora.plate.ui.screens.PlateHad.had("Rice", rice, emptySet(), setOf("Rice pudding")))
+        assertTrue(com.mrboora.plate.ui.screens.PlateHad.had("Rice", rice, emptySet(), setOf("Rice, chicken & aloo")))
     }
     @Test fun dhabaPlateDark() = dhaba("_dark", true)
     @Test fun dhabaPlateLarge() { large(); dhaba("_large", false) }
@@ -407,6 +411,24 @@ class NextBuildTest {
         val had: suspend () -> Set<String> = { setOf("Mango", "Blueberries") }
         show { CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalFruitsHad provides had) { ShakeBuilder({ parts }, { emptyList() }, {}, { _, _ -> }, preview = parts) } }
         shot("shake_gold_edge")
+    }
+
+    /** One frame from the middle of a food's row growing into its page. */
+    @Test fun aFoodGrowsIntoItsPage() {
+        show {
+            AddFoodScreen(
+                Meal.SNACK, "Today", listOf(FoodCatalog.foods.first { it.name == "Banana" }),
+                { emptyList() }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
+                { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
+            )
+        }
+        shot("food_grows_1_before")
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Banana").performClick()
+        repeat(10) { rule.mainClock.advanceTimeByFrame() }
+        shot("food_grows_2_middle", settle = false)
+        rule.mainClock.autoAdvance = true
+        shot("food_grows_3_after")
     }
 
     @Test fun oneMoreCountryComesAfterYours() {

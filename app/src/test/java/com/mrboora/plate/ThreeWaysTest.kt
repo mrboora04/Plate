@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -29,6 +28,7 @@ import com.mrboora.plate.data.MixParser
 import com.mrboora.plate.data.Templates
 import com.mrboora.plate.ui.components.FoodKind
 import com.mrboora.plate.ui.screens.AddFoodScreen
+import com.mrboora.plate.ui.screens.HomeMealScreen
 import com.mrboora.plate.ui.screens.ScanFailedCard
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PlateTheme
@@ -89,13 +89,13 @@ class ThreeWaysTest {
         rule.onNodeWithText("\u2248626", substring = true).assertExists()
         shot("v2_card$card")
         rule.onNodeWithText("Homemade", substring = true).performClick()
-        waitFor("So far")
+        waitFor("Usual amounts. Change any that differ.")
     }
 
     private fun meal(dark: Boolean) {
         openMeal(dark)
         shot("v2_meal" + if (dark) "_dark" else "")
-        listOf("Rice", "Chicken breast", "Aloo", "Oil", "Gajar").forEach {
+        listOf("Rice", "Chicken breast", "Aloo", "Oil", "Gajar", "Add something", "Scan a label", "Ask us to add it").forEach {
             rule.onNodeWithText(it).assertExists()
         }
         // On the card in search and on the meal itself.
@@ -121,10 +121,8 @@ class ThreeWaysTest {
     /** Taking a food to 0 g leaves it out of the dish that is logged. */
     @Test fun aFoodAtZeroIsLeftOut() {
         openMeal(dark = true)
-        while (rule.onAllNodesWithContentDescription("Less Gajar").fetchSemanticsNodes().isNotEmpty()) {
-            rule.onNodeWithContentDescription("Less Gajar").performClick(); rule.waitForIdle()
-        }
-        rule.onNodeWithText("Gajar").assertExists()
+        repeat(4) { rule.onNodeWithContentDescription("Less Gajar").performClick() }
+        rule.onNodeWithText("Left out").assertExists()
         shot("v2_meal_left_out_dark")
         rule.onNodeWithText("Add to lunch").performClick()
         rule.waitForIdle()
@@ -163,15 +161,12 @@ class ThreeWaysTest {
         File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    /** A usual food that wasn't typed is one tap away, at its usual amount. */
-    @Test fun addAUsualFoodToTheMeal() {
-        openMeal(dark = false)
-        rule.onNodeWithText("Curd").performScrollTo().performClick()
-        rule.waitForIdle()
-        rule.onNodeWithContentDescription("More Curd").assertExists()
-        rule.onNodeWithText("Add to lunch").performClick()
-        rule.waitForIdle()
-        assertEquals("Rice, chicken breast, aloo, gajar & curd", saved!!.name)
+    @Test fun addSomethingToTheMeal() {
+        val typed = "rice with chicken breast and aloo and gajar"
+        val draft = MixParser.parse(typed, foods, { q -> cnf.search(q, 1).firstOrNull() })
+        show(false) { HomeMealScreen(typed, draft, Meal.LUNCH, { cnf.search(it, 12) }, {}, {}, {}, {}, inline = true) }
+        rule.onNodeWithText("Add something").performClick()
+        shotOfTextPopup("v2_add_something")
     }
 
     @Test fun askUsToAddIt() {

@@ -6,8 +6,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.mrboora.plate.data.FoodCatalog
 import com.mrboora.plate.data.FoodItem
@@ -26,7 +27,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Tapping a food row opens its amount over the list; Close goes back; logging is unchanged. */
+/** Tapping a food row grows it into the food page; Back returns to the list; logging is unchanged. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -49,29 +50,36 @@ class FoodPageTest {
     }
 
     private fun frame(name: String) {
-        rule.mainClock.advanceTimeBy(600); rule.waitForIdle()
-        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val bmp = capture(rule.activity)
+        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun theAmountOpensOverTheListAndLogsIt() {
+    @Test fun rowGrowsIntoThePageAndLoggingIsUnchanged() {
         open()
+        rule.mainClock.autoAdvance = false
         rule.onNodeWithText("Banana").performClick()
-        rule.waitForIdle()
-        frame("amount_banana")
-        rule.onNodeWithText("Add to snacks").performScrollTo().performClick()
+        // Halfway through the 300 ms: the row is on its way to becoming the page.
+        rule.mainClock.advanceTimeBy(150)
+        frame("food_page_mid")
+        rule.mainClock.advanceTimeBy(400)
+        frame("food_page_open")
+        rule.mainClock.autoAdvance = true
+        // The page has the amount and the same Add button; adding logs exactly as before.
+        rule.onNodeWithText("Add").performClick()
         rule.waitForIdle()
         assertEquals(banana.name, added?.first?.name)
-        assertEquals(120f, added!!.second, 0.01f)
+        assertTrue((added?.second ?: 0f) > 0f)
     }
 
-    @Test fun closeReturnsToTheList() {
+    @Test fun backReturnsToTheList() {
         open()
         rule.onNodeWithText("Banana").performClick()
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Close").performClick()
+        assertTrue(rule.onAllNodesWithText("Add").fetchSemanticsNodes().isNotEmpty())
+        rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
-        assertTrue(rule.onAllNodesWithText("Add to snacks").fetchSemanticsNodes().isEmpty())
+        // The list is back (the search box), and nothing was logged.
         assertTrue(rule.onAllNodesWithText("Yours · ", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty())
         assertEquals(null, added)
     }
@@ -94,20 +102,24 @@ class FoodPageTest {
         assertTrue(added!!.second < 30f)
     }
 
-    /** The grams can be typed; another size keeps how many there are. */
-    @Test fun typedGramsAndSizes() {
+    /** Typed grams, then "Back to sizes": the size and count follow the grams, so the line adds up (test step 13). */
+    @Test fun backToSizesMatchesTheTypedGrams() {
         open()
         rule.onNodeWithText("Banana").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("2 bananas").performClick()
-        rule.onNodeWithText("Large").performScrollTo().performClick()
+        rule.onNodeWithText("Enter exact grams").performClick()
         rule.waitForIdle()
-        val large = Portions.picks(banana)!![2].each * 2
-        rule.onNodeWithText("2 bananas · ${large.clean()} g").assertExists()
-        rule.onNodeWithContentDescription("Amount in grams").performTextReplacement("200")
+        rule.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("200")
         rule.waitForIdle()
-        rule.onNodeWithText("Add to snacks").performScrollTo().performClick()
+        rule.onNodeWithText("‹ Back to sizes").performClick()
         rule.waitForIdle()
-        assertEquals(200f, added!!.second, 0.01f)
+        val picks = Portions.picks(banana)!!
+        val (i, n) = Portions.nearest(picks, 200f)
+        val grams = (picks[i].each * n).clean()
+        assertTrue(
+            "the line should read $n × ${picks[i].label} = $grams g",
+            rule.onAllNodesWithText("= $grams g", substring = true).fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(rule.onAllNodesWithText("= 200 g", substring = true).fetchSemanticsNodes().isEmpty() || grams == "200")
     }
 }

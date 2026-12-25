@@ -127,7 +127,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     val targets = vm.targets.collectAsStateWithLifecycle().value ?: Nutrition.targets(profile)
     val day by vm.day.collectAsStateWithLifecycle()
     val entries by vm.entries.collectAsStateWithLifecycle()
-    val dayLeft = targets.kcal - entries.sumOf { it.kcal.toDouble() }.toFloat()
     val nutrientEntries by vm.nutrientEntries.collectAsStateWithLifecycle()
     val water by vm.waterMl.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
@@ -363,10 +362,11 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         )
     }
 
-    // Add food keeps the tabs under it.
+    // Add food keeps the tabs under it; a food's amount page takes the whole screen.
     val onAddFood = route?.startsWith("add/") == true
+    var foodPage by remember { mutableStateOf(false) }
     var addOpened by remember { androidx.compose.runtime.mutableLongStateOf(Long.MAX_VALUE) }
-    val showBar = Tab.entries.any { it.route == route } || onAddFood
+    val showBar = Tab.entries.any { it.route == route } || (onAddFood && !foodPage)
     // Where the tab bar's bubble last was, so coming back from Add food slides it home.
     var barLast by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var barPick by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
@@ -458,7 +458,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         avoid = nutrientSettings.avoid,
                     )
                 }
-                androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalDayLeft provides dayLeft, com.mrboora.plate.ui.screens.LocalDayGoals provides targets) {
                 TodayScreen(
                     profile, targets, day, entries, water, content,
                     onShiftDay = vm::shiftDay, onToday = vm::goToToday,
@@ -530,7 +529,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         com.mrboora.plate.ui.screens.PackLine(packs, pill = true, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     },
                 )
-                }
                 // India's first open: which foods are yours (board Food packs). Anything but a place means the common foods.
                 if (askPlace) com.mrboora.plate.data.Packs.places.first().let { place ->
                     com.mrboora.plate.ui.screens.WhichFoodsSheet(
@@ -668,9 +666,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 val meal = entry.arguments?.getString("meal")?.let { runCatching { Meal.valueOf(it) }.getOrNull() } ?: Meal.SNACK
                 val opened = androidx.compose.runtime.saveable.rememberSaveable { System.currentTimeMillis() }
                 androidx.compose.runtime.SideEffect { addOpened = opened }
-                val below = pad.calculateBottomPadding()
+                val below = if (foodPage) 0.dp else pad.calculateBottomPadding()
                 Box(Modifier.padding(bottom = below).consumeWindowInsets(PaddingValues(bottom = below))) {
-                androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalAddTabs provides true, com.mrboora.plate.ui.screens.LocalDayLeft provides dayLeft) {
+                androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalAddTabs provides { open: Boolean -> foodPage = open }) {
                 AddFoodScreen(
                     meal = meal,
                     dayText = dayLabel(day),
@@ -705,7 +703,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         add = { food, amount, m -> vm.addEntry(m, food, amount) },
                         landed = { since -> landedSince = since; nav.popBackStack(Tab.TODAY.route, false) },
                         takeBack = { food, since -> vm.takeBack(food, since) },
-                        addWith = { plain, logged, amount, m -> vm.addWith(m, plain, logged, amount) },
                     ),
                     yours = vm::yours,
                     lastAmount = vm::lastAmount,
