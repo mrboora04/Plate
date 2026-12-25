@@ -20,6 +20,10 @@ PACKS = {
 }
 # The same milk as bhains_ka_doodh, with older numbers.
 LEFT_OUT = {"bhains_doodh"}
+# The same dish twice (nutrition, Dec 25): the second one is kept and gets the first one's names.
+SAME = {"phulka": "gehu_roti", "chawal_ki_kheer": "kheer"}
+# Names that belong to another dish once the whole country's foods are there.
+NOT_ITS_NAME = {"dalia_meetha": {"lapsi"}, "alsi_pinni": {"pinni"}, "mix_dal": {"panchmeldal", "pancharatnadal"}, "bajra_roti": {"bajrarotla"}}
 POURED = {"glass", "glasses", "cup", "cups", "bottle"}
 # Notion's nutrient columns and the app's names for them.
 MICROS = {"fibre_g": "fibre", "sugars_g": "sugars", "satfat_g": "satfat", "sodium_mg": "sodium", "potassium_mg": "potassium",
@@ -147,6 +151,13 @@ def main(src, PACK, notion):
     foods, names = rows(src / f"{PACK['src']}_foods.csv"), rows(src / f"{PACK['src']}_names.csv")
     if notion:
         foods, names = add_starters(*from_notion(foods, names))
+        for old, new in SAME.items():
+            was = next(f for f in foods if f["id"] == old)
+            foods.remove(was)
+            names += [{"food_id": new, "search_name": n} for n in (was["name"], was["hindi"], was["english"]) if n]
+            names = [n | {"food_id": SAME.get(n["food_id"], n["food_id"])} for n in names]
+        names = [n for n in names if plain(n["search_name"]) not in NOT_ITS_NAME.get(n["food_id"], ())]
+        names = list({(n["food_id"], plain(n["search_name"])): n for n in reversed(names)}.values())[::-1]
         ids = {f["id"] for f in foods}
         for f in foods:
             f["add_to"] = "|".join(a for a in f["add_to"].split("|") if a in ids)

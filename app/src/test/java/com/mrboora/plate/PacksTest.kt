@@ -210,6 +210,8 @@ class PacksTest {
         assertEquals("Bajre ki roti", names("bajra roti").first())
         val all = Packs.state.value.foods.associateBy { it.id }
         assertEquals("ghee", Packs.addOnFor(all.getValue("gehu_roti"))?.id)
+        assertEquals("Gehu ki roti", names("phulka").first())
+        assertEquals("Lapsi", names("lapsi").first())
         // Two typed names with a common word never push everything else out.
         assertTrue(Packs.search("dal").first <= 8)
     }

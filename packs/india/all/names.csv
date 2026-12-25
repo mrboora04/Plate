@@ -257,7 +257,6 @@ chicken_65,चिकन 65
 chilli_chicken,चिली चिकन
 chicken_do_pyaza,चिकन दो प्याज़ा
 chole_kulche,छोले कुलचे
-chawal_ki_kheer,चावल की खीर
 chicken_soup,चिकन सूप
 chana_masala,चना मसाला
 chiku_shake,चीकू शेक
@@ -923,7 +922,6 @@ pyaaz_dosa,प्याज़ डोसा
 peda,पेड़ा
 paneer_dosa,पनीर डोसा
 petha,पेठा
-phulka,फुल्का
 paneer_sandwich,पनीर सैंडविच
 paneer_pakoda,पनीर पकौड़ा
 paneer_biryani,पनीर बिरयानी
@@ -1776,14 +1774,12 @@ ubli_shakarkandi,ublishakarkandi
 gehu_roti,gehu ki roti
 gehu_roti,roti
 gehu_roti,chapati
-gehu_roti,phulka
 gehu_roti,rotti
 gehu_roti,fulka
 gehu_roti,ghee roti
 gehu_roti,chupdi roti
 bajra_roti,bajre ki roti
 bajra_roti,bajra roti
-bajra_roti,bajra rotla
 bajra_roti,sajje rotti
 missi_roti,missi roti
 missi_roti,besan masala roti
@@ -1802,15 +1798,12 @@ dalia_namkeen,dalia
 dalia_meetha,doodh dalia
 dalia_meetha,meetha dalia
 dalia_meetha,daliya
-dalia_meetha,lapsi
 kadhi,kadhi pakora
 kadhi,kadhi
 kadhi,kadhi pakoda
 kadhi,karhi
 mix_dal,mix dal
 mix_dal,mixed dal
-mix_dal,panchmel dal
-mix_dal,pancharatna dal
 mix_dal,daal
 moong_dal,moong dal
 moong_dal,mung dal
@@ -1885,7 +1878,6 @@ raabdi,ghat ki rabdi
 kheer,kheer
 kheer,payasam
 kheer,payesh
-kheer,chawal ki kheer
 churma,churma
 churma,choorma
 gajar_halwa,gajar ka halwa
@@ -1897,7 +1889,6 @@ besan_ladoo,laddu
 besan_ladoo,laddoo
 besan_ladoo,besan laddu
 alsi_pinni,alsi ki pinni
-alsi_pinni,pinni
 alsi_pinni,alsi laddu
 meethe_chawal,meethe chawal
 meethe_chawal,zarda
@@ -1915,7 +1906,6 @@ malpua,pua
 golgappa,golgappe
 golgappa,golgappa
 golgappa,pani puri
-golgappa,panipuri
 golgappa,pani ke batashe
 golgappa,patashe
 golgappa,puchka
@@ -1923,3 +1913,7 @@ golgappa,phuchka
 golgappa,gup chup
 golgappa,phulki
 golgappa,pakodi
+gehu_roti,phulka
+gehu_roti,फुल्का
+kheer,chawal ki kheer
+kheer,चावल की खीर

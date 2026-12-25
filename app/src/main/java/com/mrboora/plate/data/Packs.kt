@@ -50,6 +50,7 @@ data class PackFood(
         val e = plainEnglish.split(' ')
         (listOf(food.name, hindi) + names).map(Packs::plain).filter { n -> ' ' !in n || !e.containsAll(n.split(' ')) }.distinct()
     }
+    internal val plainName by lazy { Packs.plain(food.name) }
     internal val plainAll by lazy { plainOwn + plainEnglish }
 
     /** "½ bowl", "1½ bowls", "3 rotis", "12 pieces" for [servings] of it. */
@@ -249,6 +250,8 @@ object Packs {
             val own = f.plainOwn
             val all = f.plainAll
             val rank = when {
+                // Its own name before a name it shares: "lapsi" is lapsi first, then the sweet dalia some call that.
+                f.plainName == q -> -1
                 own.any { it == q } -> 0
                 all.any { it.startsWith(q) } -> 1
                 own.any { n -> has(n, words) } -> 2
@@ -265,9 +268,9 @@ object Packs {
         // With a food that has the whole word, one that only starts with it comes lower: "dal" isn't dalia.
         val anyWhole = ranked.any { it.third && it.second <= 3 }
         fun top(h: Triple<PackFood, Int, Boolean>) = h.second <= 2 && (h.third || !anyWhole)
-        val sorted = ranked.sortedWith(compareBy({ if (top(it)) 0 else 1 }, { it.second }, { it.first.isAddOn }, { if (it.second == 0) 0 else it.first.food.name.length }))
+        val sorted = ranked.sortedWith(compareBy({ if (top(it)) 0 else 1 }, { it.second }, { it.first.isAddOn }, { if (it.second <= 0) 0 else it.first.food.name.length }))
         // A whole country has dozens of dals: past the first few, the common foods get their turn.
-        return Hits(sorted.map { it.first.food }, sorted.count(::top).coerceAtMost(maxOf(TOP, sorted.count { it.second == 0 })))
+        return Hits(sorted.map { it.first.food }, sorted.count(::top).coerceAtMost(maxOf(TOP, sorted.count { it.second <= 0 })))
     }
 
     private const val TOP = 6
