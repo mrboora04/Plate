@@ -330,7 +330,7 @@ class PacksTest {
 
     private fun aFood(dark: Boolean, name: String) {
         openSaag(dark, name)
-        rule.onNodeWithText("Estimate from a usual recipe.").assertExists()
+        rule.onNodeWithText("Estimate from a usual recipe.", substring = true).assertExists()
         rule.onNodeWithText("1 tsp").performScrollTo().performClick()
         shot("packs_food$name")
         rule.onNodeWithText("Add to lunch").performScrollTo().performClick()

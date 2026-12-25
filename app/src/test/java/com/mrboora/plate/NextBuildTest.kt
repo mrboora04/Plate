@@ -351,7 +351,7 @@ class NextBuildTest {
         waitFor("Naan, whole wheat")
         rule.onNodeWithText("1 piece, about 260 kcal").assertExists()
         shot("dhaba_searching$name")
-        rule.onNodeWithText("Naan").performClick()
+        rule.onNodeWithText("1 piece, about 260 kcal").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Tap a dish to add it").assertDoesNotExist()
         rule.onNodeWithContentDescription("More Naan").assertExists()

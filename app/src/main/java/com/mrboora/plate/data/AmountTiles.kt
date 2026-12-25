@@ -30,7 +30,7 @@ object AmountTiles {
 
         /** "1 bowl · 200 g", "2 rotis", "330 g". */
         fun sayAll(amount: Float): String =
-            listOfNotNull(say(amount), if (counted || unit.isEmpty()) null else "${n(amount)} $unit").joinToString(" · ").ifEmpty { "${n(amount)} ×" }
+            listOfNotNull(say(amount), if (counted || unit.isEmpty()) null else "${g(amount)} $unit").joinToString(" · ").ifEmpty { "${n(amount)} ×" }
     }
 
     private val NOT_A_NAME = setOf("last", "fits", "grams")
@@ -39,6 +39,8 @@ object AmountTiles {
     private val NOT_A_GLASS = listOf("bottle", "flask", "jug", "thermos", "can", "½")
 
     private fun n(v: Float) = "%.1f".format(java.util.Locale.US, v).removeSuffix(".0")
+    /** No tenths of a gram on a bowl. */
+    private fun g(v: Float) = if (v >= 20f) "${v.roundToInt()}" else n(v)
     private fun same(a: Float, b: Float) = abs(a - b) < 0.5f && (a >= 5f || abs(a - b) < 0.05f)
 
     fun many(word: String, x: Float) = when {
@@ -80,7 +82,7 @@ object AmountTiles {
         if (Portions.isDrink(food)) {
             if (pack) counted(food.servingLabel)?.let { (word, times) ->
                 val one = Portions.servingAmount(food) / times
-                return Choices(units(HALVES, one, word) { "${n(it)} ml" }, "ml", step(one), one, word)
+                return Choices(units(HALVES, one, word) { "${g(it)} ml" }, "ml", step(one), one, word)
             }
             return drink(food, mine)
         }
@@ -93,7 +95,7 @@ object AmountTiles {
                 ?: Portions.head(food.name).takeIf { it.length <= 10 && it.isNotBlank() } ?: "piece"
             val times = if (bread != null || one in 8f..80f) WHOLES else if (one < 8f) listOf(5f, 10f, 15f, 20f) else HALVES
             return Choices(
-                units(times, one, word) { if (bread != null) kcal(it) else "${n(it)} g" }, if (bread != null) word else "g",
+                units(times, one, word) { if (bread != null) kcal(it) else "${g(it)} g" }, if (bread != null) word else "g",
                 if (times == HALVES) one / 2f else one, one, word, counted = bread != null, sizes = if (pack) emptyList() else picks,
             )
         }
@@ -102,13 +104,13 @@ object AmountTiles {
             val own = Portions.myBowls(food, mine).firstOrNull()
             val word = own?.name?.trim()?.lowercase()?.removePrefix("my ") ?: "bowl"
             val one = own?.grams ?: plain
-            return Choices(units(HALVES, one, word) { "${n(it)} g" }, "g", step(one), one, word)
+            return Choices(units(HALVES, one, word) { "${g(it)} g" }, "g", step(one), one, word)
         }
         val serving = Portions.servingAmount(food)
         // "6 pieces" halves to 3 pieces; "½ cup" is counted in whole cups.
         counted(if (pack) food.servingLabel else Portions.sayAmount(food).orEmpty())?.let { (word, times) ->
             val one = serving / times
-            return Choices(units(if (times > 1f) HALVES.map { it * times } else HALVES, one, word) { "${n(it)} g" }, "g", step(serving), one, word)
+            return Choices(units(if (times > 1f) HALVES.map { it * times } else HALVES, one, word) { "${g(it)} g" }, "g", step(serving), one, word)
         }
         return Choices(listOf(50f, 100f, 150f, 200f).map { Tile("grams", "${n(it)} g", kcal(it), it) }.mapIndexed { i, t -> t.copy(key = if (i == 0) "grams" else "grams$i") }, "g", 10f)
     }
@@ -120,13 +122,13 @@ object AmountTiles {
     ): Choices {
         val one = food.servingG
         val word = counted(food.servingLabel)?.takeIf { it.second == 1f }?.first ?: "serving"
-        val usual = units(HALVES, one, word) { "${n(it)} g" }
+        val usual = units(HALVES, one, word) { "${g(it)} g" }
         val out = arrayListOf(usual[1])
         fun add(t: Tile) { if (out.none { same(it.each, t.each) }) out += t }
-        help?.lastGrams?.let { add(Tile("last", "Last time", "${n(it)} g", it)) }
+        help?.lastGrams?.let { add(Tile("last", "Last time", "${g(it)} g", it)) }
         val d = Portions.density(food).first
-        mine.filter { it.bowl }.forEach { b -> ((b.ml * d / 5f).roundToInt() * 5f).let { add(Tile("b:${b.name}", b.name, "${n(it)} g", it)) } }
-        help?.fitsGrams?.let { add(Tile("fits", "Fits today", "${n(it)} g", it)) }
+        mine.filter { it.bowl }.forEach { b -> ((b.ml * d / 5f).roundToInt() * 5f).let { add(Tile("b:${b.name}", b.name, "${g(it)} g", it)) } }
+        help?.fitsGrams?.let { add(Tile("fits", "Fits today", "${g(it)} g", it)) }
         listOf(usual[0], usual[2], usual[3]).forEach { if (out.size < 4) add(it) }
         return Choices(out, "g", step(one), one, word)
     }
@@ -144,7 +146,7 @@ object AmountTiles {
         listOf(2f, 1.5f, 3f).forEach { x ->
             if (out.size < 4 && out.none { same(it.each, unit.ml * x) }) out += Tile("x${n(x)}", "${MealIdeas.frac(x)} ${many(word, x)}", "${n(unit.ml * x)} ml", unit.ml * x)
         }
-        return Choices(out, "ml", 25f, unit.ml, word)
+        return Choices(out.sortedBy { it.each }, "ml", 25f, unit.ml, word)
     }
 
     /** Ghee, peanut butter, jeera: by the spoon. */

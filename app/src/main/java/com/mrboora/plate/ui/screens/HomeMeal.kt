@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.focus.focusTarget
@@ -89,11 +90,13 @@ import kotlin.math.roundToInt
 
 /** One food on the plate. [usual] is where it started; [usualName] what that amount is called. */
 internal class MealRow(val label: String, val said: String, val food: FoodItem, val usual: Float, private val usualName: String, start: Float = usual) {
-    /** Grams in one roti, slice or egg, for food you count; null is weighed in grams. So is a typed weight that isn't near a whole or half piece. */
-    val piece: Float? = food.servingG.takeIf { p -> (com.mrboora.plate.data.Portions.countUnit(food) != null || (Breads.of(food) != null && p > 0f)) && kotlin.math.abs(start / p * 2 - (start / p * 2).roundToInt()) < 0.05f }
+    /** What one is called beside the number, for food you count: "roti", "egg". A "piece" says too little, so that's weighed. */
+    val one: String? = (Breads.of(food) ?: com.mrboora.plate.data.Portions.countUnit(food)?.let { com.mrboora.plate.data.Portions.noun(food) }?.takeIf { it.length <= 8 && it != "piece" })
+        // So is a typed weight that isn't near a whole or half one.
+        ?.takeIf { food.servingG > 0f && kotlin.math.abs(start / food.servingG * 2 - (start / food.servingG * 2).roundToInt()) < 0.05f }
+    /** Grams in one of them; null is weighed in grams. */
+    val piece: Float? = if (one != null) food.servingG else null
     private val each = piece ?: 1f
-    /** What one is called beside the number: "roti", "naan", "egg". */
-    val one: String? = if (piece == null) null else Breads.of(food) ?: com.mrboora.plate.data.Portions.noun(food)?.takeIf { it.length <= 8 }
     /** Chosen on a ready plate; emptying the box to type a new number keeps it there. */
     var on by mutableStateOf(start > 0f)
     /** What's in the box: a number of pieces, or grams. */
@@ -106,7 +109,6 @@ internal class MealRow(val label: String, val said: String, val food: FoodItem, 
     val note: String?
         get() {
             if (one != null) return null
-            if (piece != null) return AmountTiles.many(com.mrboora.plate.data.Portions.noun(food) ?: return null, grams / each).let { "${gramsText(grams / each)} $it" }
             val (word, times) = AmountTiles.counted(usualName) ?: return usualName.takeIf { it.isNotBlank() && gramsText(grams) == gramsText(usual) }
             val quarters = grams / (usual / times) * 4
             return if (quarters >= 1f && kotlin.math.abs(quarters - quarters.roundToInt()) < 0.05f) MealIdeas.frac(quarters / 4).let { "$it ${AmountTiles.many(word, quarters / 4)}" } + usualName.substringAfter(',', "").let { if (it.isEmpty()) "" else ",$it" } else null
@@ -355,12 +357,15 @@ private fun PlateRow(r: MealRow) {
             Text(listOfNotNull(r.note, "${r.food.kcalFor(r.grams).roundToInt()} kcal").joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
         Stepper("\u2212", "Less ${r.name}", r.grams > 0f) { r.add(-r.step) }
+        val number = MaterialTheme.typography.titleMedium.copy(color = c.ink, textAlign = TextAlign.End)
+        // As wide as the number, so the unit sits right after it.
+        val wide = with(LocalDensity.current) { rememberTextMeasurer().measure(r.text, number, maxLines = 1).size.width.toDp() }
         Row(Modifier.widthIn(min = 76.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             BasicTextField(
                 r.text, { new -> r.text = new.filter { it.isDigit() || it == '.' || it == ',' }.take(6) }, singleLine = true,
-                textStyle = MaterialTheme.typography.titleMedium.copy(color = c.ink, textAlign = TextAlign.End),
+                textStyle = number,
                 cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Min).widthIn(min = 14.dp).semantics { contentDescription = "${if (r.piece != null) "Number" else "Grams"} of ${r.name}" },
+                modifier = Modifier.width((wide + 3.dp).coerceAtLeast(14.dp)).semantics { contentDescription = "${if (r.piece != null) "Number" else "Grams"} of ${r.name}" },
             )
             Text(if (r.one != null) AmountTiles.many(r.one, r.grams / r.piece!!) else if (r.piece == null) "g" else "", Modifier.padding(start = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
@@ -464,7 +469,7 @@ private fun PlatePicker(rows: MutableList<MealRow>, search: suspend (String) -> 
                     Modifier.heightIn(min = 47.dp).raised(r.on, RoundedCornerShape(10.dp), press, ring = if (r.label in had) HadGold else c.line)
                         .toggleable(r.on, press, LocalIndication.current, role = Role.Checkbox) { r.put(it) }.padding(horizontal = 14.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(if (r.on) "\u2713  ${r.label}" else r.label, style = MaterialTheme.typography.bodyMedium) }
+                ) { Text(if (r.on) "\u2713  ${r.name}" else r.name, style = MaterialTheme.typography.bodyMedium) }
             }
         }
     }

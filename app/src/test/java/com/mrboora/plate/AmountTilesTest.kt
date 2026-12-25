@@ -54,7 +54,7 @@ class AmountTilesTest {
 
     @Test fun drinksAreInCupsAndYourGlass() {
         val milk = cnf.byName("Milk, fluid, partly skimmed, 2% M.F.")!!
-        assertEquals(listOf("½ cup · 125 ml", "1 cup · 250 ml", "2 cups · 500 ml", "1½ cups · 375 ml"), names(AmountTiles.of(milk, mine = WaterContainers.defaults)))
+        assertEquals(listOf("½ cup · 125 ml", "1 cup · 250 ml", "1½ cups · 375 ml", "2 cups · 500 ml"), names(AmountTiles.of(milk, mine = WaterContainers.defaults)))
         val mine = AmountTiles.of(milk, mine = listOf(WaterContainers.Container("Bottle", 500), WaterContainers.Container("Glass", 300)))
         assertTrue(names(mine).toString(), "My glass · 300 ml" in names(mine))
         assertEquals("275 ml", mine.sayAll(275f))

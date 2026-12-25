@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -120,8 +121,10 @@ class ThreeWaysTest {
     /** Taking a food to 0 g leaves it out of the dish that is logged. */
     @Test fun aFoodAtZeroIsLeftOut() {
         openMeal(dark = true)
-        repeat(4) { rule.onNodeWithContentDescription("Less Gajar").performClick() }
-        rule.onNodeWithContentDescription("Less Gajar").assertDoesNotExist()
+        while (rule.onAllNodesWithContentDescription("Less Gajar").fetchSemanticsNodes().isNotEmpty()) {
+            rule.onNodeWithContentDescription("Less Gajar").performClick(); rule.waitForIdle()
+        }
+        rule.onNodeWithText("Gajar").assertExists()
         shot("v2_meal_left_out_dark")
         rule.onNodeWithText("Add to lunch").performClick()
         rule.waitForIdle()

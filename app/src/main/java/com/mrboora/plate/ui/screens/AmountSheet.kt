@@ -198,6 +198,9 @@ internal fun AmountSheet(
                         if (!ok) "Pick an amount" else listOfNotNull(brand, choices.sayAll(amount)).joinToString(" · ") + if (typed == null && last != null && last == start) ", same as last time" else "",
                         Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = c.muted,
                     )
+                    // What a local name means: "सरसों का साग, Mustard greens".
+                    if (!milk) Packs.find(chosen.key)?.let { p -> listOf(p.hindi, p.english).filter { it.isNotBlank() && !it.equals(chosen.name, true) }.joinToString(", ") }?.ifEmpty { null }
+                        ?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
                     if (editing != null) Text(editing.subtitle, style = MaterialTheme.typography.bodyMedium, color = c.muted)
                 }
                 Box(
@@ -298,7 +301,7 @@ internal fun AmountSheet(
         }
     }
     if (inline) Column(Modifier.background(c.card).padding(top = 16.dp)) { content() }
-    else ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) { content() }
+    else ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink, dragHandle = null) { Column(Modifier.padding(top = 18.dp)) { content() } }
 }
 
 /** What it opens on: what the row said, else the usual serving. */

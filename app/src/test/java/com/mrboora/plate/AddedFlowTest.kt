@@ -67,7 +67,7 @@ class AddedFlowTest {
     private val takenBack = ArrayList<String>()
     private var landings = 0
 
-    @Composable private fun Screen() = AddFoodScreen(
+    @Composable private fun Screen() = androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalDayLeft provides 1303f, com.mrboora.plate.ui.screens.LocalDayGoals provides Nutrition.targets(profile)) { AddFoodScreen(
         Meal.LUNCH, "Today", emptyList(),
         { emptyList() }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
         { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
@@ -78,7 +78,7 @@ class AddedFlowTest {
         },
         lastAmount = { if (it.name == "Moong Dal") 330f else null },
         milkKinds = { MilkKinds.of(it, listOf(milk), cnf::byName) },
-    )
+    ) }
 
     private fun open(dark: Boolean = false, content: @Composable () -> Unit = { Screen() }) {
         rule.setContent { PlateTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Plate.colors.ground)) { content() } } }
