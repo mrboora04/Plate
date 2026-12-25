@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
@@ -29,7 +30,7 @@ private val EDGE = 3.dp
  * it's pressed, and stays down with a ring in the text colour once it's the chosen one.
  */
 @Composable
-internal fun Modifier.raised(chosen: Boolean, shape: Shape, touch: InteractionSource, typing: Boolean = false): Modifier {
+internal fun Modifier.raised(chosen: Boolean, shape: Shape, touch: InteractionSource, typing: Boolean = false, ring: Color? = null): Modifier {
     val c = Plate.colors
     val dark = c.ground.luminance() < 0.5f
     val pressed by touch.collectIsPressedAsState()
@@ -40,7 +41,7 @@ internal fun Modifier.raised(chosen: Boolean, shape: Shape, touch: InteractionSo
         .graphicsLayer { translationY = EDGE.toPx() * sunk }
         .drawBehind { if (sunk < 1f) translate(top = EDGE.toPx() * (1 - sunk)) { drawOutline(shape.createOutline(size, layoutDirection, this), edge) } }
         .clip(shape).background(fill)
-        .border(if (chosen) 2.dp else 1.dp, if (chosen) c.ink else c.line, shape)
+        .border(if (ring != null) 1.5.dp else if (chosen) 2.dp else 1.dp, ring ?: if (chosen) c.ink else c.line, shape)
         // The light on the top edge, only seen in dark.
         .drawWithContent {
             drawContent()

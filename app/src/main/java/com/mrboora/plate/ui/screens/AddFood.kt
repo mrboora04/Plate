@@ -967,6 +967,10 @@ private fun AddFoodBody(
             onLabel = { homeMeal = null; scan() },
             onRequest = { homeMeal = null; showRequest = true },
             ready = readyMeal,
+            // Dishes first, then ingredients; restaurant items have no weight to change.
+            searchDishes = { q ->
+                (searchLocal(q).filter { !it.perItem && it.servingG > 0f && (it.brand.isBlank() || it.origin == com.mrboora.plate.data.Sources.PACK) } + searchIngredients(q)).distinctBy { it.name }
+            },
         )
     }
     if (showRequest) {

@@ -77,6 +77,7 @@ fun PlateApp(vm: PlateViewModel = viewModel()) {
     androidx.compose.runtime.CompositionLocalProvider(
         com.mrboora.plate.ui.components.LocalUnits provides units,
         com.mrboora.plate.ui.screens.LocalFruitsHad provides { vm.fruitsHad() },
+        com.mrboora.plate.ui.screens.LocalFoodsLogged provides { vm.foodsLogged() },
         com.mrboora.plate.ui.screens.LocalExtraCountry provides extraCountry,
         com.mrboora.plate.ui.screens.LocalHomes provides (setOf(homeCountry, extraCountry).filter { it.isNotEmpty() } + homePacks.chosen.map { it.country }).toSet(),
     ) {

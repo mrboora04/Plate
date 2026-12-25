@@ -318,17 +318,35 @@ class NextBuildTest {
         shot("dhaba_search$name")
         rule.onNodeWithText("Dhaba meal").performClick()
         waitFor("Usual amounts, so an estimate")
-        listOf("Dal", "Matar paneer", "Roti", "Rice", "Ghee", "Salad").forEach { rule.onNodeWithText(it).assertExists() }
+        listOf("Rice", "Ghee", "Salad").forEach { rule.onNodeWithText(it).assertExists() }
+        // Chosen: a ticked chip, and a row in the list. The rest are only chips.
+        listOf("Dal", "Matar paneer", "Roti").forEach { rule.onNodeWithText("\u2713  $it").assertExists(); rule.onNodeWithText(it).assertExists() }
+        rule.onNodeWithContentDescription("More Rice").assertDoesNotExist()
         shot("dhaba_plate$name")
+        // Search is in the bar itself.
+        rule.onNodeWithContentDescription("Search dhaba food").performClick()
+        waitFor("Tap a dish to add it")
+        rule.onNodeWithContentDescription("Search dhaba food").performTextReplacement("naan")
+        waitFor("Naan, whole wheat")
+        shot("dhaba_searching$name")
+        rule.onNodeWithText("Naan").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Tap a dish to add it").assertDoesNotExist()
+        rule.onNodeWithContentDescription("More Naan").assertExists()
+        shot("dhaba_added$name")
     }
     @Test fun dhabaPlate() {
         dhaba("", false)
         // Rotis are counted, not weighed.
-        rule.onNodeWithText("2 rotis").assertExists()
+        fun rotis(n: String) = assertEquals(n, rule.onNodeWithContentDescription("Number of Roti").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+        rotis("2")
         rule.onNodeWithContentDescription("More Roti").performClick()
-        rule.onNodeWithText("3 rotis").assertExists()
+        rotis("3")
         rule.onNodeWithContentDescription("Less Roti").performClick()
-        rule.onNodeWithContentDescription("More Ghee").performClick()
+        // Down to none takes it off the plate.
+        rule.onNodeWithContentDescription("Less Naan").performClick()
+        rule.onNodeWithContentDescription("Less Naan").assertDoesNotExist()
+        rule.onNodeWithText("Ghee").performClick()
         rule.onNodeWithContentDescription("Less Matar paneer").performClick()
         rule.onNodeWithText("Add to lunch").performClick()
         rule.waitForIdle()
@@ -336,6 +354,11 @@ class NextBuildTest {
         // Dal 200 g, paneer 150 g, two rotis and a teaspoon of ghee.
         assertEquals(200f + 150f + 80f + 5f, saved!!.servingG, 1f)
         assertTrue(saved!!.isEstimate)
+        // Next time those have the gold edge.
+        assertEquals(setOf("Dal", "Matar paneer", "Roti", "Ghee"), com.mrboora.plate.ui.screens.PlateHad.load(rule.activity))
+        val rice = FoodItem("Basmati rice, cooked", kcal100 = 130f, protein100 = 3f, carbs100 = 28f, fat100 = 0f, servingG = 160f, servingLabel = "1 cup")
+        assertFalse(com.mrboora.plate.ui.screens.PlateHad.had("Rice", rice, emptySet(), setOf("Rice pudding")))
+        assertTrue(com.mrboora.plate.ui.screens.PlateHad.had("Rice", rice, emptySet(), setOf("Rice, chicken & aloo")))
     }
     @Test fun dhabaPlateDark() = dhaba("_dark", true)
     @Test fun dhabaPlateLarge() { large(); dhaba("_large", false) }

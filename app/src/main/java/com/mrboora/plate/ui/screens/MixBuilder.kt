@@ -88,7 +88,7 @@ val LocalFruitsHad = androidx.compose.runtime.staticCompositionLocalOf<suspend (
 val LocalHomes = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }
 
 /** The soft muted gold of a fruit had before: an edge and a faint glow, no fill. */
-private val HadGold = androidx.compose.ui.graphics.Color(0xFFC69A55)
+internal val HadGold = androidx.compose.ui.graphics.Color(0xFFC69A55)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
