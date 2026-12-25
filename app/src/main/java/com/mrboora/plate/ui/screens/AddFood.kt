@@ -1848,7 +1848,8 @@ internal fun MeasuredAmount(food: FoodItem, text: String, onText: (String) -> Un
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (pencil) Icon(Icons.Rounded.Edit, null, Modifier.size(16.dp))
+                // Large text needs the whole width for the words.
+                if (pencil && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.2f) Icon(Icons.Rounded.Edit, null, Modifier.size(16.dp))
                 Text(name, style = MaterialTheme.typography.labelLarge, color = c.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
