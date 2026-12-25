@@ -990,11 +990,15 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The milks to switch between on the amount screen: yours, most logged first, then Health Canada's, or in India the kinds sold there. */
+    private val families by lazy { com.mrboora.plate.data.FoodFamilies.load(getApplication()) }
+
+    /** The kinds to switch between on the amount sheet: milk, or any family with two or more on the phone. */
     suspend fun milkKinds(food: FoodItem): List<Pair<String, FoodItem>>? = withContext(Dispatchers.Default) {
         val counts = dao.timesLogged().first().associate { it.name to it.n }
         val mine = dao.allSaved().filter { it.name.contains("milk", ignoreCase = true) || it.name.contains("doodh", ignoreCase = true) }.map(::current)
             .sortedByDescending { counts["${it.brand.trim()}|${it.name.trim()}".lowercase()] ?: 0 }
         com.mrboora.plate.data.MilkKinds.of(food, mine, canadian::byName, india = _country.value == "IN")
+            ?: families.of(food, canadian::byName)
     }
 
     suspend fun searchOnline(query: String): Result<List<FoodItem>> = runCatching { com.mrboora.plate.data.OnlineFoods.search(query, _country.value, _extraCountry.value) }

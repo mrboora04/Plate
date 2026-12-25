@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.mrboora.plate.data.FoodCatalog
 import com.mrboora.plate.data.FoodItem
@@ -66,7 +67,7 @@ class FoodPageTest {
         frame("food_page_open")
         rule.mainClock.autoAdvance = true
         // The page has the amount and the same Add button; adding logs exactly as before.
-        rule.onNodeWithText("Add").performClick()
+        rule.onNodeWithText("Add to", substring = true).performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(banana.name, added?.first?.name)
         assertTrue((added?.second ?: 0f) > 0f)
@@ -76,7 +77,7 @@ class FoodPageTest {
         open()
         rule.onNodeWithText("Banana").performClick()
         rule.waitForIdle()
-        assertTrue(rule.onAllNodesWithText("Add").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodesWithText("Add to", substring = true).fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForIdle()
         // The list is back (the search box), and nothing was logged.
@@ -102,24 +103,23 @@ class FoodPageTest {
         assertTrue(added!!.second < 30f)
     }
 
-    /** Typed grams, then "Back to sizes": the size and count follow the grams, so the line adds up (test step 13). */
-    @Test fun backToSizesMatchesTheTypedGrams() {
+    /** Typed grams are what's logged; a size picked after them starts from one of that size. */
+    @Test fun typedGramsAreWhatIsLogged() {
         open()
         rule.onNodeWithText("Banana").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Enter exact grams").performClick()
+        rule.onNodeWithText("Exact amount").performClick()
         rule.waitForIdle()
-        rule.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("200")
+        rule.onNodeWithContentDescription("Exact amount in grams").performTextReplacement("200")
         rule.waitForIdle()
-        rule.onNodeWithText("‹ Back to sizes").performClick()
+        rule.onNodeWithText("200 g").assertExists()
+        rule.onNodeWithText("Large").performClick()
         rule.waitForIdle()
-        val picks = Portions.picks(banana)!!
-        val (i, n) = Portions.nearest(picks, 200f)
-        val grams = (picks[i].each * n).clean()
-        assertTrue(
-            "the line should read $n × ${picks[i].label} = $grams g",
-            rule.onAllNodesWithText("= $grams g", substring = true).fetchSemanticsNodes().isNotEmpty(),
-        )
-        assertTrue(rule.onAllNodesWithText("= 200 g", substring = true).fetchSemanticsNodes().isEmpty() || grams == "200")
+        assertTrue(rule.onAllNodesWithText("1 × large").fetchSemanticsNodes().isNotEmpty())
+        rule.onNodeWithText("Exact amount").performClick()
+        rule.onNodeWithContentDescription("Exact amount in grams").performTextReplacement("200")
+        rule.onNodeWithText("Add to", substring = true).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(200f, added!!.second, 0.01f)
     }
 }

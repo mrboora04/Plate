@@ -754,6 +754,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         add = { food, amount, m -> vm.addEntry(m, food, amount) },
                         landed = { since -> landedSince = since; go(TODAY) },
                         takeBack = { food, since -> vm.takeBack(food, since) },
+                        addWith = { plain, logged, n, m -> vm.addWith(m, plain, logged, n) },
                     ),
                     yours = vm::yours,
                     lastAmount = vm::lastAmount,

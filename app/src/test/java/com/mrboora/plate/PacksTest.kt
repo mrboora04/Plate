@@ -345,9 +345,8 @@ class PacksTest {
 
     @Test fun halfABowlIsTheLeast() {
         openSaag(false, "")
-        rule.onNodeWithContentDescription("Less").performClick()
-        rule.onNodeWithText("½ bowl").assertIsDisplayed()
-        rule.onNodeWithText("Add to lunch").performClick()
+        rule.onNodeWithText("½ bowl").performScrollTo().performClick()
+        rule.onNodeWithText("Add to lunch").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals("Sarson ka saag" to 100f, logged!!.first.name to logged!!.second)
         assertNull(kept)

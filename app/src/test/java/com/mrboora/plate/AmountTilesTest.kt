@@ -45,11 +45,11 @@ class AmountTilesTest {
         assertEquals("1½ bowls", AmountTiles.say(t.first { it.key == "half" }, 3, null, "g"))
         assertEquals("330 g", AmountTiles.say(t.first { it.key == "exact" }, 1, 330f, "g"))
         val m = AmountTiles.milk(listOf(WaterContainers.Container("Bottle", 500), WaterContainers.Container("Glass", 300)))
-        assertEquals(listOf("½ cup", "1 cup", "My glass", "Exact amount"), m.map { it.name })
+        assertEquals(listOf("1 cup", "½ cup", "My glass", "Exact amount"), m.map { it.name })
         assertEquals("300 ml · yours", m[2].sub)
         assertEquals("2 glasses", AmountTiles.say(m[2], 2, null, "ml"))
         // No size of their own yet: no tile that repeats 1 cup.
-        assertEquals(listOf("half", "cup", "exact"), AmountTiles.milk(WaterContainers.defaults).map { it.key })
+        assertEquals(listOf("cup", "half", "exact"), AmountTiles.milk(WaterContainers.defaults).map { it.key })
         assertEquals("cup" to 2, AmountTiles.match(m, 500f))
         assertNull(AmountTiles.match(m, 330f))
     }

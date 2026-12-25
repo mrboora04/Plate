@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -31,6 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.FoodEntry
 import com.mrboora.plate.data.FoodItem
@@ -46,6 +48,8 @@ class AddFlow(
     /** Back to Today; everything logged since that time is lit. */
     val landed: (since: Long) -> Unit,
     val takeBack: (FoodItem, since: Long) -> Unit,
+    /** A food logged with something on it (saag with ghee): the plain one is the one kept in your foods. */
+    val addWith: ((plain: FoodItem, logged: FoodItem, amount: Float, meal: Meal) -> Unit)? = null,
 )
 
 val LocalAddFlow = androidx.compose.runtime.compositionLocalOf<AddFlow?> { null }
@@ -87,10 +91,12 @@ private fun MealChips(meal: Meal, onPick: (Meal) -> Unit, modifier: Modifier = M
 internal fun MealRow(pick: MealPick, modifier: Modifier = Modifier) {
     val c = Plate.colors
     var open by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.ground).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)) {
+    // A dashed line over it, as on a receipt: it's about the whole thing, not one more choice (board AddOne).
+    Column(modifier.fillMaxWidth().drawBehind {
+        drawLine(c.line, Offset.Zero, Offset(size.width, 0f), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
+    }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Schedule, null, Modifier.size(20.dp), tint = c.ink)
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp)) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text("For ${pick.meal.label}", style = MaterialTheme.typography.titleSmall)
                 Text(
                     // Opened before the hour changed over, or for a set meal: the time isn't the reason.
