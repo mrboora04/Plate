@@ -480,7 +480,7 @@ private fun usualOf(f: FoodItem): Float = f.servingG.takeIf { it > 0f } ?: 100f
 
 /** The board's own magnifier, drawn with a light on the glass. */
 @Composable
-private fun Lens(colour: Color) = androidx.compose.foundation.Canvas(Modifier.size(26.dp)) {
+internal fun Lens(colour: Color) = androidx.compose.foundation.Canvas(Modifier.size(26.dp)) {
     val u = size.width / 26
     fun line(w: Float) = androidx.compose.ui.graphics.drawscope.Stroke(w * u, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     fun at(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * u, y * u)

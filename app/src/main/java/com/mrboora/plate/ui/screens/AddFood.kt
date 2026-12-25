@@ -339,6 +339,7 @@ private fun AddFoodBody(
         }
     }.value
     var useDraft by remember { mutableStateOf(false) }
+    var eatOut by remember { mutableStateOf(false) }
     /** A typed home meal, open on its one screen. */
     var homeMeal by remember { mutableStateOf<com.mrboora.plate.data.MixParser.Draft?>(null) }
     /** A plate the home-meal page opens with ("dhaba"); null reads what was typed. */
@@ -736,6 +737,10 @@ private fun AddFoodBody(
                     val names = produceState(emptyList<String>()) { value = restaurantChains().filter { it.canadian }.sortedByDescending { it.items }.take(2).map { it.name } }.value
                     Text("Add something new", style = MaterialTheme.typography.titleSmall, color = c.muted, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // India has no menus to look up, so eating out has its own way in (board EatOut).
+                        if (packs.foods.isNotEmpty()) Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                            WayTile("I ate out", "Restaurant, dhaba, street food, sweets", Modifier.weight(1f)) { eatOut = true }
+                        }
                         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             WayTile("Make it yourself", "Homemade, chai, roti, shake…", Modifier.weight(1f)) { showMake = true }
                             WayTile("Restaurants", if (names.isEmpty()) "Menus by chain" else names.joinToString(", ") + "…", Modifier.weight(1f)) { shelf = "Restaurants"; chain = null }
@@ -972,6 +977,12 @@ private fun AddFoodBody(
                 (searchLocal(q).filter { !it.perItem && it.servingG > 0f && (it.brand.isBlank() || it.origin == com.mrboora.plate.data.Sources.PACK) } + searchIngredients(q)).distinctBy { it.name }
             },
         )
+    }
+    if (eatOut) EatOutSheet(packs.foods, meal, onDismiss = { eatOut = false }, onAskUs = { item, where -> onRequest("", item, "Ate out in India: $where") }) { food ->
+        eatOut = false
+        val since = System.currentTimeMillis()
+        if (flow != null) flow.add(food, 1f, meal) else onAdd(food, 1f)
+        landed(since)
     }
     if (showRequest) {
         RequestDialog(query, unknownCode?.let { "Barcode $it" }.orEmpty(), onDismiss = { showRequest = false; unknownCode = null }, onBuildShake = { showRequest = false; showShake = true }) { restaurant, item, details ->
