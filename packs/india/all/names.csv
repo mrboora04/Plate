@@ -58,6 +58,7 @@ aloo_bhindi,आलू भिंडी
 aloo_soya,आलू सोया
 aloo_tamatar,आलू टमाटर
 aloo_chana,आलू चना
+aloo_chana,Aloo chole
 aloo_mushroom,आलू मशरूम
 aloo_paneer,आलू पनीर
 anjeer_roll,अंजीर रोल
@@ -653,6 +654,7 @@ laccha_paratha,लच्छा परांठा
 laccha_paratha,Lachha paratha
 laccha_paratha,laccha parantha
 laccha_paratha,laccha porota
+laccha_paratha,Multi-layered paratha
 luchi,लूची
 luchi,loochi
 lauki_thepla,Doodhi thepla
@@ -1039,6 +1041,7 @@ rasam_chawal,Rasam rice
 rasam_chawal,rasam sadam
 raj_kachori,राज कचौड़ी
 ragi_sangati,रागी संगटी
+ragi_sangati,Ragi kali
 rajma_masala,राजमा मसाला
 rose_milk,रोज़ मिल्क
 rajma_aloo,राजमा आलू
@@ -1156,6 +1159,7 @@ shorshe_machh,sorshe mach
 shorshe_machh,mustard fish curry
 sukhdi,gol papdi
 sukhdi,wheat flour fudge
+sukhdi,Gul papdi
 siddu,sidu
 siddu,Himachali steamed bread
 sev_tameta,sev tamatar
@@ -1933,7 +1937,6 @@ golgappa,puchka
 golgappa,phuchka
 golgappa,gup chup
 golgappa,phulki
-golgappa,pakodi
 chaach,buttermilk
 gehu_roti,phulka
 gehu_roti,फुल्का
