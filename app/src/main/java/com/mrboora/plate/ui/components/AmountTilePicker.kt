@@ -119,7 +119,7 @@ fun AmountTilePicker(
     val c = Plate.colors
     val exact = picked.each == null
     val unit = choices.unit
-    val rows = choices.others + (if (onAddBowl != null && choices.others.none { it.first == AmountTiles.BOWLS }) listOf(AmountTiles.BOWLS to emptyList()) else emptyList())
+    val rows = choices.others + (if (onAddBowl != null && choices.others.none { it.first == AmountTiles.BOWLS }) listOf(AmountTiles.BOWLS to emptyList<AmountTiles.Tile>()) else emptyList())
     // Opened on a folded choice (a logged cup of dal), the fold is open.
     var open by remember(choices.way) { mutableStateOf(false) }
     val unfolded = open || choices.tiles.none { it.key == picked.key }
