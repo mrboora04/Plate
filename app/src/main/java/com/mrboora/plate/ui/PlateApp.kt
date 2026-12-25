@@ -448,7 +448,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             .consumeWindowInsets(PaddingValues(top = pad.calculateTopPadding()))) {
             composable(Tab.TODAY.route) {
                 val nutrientSettings by vm.nutrientSettings.collectAsStateWithLifecycle()
-                val nutrientGoals = remember(targets.kcal, profile, com.mrboora.plate.ui.screens.LocalCountry.current) { vm.nutrientGoals(targets.kcal) }
+                val nutrientGoals = remember(targets.kcal, profile, vm.country.collectAsStateWithLifecycle().value) { vm.nutrientGoals(targets.kcal) }
                 val nutrientHooks = if (!com.mrboora.plate.data.Premium.on.value) null else remember(vm, nutrientSettings, day, profile.age) {
                     com.mrboora.plate.ui.screens.NutrientHooks(
                         vm::nutrientRange, vm::nutrientTip, { tip -> vm.addEntry(Meal.forNow(), tip.food, tip.amount) },
@@ -580,7 +580,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     profile, targets, weights, history, content, vm::logWeight, vm::deleteWeight,
                     startLogging = openWeightLog,
                     slides = if (!com.mrboora.plate.data.Premium.on.value) null else com.mrboora.plate.ui.screens.ProgressNutrients(
-                        remember(targets.kcal, profile, com.mrboora.plate.ui.screens.LocalCountry.current) { vm.nutrientGoals(targets.kcal) }, forecast(), vm::nutrientDays,
+                        remember(targets.kcal, profile, vm.country.collectAsStateWithLifecycle().value) { vm.nutrientGoals(targets.kcal) }, forecast(), vm::nutrientDays,
                     ),
                     selfieDays = selfieDays.toSet(), selfieVersion = selfieVersion,
                     selfiesUnlocked = selfiesShown, onUnlockSelfies = revealSelfies,
