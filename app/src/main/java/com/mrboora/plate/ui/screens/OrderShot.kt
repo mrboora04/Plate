@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mrboora.plate.data.FoodItem
@@ -177,7 +178,7 @@ private fun Item(row: OrderShot.Row, food: FoodItem, n: Int, on: Boolean, enable
                 if (on) Text("\u2713", style = MaterialTheme.typography.titleMedium, color = c.onAccent)
             }
             Column(Modifier.weight(1f).alpha(if (on) 1f else 0.6f)) {
-                Text(name, style = MaterialTheme.typography.bodyLarge)
+                Text(name, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 19.sp))
                 Text(each(food) + if (row.sizeGuessed) ", size not on the order" else "", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
         }
@@ -190,7 +191,7 @@ private fun Item(row: OrderShot.Row, food: FoodItem, n: Int, on: Boolean, enable
 @Composable
 private fun Missing(said: String, enabled: Boolean, onBuild: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) {
-        Text(said, style = MaterialTheme.typography.bodyLarge)
+        Text(said, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 19.sp))
         Text("Not on the menu Plate has", style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
     }
     TextButton(onBuild, enabled = enabled) { Text("Build it", fontWeight = FontWeight.SemiBold) }

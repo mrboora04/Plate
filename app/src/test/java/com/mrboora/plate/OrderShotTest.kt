@@ -2,19 +2,25 @@ package com.mrboora.plate
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.mrboora.plate.data.Activity
+import com.mrboora.plate.data.Goal
+import com.mrboora.plate.data.Nutrition
+import com.mrboora.plate.data.Profile
+import com.mrboora.plate.data.Sex
+import com.mrboora.plate.ui.screens.TodayScreen
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.OrderShot
@@ -109,16 +115,18 @@ class OrderShotTest {
 
     // ---- The receipt
 
+    private val me = Profile(name = "Test", sex = Sex.MALE, age = 27, heightCm = 175f, weightKg = 80f, goalWeightKg = 74f, activity = Activity.entries.first(), goal = Goal.LOSE, paceKgPerWeek = 0.5f)
     private var added: Pair<LocalDateTime, List<Pair<FoodItem, Int>>>? = null
     private var build: String? = null
 
-    private fun open(dark: Boolean = false, scale: Float = 1f, order: OrderShot.Order = burgers) {
+    private fun open(dark: Boolean = false, order: OrderShot.Order = burgers) {
         rule.setContent {
             PlateTheme(dark = dark) {
-                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
-                    Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
-                        OrderSheet(order, {}, { build = it }) { at, eaten -> added = at to eaten }
-                    }
+                // Over Today, dimmed as the phone dims behind a pop-up (the test window doesn't draw that).
+                Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
+                    TodayScreen(me, Nutrition.targets(me), 0L, emptyList(), 0, PaddingValues(top = 24.dp), {}, {}, {}, {}, {})
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
+                    OrderSheet(order, {}, { build = it }) { at, eaten -> added = at to eaten }
                 }
             }
         }
@@ -153,7 +161,7 @@ class OrderShotTest {
     @Test fun dark() { open(dark = true); shot("order_shot_dark") }
 
     @Test fun largeText() {
-        open(scale = 2f)
+        org.robolectric.RuntimeEnvironment.setFontScale(2f); open()
         shot("order_shot_large")
         rule.onNodeWithText("Add what I ate").performScrollTo()
         shot("order_shot_large_end")

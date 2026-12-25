@@ -475,7 +475,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     picks = iconPicks,
                     addKind = addKind,
                     letter = profile.name.trim().firstOrNull { it.isLetter() },
-                    drag = { if (dragged) pager.currentPage + pager.currentPageOffsetFraction else null },
                     onSelect = ::go,
                 )
             }

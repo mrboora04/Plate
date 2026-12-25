@@ -581,7 +581,7 @@ private fun MealsCard(
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text("MEALS", style = PosterType.section)
                 Text(
-                    if (items.isEmpty()) "Nothing yet" else "%,d kcal · tap a food to change the amount".format(items.sumOf { it.kcal.toDouble() }.roundToInt()),
+                    if (items.isEmpty()) "Nothing yet" else "%,d kcal · tap to change, slide left to remove".format(items.sumOf { it.kcal.toDouble() }.roundToInt()),
                     style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted,
                 )
             }

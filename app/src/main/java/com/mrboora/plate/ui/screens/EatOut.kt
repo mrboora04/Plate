@@ -119,6 +119,14 @@ internal fun EatOutSheet(foods: List<PackFood>, meal: Meal, onDismiss: () -> Uni
         }
     }
 
+    val add: @Composable (Modifier) -> Unit = { m ->
+        Button(
+            {
+                // Still on screen while it slides away: a second tap must not add it twice.
+                if (!sent) { sent = true; EatOut.remember(context, picks); onAdd(EatOut.food(picks, extra)) }
+            }, m.heightIn(min = 54.dp), enabled = picks.isNotEmpty() && total.kcal > 0,
+        ) { Text("Add to ${meal.low}", style = MaterialTheme.typography.titleMedium) }
+    }
     val foot: @Composable () -> Unit = {
         HorizontalDivider(color = c.line)
         val numbers: @Composable (Modifier) -> Unit = { m ->
@@ -136,15 +144,7 @@ internal fun EatOutSheet(foods: List<PackFood>, meal: Meal, onDismiss: () -> Uni
                 )
             }
         }
-        val add: @Composable (Modifier) -> Unit = { m ->
-            Button(
-                {
-                    // Still on screen while it slides away: a second tap must not add it twice.
-                    if (!sent) { sent = true; EatOut.remember(context, picks); onAdd(EatOut.food(picks, extra)) }
-                }, m.heightIn(min = 54.dp), enabled = picks.isNotEmpty() && total.kcal > 0,
-            ) { Text("Add to ${meal.low}", style = MaterialTheme.typography.titleMedium) }
-        }
-        if (big) { numbers(Modifier.fillMaxWidth().padding(top = 12.dp)); add(Modifier.fillMaxWidth().padding(top = 10.dp)) }
+        if (big) numbers(Modifier.fillMaxWidth().padding(top = 12.dp))
         else Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) { numbers(Modifier.weight(1f)); add(Modifier.widthIn(min = 168.dp)) }
         if (picks.isNotEmpty()) Text(
             if (total.typed == picks.size) "No info for protein, carbs and fat"
@@ -155,20 +155,24 @@ internal fun EatOutSheet(foods: List<PackFood>, meal: Meal, onDismiss: () -> Uni
 
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         val scroll = rememberScrollState()
-        Column(Modifier.fillMaxHeight(0.94f).then(if (big) Modifier.verticalScroll(scroll) else Modifier).padding(horizontal = 20.dp).navigationBarsPadding().imePadding().padding(bottom = 14.dp)) {
-            // Takes the first focus, so the keyboard doesn't open by itself.
-            Text("Where did you eat?", Modifier.focusTarget(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            if (big) FlowRow(Modifier.padding(top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                EatOut.Place.entries.forEach { p -> Key(p.label, p == place, Role.RadioButton) { place = p } }
-            } else Row(Modifier.padding(top = 12.dp, bottom = 16.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                EatOut.Place.entries.forEach { p -> Key(p.label, p == place, Role.RadioButton, Modifier.weight(if (p == EatOut.Place.RESTAURANT) 1.25f else if (p == EatOut.Place.STREET) 1.2f else 0.92f).fillMaxHeight(), side = 4) { place = p } }
+        Column(Modifier.fillMaxHeight(0.94f).padding(horizontal = 20.dp).navigationBarsPadding().imePadding().padding(bottom = 14.dp)) {
+            // With large text everything above the button scrolls, and the button stays in reach.
+            Column(Modifier.weight(1f).then(if (big) Modifier.verticalScroll(scroll) else Modifier)) {
+                // Takes the first focus, so the keyboard doesn't open by itself.
+                Text("Where did you eat?", Modifier.focusTarget(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                if (big) FlowRow(Modifier.padding(top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EatOut.Place.entries.forEach { p -> Key(p.label, p == place, Role.RadioButton) { place = p } }
+                } else Row(Modifier.padding(top = 12.dp, bottom = 16.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    EatOut.Place.entries.forEach { p -> Key(p.label, p == place, Role.RadioButton, Modifier.weight(if (p == EatOut.Place.RESTAURANT) 1.25f else if (p == EatOut.Place.STREET) 1.2f else 0.92f).fillMaxHeight(), side = 4) { place = p } }
+                }
+                DishSearch(q, { q = it }, foods, menus, place, onAskUs) { put(it); q = "" }
+                if (big) { list(); foot() }
+                else {
+                    Column(Modifier.weight(1f).verticalScroll(scroll)) { list() }
+                    foot()
+                }
             }
-            DishSearch(q, { q = it }, foods, menus, place, onAskUs) { put(it); q = "" }
-            if (big) { list(); foot() }
-            else {
-                Column(Modifier.weight(1f).verticalScroll(scroll)) { list() }
-                foot()
-            }
+            if (big) add(Modifier.fillMaxWidth().padding(top = 10.dp))
         }
     }
 }
