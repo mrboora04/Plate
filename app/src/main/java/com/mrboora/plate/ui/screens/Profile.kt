@@ -305,7 +305,7 @@ private fun GoalLine(profile: Profile, targets: Targets, u: Units.Prefs) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         PulseDot(Plate.colors.good)
         Spacer(Modifier.width(8.dp))
-        Text(goalLine(profile, targets, u), style = MaterialTheme.typography.labelMedium.merge(tab), color = Plate.colors.ink)
+        Text(goalLine(profile, u), style = MaterialTheme.typography.labelMedium.merge(tab), color = Plate.colors.ink)
     }
 }
 
@@ -352,7 +352,16 @@ private fun GoalCard(
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = PosterType.number)
-                if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                val pace = now?.takeIf { !it.empty }?.let { actualPace(profile, currentKg, it.result.goalDay, today, u) }
+                if (pace != null && line.startsWith("at ")) Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append("That’s about ")
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = c.ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append(pace); pop()
+                        append("\n$line")
+                    },
+                    style = MaterialTheme.typography.bodySmall, color = c.muted,
+                )
+                else if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = c.muted)
                 // The same warning as the pop-up, short, where it can't be missed.
                 if (now != null && !now.empty && Nutrition.bmi(now.result.in12Weeks, profile.heightCm) < 18.5f)
                     Text("This would take you below a healthy weight", style = MaterialTheme.typography.bodySmall, color = c.over)
@@ -389,9 +398,17 @@ private fun TargetBody(profile: Profile, targets: Targets, burnFactor: Float, on
     )
 }
 
-private fun goalLine(p: Profile, t: Targets, u: Units.Prefs): String = when (p.goal) {
-    Goal.MAINTAIN -> "Maintaining · %,d kcal a day".format(t.kcal)
-    else -> "${p.goal.label} ${num2(u.weightRaw(p.paceKgPerWeek))} ${u.weight.label}/week · " + "%,d kcal a day".format(t.kcal)
+/** The pace that was chosen; the goal card says what the log points to. */
+internal fun goalLine(p: Profile, u: Units.Prefs): String = when (p.goal) {
+    Goal.MAINTAIN -> "Your goal: stay at ${u.weight(p.goalWeightKg)}"
+    else -> "Your goal: ${p.goal.label.lowercase()} ${num2(u.weightRaw(p.paceKgPerWeek))} ${u.weight.label} a week"
+}
+
+/** "0.3 kg a week": how fast the goal card's date means, or null when there's no date to go by. */
+internal fun actualPace(profile: Profile, currentKg: Float, goalDay: Long?, today: Long, u: Units.Prefs): String? {
+    if (profile.goal == Goal.MAINTAIN || goalDay == null || goalDay - today < 7) return null
+    val v = u.weightRaw(abs(currentKg - profile.goalWeightKg) * 7f / (goalDay - today))
+    return if (v < 0.05f) null else "%.1f ${u.weight.label} a week".format(v)
 }
 
 /** Up to two decimals: 0.5 kg, 1.1 lb, 0.25 kg. */

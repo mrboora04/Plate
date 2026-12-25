@@ -24,7 +24,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import com.mrboora.plate.ui.theme.PosterType
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.Canvas
 import kotlin.math.floor
 import kotlin.math.ceil
@@ -134,10 +136,15 @@ private const val SLIDE_MS = 430
  * tap a dot to see what it was.
  */
 @Composable
-internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, now: LocalTime = LocalTime.now(), island: DayIsland = remember { DayIsland() }) {
+internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, now: LocalTime? = null, island: DayIsland = remember { DayIsland() }) {
     val c = Plate.colors
     val density = LocalDensity.current
-    val at = now.hour + now.minute / 60f
+    // The time is written under the line, so it keeps up while Today is open.
+    val clock by produceState(LocalTime.now()) {
+        while (true) { delay(60_000L - System.currentTimeMillis() % 60_000L + 50L); value = LocalTime.now() }
+    }
+    val time = now ?: clock
+    val at = time.hour + time.minute / 60f
     val today = LocalDate.now()
     val foods = remember(entries, today) { loggedAround(entries, today) }
     val dots = remember(foods) { dayDots(foods) }
@@ -172,6 +179,11 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
             Canvas(Modifier.fillMaxSize().clipToBounds()) {
                 val d = density.density
                 val half = size.width / 2 / d / HOUR_DP + 1
+                val nowX = x(at) * d
+                val nowText = measurer.measure(time.format(CLOCK), dayStyle.copy(color = c.muted))
+                // An hour that would run into the time now isn't written.
+                fun clear(px: Float, t: androidx.compose.ui.text.TextLayoutResult) = abs(px - nowX) > (t.size.width + nowText.size.width) / 2f + 5 * d
+                drawText(nowText, topLeft = Offset(nowX - nowText.size.width / 2f, 32 * d))
                 for (n in floor((centre - half) * 2).toInt()..ceil((centre + half) * 2).toInt()) {
                     val px = x(n / 2f) * d
                     val hour = Math.floorMod(n / 2, 24)
@@ -181,19 +193,18 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
                             // Midnight says which day begins.
                             drawLine(c.muted, Offset(px, 8 * d), Offset(px, 30 * d), 2 * d)
                             val t = measurer.measure(today.plusDays(Math.floorDiv(n, 48).toLong()).format(MIDNIGHT), dayStyle)
-                            drawText(t, topLeft = Offset(px - t.size.width / 2f, 32 * d))
+                            if (clear(px, t)) drawText(t, topLeft = Offset(px - t.size.width / 2f, 32 * d))
                         }
                         else -> {
                             drawLine(c.line, Offset(px, 26 * d), Offset(px, 30 * d), 1.5f * d)
                             if (hour % everyHours == 0) {
                                 val t = measurer.measure(hourText(hour), labelStyle)
-                                drawText(t, topLeft = Offset(px - t.size.width / 2f, 32 * d))
+                                if (clear(px, t)) drawText(t, topLeft = Offset(px - t.size.width / 2f, 32 * d))
                             }
                         }
                     }
                 }
                 val line = 3.5f * d
-                val nowX = x(at) * d
                 val off = 10 * d
                 if (nowX < size.width) drawLine(c.track, Offset(nowX.coerceAtLeast(-off), 17 * d), Offset(size.width + off, 17 * d), line, StrokeCap.Round)
                 if (nowX > -off) {
@@ -256,6 +267,7 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
     }
 }
 
+private val CLOCK = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 private val MIDNIGHT = DateTimeFormatter.ofPattern("EEE d", Locale.ENGLISH)
 
 /** The day the line was dragged to: "Tomorrow, Fri Dec 25". */

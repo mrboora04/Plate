@@ -156,7 +156,7 @@ internal suspend fun dhabaPlate(foods: Map<String, FoodItem>, dish: suspend (Str
         row("Dal", foods["Dal (lentil curry)"], 200f, "1 bowl", true),
         row("Matar paneer", dish("Matar Paneer"), 200f, "1 cup", true),
         row("Roti", foods["Roti / chapati"], 80f, "2 rotis", true),
-        row("Lassi", dish("Lassi"), 250f, "1 glass", false),
+        row("Lassi", dish("Meethi lassi"), 250f, "1 glass", false),
         row("Mix veg", dish("Mix Veg Sabji"), 200f, "1 cup", false),
         row("Rice", foods["Basmati rice, cooked"], 160f, "1 cup", false),
         row("Curd", foods["Curd / dahi"], 125f, "½ cup", false),

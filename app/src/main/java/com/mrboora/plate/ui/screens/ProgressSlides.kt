@@ -105,7 +105,7 @@ internal fun ProgressSlides(
     val still = reduceMotion()
     fun go(page: Int) { scope.launch { if (still) pager.scrollToPage(page) else pager.animateScrollToPage(page) } }
     // The part above each month is as tall on both slides, so the months line up.
-    val top = Modifier.fillMaxWidth().height(96.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
+    val top = Modifier.fillMaxWidth().height(LocalDensity.current.fontScale.let { if (it > 1.15f) 96.dp * it else 74.dp })
     PlateCard(modifier, padding = 0.dp) {
         Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Calendar", "Nutrients").forEachIndexed { i, label ->
@@ -147,22 +147,25 @@ private fun ColumnScope.CalorieSlide(
     val (title, line) = goalWords(profile, currentKg, now, p.forecast.today, u)
     Row(top, verticalAlignment = Alignment.CenterVertically) {
         val (progress, inside) = goalRing(profile, startKg, currentKg, u)
-        ProgressRing(progress, Modifier.size(58.dp), stroke = 7.dp) {
-            Text(inside, style = PosterType.number.copy(fontSize = 15.sp, lineHeight = 16.sp))
+        ProgressRing(progress, Modifier.size(54.dp), stroke = 6.dp) {
+            Text(inside, style = PosterType.number.copy(fontSize = 14.sp, lineHeight = 15.sp))
         }
         Spacer(Modifier.width(12.dp))
         Column {
             Text(title, style = PosterType.number.copy(fontSize = 22.sp, lineHeight = 24.sp))
-            Text(line, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            // Both forecasts and the date, in one place.
+            val ahead = if (now.empty) "" else "${u.weight(now.result.in4Weeks)} in 4 weeks, ${u.weight(now.result.in12Weeks)} in 12 weeks"
+            Text(
+                if (ahead.isEmpty() || line.isEmpty()) ahead + line else if (line.startsWith("at ")) "$ahead, $line" else "$ahead. $line",
+                style = MaterialTheme.typography.bodySmall, color = c.muted,
+            )
         }
     }
     MonthHeader(ym, onTargetLine(ym, byDay), headerLines(), onMonth)
     CalorieGrid(ym, byDay, onOpenDay, sixRows = true)
-    StatusKey(Modifier.padding(top = 8.dp))
-    if (!now.empty) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(u.weight(now.result.in12Weeks), style = PosterType.number.copy(fontSize = 22.sp, lineHeight = 24.sp))
-        val then = LocalDate.ofEpochDay(p.forecast.today + 84).format(DateTimeFormatter.ofPattern("MMM d"))
-        Text("in 12 weeks, $then\n${u.weight(now.result.in4Weeks)} in 4 weeks", style = MaterialTheme.typography.bodySmall, color = c.muted)
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        StatusKey(Modifier.weight(1f))
+        Text("Tap a day", style = MaterialTheme.typography.labelSmall, color = c.muted)
     }
 }
 
@@ -180,14 +183,14 @@ private fun NutrientSlide(
             val e = enough(n)
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(if (n == m) c.track else Color.Transparent)
-                    .selectable(n == m, role = Role.Tab) { onNutrient(n) }.padding(vertical = 6.dp, horizontal = 2.dp)
+                    .selectable(n == m, role = Role.Tab) { onNutrient(n) }.padding(vertical = 4.dp, horizontal = 2.dp)
                     .semantics(mergeDescendants = true) { contentDescription = "${NutrientsDay.name(n)}, enough on $e of $k days" },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ProgressRing(if (k == 0) 0f else e.toFloat() / k, Modifier.size(46.dp), stroke = 6.dp, color = c.good, track = StatusColors.soft(DayStatus.UNDER, c)) {
+                ProgressRing(if (k == 0) 0f else e.toFloat() / k, Modifier.size(42.dp), stroke = 5.dp, color = c.good, track = StatusColors.soft(DayStatus.UNDER, c)) {
                     Text(if (k == 0) "–" else "$e", style = PosterType.number.copy(fontSize = 15.sp, lineHeight = 16.sp))
                 }
-                OneLineText(NutrientsDay.name(n), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
+                OneLineText(NutrientsDay.name(n), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -210,12 +213,11 @@ private fun NutrientSlide(
         NutrientsDay.Mark.UNKNOWN -> "not enough info"
         else -> "${NutrientsDay.number(info.today.totals[m.key] ?: 0f)} of ${NutrientsDay.number(goals.target(m))} ${m.unit}"
     }
-    Text(
-        "$day: $words ›", style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp).clickable(onClickLabel = "Open this day") { onOpenDay(chosen) }.wrapContentHeight(),
-    )
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Tap a day to see it", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "$day: $words ›", style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(onClickLabel = "Open this day") { onOpenDay(chosen) }.wrapContentHeight(),
+        )
         TextButton(onWeek, Modifier.heightIn(min = 48.dp)) { Text("Last 7 days ›") }
     }
 }
@@ -233,7 +235,7 @@ private fun WeekSlide(goals: NutrientGoals, week: Map<Long, NutrientsDay.DayInfo
         val known = enough + marks.count { it.second == NutrientsDay.Mark.UNDER }
         if (i > 0) HorizontalDivider(color = c.line)
         Column(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp).clearAndSetSemantics {
+            Modifier.fillMaxWidth().padding(vertical = 9.dp).clearAndSetSemantics {
                 contentDescription = NutrientsDay.name(m) + ", enough on " + NutrientsDay.ofDays(enough, known)
             },
         ) {

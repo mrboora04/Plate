@@ -35,7 +35,6 @@ import com.mrboora.plate.data.Units
 import com.mrboora.plate.data.weightValue
 import com.mrboora.plate.ui.components.Eyebrow
 import com.mrboora.plate.ui.components.LocalUnits
-import com.mrboora.plate.ui.components.PlateCard
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PosterType
 import java.time.LocalDate
@@ -71,6 +70,15 @@ private fun Check(done: Boolean, text: String) {
  * until premium is set up). Four states from [BodyCheck]. It only ever suggests: targets change
  * only on Apply, which Profile can undo. A logging gap shows no factor at all.
  */
+/** The comparison in a few words, for its row on the weight card. */
+internal fun logScaleSays(r: BodyCheck.Result): String = when (r.outcome) {
+    BodyCheck.Outcome.NOT_YET -> "${r.weeks.coerceAtMost(BodyCheck.MIN_WEEKS)} of ${BodyCheck.MIN_WEEKS} weeks"
+    BodyCheck.Outcome.WITHIN_ERROR -> "They agree"
+    BodyCheck.Outcome.DIFFERS -> if (r.factor < 1f) "You burn a bit less" else "You burn a bit more"
+    BodyCheck.Outcome.LOG_GAP -> "Food may be missing"
+}
+
+/** What the row's pop-up holds. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LogScaleCard(
@@ -88,8 +96,7 @@ fun LogScaleCard(
     val u = LocalUnits.current
     var sheet by rememberSaveable { mutableStateOf(false) }
     val lastWeeks = "Last ${r.weeks} weeks"
-    PlateCard(modifier) {
-        Eyebrow("Your log vs your scale")
+    Column(modifier.fillMaxWidth()) {
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             when (r.outcome) {
                 BodyCheck.Outcome.NOT_YET -> {

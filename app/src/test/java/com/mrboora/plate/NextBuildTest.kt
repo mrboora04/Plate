@@ -226,6 +226,31 @@ class NextBuildTest {
     @Test fun dayIslandDark() = island("_dark", true)
     @Test fun dayIslandLarge() { large(); island("_large", false) }
 
+    /** Board HeaderTight: a long name gets smaller, then only the first name, then dots. */
+    private fun header(name: String, file: String) {
+        show { TodayScreen(profileOf().copy(name = name), Nutrition.targets(profileOf()), today.toEpochDay(), foods, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true) }
+        shot(file)
+    }
+    @Test fun headerLongName() { header("Ananya Krishnamurthy", "header_long"); rule.onNodeWithText("ANANYA KRISHNAMURTHY").assertExists() }
+    @Test fun headerFirstNameOnly() { header("Priyadarshini Ramaswamy Venkataraman", "header_first"); rule.onNodeWithText("PRIYADARSHINI").assertExists() }
+    @Test fun headerOneLongWord() = header("Venkatalakshminarasimhacharyulu", "header_dots")
+    @Test fun headerPastDay() {
+        show { TodayScreen(profileOf(), Nutrition.targets(profileOf()), today.toEpochDay() - 2, foods, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true, updateVersion = "2.16.14") }
+        shot("header_past_day")
+    }
+
+    /** Board ProfileTop: the pace that was chosen, and the one the date means. */
+    @Test fun goalPaceWords() {
+        val u = com.mrboora.plate.data.Units.Prefs()
+        val p = profileOf()
+        assertEquals("Your goal: lose 0.5 kg a week", com.mrboora.plate.ui.screens.goalLine(p, u))
+        assertEquals("Your goal: stay at 75 kg", com.mrboora.plate.ui.screens.goalLine(p.copy(goal = com.mrboora.plate.data.Goal.MAINTAIN), u))
+        // 5 kg in 50 days.
+        assertEquals("0.7 kg a week", com.mrboora.plate.ui.screens.actualPace(p, 80f, 50L, 0L, u))
+        assertEquals("1.0 kg a week", com.mrboora.plate.ui.screens.actualPace(p.copy(goal = com.mrboora.plate.data.Goal.GAIN, goalWeightKg = 90f), 80f, 70L, 0L, u))
+        assertNull(com.mrboora.plate.ui.screens.actualPace(p, 80f, null, 0L, u))
+    }
+
     @Test fun picturesOnlyForWhatTheyShow() {
         assertEquals(R.drawable.dish_roti, DishPicture.of("Roti / chapati"))
         assertEquals(R.drawable.dish_dal, DishPicture.of("Dal Makhani"))

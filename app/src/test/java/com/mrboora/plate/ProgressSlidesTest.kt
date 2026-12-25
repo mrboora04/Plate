@@ -66,11 +66,15 @@ class ProgressSlidesTest {
     }
     private val history = History.summarise(entries, emptyList(), weights, targets.kcal)
 
+    private val check = com.mrboora.plate.data.BodyCheck.Result(com.mrboora.plate.data.BodyCheck.Outcome.NOT_YET, weeks = 1, mostDaysLogged = true, weeksNeeded = 3, weighIns = 1, weighInsNeeded = 2)
+
     private fun show(dark: Boolean = false) = rule.setContent {
         PlateTheme(dark = dark) {
             Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
                 ProgressScreen(
                     profile, targets, weights, history, PaddingValues(top = 24.dp), {}, {},
+                    logScaleSays = com.mrboora.plate.ui.screens.logScaleSays(check),
+                    logScale = { add -> com.mrboora.plate.ui.screens.LogScaleCard(check, profile, 109.5f, 1f, today, {}, add) },
                     slides = ProgressNutrients(goals, ForecastInput(emptyList(), 0, emptyList(), weights, today, { _, _, _ -> }, {}, history = history)) { from, to ->
                         NutrientsDay.days(entries.filter { it.day in from..to })
                     },
@@ -99,6 +103,21 @@ class ProgressSlidesTest {
 
     @Test fun light() { show(); walk("progress_slides") }
     @Test fun dark() { show(dark = true); walk("progress_slides_dark") }
+    /** Your log vs your scale: a row on the weight card that opens a pop-up. */
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun logVsScale() {
+        show()
+        rule.waitForIdle()
+        save("progress_two")
+        rule.onNodeWithText("1 of 4 weeks ›", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("3 more weeks of logs").assertExists()
+        // The pop-up's button opens the weight box.
+        rule.onNodeWithText("Add today's weight").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Today's weight").assertExists()
+    }
+    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun logVsScaleDark() { show(dark = true); save("progress_two_dark") }
+
     /** A month that needs six rows fits the same card. */
     @Test fun sixRowMonth() {
         show()
