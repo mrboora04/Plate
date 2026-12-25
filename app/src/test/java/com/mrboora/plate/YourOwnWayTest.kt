@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -146,7 +147,7 @@ class YourOwnWayTest {
     @Test fun closingTheQuestionIsNotAnAnswer() {
         food()
         val dismiss = androidx.compose.ui.semantics.SemanticsActions.Dismiss
-        rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(dismiss)).onFirst().performSemanticsAction(dismiss); settle()
+        rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(dismiss)).onLast().performSemanticsAction(dismiss); settle()
         gone("How should Plate explain food?")
         assertEquals(null, Explain.level.value)
     }
