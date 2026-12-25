@@ -11,8 +11,11 @@ import kotlin.math.max
  * can't find stays blank for the person to type; nothing is made up.
  */
 object LabelText {
-    /** Per serving, as printed. [top] and [bottom]: where the table sits on the photo. */
-    data class Facts(val serving: Float?, val ml: Boolean, val kcal: Float?, val protein: Float?, val carbs: Float?, val fat: Float?, val sugars: Float? = null, val top: Int = 0, val bottom: Int = 0) {
+    /**
+     * Per serving, as printed. [top] and [bottom]: where the table sits on the photo. [cup] and
+     * [spoon]: grams in one cup or teaspoon, when the serving is given in them ("1/2 cup (55 g)").
+     */
+    data class Facts(val serving: Float?, val ml: Boolean, val kcal: Float?, val protein: Float?, val carbs: Float?, val fat: Float?, val sugars: Float? = null, val top: Int = 0, val bottom: Int = 0, val cup: Float? = null, val spoon: Float? = null) {
         /** Enough of the table was read to be worth checking; otherwise the photo is taken again. */
         val readable get() = kcal != null && listOfNotNull(protein, carbs, fat).size >= 2
     }
@@ -28,6 +31,8 @@ object LabelText {
     private val PER_100 = Regex("""(?:\b(?:per|par|pour)|/)\s*100\s*(g|gm|ml)\b""")
     private val SERVE = Regex("""\b(?:serv\w*|portion)\b""")
     private val WEIGHT = Regex("""(\d{1,4}(?:[.,]\d{1,2})?)\s*(g|gm|grams?|ml)\b""")
+    private val HOUSEHOLD = Regex("""(?:(\d+)\s+)?(\d+)\s*/\s*(\d+)\s*(cups?|tasses?|tbsp|tablespoons?|tsp|teaspoons?)\b|(\d+(?:[.,]\d+)?)\s*([½¼¾⅓⅔])?\s*(cups?|tasses?|tbsp|tablespoons?|tsp|teaspoons?)\b|([½¼¾⅓⅔])\s*(cups?|tasses?|tbsp|tablespoons?|tsp|teaspoons?)\b""")
+    private val PARTS = mapOf("½" to 0.5f, "¼" to 0.25f, "¾" to 0.75f, "⅓" to 1 / 3f, "⅔" to 2 / 3f)
     private val KCAL_UNIT = Regex("""$NUM\s*(?:kcal|cal\b)""")
     private val ENERGY = Regex("""\b(?:calories?|energy|energie|kcal)\b""")
     private val GRAMS = Regex("""$NUM\s*(mg|mcg|ug|%|g\b|gm\b)?""")
@@ -47,6 +52,8 @@ object LabelText {
         val rows = OrderShot.join(lines).map { digits(plain(it)) }
         var serving: Float? = null
         var ml = false
+        var cup: Float? = null
+        var spoon: Float? = null
         // India and Europe print per 100 g first, sometimes with a serving beside it: the first column is the one read.
         rows.firstNotNullOfOrNull { row -> PER_100.find(row)?.takeIf { !SERVE.containsMatchIn(row.substring(0, it.range.first)) } }?.let { serving = 100f; ml = it.groupValues[1] == "ml" }
         for (i in rows.indices) {
@@ -56,6 +63,7 @@ object LabelText {
             val m = WEIGHT.find(rows[i]) ?: rows.getOrNull(i + 1)?.takeIf { n -> listOf(FAT, CARBS, PROTEIN).none { it.containsMatchIn(n) } }?.let { WEIGHT.find(it) } ?: continue
             serving = number(m.groupValues[1])?.takeIf { it > 0f }
             ml = m.groupValues[2] == "ml"
+            if (!ml) serving?.let { g -> household(rows[i])?.let { (n, cups) -> if (cups) cup = g / n else spoon = g / n } }
         }
         val kcal = energy(rows)
         val fat = grams(rows, FAT, NOT_FAT)
@@ -65,7 +73,19 @@ object LabelText {
         val (f, c, p) = settle(kcal, fat, carbs, protein)
         // Sugars only feed the nutrients; more sugar than carbs is a misread, so it is left out.
         val sugars = grams(rows, SUGARS, ADDED)?.value?.takeIf { c != null && it <= c }
-        return Facts(serving, ml, kcal, p, c, f, sugars, table.minOfOrNull { it.top } ?: 0, table.maxOfOrNull { it.bottom } ?: 0)
+        return Facts(serving, ml, kcal, p, c, f, sugars, table.minOfOrNull { it.top } ?: 0, table.maxOfOrNull { it.bottom } ?: 0, cup, spoon)
+    }
+
+    /** "per 1/2 cup (55 g)" is half a cup; "2 tbsp (30 g)" is six teaspoons. True when it's in cups. */
+    private fun household(row: String): Pair<Float, Boolean>? {
+        val v = HOUSEHOLD.find(row)?.groupValues ?: return null
+        val (n, word) = when {
+            v[4].isNotEmpty() -> ((v[1].toFloatOrNull() ?: 0f) + v[2].toFloat() / v[3].toFloat().coerceAtLeast(1f)) to v[4]
+            v[7].isNotEmpty() -> ((number(v[5]) ?: 0f) + (PARTS[v[6]] ?: 0f)) to v[7]
+            else -> (PARTS[v[8]] ?: 0f) to v[9]
+        }
+        if (n <= 0f) return null
+        return if (word.startsWith("cup") || word.startsWith("tasse")) n to true else (if (word.startsWith("tb") || word.startsWith("tablesp")) n * 3f else n) to false
     }
 
     private fun number(s: String) = s.replace(',', '.').toFloatOrNull()

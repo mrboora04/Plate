@@ -204,7 +204,8 @@ private fun CheckLabel(meal: Meal, photo: LabelPhoto?, facts: LabelText.Facts?, 
     }
     // A drink is counted in ml, cups and glasses already.
     val how = picked ?: if (Portions.isSpice(name)) Measure.SPOON else Measure.GRAMS
-    val one = weighs ?: how.guess(name)
+    // The label's own cup or spoon when it has one ("1/2 cup (55 g)"), else a guess from the name.
+    val one = weighs ?: when (how) { Measure.CUP -> facts?.cup; Measure.SPOON -> facts?.spoon; else -> null }?.roundToInt()?.coerceIn(1, 999) ?: how.guess(name)
     if (!ml) {
         Text("How do you measure it?", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp))
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

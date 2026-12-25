@@ -94,6 +94,10 @@ class LabelScanTest {
 
     @Test fun aGReadAsANineAndAnOReadAsZero() {
         // "26 g" read as "269", "0 g" read as "O g".
+        assertEquals(82.5f, LabelText.read(lines("Serving size 2/3 cup (55g)", "Calories 230")).cup!!, 0.1f)
+        assertEquals(40f, LabelText.read(lines("Per 1 1/2 cups (60 g)", "Calories 230")).cup!!, 0.1f)
+        assertEquals(5f, LabelText.read(lines("Per 2 tbsp (30 g)", "Calories 90")).spoon!!, 0.1f)
+        assertEquals(null, LabelText.read(lines("Per 4 crackers (20 g)", "Calories 90")).cup)
         check(LabelText.read(lines("Per 1 cup (30 g)", "Calories 120", "Fat O g", "Carbohydrate 269", "Protein 4 g")), 30f, 120f, 4f, 26f, 0f)
     }
 
@@ -195,7 +199,8 @@ class LabelScanTest {
         rule.onNodeWithText("Next time you add it: servings or grams").assertExists()
         rule.onNodeWithContentDescription("Food name").performTextReplacement("Honey granola")
         rule.onNodeWithText("Cup").performScrollTo().performClick(); rule.waitForIdle()
-        val one = com.mrboora.plate.data.Portions.cupGuess("Honey granola")
+        // The label says 1/2 cup is 55 g.
+        val one = 110
         rule.onNodeWithText("$one g").assertExists()
         rule.onNodeWithContentDescription("Heavier").performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("${one + 10} g").assertExists()

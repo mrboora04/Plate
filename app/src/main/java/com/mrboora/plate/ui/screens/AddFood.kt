@@ -912,14 +912,20 @@ private fun AddFoodBody(
     if (showMake) ModalBottomSheet({ showMake = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text("MAKE IT YOURSELF", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                BuilderTile(R.drawable.make_homemade, "Homemade") { showMake = false; openBuilder("sabji") }
-                BuilderTile(R.drawable.make_shake, "Shake") { showMake = false; showShake = true }
+            val large = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val across = if (large > 1.7f) 2 else if (large > 1.15f) 3 else 4
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(
+                    Triple(R.drawable.make_homemade, "Homemade", "sabji"), Triple(R.drawable.make_shake, "Shake", null),
                     Triple(R.drawable.make_chai, "Chai", "chai"), Triple(R.drawable.make_roti, "Roti meal", "roti"),
                     Triple(R.drawable.make_pizza, "Pizza", "pizza"), Triple(R.drawable.make_eggs, "Eggs", "omelette"),
                     Triple(R.drawable.make_sandwich, "Sandwich", "sandwich"), Triple(R.drawable.make_ricebowl, "Rice bowl", "rice bowl"),
-                ).forEach { (picture, label, word) -> BuilderTile(picture, label) { showMake = false; openBuilder(word) } }
+                ).chunked(across).forEach { line ->
+                    Row(Modifier.fillMaxWidth()) {
+                        line.forEach { (picture, label, word) -> BuilderTile(picture, label, Modifier.weight(1f)) { showMake = false; if (word == null) showShake = true else openBuilder(word) } }
+                        repeat(across - line.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
             TextButton({ showMake = false; showCreate = true }, Modifier.padding(top = 8.dp)) { Text("Know the calories? Type them in") }
         }
@@ -1103,10 +1109,10 @@ private fun Painted(picture: Int, size: androidx.compose.ui.unit.Dp, modifier: M
 
 /** A builder: its painted picture and name ("Homemade", "Chai"); tapping opens it with its usual recipe. */
 @Composable
-private fun BuilderTile(picture: Int, label: String, onClick: () -> Unit) {
+private fun BuilderTile(picture: Int, label: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(76.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)).clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = "Make $label", onClick = onClick).padding(vertical = 4.dp),
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClickLabel = "Make $label", onClick = onClick).padding(vertical = 4.dp),
     ) {
         Painted(picture, 68.dp)
         Spacer(Modifier.height(6.dp))
