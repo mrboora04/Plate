@@ -156,7 +156,9 @@ object Packs {
     /** Each food once: the first pack with an id or a name keeps it, so the state's kadhi hides the country's. */
     internal fun onlyOnce(packs: List<List<PackFood>>): List<PackFood> {
         val ids = HashSet<String>(); val names = HashSet<String>()
-        return packs.flatMap { pack ->
+        // Nutrition's pick: India's buffalo milk replaces Haryana's older one.
+        val better = packs.any { p -> p.any { it.id == "bhains_ka_doodh" } }
+        return packs.map { p -> if (better) p.filter { it.id != "bhains_doodh" } else p }.flatMap { pack ->
             val new = pack.filter { it.id !in ids && plain(it.food.name) !in names }
             pack.forEach { ids += it.id; names += plain(it.food.name) }
             new
@@ -230,7 +232,8 @@ object Packs {
 
     /** What can go on [food]: ghee on a roti, dal or khichdi. */
     fun addOnFor(food: PackFood): PackFood? =
-        _state.value.foods.filter { food.id in it.addTo }.let { on -> on.firstOrNull { it.food.brand == food.food.brand } ?: on.firstOrNull() }
+        // One at a time: the one that changes the number most, so ghee before pickle.
+        _state.value.foods.filter { food.id in it.addTo }.maxByOrNull { it.food.kcal100 }
 
     /** Foods with every typed word in their names, best first. The [first] ones have it in a name people there use. */
     data class Hits(val foods: List<FoodItem>, val first: Int)
@@ -241,36 +244,44 @@ object Packs {
         return rest.filterNot { it.brand == RestaurantFoods.BOWL_DISHES && plain(it.name) in names }
     }
 
-    fun search(query: String): Hits {
+    /** [abroad]: outside India, the whole country's foods come after the common ones unless that's the very name typed. */
+    fun search(query: String, abroad: Boolean = false): Hits {
         val q = plain(query)
         val words = q.split(' ').filter { it.isNotEmpty() }
         if (q.length < 2) return Hits(emptyList(), 0)
+        /** How well one name fits, best 0. A dish is named by its last word: "jeera rice" is rice, "rice pudding" isn't. */
+        fun fit(n: String): Int? = when {
+            n == q -> 0
+            n.endsWith(" $q") -> 1
+            n.split(' ').containsAll(words) -> 2
+            has(n, words) -> 3
+            else -> null
+        }
+        class Hit(val food: PackFood, val rank: Int, val length: Int) {
+            val top = rank <= 2 && (!abroad || food.food.brand != place(INDIA).name || rank <= 0)
+        }
         val ranked = _state.value.foods.mapNotNull { f ->
-            val english = f.plainEnglish
-            val own = f.plainOwn
-            val all = f.plainAll
-            val rank = when {
-                // Its own name before a name it shares: "lapsi" is lapsi first, then the sweet dalia some call that.
-                f.plainName == q -> -1
-                own.any { it == q } -> 0
-                all.any { it.startsWith(q) } -> 1
-                own.any { n -> has(n, words) } -> 2
-                has(english, words) -> 3
+            // Its own name before a name it shares: "lapsi" is lapsi first, then the sweet dalia some call that.
+            if (f.plainName == q) return@mapNotNull Hit(f, -1, 0)
+            val own = f.plainOwn.mapNotNull { n -> fit(n)?.let { it to n.length } }
+            // The English name counts too, just under what people there call it.
+            val english = fit(f.plainEnglish)?.let { maxOf(it, 1) to f.plainEnglish.length }
+            val best = (own + listOfNotNull(english)).minWithOrNull(compareBy({ it.first }, { it.second }))
+            val rank = best?.first ?: when {
                 // A word typed a little wrong, or an English word with a local one ("mustard saag").
-                has(all.joinToString(" "), words, loose = true) -> 4
+                has(f.plainAll.joinToString(" "), words, loose = true) -> 4
                 // Joined, split or spelled by sound ("gulabjamun").
-                all.any { Spelling.sounds(it, q) } -> 5
+                f.plainAll.any { Spelling.sounds(it, q) } -> 5
                 else -> return@mapNotNull null
             }
-            val whole = all.any { n -> n.split(' ').containsAll(words) }
-            Triple(f, rank, whole)
+            Hit(f, rank, best?.second ?: f.food.name.length)
         }
-        // With a food that has the whole word, one that only starts with it comes lower: "dal" isn't dalia.
-        val anyWhole = ranked.any { it.third && it.second <= 3 }
-        fun top(h: Triple<PackFood, Int, Boolean>) = h.second <= 2 && (h.third || !anyWhole)
-        val sorted = ranked.sortedWith(compareBy({ if (top(it)) 0 else 1 }, { it.second }, { it.first.isAddOn }, { if (it.second <= 0) 0 else it.first.food.name.length }))
+        // Nothing has the whole word: what starts with it is the best there is ("saa" on the way to saag).
+        val typing = ranked.none { it.rank <= 2 }
+        fun top(h: Hit) = h.top || (typing && h.rank == 3 && !abroad)
+        val sorted = ranked.sortedWith(compareBy({ if (top(it)) 0 else 1 }, { it.rank }, { it.food.isAddOn }, { it.food.food.brand == place(INDIA).name }, { it.length }))
         // A whole country has dozens of dals: past the first few, the common foods get their turn.
-        return Hits(sorted.map { it.first.food }, sorted.count(::top).coerceAtMost(maxOf(TOP, sorted.count { it.second <= 0 })))
+        return Hits(sorted.map { it.food.food }, sorted.count(::top).coerceAtMost(maxOf(TOP, sorted.count { it.rank <= 0 })))
     }
 
     private const val TOP = 6

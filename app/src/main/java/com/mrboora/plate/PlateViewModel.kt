@@ -619,7 +619,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val variants = com.mrboora.plate.data.Spelling.twins(q, twinGroups)
         val seen = HashSet<String>()
         // Your place's own foods first; one that only has the word in its English name comes a little lower.
-        val local = withContext(Dispatchers.Default) { variants.map(com.mrboora.plate.data.Packs::search) }
+        val local = withContext(Dispatchers.Default) { variants.map { v -> com.mrboora.plate.data.Packs.search(v, abroad = _country.value != "IN") } }
         val top = local.flatMap { it.foods.take(it.first) }.filter { seen.add(it.key) }
         val lower = local.flatMap { it.foods.drop(it.first) }.filter { seen.add(it.key) }
         val common = com.mrboora.plate.data.Spelling.fullNameOnly(searchCommon(q, variants, seen), q)

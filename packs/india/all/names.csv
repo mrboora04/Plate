@@ -3,6 +3,7 @@ arhar_dal,अरहर दाल
 arhar_dal,Tuvar dal
 arhar_dal,Toor dal
 arhar_dal,arhar daal
+arhar_dal,Yellow dal
 avial,अवियल
 avial,avial curry
 avial,aviyal
@@ -12,6 +13,7 @@ appam,vellayappam
 anda_curry,Egg curry
 anda_curry,अंडा करी
 anda_curry,anda masala curry
+anda_curry,Ande ki sabji
 anda_biryani,अंडा बिरयानी
 anda_biryani,Egg biryani
 anda_biryani,anda biriani
@@ -984,6 +986,8 @@ palak_raita,पालक रायता
 palak_cheela,पालक चीला
 paneer_cheela,पनीर चीला
 poha_plate,पोहा प्लेट
+poha_plate,Poha
+poha_plate,Kanda poha
 paneer_poha,पनीर पोहा
 punjabi_thali,पंजाबी थाली
 paneer_thali,पनीर थाली
@@ -1064,6 +1068,7 @@ soya_sabji,Soya chunks sabji
 soya_sabji,सोया सब्ज़ी
 soya_sabji,soya bhaji
 soya_sabji,soya sabzi
+soya_sabji,Soyabean ki sabji
 sambar,Sambhar
 sambar,सांभर
 sambar,saambar
@@ -1328,6 +1333,10 @@ tarbooz,तरबूज़
 tarbooz,tharbuj
 ubla_chawal,Cooked rice
 ubla_chawal,उबला चावल
+ubla_chawal,Plain rice
+ubla_chawal,Boiled rice
+ubla_chawal,White rice
+ubla_chawal,Steamed rice
 aloo_tikki,Aloo ki tikki
 aloo_tikki,Potato tikki
 aloo_tikki,आलू टिक्की
@@ -1530,6 +1539,7 @@ kala_chana_sabji,Kala chana sabji
 kala_chana_sabji,Black chickpea curry
 kala_chana_sabji,काला चना
 kala_chana_sabji,Kale chane ki sabji
+kala_chana_sabji,Black chana
 kaddu_sabji,Pumpkin sabji
 kaddu_sabji,कद्दू की सब्ज़ी
 kaddu_sabji,Kaddu sabji

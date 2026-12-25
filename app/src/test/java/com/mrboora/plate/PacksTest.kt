@@ -239,12 +239,16 @@ class PacksTest {
         india()
         val out = listOf(
             "dal", "roti", "chicken", "rice", "chawal", "paneer", "aloo", "milk", "doodh", "chai", "tea", "paratha", "dosa", "idli", "biryani", "rajma", "chole",
-            "samosa", "sabji", "banana", "egg", "anda", "curd", "dahi", "lassi", "poha", "upma", "maggi", "halwa", "gulab jamun", "butter chicken", "palak paneer", "naan", "thali", "khichdi", "curry", "bhindi", "ladyfinger", "okra", "pakora",
+            "samosa", "sabji", "boiled egg", "yogurt", "white rice", "plain rice", "black tea", "banana", "egg", "anda", "curd", "dahi", "lassi", "poha", "upma", "maggi", "halwa", "gulab jamun", "butter chicken", "palak paneer", "naan", "thali", "khichdi", "curry", "bhindi", "ladyfinger", "okra", "pakora",
         ).joinToString("\n") { q -> Packs.search(q).let { h -> "$q [${h.first} of ${h.foods.size}]: " + h.foods.take(9).joinToString(" · ") { it.name + "/" + it.kcalFor(it.servingG).toInt() } } }
         val t = System.nanoTime(); repeat(20) { Packs.search("butter chicken") }
         File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
             .resolve("india_search.txt").writeText("$out\n${(System.nanoTime() - t) / 20_000_000} ms a search\n")
         assertEquals("Butter chicken", names("butter chicken").first())
+        assertTrue(names("rice").take(6).toString(), "Ubla chawal" in names("rice").take(6))
+        // In Canada, India's many chicken dishes wait behind the common ones.
+        assertEquals(0, Packs.search("chicken", abroad = true).first)
+        assertTrue(Packs.search("butter chicken", abroad = true).first > 0)
     }
 
     @Test fun indiasSaltLimit() {
