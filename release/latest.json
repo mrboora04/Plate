@@ -1,11 +1,11 @@
 {
-  "versionCode": 88,
-  "versionName": "2.16.14",
+  "versionCode": 89,
+  "versionName": "2.16.15",
   "notes": [
-    "Tap a dot on the day line: a small pop-up shows what you had, and the line carries on past midnight",
-    "Top of Today is tighter, with the time under the line",
-    "Dhaba meal: search and your usual foods are on top, and rotis are counted"
+    "Vitamins in plain words, by name, or in numbers: you pick once",
+    "One \"How much\" sheet for every food, and a camera that reads labels",
+    "Set your weekdays and days off, and the day's aim follows"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "0fc7c9bcbfd3011c27760f9c65a62df0862e3aa198c4b36425cc97ba64cfa618"
+  "sha256": "56b20757a2875ed2f7375608a0b19d091e7f8cac8bac7b3d9d1a127ec54a36c0"
 }
