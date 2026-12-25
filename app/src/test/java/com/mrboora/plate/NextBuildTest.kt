@@ -154,7 +154,7 @@ class NextBuildTest {
         show { Column(Modifier.padding(top = 40.dp)) { DayLine(foods, now = LocalTime.of(14, 40)) } }
         rule.onNodeWithContentDescription("Dal (lentil curry) and 3 more, 1:05 PM").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Dal, Roti, Basmati rice +1", substring = true).assertExists()
+        listOf("Dal", "Roti", "Basmati rice").forEach { rule.onNodeWithText("\u2022 $it", substring = true).assertExists() }
         rule.onNodeWithText("707", substring = true).assertExists()
         shot("day_line_tip")
         // By hours from today's midnight; one logged for another day than it was typed on has no known time.
