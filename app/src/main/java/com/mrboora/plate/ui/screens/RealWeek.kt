@@ -141,8 +141,8 @@ internal fun TodayAim(w: RealWeek, aim: Int, today: LocalDate, modifier: Modifie
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DayKind(off: Boolean, onPick: (Boolean) -> Unit) = FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-    Text("Today is a", style = MaterialTheme.typography.bodyMedium, color = Plate.colors.muted)
+private fun DayKind(off: Boolean, onPick: (Boolean) -> Unit) = FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text("Today is a", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.bodyMedium, color = Plate.colors.muted)
     FilterChip(!off, { onPick(false) }, label = { Text("Weekday") })
     FilterChip(off, { onPick(true) }, label = { Text("Day off") })
 }

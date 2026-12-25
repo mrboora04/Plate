@@ -1,9 +1,11 @@
 # Notes for the next test build (shown in the Update card on test builds)
 
-- Tap a dot on the day line: a small pop-up shows what you had, and the line carries on past midnight
-- Top of Today is tighter, with the time under the line
-- Dhaba meal: search and your usual foods are on top, and rotis are counted
-- Progress takes less room, and "Your log vs your scale" is a row on the weight card
-- Profile shows the pace your goal date really means
-- What you chose has a ring in the text colour, and "Your grams" is typed in place
-- Search: "dal" comes before dalia, and "dabha" and "paaner" work
+- Vitamins in plain words, by name, or in numbers: you pick once
+- One "How much" sheet for every food, and a camera that reads labels
+- Set your weekdays and days off, and the day's aim follows
+- The dark theme is grey, and each meal has its own light colour
+- Slide between pages, and slide a meal left to remove it
+- Share a delivery order screenshot, or send a dish to someone
+- Old homemade dishes can get their ingredients, so nutrients count them
+- "I ate out" for a dhaba or restaurant dish, more Indian foods and English names
+- "What's in Premium" is one page, from Profile
