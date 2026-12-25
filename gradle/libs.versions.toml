@@ -15,7 +15,7 @@ codeScanner = "16.1.0"
 textRecognition = "19.0.2"
 camera = "1.4.2"
 zxing = "3.5.3"
-listenablefuture = "1.0"
+guava = "33.3.1-android"
 barcodeScanning = "18.3.1"
 work = "2.10.0"
 orgJson = "20240303"
@@ -49,7 +49,7 @@ play-services-text-recognition = { group = "com.google.android.gms", name = "pla
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camera" }
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camera" }
 play-services-barcode-scanning = { group = "com.google.android.gms", name = "play-services-mlkit-barcode-scanning", version.ref = "barcodeScanning" }
-guava-listenablefuture = { group = "com.google.guava", name = "listenablefuture", version.ref = "listenablefuture" }
+guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }

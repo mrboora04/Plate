@@ -106,7 +106,8 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.play.services.barcode.scanning)
     implementation(libs.androidx.camera.view)
-    implementation(libs.guava.listenablefuture)
+    // Already inside the app through Google's libraries; the camera's answers are its futures.
+    implementation(libs.guava)
     implementation(libs.androidx.work.runtime.ktx)
     // Read steps only, with permission (premium "Burn from your real week").
     implementation(libs.androidx.health.connect)
