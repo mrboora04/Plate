@@ -1,6 +1,0 @@
-{"level":3,"use":"personal","core":"to-do list: add a task, tick it off, how many are left","asked":"none","theme":null,"manner":null,"build":"groceries","ideas":[
-{"name":"Blue day list","body":"list, the rows are tear-off tags","move":"tag","holds":"each tag one task, head the count left","own":false,"ground":"#1757AC, #124486, #C4DCFF, dark #11305A","rows":"ring then task words","fit":5},
-{"name":"Plum check keys","body":"list under a large count","move":"digits","holds":"digit the tasks left, rows the tasks","own":false,"ground":"#4B2A6B, #3A1F55, #E6D2FF, dark #2C1840","rows":"ring then task words","fit":4},
-{"name":"Green progress bar","body":"level, a bar fills as tasks are done","move":"level","holds":"bar the share done, rows the tasks","own":false,"ground":"#14573E, #0F4330, #BFF0D8, dark #0C3324","rows":"ring then task words","fit":4},
-{"name":"Plain calm list","body":"list, type and one box","move":"symbol","holds":"words the tasks","own":false,"ground":"#FFFFFF, #EEF0F4, #2F5FD0, dark #16181D","rows":"ring then task words","fit":3,"calm":true}
-]}
