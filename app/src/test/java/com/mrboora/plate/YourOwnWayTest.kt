@@ -127,25 +127,26 @@ class YourOwnWayTest {
         CompositionLocalProvider(LocalNutrientGoals provides goals) { AmountSheet(banana, onDismiss = {}, meal = Meal.SNACK) { _, _ -> } }
     }
 
-    @Test fun askedOnceThenSwitchedOnTheFood() {
+    @Test fun askedOnceAndNoSwitchOnTheFood() {
         food()
         shot("explain_ask")
         tap("Keep it simple")
         gone("How should Plate explain food?")
-        rule.onNodeWithText("Numbers").performScrollTo(); shot("explain_simple")
-        rule.onNodeWithText("Vitamin B6").assertExists()
-        tap("Basics"); shot("explain_basics")
+        rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple")
+        // One way at a time: the other two are picked in Profile, not on the food.
+        gone("Basics"); gone("Numbers")
+        rule.runOnUiThread { Explain.set(app, Explain.Level.BASICS) }; settle(); shot("explain_basics")
         rule.onAllNodesWithText("of a day's worth").onFirst().assertExists()
-        tap("Numbers"); shot("explain_numbers")
+        rule.runOnUiThread { Explain.set(app, Explain.Level.NUMBERS) }; settle(); shot("explain_numbers")
         Explain.level.value = null
         Explain.load(app)
         assertEquals(Explain.Level.NUMBERS, Explain.level.value)
     }
-    @Test fun explainDark() { Explain.level.value = Explain.Level.SIMPLE; food(true); rule.onNodeWithText("Numbers").performScrollTo(); shot("explain_simple_dark") }
+    @Test fun explainDark() { Explain.level.value = Explain.Level.SIMPLE; food(true); rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple_dark") }
     @Test fun explainAskDark() { food(true); shot("explain_ask_dark") }
     @Test fun explainLarge() {
         org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
-        Explain.level.value = Explain.Level.SIMPLE; food(); rule.onNodeWithText("Numbers").performScrollTo(); shot("explain_simple_large")
+        Explain.level.value = Explain.Level.SIMPLE; food(); rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple_large")
     }
     @Test fun withoutPremiumTheLineStays() {
         Premium.on.value = false

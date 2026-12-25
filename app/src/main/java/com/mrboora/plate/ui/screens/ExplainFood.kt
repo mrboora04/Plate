@@ -50,7 +50,7 @@ val LocalNutrientGoals = compositionLocalOf { NutrientGoals.LABEL }
 /** The three tints, from colours the app already has. */
 private fun tints(c: PlateColors) = listOf(c.good, c.carbs, c.water)
 
-/** What's good in this much of a food, said the way the person picked, with the switch under it (board Explain). */
+/** What's good in this much of a food, said the way the person picked once; Profile changes it (board Explain). */
 @Composable
 internal fun FoodExplained(food: FoodItem, amount: Float, modifier: Modifier = Modifier) {
     val c = Plate.colors
@@ -64,15 +64,6 @@ internal fun FoodExplained(food: FoodItem, amount: Float, modifier: Modifier = M
     val level = picked ?: Explain.Level.BASICS
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEachIndexed { i, it -> ItemCard(it, level, tints(c)[i % 3]) }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(24.dp)).background(c.track).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Explain.Level.entries.forEach { l ->
-                Box(
-                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(20.dp)).background(if (l == level) c.card else Color.Transparent)
-                        .selectable(l == level, role = Role.RadioButton) { Explain.set(context, l) },
-                    contentAlignment = Alignment.Center,
-                ) { Text(l.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (l == level) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1) }
-            }
-        }
     }
 }
 

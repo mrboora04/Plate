@@ -1,6 +1,6 @@
 # Notes for the next test build (shown in the Update card on test builds)
 
-- Vitamins in plain words, by name, or in numbers: you pick once
+- Vitamins in plain words, by name, or in numbers: you pick once, and change it in Profile
 - One "How much" sheet for every food, and a camera that reads labels
 - Set your weekdays and days off, and the day's aim follows
 - The dark theme is grey, and each meal has its own light colour

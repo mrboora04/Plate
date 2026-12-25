@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -92,7 +93,7 @@ class AddOneTest {
         if (dark) { com.mrboora.plate.data.Premium.on.value = true; com.mrboora.plate.data.Explain.level.value = com.mrboora.plate.data.Explain.Level.SIMPLE }
         open(pack("arhar_dal"), dark, last = 250f)
         shot("one_dal$name")
-        if (dark) { rule.onNodeWithText("Numbers").performScrollTo(); rule.waitForIdle(); shot("one_dal_explained") }
+        if (dark) { rule.onAllNodes(androidx.compose.ui.test.hasText("A good amount", substring = true) or androidx.compose.ui.test.hasText("Some")).onLast().performScrollTo(); rule.waitForIdle(); shot("one_dal_explained") }
         tap("My katori"); rule.onNodeWithContentDescription("More").performScrollTo().performClick()
         add()
         assertEquals(2f * com.mrboora.plate.data.AmountTiles.bowlGrams(pack("arhar_dal"), Packs.find(pack("arhar_dal").key), 150)!!, logged!!.second, 0.01f)
