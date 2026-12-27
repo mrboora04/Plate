@@ -17,6 +17,17 @@ object HomemadeAmount {
     /** A saved homemade dish: counted in servings of [FoodItem.servingG] grams. */
     fun isHomemade(food: FoodItem): Boolean = food.perItem && food.brand == "Homemade" && food.servingG > 0f
 
+    private val IN_THE_HAND = Regex("""\b(sandwich(es)?|toasts?|burgers?|wraps?|rolls?|rotis?|parathas?|naans?|omelett?e?s?|tacos?|burritos?|quesadillas?|cakes?|cookies|ladd?oos?|shakes?|milkshakes?|smoothies?|lassi|juice|chai|tea|coffee)\b""")
+    private val SPOONED = Regex("""\b(dal|daal|dahl|sabji|sabzi|subzi|curry|curries|soup|stew|rice|salad|khichdi|raita|bowl|meal)\b""")
+
+    /**
+     * Whether a dish is had by the bowl, so your katori is worth offering: not a pizza, a sandwich
+     * or a shake (Boora, Dec 27). "Toast with egg curry" still is.
+     */
+    fun fromABowl(name: String): Boolean = name.lowercase().let { n ->
+        !Regex("""\bpizzas?\b""").containsMatchIn(n) && (SPOONED.containsMatchIn(n) || !IN_THE_HAND.containsMatchIn(n))
+    }
+
     /**
      * How each meal shares a day: the median share over the fully logged days in the last
      * [WINDOW_DAYS] before [today] (a day with an estimated entry isn't fully logged, and neither

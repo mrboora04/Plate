@@ -21,6 +21,15 @@ class HomemadeAmountTest {
         assertTrue(!HomemadeAmount.isHomemade(dish.copy(perItem = false)))
     }
 
+    /** A saved pizza offered "Katori · 70 g" (Boora, Dec 27). */
+    @Test
+    fun noKatoriForAPizza() {
+        val katori = listOf(com.mrboora.plate.data.WaterContainers.Container("Katori", 70, true))
+        fun offered(name: String) = com.mrboora.plate.data.AmountTiles.choices(dish.copy(name = name), katori, home = com.mrboora.plate.data.HomemadeHelp(775f, "Saturday dinner", 50f)).all.any { it.key.startsWith("b:") }
+        for (n in listOf("Party thin crust cheese pizza with paneer & onion & green pepper", "Paneer sandwich", "Banana shake", "Omelette", "Chicken wrap")) assertTrue(n, !offered(n))
+        for (n in listOf("Aloo gajar sabji", "Dal", "Egg curry", "Rice, daal & curd", "Roti & dal")) assertTrue(n, offered(n))
+    }
+
     @Test
     fun fitsWhatsLeftOfTheDay() {
         val s = HomemadeAmount.DEFAULT_SHARES

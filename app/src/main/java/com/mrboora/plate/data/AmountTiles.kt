@@ -168,7 +168,7 @@ object AmountTiles {
 
     private fun homemade(food: FoodItem, help: HomemadeHelp, mine: List<WaterContainers.Container>): Choices {
         val d = Portions.density(food).first
-        val bowls = WaterContainers.bowls(mine).map { b -> ((b.ml * d / 5f).roundToInt() * 5f).let { g -> Tile("b:${b.name}", b.name, "${n(g)} g · yours", g) } }
+        val bowls = (if (HomemadeAmount.fromABowl(food.name)) WaterContainers.bowls(mine) else emptyList()).map { b -> ((b.ml * d / 5f).roundToInt() * 5f).let { g -> Tile("b:${b.name}", b.name, "${n(g)} g · yours", g) } }
         val all = ArrayList<Tile>()
         fun add(t: Tile) { if (all.none { !it.day && same(it.each, t.each) }) all += t }
         help.lastGrams?.let { add(Tile("last", "Same as last time", listOf("${n(it)} g", help.lastWhen).filter(String::isNotBlank).joinToString(" · "), it)) }
