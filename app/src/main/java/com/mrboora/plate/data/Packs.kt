@@ -42,6 +42,8 @@ data class PackFood(
     val addTo: Set<String> = emptySet(),
     /** Where the numbers come from: "lab", "label", "health_canada", or a usual recipe. */
     val from: String = "",
+    /** Whose numbers need a credit line: "cofid" for the UK list behind paneer. See [Sources.credit]. */
+    val credit: String = "",
     /** "dal", "bread", "sweet": the list it was collected in. */
     val category: String = "",
 ) {
@@ -383,7 +385,7 @@ object Packs {
                 ),
                 r["hindi"].orEmpty(), r["english"].orEmpty(), names[id].orEmpty(), serving, grams, drink,
                 r["add_to"].orEmpty().split('|').filter { it.isNotBlank() }.toSet(),
-                r["from"].orEmpty(), r["category"].orEmpty(),
+                r["from"].orEmpty(), r["credit"].orEmpty(), r["category"].orEmpty(),
             )
         }
     }

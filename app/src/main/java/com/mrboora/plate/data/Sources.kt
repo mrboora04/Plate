@@ -83,6 +83,18 @@ object Sources {
         else -> Triple(food.origin, "The numbers come from ${food.origin}.", "Plate uses these numbers as they are.")
     }
 
+    /** A line some numbers must carry by their licence, and the page it links to. */
+    data class Credit(val text: String, val link: String)
+
+    /** Paneer's iron, fibre and vitamins are from the UK's CoFID 2021, so paneer and every dish with it name the licence. */
+    fun credit(food: FoodItem): Credit? = when {
+        food.origin == PACK && Packs.find(food.key)?.credit == "cofid" -> Credit(
+            "Contains public sector information licensed under the Open Government Licence v3.0.",
+            "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        )
+        else -> null
+    }
+
     /** The source in one plain line. */
     fun line(food: FoodItem): String? = when {
         food.origin == "Label" -> "From the label · added by you"

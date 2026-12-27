@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.onNodeWithText
@@ -331,6 +332,31 @@ class PacksTest {
             { null }, { _, _, _ -> }, {}, {}, { f, g -> logged = f to g }, {},
             onAddWith = { plain, f, g -> kept = plain; logged = f to g }, startQuery = text,
         )
+    }
+
+    /** The licence of paneer's numbers (UK CoFID) asks for a line: behind the @ of paneer and every dish with it. */
+    private fun credit(dark: Boolean, name: String) {
+        india()
+        fun food(id: String) = Packs.state.value.foods.first { it.id == id }.food
+        listOf("paneer_plain", "matar_paneer", "sandesh", "punjabi_thali").forEach { assertTrue(it, com.mrboora.plate.data.Sources.credit(food(it)) != null) }
+        listOf("kheer", "doodh_toned", "aloo_sabji").forEach { assertTrue(it, com.mrboora.plate.data.Sources.credit(food(it)) == null) }
+        search("matar paneer", dark)
+        waitFor("Matar paneer")
+        rule.onAllNodesWithText("@india").onFirst().performClick()
+        waitFor("Open Government Licence v3.0")
+        shot("packs_credit$name")
+    }
+    @Test fun paneerNamesItsLicence() = credit(false, "")
+    @Test fun paneerNamesItsLicenceDark() = credit(true, "_dark")
+
+    @Test fun paneerHasItsIronAndFibre() {
+        india()
+        val paneer = Packs.state.value.foods.first { it.id == "matar_paneer" }.food
+        // Everything a dhaba meal's "No info" was about.
+        assertTrue(paneer.micros.toString(), paneer.micros.size >= 12)
+        val dhaba = runBlocking { com.mrboora.plate.ui.screens.dhabaPlate(emptyMap()) { null } }
+        assertEquals(listOf("Matar paneer"), dhaba.rows.map { it.label })
+        assertEquals(paneer, dhaba.rows.single().food)
     }
 
     private fun openSaag(dark: Boolean, name: String) {

@@ -245,6 +245,13 @@ private fun WhoAdded(food: FoodItem, mark: String) {
         Text(title, style = PosterType.section)
         Text(how, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyLarge)
         Text(check, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyLarge)
+        com.mrboora.plate.data.Sources.credit(food)?.let { credit ->
+            val link = androidx.compose.ui.text.LinkAnnotation.Url(credit.link, androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)))
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString { pushLink(link); append(credit.text); pop() },
+                Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted,
+            )
+        }
         WideButton("Got it") { open = false }
     }
 }
