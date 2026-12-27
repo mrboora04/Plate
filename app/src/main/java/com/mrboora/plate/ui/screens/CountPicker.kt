@@ -100,7 +100,7 @@ internal fun CountPicker(
         if (!kind.pizza && now > CountedDish.MANY) CheckNumber("${CountedDish.say(kind, now)} at once?", "That is a lot for one meal. Check the number before you add it.")
         if (open) {
             FlowRow(Modifier.padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CountedDish.others(kind, whole).forEach { (name, n) -> Pill(name, n == now) { onPick(null, n) } }
+                CountedDish.others(kind, whole).forEach { (name, n) -> Pill(name, n == now && choices.tiles.none { it.key == picked }) { onPick(null, n) } }
             }
             if (kind.pizza) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (whole != null) "The whole pizza is $whole slices" else "How many slices is the whole pizza?", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.muted)

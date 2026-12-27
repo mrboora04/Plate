@@ -37,6 +37,7 @@ object Sources {
      */
     fun numbersLine(food: FoodItem): String? = when {
         food.origin == "Label" -> "From the label"
+        food.source == FoodItem.Source.CUSTOM && CountedDish.ordered(food.name, food.brand) -> "Plate's estimate"
         food.source == FoodItem.Source.CUSTOM -> "Your recipe"
         food.origin == PACK -> "Estimate, not checked yet"
         food.isEstimate || food.origin == PLATE -> "Plate's estimate"

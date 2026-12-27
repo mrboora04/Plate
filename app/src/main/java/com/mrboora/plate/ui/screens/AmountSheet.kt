@@ -198,8 +198,6 @@ internal fun AmountSheet(
     // Asked once, when the pizza is opened to add; after that it's behind "Other amounts".
     var askWhole by remember(food, counted) { mutableStateOf(counted?.pizza == true && known == null && editing == null) }
     var askFrom by remember(food) { mutableStateOf(false) }
-    if (askWhole) WholePizzaSheet(whole, guessed = known == null, onDismiss = { askWhole = false }) { CountedDish.setWhole(context, food, it); askWhole = false }
-    if (askFrom) WhereFromSheet(ordered, onDismiss = { askFrom = false }) { CountedDish.setOrdered(context, food, it); askFrom = false }
     val body: @Composable ColumnScope.() -> Unit = {
         Text(if (milk && kinds != null) "Milk" else chosen.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         sourceLine(chosen, pack?.let { listOf(it.hindi, it.english).filter(String::isNotBlank).joinToString(", ") }).takeIf { it.isNotBlank() }?.let {
@@ -296,6 +294,9 @@ internal fun AmountSheet(
     else ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().imePadding().padding(bottom = 14.dp), content = body)
     }
+    // After the sheet, so they open on top of it.
+    if (askWhole) WholePizzaSheet(whole, guessed = known == null, onDismiss = { askWhole = false }) { CountedDish.setWhole(context, food, it); askWhole = false }
+    if (askFrom) WhereFromSheet(ordered, onDismiss = { askFrom = false }) { CountedDish.setOrdered(context, food, it); askFrom = false }
 }
 
 /** Under the name: a pack food's Hindi and English names, a brand, a beer's strength, or who measured it. */
