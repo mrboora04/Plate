@@ -129,7 +129,7 @@ internal fun UsualTimeBubble(
                                 style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Text("${e.kcal.roundToInt()}", style = PosterType.number)
+                        Text("%,d".format(e.kcal.roundToInt()), style = PosterType.number)
                         PlusOrDone(e.name, e.id in added) { onAdd(f, e.id !in added); added = if (e.id in added) added - e.id else added + e.id }
                     }
                 }

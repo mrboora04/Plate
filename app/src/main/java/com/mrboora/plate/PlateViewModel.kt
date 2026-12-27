@@ -203,7 +203,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun shelfFoods(groups: Set<String>): List<FoodItem> = withContext(Dispatchers.Default) { canadian.inGroups(groups) }
 
     val profileState: StateFlow<ProfileState> = dao.profile()
-        .map<Profile?, ProfileState> { ProfileState.Ready(it) }
+        .map<Profile?, ProfileState> { p -> ProfileState.Ready(p?.copy(waterGoalMl = com.mrboora.plate.data.WaterContainers.roundGoal(p.waterGoalMl))) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ProfileState.Loading)
 
     private val _day = MutableStateFlow(today())
@@ -722,7 +722,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val lower = local.flatMap { it.foods.drop(it.first) }.filter { seen.add(it.key) }
         val common = com.mrboora.plate.data.Spelling.fullNameOnly(searchCommon(q, variants, seen), q)
         val rest = com.mrboora.plate.data.Packs.withoutTwins(common, top + lower)
-        return top + rest.take(PACK_AFTER) + lower + rest.drop(PACK_AFTER)
+        return com.mrboora.plate.data.Packs.plainFirst(q, top, top + rest.take(PACK_AFTER) + lower + rest.drop(PACK_AFTER))
     }
 
     private suspend fun searchCommon(q: String, variants: List<String>, seen: HashSet<String>): List<FoodItem> {

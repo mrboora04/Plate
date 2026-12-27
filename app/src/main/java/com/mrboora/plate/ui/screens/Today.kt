@@ -637,7 +637,7 @@ private fun MealsCard(
                 }
                 Column(Modifier.weight(1f).clickable { if (slid != null) slid = null else editing = e }) {
                     MenuLine(
-                        com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
+                        com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), "%,d".format(e.kcal.roundToInt()), numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
                         background = glow.compositeOver(tint),
                     )
                     val brand = if (e.brand.isNotBlank() && e.brand != com.mrboora.plate.data.Sources.PLATE_LIST) "${com.mrboora.plate.data.CountedDish.brand(e.name, e.brand)} · " else ""
@@ -756,7 +756,7 @@ private fun AmountDialog(entry: FoodEntry, onDismiss: () -> Unit, onSave: (Float
                 val preview = amount?.let { entry.withAmount(it) }
                 if (preview != null) {
                     Text(
-                        "${preview.kcal.roundToInt()} kcal",
+                        "%,d kcal".format(preview.kcal.roundToInt()),
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp),
                     )
                 }

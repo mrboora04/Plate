@@ -294,13 +294,14 @@ class YourOwnWayTest {
         tap("steps today"); has("about 8,000 a day, from the last 28 days"); has("No more weekday and day off"); gone("Most days you are"); shot("regular_sheet_on")
         rule.onNodeWithText("Steps from your phone").performClick(); settle()
         assertFalse(setup.stepsOn)
-        tap("Active work"); assertEquals(1.6f, setup.level!!, 0f); has("the same every day"); shot("regular_sheet_off")
+        tap("Active work"); assertEquals(1.6f, setup.level!!, 0f); gone("the same every day"); shot("regular_sheet_off")
     }
     @Test fun stepsCardDark() { steps(6_400); profile(true); card("steps today"); shot("regular_card_dark"); tap("steps today"); shot("regular_sheet_on_dark") }
     @Test fun stepsCardNoActiveDay() { steps(6_400, last = null); profile(); card("steps today"); assertTrue(rule.onAllNodesWithText("last active day", substring = true).fetchSemanticsNodes().isEmpty()); shot("regular_card_no_active") }
     @Test fun stepsCardOff() { setup = WeekBurn.Setup(); profile(); card("Steps are off"); has("Tap to turn them on"); shot("regular_card_off") }
     @Test fun stepsCardLarge() { large(); steps(6_400); profile(); card("steps today"); shot("regular_card_large"); tap("steps today"); shot("regular_sheet_on_large") }
-    @Test fun fewDaysOfSteps() { steps(6_400, usual = null, last = null); profile(); card("steps today"); tap("steps today"); has("needs 4 days of steps"); has("Most days you are"); shot("regular_sheet_few") }
+    @Test fun fewDaysOfSteps() { steps(6_400, usual = null, last = null); profile(); card("steps today"); tap("steps today"); has("needs 4 days of steps first. Pick one for now"); has("Most days you are"); shot("regular_sheet_few")
+        tap("On my feet"); has("so your answer counts for now"); shot("regular_sheet_few_picked") }
 
     @Test fun howFoodIsExplainedIsInProfile() {
         profile()

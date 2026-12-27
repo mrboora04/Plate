@@ -165,11 +165,12 @@ object WeekBurn {
         val stepsLine: String get() = when {
             !allowed -> "Off \u00b7 tell Plate how active you usually are"
             usual != null -> "On \u00b7 about ${about(usual!!)} a day, from the last $STEP_DAYS days"
+            setup.level == null -> "On \u00b7 needs $MIN_STEP_DAYS days of steps first. Pick one for now"
             else -> "On \u00b7 needs $MIN_STEP_DAYS days of steps, so your answer counts for now"
         }
         /** The person's answer counts: steps are off, or there aren't enough days yet. */
         val answerCounts: Boolean get() = !allowed || (now != null && usual == null)
-        val usualLine: String get() = usual?.let { "about ${about(it)} steps" } ?: "the same every day"
+        val usualLine: String? get() = usual?.let { "about ${about(it)} steps" }
         /** The level behind the regular aim, for "Daily target"; null when it's the profile's own. */
         val levelName: String? get() = if (!setup.answered) null else
             regularFactor(setup, profile.activity.factor, read?.usual).let { f -> Level.entries.firstOrNull { it.factor == f }?.label }

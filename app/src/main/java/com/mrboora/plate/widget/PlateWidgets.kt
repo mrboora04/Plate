@@ -116,7 +116,7 @@ internal fun stateFlow(context: Context): Flow<WidgetState> {
         }
         val eaten = entries.sumOf { it.kcal.toDouble() }.roundToInt()
         WidgetState(
-            waterMl = water?.ml ?: 0, waterGoal = profile?.waterGoalMl ?: 2000,
+            waterMl = water?.ml ?: 0, waterGoal = WaterContainers.roundGoal(profile?.waterGoalMl ?: 2000),
             kcalLeft = targets?.let { it.kcal - eaten }, kcalTarget = targets?.kcal,
             buttons = WaterContainers.buttons(context).take(2),
             units = com.mrboora.plate.data.Units.load(context),

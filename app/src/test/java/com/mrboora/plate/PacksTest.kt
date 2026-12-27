@@ -80,6 +80,16 @@ class PacksTest {
     }
     private fun names(q: String) = Packs.search(q).foods.map { it.name }
 
+    @Test fun theEverydayFoodTypedGoesFirst() {
+        fun food(name: String, brand: String = "") = com.mrboora.plate.data.FoodItem(name, brand, kcal100 = 89f, protein100 = 1f, carbs100 = 22f, fat100 = 0f)
+        val kela = food("Kela", "India"); val dq = food("Banana", "Dairy Queen"); val plain = food("Banana"); val skin = food("Banana skin")
+        assertEquals(listOf(plain, kela, dq, skin), Packs.plainFirst("banana", listOf(kela), listOf(kela, dq, plain, skin)))
+        // Your place's own food with that very name stays on top, and nothing moves for other words.
+        val mine = food("Banana", "India")
+        assertEquals(listOf(mine, plain), Packs.plainFirst("Banana", listOf(mine), listOf(mine, plain)))
+        assertEquals(listOf(kela, plain), Packs.plainFirst("kela", listOf(kela), listOf(kela, plain)))
+    }
+
     @Test fun dalIsNotDalia() {
         haryana()
         val found = Packs.search("dal")

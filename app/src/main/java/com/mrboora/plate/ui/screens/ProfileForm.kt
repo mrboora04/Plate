@@ -106,7 +106,7 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     val weightN = same(weight, initial?.weightKg) { u.weightValue(it).clean() } ?: weight.toNumber()?.let(u::kgFrom)
     val goalN = if (goal == Goal.MAINTAIN && goalWeight.isBlank()) weightN
     else same(goalWeight, initial?.goalWeightKg) { u.weightValue(it).clean() } ?: goalWeight.toNumber()?.let(u::kgFrom)
-    val waterN = same(water, initial?.waterGoalMl) { u.volumeValue(it).clean() } ?: water.toNumber()?.let(u::mlFrom)
+    val waterN = same(water, initial?.waterGoalMl) { u.volumeValue(it).clean() } ?: water.toNumber()?.let(u::mlFrom)?.let(com.mrboora.plate.data.WaterContainers::roundGoal)
 
     // The same limits whatever the units, said in the user's units.
     val weightRange = "${u.weight(30f)}–${u.weight(350f)}"

@@ -453,7 +453,7 @@ private fun PlatePicker(rows: MutableList<MealRow>, search: suspend (String) -> 
                     ) {
                         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
                             Text(plateName(f), style = MaterialTheme.typography.bodyLarge)
-                            Text("${f.servingLabel.ifBlank { "${gramsText(usualOf(f))} g" }}, about ${f.kcalFor(usualOf(f)).roundToInt()} kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                            Text("${f.servingLabel.ifBlank { "${gramsText(usualOf(f))} g" }}, about ${"%,d".format(f.kcalFor(usualOf(f)).roundToInt())} kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
                         Box(Modifier.size(30.dp).background(c.accent, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { Text("+", style = MaterialTheme.typography.titleMedium, color = c.onAccent) }
                     }

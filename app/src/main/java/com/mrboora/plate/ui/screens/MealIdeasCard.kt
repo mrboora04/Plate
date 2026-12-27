@@ -448,7 +448,7 @@ private fun FavSheet(meal: Meal, hooks: IdeaHooks, version: Int, onSaved: () -> 
                         FilledTonalIconButton({ amounts[i] = amounts[i] + step }, Modifier.size(48.dp)) { Text("+", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { contentDescription = "More" }) }
                     }
                 }
-                Text("Adds up to ≈ ${parts.sumOf { it.kcal.toDouble() }.roundToInt()} kcal", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                Text("Adds up to ≈ ${"%,d".format(parts.sumOf { it.kcal.toDouble() }.roundToInt())} kcal", style = MaterialTheme.typography.bodyMedium, color = c.muted)
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Keep in your top 3", style = MaterialTheme.typography.titleMedium)
@@ -485,7 +485,7 @@ private fun FavRow(idea: MealIdeas.Idea, pinned: Boolean, onEdit: () -> Unit, on
                     modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(10.dp)).background(c.track).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
-            Text("${MealIdeas.line(idea.usual)} · ≈ ${idea.kcal(idea.usual).roundToInt()} kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            Text("${MealIdeas.line(idea.usual)} · ≈ ${"%,d".format(idea.kcal(idea.usual).roundToInt())} kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
         Spacer(Modifier.width(8.dp))
         androidx.compose.material3.OutlinedButton(onEdit, Modifier.heightIn(min = 48.dp)) { Text("Edit") }

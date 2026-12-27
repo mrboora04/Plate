@@ -248,6 +248,17 @@ object Packs {
         return rest.filterNot { it.brand == RestaurantFoods.BOWL_DISHES && plain(it.name) in names }
     }
 
+    /**
+     * The everyday food whose whole name was typed goes first: "banana" is Banana, before India's Kela
+     * (Banana in English) and a restaurant's banana. Unless your place's own food has that very name.
+     */
+    fun plainFirst(query: String, mine: List<FoodItem>, all: List<FoodItem>): List<FoodItem> {
+        val q = plain(query)
+        if (mine.any { plain(it.name) == q }) return all
+        val food = all.firstOrNull { it.brand.isBlank() && plain(it.name) == q } ?: return all
+        return listOf(food) + all.filter { it !== food }
+    }
+
     /** [abroad]: outside India, the whole country's foods come after the common ones, unless that's the very name typed. */
     fun search(query: String, abroad: Boolean = false): Hits {
         val q = plain(query)

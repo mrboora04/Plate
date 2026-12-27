@@ -700,7 +700,7 @@ private fun RequestsList(
                             if (food.brand.isNotBlank() && !com.mrboora.plate.data.Sources.platesOwn(food)) Text(food.brand, style = MaterialTheme.typography.bodyMedium, color = c.muted)
                             val (usualLabel, g) = com.mrboora.plate.data.Portions.usual(food)
                             Row(verticalAlignment = Alignment.Bottom) {
-                                Text("${if (food.isEstimate) "≈" else ""}${food.kcalFor(com.mrboora.plate.data.Portions.weight(food, g)).roundToInt()}", style = PosterType.number)
+                                Text("${if (food.isEstimate) "≈" else ""}${"%,d".format(food.kcalFor(com.mrboora.plate.data.Portions.weight(food, g)).roundToInt())}", style = PosterType.number)
                                 Text(" KCAL", style = PosterType.index, color = c.muted, modifier = Modifier.padding(bottom = 3.dp))
                             }
                             Text(

@@ -167,7 +167,7 @@ internal fun RegularDayBody(d: RegularDay) {
     Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text("Regular day", style = MaterialTheme.typography.bodySmall, color = c.muted)
         Text("${WeekBurn.num(s.aims.regular.kcal)} kcal", style = PosterType.number)
-        Text(s.usualLine, style = MaterialTheme.typography.bodySmall, color = c.muted)
+        s.usualLine?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
     }
     Text("The same every day. No more weekday and day off.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 12.dp))
 }
