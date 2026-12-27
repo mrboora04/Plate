@@ -45,6 +45,7 @@ object Yours {
     fun say(food: FoodItem, amount: Float): String {
         val (label, usual) = Portions.usual(food)
         return when {
+            CountedDish.of(food) != null -> CountedDish.say(CountedDish.of(food)!!, amount)
             HomemadeAmount.isHomemade(food) -> "${(amount * food.servingG).roundToInt()} g"
             abs(usual - amount) < 0.01f -> label
             Portions.isDrink(food) && !food.perItem -> if (amount == 250f) "1 cup · 250 ml" else "${amount.roundToInt()} ml"

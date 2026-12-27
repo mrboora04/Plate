@@ -132,8 +132,8 @@ fun ProfileScreen(
     /** Foods I don't eat (premium); null hides its row. */
     avoid: Set<String>? = null,
     onAvoid: (Set<String>) -> Unit = {},
-    /** "Burn from your real week" (premium); null hides its row. */
-    week: RealWeek? = null,
+    /** Regular day and steps (premium, board IrregularDay); null hides the steps card. */
+    regular: RegularDay? = null,
 ) {
     val c = Plate.colors
     val u = LocalUnits.current
@@ -186,10 +186,11 @@ fun ProfileScreen(
             }
         }
 
+        if (regular != null) item { StepsCard(regular.state, side) { sheet = Popup.REGULAR } }
+
         item {
             val rows = buildList {
                 add(Triple("Daily target", "%,d kcal".format(targets.kcal), Popup.TARGET))
-                if (week != null) add(Triple("Your real week", if (week.setup.answered) week.aims else "Not set", Popup.WEEK))
                 add(Triple("Your foods", packs.summary, Popup.FOODS))
                 if (avoid != null) {
                     add(Triple("Foods I don't eat", dontEatLine(avoid), Popup.AVOID))
@@ -215,7 +216,7 @@ fun ProfileScreen(
             }
             PlateCard(side, padding = 0.dp) {
                 rows.forEachIndexed { i, (label, value, opens) ->
-                    OpenRow(label, value, last = i == rows.lastIndex, washed = washed == opens, below = opens == Popup.WEEK && week?.setup?.answered == true) { before = opens to value; sheet = opens }
+                    OpenRow(label, value, last = i == rows.lastIndex, washed = washed == opens) { before = opens to value; sheet = opens }
                 }
             }
         }
@@ -254,14 +255,14 @@ fun ProfileScreen(
         Popup.FORECAST -> if (forecast != null) ProfileSheet("Forecast", close) {
             ForecastBody(profile, currentKg, targets.kcal, forecast)
         }
-        Popup.TARGET -> ProfileSheet("Daily target", close) { TargetBody(profile, targets, burnFactor, onUndoBurn, u) }
+        Popup.TARGET -> ProfileSheet("Daily target", close) { TargetBody(profile, targets, burnFactor, onUndoBurn, u, regular?.state?.levelName ?: profile.activity.label) }
         Popup.FOODS -> ProfileSheet("Your foods", close) {
             CountryChoice(country, phoneCountry, extraCountry, packs.canada, onCountry, onExtraCountry)
             Spacer(Modifier.height(18.dp))
             YourFoodsChoices(packs, onAddPlace, onRemovePlace, onCanada, setOf(country, extraCountry))
         }
         Popup.AVOID -> if (avoid != null) ProfileSheet("Foods I don't eat", close) { FoodsIDontEatChoices(avoid, onAvoid) }
-        Popup.WEEK -> if (week != null) ProfileSheet("Your real week", close) { RealWeekBody(week) }
+        Popup.REGULAR -> if (regular != null) ProfileSheet("Your regular day", close) { RegularDayBody(regular) }
         Popup.EXPLAIN -> ProfileSheet("How food is explained", close) {
             ExplainChoices(com.mrboora.plate.data.Explain.level.value) { com.mrboora.plate.data.Explain.set(context, it) }
         }
@@ -306,7 +307,7 @@ fun ProfileScreen(
 }
 
 /** Profile's pop-ups, one open at a time. */
-private enum class Popup { FORECAST, TARGET, FOODS, AVOID, WEEK, EXPLAIN, SELFIES, UNITS, NUMBERS, REQUESTS, MORE, DATA }
+private enum class Popup { FORECAST, TARGET, FOODS, AVOID, REGULAR, EXPLAIN, SELFIES, UNITS, NUMBERS, REQUESTS, MORE, DATA }
 
 /** How long a changed row stays lit. */
 private const val WASH_MS = 1_400L
@@ -384,11 +385,11 @@ private fun GoalCard(
 
 /** How the daily target is set. */
 @Composable
-private fun TargetBody(profile: Profile, targets: Targets, burnFactor: Float, onUndoBurn: () -> Unit, u: Units.Prefs) {
+private fun TargetBody(profile: Profile, targets: Targets, burnFactor: Float, onUndoBurn: () -> Unit, u: Units.Prefs, level: String) {
     val c = Plate.colors
     SheetLine("Resting energy", "%,d kcal".format(targets.bmr))
     // Applied by the person from "your log vs your scale"; undo goes back to the formula.
-    SheetLine("× ${profile.activity.label.lowercase()}", "%,d kcal".format((targets.tdee / burnFactor).roundToInt()))
+    SheetLine("× ${level.lowercase()}", "%,d kcal".format((targets.tdee / burnFactor).roundToInt()))
     if (burnFactor != 1f) {
         SheetLine("Your log vs your scale (${com.mrboora.plate.data.BurnFactor.percentText(burnFactor)})", "%,d kcal".format(targets.tdee))
         TextButton(onUndoBurn, contentPadding = PaddingValues(0.dp)) { Text("Undo, use Plate's formula") }
@@ -699,7 +700,7 @@ private fun RequestsList(
                             if (food.brand.isNotBlank() && !com.mrboora.plate.data.Sources.platesOwn(food)) Text(food.brand, style = MaterialTheme.typography.bodyMedium, color = c.muted)
                             val (usualLabel, g) = com.mrboora.plate.data.Portions.usual(food)
                             Row(verticalAlignment = Alignment.Bottom) {
-                                Text("${if (food.isEstimate) "≈" else ""}${food.kcalFor(com.mrboora.plate.data.Portions.weight(food, g)).roundToInt()}", style = PosterType.number)
+                                Text("${if (food.isEstimate) "≈" else ""}${"%,d".format(food.kcalFor(com.mrboora.plate.data.Portions.weight(food, g)).roundToInt())}", style = PosterType.number)
                                 Text(" KCAL", style = PosterType.index, color = c.muted, modifier = Modifier.padding(bottom = 3.dp))
                             }
                             Text(

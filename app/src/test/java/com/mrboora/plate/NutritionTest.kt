@@ -404,6 +404,8 @@ class NutritionTest {
         assertEquals(listOf("+ Glass 250 ml", "+ Bottle 500 ml", "½ Bottle"), W.buttons(W.defaults).map { it.label })
         // Drops: one per 250 ml of the goal, shared by the app and the widgets.
         assertEquals(12, W.drops(3000)); assertEquals(5, W.filledDrops(1250)); assertEquals(16, W.drops(9000)); assertEquals(1, W.drops(100))
+        // 67.6 fl oz is 1,999 ml: a 2,000 ml goal with 8 drops. A goal really in between stays.
+        assertEquals(2000, W.roundGoal(1999)); assertEquals(8, W.drops(1999)); assertEquals(1893, W.roundGoal(1893)); assertEquals(2400, W.roundGoal(2400))
     }
 
     @Test

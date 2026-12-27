@@ -14,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -32,6 +34,7 @@ import com.mrboora.plate.data.Explain
 import com.mrboora.plate.data.FoodEntry
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Goal
+import com.mrboora.plate.data.HealthSteps
 import com.mrboora.plate.data.HomemadeHelp
 import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.Micro
@@ -49,11 +52,9 @@ import com.mrboora.plate.ui.screens.LocalRebuild
 import com.mrboora.plate.ui.screens.MealRow
 import com.mrboora.plate.ui.screens.PremiumInfo
 import com.mrboora.plate.ui.screens.ProfileScreen
-import com.mrboora.plate.ui.screens.RealWeek
+import com.mrboora.plate.ui.screens.RegularDay
 import com.mrboora.plate.ui.screens.Rebuild
 import com.mrboora.plate.ui.screens.RebuildDishScreen
-import com.mrboora.plate.ui.screens.StepsAsk
-import com.mrboora.plate.ui.screens.TodayAim
 import com.mrboora.plate.ui.screens.TodayScreen
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PlateTheme
@@ -73,7 +74,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
-/** Boards Explain, Feel, RebuildMix, RealWeek and PremiumInfo (Boora's OKs, Dec 25). */
+/** Boards Explain, Feel, RebuildMix and PremiumInfo (Boora's OKs, Dec 25) and IrregularDay (Dec 27). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
@@ -127,25 +128,33 @@ class YourOwnWayTest {
         CompositionLocalProvider(LocalNutrientGoals provides goals) { AmountSheet(banana, onDismiss = {}, meal = Meal.SNACK) { _, _ -> } }
     }
 
-    @Test fun askedOnceThenSwitchedOnTheFood() {
+    @Test fun askedOnceAndNoSwitchOnTheFood() {
         food()
         shot("explain_ask")
         tap("Keep it simple")
         gone("How should Plate explain food?")
-        rule.onNodeWithText("Numbers").performScrollTo(); shot("explain_simple")
-        rule.onNodeWithText("Vitamin B6").assertExists()
-        tap("Basics"); shot("explain_basics")
+        rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple")
+        // One way at a time: the other two are picked in Profile, not on the food.
+        gone("Basics"); gone("Numbers")
+        rule.runOnUiThread { Explain.set(app, Explain.Level.BASICS) }; settle(); shot("explain_basics")
         rule.onAllNodesWithText("of a day's worth").onFirst().assertExists()
-        tap("Numbers"); shot("explain_numbers")
+        rule.runOnUiThread { Explain.set(app, Explain.Level.NUMBERS) }; settle(); shot("explain_numbers")
         Explain.level.value = null
         Explain.load(app)
         assertEquals(Explain.Level.NUMBERS, Explain.level.value)
     }
-    @Test fun explainDark() { Explain.level.value = Explain.Level.SIMPLE; food(true); rule.onNodeWithText("Numbers").performScrollTo(); shot("explain_simple_dark") }
+    @Test fun closingTheQuestionIsNotAnAnswer() {
+        food()
+        val dismiss = androidx.compose.ui.semantics.SemanticsActions.Dismiss
+        rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(dismiss)).onLast().performSemanticsAction(dismiss); settle()
+        gone("How should Plate explain food?")
+        assertEquals(null, Explain.level.value)
+    }
+    @Test fun explainDark() { Explain.level.value = Explain.Level.SIMPLE; food(true); rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple_dark") }
     @Test fun explainAskDark() { food(true); shot("explain_ask_dark") }
     @Test fun explainLarge() {
         org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
-        Explain.level.value = Explain.Level.SIMPLE; food(); rule.onNodeWithText("Numbers").performScrollTo(); shot("explain_simple_large")
+        Explain.level.value = Explain.Level.SIMPLE; food(); rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple_large")
     }
     @Test fun withoutPremiumTheLineStays() {
         Premium.on.value = false
@@ -207,76 +216,111 @@ class YourOwnWayTest {
     @Test fun potOfIngredients() = pot(false, "old_dish_pot")
     @Test fun potOfIngredientsDark() = pot(true, "old_dish_pot_dark")
 
-    // ---- Burn from your real week
+    // ---- Regular day / Irregular day
 
-    private val me = Profile(name = "Vishal", sex = Sex.MALE, age = 28, heightCm = 175f, weightKg = 80f, goalWeightKg = 75f, activity = Activity.LIGHT, goal = Goal.LOSE, paceKgPerWeek = 0.5f)
-    private var setup by mutableStateOf(WeekBurn.Setup())
-    private var asked = 0
-    private fun aim(f: Float?) = Nutrition.targets(me, 1f, f ?: me.activity.factor).kcal
-    private fun week() = RealWeek(setup, aim(setup.workdayFactor), aim(setup.dayOffFactor), null, { setup = it }, { setup = setup.copy(stepsOn = it) }, { asked++ })
-    private fun profile(dark: Boolean = false) = show(dark) { ProfileScreen(me, Nutrition.targets(me), 80f, 84f, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, avoid = emptySet(), week = week()) }
-    private fun row(text: String) { rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text)); tap(text) }
-
-    @Test fun theWeekIsSetInProfile() {
-        profile()
-        row("Your real week"); shot("week_setup")
-        rule.onAllNodesWithText("Mostly sitting").onFirst().performScrollTo().performClick(); settle()
-        rule.onAllNodesWithText("Active work")[1].performScrollTo().performClick(); settle()
-        assertEquals(1.2f, setup.workdayFactor!!, 0f); assertEquals(1.6f, setup.dayOffFactor!!, 0f)
-        rule.onNodeWithText("Not now").performScrollTo().performClick(); settle()
-        assertEquals(1, asked); gone("Use steps from your phone?")
-        shot("week_setup_done")
-        rule.onNodeWithContentDescription("Close").performClick(); settle()
-        shot("week_profile")
-        row("Your real week"); shot("week_set")
-        tap("Steps from your phone"); assertTrue(setup.stepsOn)
-        rule.onNodeWithText("needs 4 of each kind of day", substring = true).assertExists()
+    private val me = Profile(name = "Vishal", sex = Sex.MALE, age = 28, heightCm = 180f, weightKg = 107f, goalWeightKg = 100f, activity = Activity.LIGHT, goal = Goal.LOSE, paceKgPerWeek = 1f)
+    private val now = LocalDate.now().toEpochDay()
+    private var setup by mutableStateOf(WeekBurn.Setup(stepsOn = true))
+    private var read by mutableStateOf<HealthSteps.Read?>(null)
+    private var who by mutableStateOf(me)
+    private var allows = 0
+    private var checks = 0
+    private fun steps(n: Long, usual: Int? = 8_000, last: WeekBurn.Active? = WeekBurn.Active(now - 2, 17_400)) { read = HealthSteps.Read(now, usual, n, last) }
+    private fun state() = WeekBurn.DayState(setup, read, WeekBurn.aims(who, 1f, setup, read, now), who, now)
+    private fun regular() = RegularDay(
+        state(), { setup = setup.copy(irregular = if (it) now else null) }, { setup = setup.copy(stepsOn = it) }, { setup = setup.copy(level = it) },
+        { allows++ }, { checks++ }, {},
+    )
+    private fun entry(meal: Meal, name: String, kcal: Float, i: Int) = FoodEntry(i.toLong(), today.toEpochDay(), meal, name, "", 200f, kcal, 12f, 40f, 9f, createdAt = System.currentTimeMillis() + i)
+    private fun todayPage(dark: Boolean = false) = show(dark) {
+        val r = regular()
+        TodayScreen(
+            who, r.state.aims.today, today.toEpochDay(),
+            listOf(entry(Meal.BREAKFAST, "Poha", 260f, 1), entry(Meal.LUNCH, "Dal and rice", 449f, 2), entry(Meal.SNACK, "Banana", 107f, 3), entry(Meal.DINNER, "Sarson ka saag, roti", 469f, 4)),
+            1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, regular = r,
+        )
     }
-    @Test fun theWeekDark() { setup = WeekBurn.Setup(workdayFactor = 1.2f, dayOffFactor = 1.6f); profile(true); row("Your real week"); shot("week_set_dark") }
+    private fun large() = org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
+    private fun has(text: String) = rule.onNodeWithText(text, substring = true).assertExists()
+
+    @Test fun theChipTurnsTheDayIrregular() {
+        steps(1_200); todayPage(); shot("irregular_regular")
+        tap("Regular day"); has("Off \u00b7 today is a regular day"); has("until midnight"); shot("irregular_sheet_off")
+        rule.onNodeWithText("Off \u00b7", substring = true).performClick(); settle()
+        assertEquals(now, setup.irregular); has("once you pass your usual steps"); shot("irregular_sheet_morning")
+        val before = state().aims.today
+        steps(17_400); settle()
+        has("17,400"); has("usual 8,000"); has("already includes the extra steps (estimate)"); has("lifting or carrying"); shot("irregular_sheet_extra")
+        val after = state().aims.today
+        assertTrue(after.kcal > before.kcal); assertEquals(before.proteinG, after.proteinG)
+        rule.onNodeWithText("On until midnight").performClick(); settle()
+        assertNull(setup.irregular); has("You are past your usual steps")
+        shot("irregular_sheet_past")
+    }
+    @Test fun chipIrregular() { setup = setup.copy(irregular = now); steps(17_400); todayPage(); has("Irregular day"); shot("irregular_on") }
+    @Test fun chipIrregularDark() { setup = setup.copy(irregular = now); steps(17_400); todayPage(true); shot("irregular_on_dark"); tap("Irregular day"); shot("irregular_sheet_extra_dark") }
+    @Test fun chipAsks() { steps(14_200); todayPage(); has("Irregular day?"); shot("irregular_ask") }
+    @Test fun chipAsksDark() { steps(14_200); todayPage(true); shot("irregular_ask_dark"); tap("Irregular day?"); shot("irregular_sheet_past_dark") }
+    @Test fun stepsRefused() {
+        setup = WeekBurn.Setup(irregular = now); todayPage(); shot("irregular_refused")
+        tap("Irregular, no steps"); has("so your aim stays at"); shot("irregular_sheet_refused")
+        tap("Allow steps"); assertEquals(1, allows)
+    }
+    @Test fun stepsTakenBackInHealthConnect() {
+        setup = setup.copy(irregular = now); read = HealthSteps.Read(now, allowed = false); todayPage()
+        tap("Irregular, no steps"); has("Allow steps")
+    }
+    @Test fun noStepsFound() {
+        setup = setup.copy(irregular = now); steps(0); todayPage(); has("Irregular, no steps"); shot("irregular_none")
+        tap("Irregular, no steps"); has("No steps found today"); shot("irregular_sheet_none")
+        tap("Check steps"); assertEquals(1, checks)
+    }
+    @Test fun lowestAim() {
+        who = me.copy(age = 60, heightCm = 165f, weightKg = 85f, goalWeightKg = 75f); setup = setup.copy(irregular = now); steps(8_600, usual = 7_900); todayPage()
+        assertEquals(1500, state().aims.today.kcal)
+        tap("Irregular day"); has("the lowest Plate goes"); shot("irregular_sheet_lowest")
+    }
+    @Test fun irregularLarge() {
+        large(); setup = setup.copy(irregular = now); steps(0); todayPage(); shot("irregular_none_large")
+        tap("Irregular, no steps"); shot("irregular_sheet_none_large")
+    }
+    @Test fun irregularExtraLarge() { large(); setup = setup.copy(irregular = now); steps(17_400); todayPage(); shot("irregular_on_large"); tap("Irregular day"); shot("irregular_sheet_extra_large") }
+
+    private fun profile(dark: Boolean = false) = show(dark) { val r = regular(); ProfileScreen(who, r.state.aims.regular, 107f, 109f, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, avoid = emptySet(), regular = r) }
+    private fun card(text: String) = rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text))
+
+    @Test fun stepsCardAndRegularDay() {
+        steps(6_400); profile(); card("steps today"); has("last active day"); gone("Your real week"); shot("regular_card")
+        tap("steps today"); has("about 8,000 a day, from the last 28 days"); has("No more weekday and day off"); gone("Most days you are"); shot("regular_sheet_on")
+        rule.onNodeWithText("Steps from your phone").performClick(); settle()
+        assertFalse(setup.stepsOn)
+        tap("Active work"); assertEquals(1.6f, setup.level!!, 0f); gone("the same every day"); shot("regular_sheet_off")
+    }
+    @Test fun stepsCardDark() { steps(6_400); profile(true); card("steps today"); shot("regular_card_dark"); tap("steps today"); shot("regular_sheet_on_dark") }
+    @Test fun stepsCardNoActiveDay() { steps(6_400, last = null); profile(); card("steps today"); assertTrue(rule.onAllNodesWithText("last active day", substring = true).fetchSemanticsNodes().isEmpty()); shot("regular_card_no_active") }
+    @Test fun stepsCardOff() { setup = WeekBurn.Setup(); profile(); card("Steps are off"); has("Tap to turn them on"); shot("regular_card_off") }
+    @Test fun stepsCardLarge() { large(); steps(6_400); profile(); card("steps today"); shot("regular_card_large"); tap("steps today"); shot("regular_sheet_on_large") }
+    @Test fun fewDaysOfSteps() { steps(6_400, usual = null, last = null); profile(); card("steps today"); tap("steps today"); has("needs 4 days of steps first. Pick one for now"); has("Most days you are"); shot("regular_sheet_few")
+        tap("On my feet"); has("so your answer counts for now"); shot("regular_sheet_few_picked") }
+
     @Test fun howFoodIsExplainedIsInProfile() {
         profile()
-        row("How food is explained"); shot("explain_profile")
+        card("How food is explained"); tap("How food is explained"); shot("explain_profile")
         tap("Keep it simple")
         assertEquals(Explain.Level.SIMPLE, Explain.level.value)
     }
-    @Test fun stepsAsk() { show { StepsAsk({}, {}, {}) }; shot("week_steps_ask") }
 
-    @Test fun todayIsSwappedForOneDayOnly() {
-        val monday = LocalDate.of(2026, 12, 21)
-        val s = WeekBurn.Setup(workdayFactor = 1.2f, dayOffFactor = 1.6f, swapped = monday.toEpochDay())
-        assertEquals(1.6f, WeekBurn.factorFor(monday, s, 1.4f), 0f)
-        assertEquals(1.2f, WeekBurn.factorFor(monday.plusDays(1), s, 1.4f), 0f)
-        assertEquals(1.2f, WeekBurn.factorFor(monday.plusDays(7), s, 1.4f), 0f)
+    @Test fun savedOnThePhone() {
+        val s = WeekBurn.Setup(1.6f, true, now)
         WeekBurn.save(app, s); assertEquals(s, WeekBurn.load(app))
+        // Up to 2.16.15: a normal weekday was most days, so that answer carries over.
+        app.getSharedPreferences("plate_week_burn", Context.MODE_PRIVATE).edit().clear().putFloat("workday", 1.4f).putFloat("dayOff", 1.8f).putBoolean("steps", true).putLong("swapped", now).commit()
+        assertEquals(WeekBurn.Setup(1.4f, true, null), WeekBurn.load(app))
         WeekBurn.save(app, WeekBurn.Setup()); assertEquals(WeekBurn.Setup(), WeekBurn.load(app))
+        WeekBurn.saveExtras(app, mapOf(now to 200, now - 1 to 90)); assertEquals(mapOf(now to 200, now - 1 to 90), WeekBurn.extras(app))
+        WeekBurn.saveStepsLevel(app, 1.8f); assertEquals(1.8f, WeekBurn.stepsLevel(app)!!, 0f)
+        WeekBurn.saveStepsLevel(app, null); assertNull(WeekBurn.stepsLevel(app))
     }
-
-    private fun entry(meal: Meal, name: String, kcal: Float, i: Int) = FoodEntry(i.toLong(), today.toEpochDay(), meal, name, "", 200f, kcal, 12f, 40f, 9f, createdAt = System.currentTimeMillis() + i)
-    private fun day(dark: Boolean, name: String) {
-        setup = WeekBurn.Setup(workdayFactor = 1.2f, dayOffFactor = 1.6f)
-        show(dark) {
-            val off = setup.isDayOff(today)
-            val t = Nutrition.targets(me, 1f, if (off) 1.6f else 1.2f)
-            TodayScreen(
-                me, t, today.toEpochDay(),
-                listOf(entry(Meal.BREAKFAST, "Poha", 260f, 1), entry(Meal.LUNCH, "Dal and rice", 449f, 2), entry(Meal.SNACK, "Banana", 107f, 3), entry(Meal.DINNER, "Sarson ka saag, roti", 469f, 4)),
-                1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {},
-                dayAim = { TodayAim(week(), t.kcal, today, Modifier.padding(horizontal = 16.dp)) },
-            )
-        }
-        shot(name)
-    }
-    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun todayWithItsAim() {
-        day(false, "today_new")
-        val off = setup.isDayOff(today)
-        tap(if (off) "Weekday" else "Day off"); shot("today_new_swapped")
-        assertEquals(!off, setup.isDayOff(today))
-        rule.onNodeWithText("Just for today.", substring = true).assertExists()
-        tap(if (off) "Day off" else "Weekday")
-        assertNull(setup.swapped)
-    }
-    @Test @Config(qualifiers = "w411dp-h1500dp-xxhdpi") fun todayGrey() = day(true, "today_new_dark")
-    @Test fun todayLarge() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); show { TodayAim(week(), 2100, today) }; shot("today_aim_large") }
 
     // ---- What's in Premium
 

@@ -162,8 +162,8 @@ fun TodayScreen(
     pictures: Boolean = false,
     /** "Keep it" on a food just removed: the same row again. */
     onPutBack: (FoodEntry) -> Unit = {},
-    /** Premium: today's aim and which kind of day it is, under the ring (board RealWeek); null leaves it out. */
-    dayAim: (@Composable () -> Unit)? = null,
+    /** Premium: today is regular or irregular, on a small chip under the goal (board IrregularDay); null leaves it out. */
+    regular: RegularDay? = null,
 ) {
     val c = Plate.colors
     val eaten = entries.sumOf { it.kcal.toDouble() }.toFloat()
@@ -224,10 +224,13 @@ fun TodayScreen(
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Hero(eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT })
-                if (isToday) dayAim?.invoke()
-            }
+            var asking by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+            val chip = regular.takeIf { isToday }
+            Hero(
+                eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT },
+                chip = chip?.let { r -> { DayChip(r.state) { asking = true } } },
+            )
+            if (asking && chip != null) IrregularDaySheet(chip) { asking = false }
         }
         item { WaterCard(waterMl, profile.waterGoalMl, onWater, waterContainers, onSaveContainers, Modifier.padding(horizontal = 16.dp)) }
         item(key = "selfie") { selfie() }
@@ -327,7 +330,7 @@ private fun greeting(): String = when (LocalTime.now().hour) {
 }
 
 @Composable
-private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: Modifier, estimated: Boolean = false) {
+private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: Modifier, estimated: Boolean = false, chip: (@Composable () -> Unit)? = null) {
     val c = Plate.colors
     val left = t.kcal - eaten.roundToInt()
     val over = left < 0
@@ -358,7 +361,10 @@ private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: M
                     Spacer(Modifier.width(18.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Stat("Eaten", (if (estimated) "≈ " else "") + "%,d".format(eaten.roundToInt()))
-                        Stat("Goal", "%,d".format(t.kcal))
+                        Column {
+                            Stat("Goal", "%,d".format(t.kcal))
+                            chip?.invoke()
+                        }
                     }
                 }
                 Spacer(Modifier.height(18.dp))
@@ -631,10 +637,10 @@ private fun MealsCard(
                 }
                 Column(Modifier.weight(1f).clickable { if (slid != null) slid = null else editing = e }) {
                     MenuLine(
-                        com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
+                        com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), "%,d".format(e.kcal.roundToInt()), numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
                         background = glow.compositeOver(tint),
                     )
-                    val brand = if (e.brand.isNotBlank() && e.brand != com.mrboora.plate.data.Sources.PLATE_LIST) "${e.brand} · " else ""
+                    val brand = if (e.brand.isNotBlank() && e.brand != com.mrboora.plate.data.Sources.PLATE_LIST) "${com.mrboora.plate.data.CountedDish.brand(e.name, e.brand)} · " else ""
                     val time = java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault())
                         .format(DateTimeFormatter.ofPattern("h:mm a"))
                     Text(
@@ -750,7 +756,7 @@ private fun AmountDialog(entry: FoodEntry, onDismiss: () -> Unit, onSave: (Float
                 val preview = amount?.let { entry.withAmount(it) }
                 if (preview != null) {
                     Text(
-                        "${preview.kcal.roundToInt()} kcal",
+                        "%,d kcal".format(preview.kcal.roundToInt()),
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp),
                     )
                 }

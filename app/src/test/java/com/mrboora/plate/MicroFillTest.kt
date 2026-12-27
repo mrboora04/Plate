@@ -66,4 +66,14 @@ class MicroFillTest {
         assertEquals("Milk · Skim", com.mrboora.plate.data.MilkKinds.rowName("Milk, fluid, skim, 0.1% M.F.", "").replace("skim", "Skim"))
         assertEquals("Milk 3.25%", com.mrboora.plate.data.MilkKinds.rowName("Milk 3.25%", "Gay Lea"))
     }
+
+    @Test fun aBananaSavedWithoutVitaminsGetsThemBack() {
+        val old = banana.copy(micros = emptyMap(), source = FoodItem.Source.SAVED)
+        val filled = MicroFill.saved(old)
+        assertEquals(358f, filled.micros.getValue("potassium"), 0.5f)
+        assertEquals(old.kcal100, filled.kcal100, 0f)
+        // Someone's own brand isn't the plain food.
+        assertTrue(MicroFill.saved(old.copy(brand = "Dole")).micros.isEmpty())
+        assertTrue(MicroFill.saved(old.copy(name = "Banana bread")).micros.isEmpty())
+    }
 }

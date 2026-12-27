@@ -42,6 +42,8 @@ data class PackFood(
     val addTo: Set<String> = emptySet(),
     /** Where the numbers come from: "lab", "label", "health_canada", or a usual recipe. */
     val from: String = "",
+    /** Whose numbers need a credit line: "cofid" for the UK list behind paneer. See [Sources.credit]. */
+    val credit: String = "",
     /** "dal", "bread", "sweet": the list it was collected in. */
     val category: String = "",
 ) {
@@ -248,6 +250,17 @@ object Packs {
         return rest.filterNot { it.brand == RestaurantFoods.BOWL_DISHES && plain(it.name) in names }
     }
 
+    /**
+     * The everyday food whose whole name was typed goes first: "banana" is Banana, before India's Kela
+     * (Banana in English) and a restaurant's banana. Unless your place's own food has that very name.
+     */
+    fun plainFirst(query: String, mine: List<FoodItem>, all: List<FoodItem>): List<FoodItem> {
+        val q = plain(query)
+        if (mine.any { plain(it.name) == q }) return all
+        val food = all.firstOrNull { it.brand.isBlank() && plain(it.name) == q } ?: return all
+        return listOf(food) + all.filter { it !== food }
+    }
+
     /** [abroad]: outside India, the whole country's foods come after the common ones, unless that's the very name typed. */
     fun search(query: String, abroad: Boolean = false): Hits {
         val q = plain(query)
@@ -372,7 +385,7 @@ object Packs {
                 ),
                 r["hindi"].orEmpty(), r["english"].orEmpty(), names[id].orEmpty(), serving, grams, drink,
                 r["add_to"].orEmpty().split('|').filter { it.isNotBlank() }.toSet(),
-                r["from"].orEmpty(), r["category"].orEmpty(),
+                r["from"].orEmpty(), r["credit"].orEmpty(), r["category"].orEmpty(),
             )
         }
     }

@@ -125,11 +125,11 @@ internal fun UsualTimeBubble(
                         Column(Modifier.weight(1f)) {
                             Text(com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(
-                                listOf(e.brand.takeIf { it != com.mrboora.plate.data.Sources.PLATE_LIST }.orEmpty(), e.amountText).filter { it.isNotBlank() }.joinToString(", "),
+                                listOf(com.mrboora.plate.data.CountedDish.brand(e.name, e.brand).takeIf { it != com.mrboora.plate.data.Sources.PLATE_LIST }.orEmpty(), e.amountText).filter { it.isNotBlank() }.joinToString(", "),
                                 style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Text("${e.kcal.roundToInt()}", style = PosterType.number)
+                        Text("%,d".format(e.kcal.roundToInt()), style = PosterType.number)
                         PlusOrDone(e.name, e.id in added) { onAdd(f, e.id !in added); added = if (e.id in added) added - e.id else added + e.id }
                     }
                 }

@@ -16,7 +16,8 @@ import csv, hashlib, io, json, pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PACKS = {
     "IN-HR": dict(id="IN-HR", name="Haryana", country="IN", minApp=86, dir="india/haryana", src="haryana"),
-    "IN": dict(id="IN", name="India", country="IN", minApp=89, dir="india/all", src="in"),
+    # 90 is the first build that shows the credit line; older ones keep the foods they have.
+    "IN": dict(id="IN", name="India", country="IN", minApp=90, dir="india/all", src="in"),
 }
 # The same milk as bhains_ka_doodh, with older numbers.
 LEFT_OUT = {"bhains_doodh"}
@@ -31,7 +32,7 @@ MICROS = {"fibre_g": "fibre", "sugars_g": "sugars", "satfat_g": "satfat", "sodiu
           "vitC_mg": "vitC", "vitD_ug": "vitD", "vitE_mg": "vitE", "vitK_ug": "vitK", "vitB6_mg": "vitB6",
           "vitB12_ug": "vitB12", "folate_ug": "folate"}
 OUT = ["id", "category", "kind", "add_to", "name", "hindi", "english", "serving", "serving_g",
-       "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "micros_100g", "status", "from"]
+       "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "micros_100g", "status", "from", "credit"]
 # Cooking destroys part of these, and the recipes add up raw ingredients. Unknown is better than too
 # high, so cooked foods say "No info" until the cooking losses are worked out.
 COOKING_LOSS = {"vitC", "folate"}
@@ -39,6 +40,20 @@ COOKING_LOSS = {"vitC", "folate"}
 PRODUCT_LABEL = {"doodh_toned", "doodh_full_cream", "gai_ka_doodh", "bhains_ka_doodh", "doodh_standardised", "doodh_double_toned", "doodh_skimmed", "paneer_plain", "maggi", "gur"}
 HEALTH_CANADA = {"ubla_chawal", "anda_plain", "anda_ubla", "bread_slice", "brown_bread", "cheese_slice", "cheeni", "shahad", "pyaaz", "ghee", "peanut_butter",
                  "chicken_plain", "mutton_plain", "machhli_plain", "jhinga_plain", "ubli_shakarkandi"}
+
+# Paneer's iron, zinc, vitamins and fibre are from the UK's CoFID 2021 (row 12-495), whose licence asks
+# for a credit line. Every dish with paneer in its recipe carries it; the app shows it behind the @ mark.
+COFID = set("""aloo_paneer cham_cham chhanar_dalna chhena_jhili chhena_poda chilli_paneer chilli_paneer_rice dahi_kebab dal_paneer
+    frankie_paneer handi_paneer kadhai_paneer malai_kofta matar_paneer moong_cheela_paneer navratan_korma palak_paneer paneer_aloo_sabji
+    paneer_bhurji paneer_biryani paneer_burger paneer_butter_masala paneer_chaat paneer_chawal paneer_cheela paneer_cutlet
+    paneer_do_pyaza paneer_dosa paneer_fried_rice paneer_gobhi_sabji paneer_jalfrezi paneer_kebab paneer_khichdi_plate paneer_korma
+    paneer_matar_sabji paneer_momos paneer_mushroom_sabji paneer_noodles paneer_pakoda paneer_palak_sabji paneer_paratha
+    paneer_paratha_dahi paneer_pasta paneer_pizza paneer_plain paneer_poha paneer_roti_plate paneer_salad paneer_sandwich
+    paneer_thali paneer_tikka paneer_upma_plate paneer_wrap punjabi_thali rasgulla sandesh shahi_paneer""".split())
+
+
+def credit(food):
+    return "cofid" if food["id"] in COFID else ""
 
 
 def comes_from(food):
@@ -193,9 +208,14 @@ def main(src, PACK, notion):
         sys.exit("Not written:\n  " + "\n  ".join(bad))
     for f in foods:
         f["from"] = comes_from(f)
+        f["credit"] = credit(f)
+    write(PACK, foods, names)
+
+
+def write(PACK, foods, names):
     out = ROOT / "packs" / PACK["dir"]
     out.mkdir(parents=True, exist_ok=True)
-    files = {"foods": text(OUT, foods), "names": text(["food_id", "search_name"], names)}
+    files = {"foods": text(OUT if any(f["credit"] for f in foods) else OUT[:-1], foods), "names": text(["food_id", "search_name"], names)}
     manifest = ROOT / "packs" / "manifest.json"
     old = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {"format": 1, "packs": []}
     was = next((p for p in old["packs"] if p["id"] == PACK["id"]), None)

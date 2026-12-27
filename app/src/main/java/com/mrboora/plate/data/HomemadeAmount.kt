@@ -17,6 +17,17 @@ object HomemadeAmount {
     /** A saved homemade dish: counted in servings of [FoodItem.servingG] grams. */
     fun isHomemade(food: FoodItem): Boolean = food.perItem && food.brand == "Homemade" && food.servingG > 0f
 
+    private val IN_THE_HAND = Regex("""\b(sandwich(es)?|toasts?|burgers?|wraps?|rolls?|rotis?|parathas?|naans?|omelett?e?s?|tacos?|burritos?|quesadillas?|cakes?|cookies|ladd?oos?|shakes?|milkshakes?|smoothies?|lassi|juice|chai|tea|coffee)\b""")
+    private val SPOONED = Regex("""\b(dal|daal|dahl|sabji|sabzi|subzi|curry|curries|soup|stew|rice|salad|khichdi|raita|bowl|meal)\b""")
+
+    /**
+     * Whether a dish is had by the bowl, so your katori is worth offering: not a pizza, a sandwich
+     * or a shake (Boora, Dec 27). "Toast with egg curry" still is.
+     */
+    fun fromABowl(name: String): Boolean = name.lowercase().let { n ->
+        !Regex("""\bpizzas?\b""").containsMatchIn(n) && (SPOONED.containsMatchIn(n) || !IN_THE_HAND.containsMatchIn(n))
+    }
+
     /**
      * How each meal shares a day: the median share over the fully logged days in the last
      * [WINDOW_DAYS] before [today] (a day with an estimated entry isn't fully logged, and neither
@@ -41,17 +52,22 @@ object HomemadeAmount {
      * serving. Null with no target, under [MIN_LEFT] left, or already over.
      */
     fun fits(food: FoodItem, targetKcal: Int?, loggedToday: Float, meal: Meal, shares: Map<Meal, Float>): Float? {
+        val budget = budget(targetKcal, loggedToday, meal, shares) ?: return null
+        val kcalPerGram = food.kcal100 / food.servingG
+        if (kcalPerGram <= 0f) return null
+        val grams = ((budget / kcalPerGram) / 10f).roundToInt() * 10f
+        return grams.coerceIn(food.servingG * 0.5f, food.servingG * 1.5f).let { (it / 10f).roundToInt() * 10f }
+    }
+
+    /** The calories [meal] has room for: what's left × its share ÷ the shares still to come. Null as in [fits]. */
+    fun budget(targetKcal: Int?, loggedToday: Float, meal: Meal, shares: Map<Meal, Float>): Float? {
         if (targetKcal == null || targetKcal <= 0) return null
         val left = targetKcal - loggedToday
         if (left < MIN_LEFT) return null
         val share = shares[meal] ?: return null
         val toCome = Meal.entries.filter { it.ordinal >= meal.ordinal }.sumOf { (shares[it] ?: 0f).toDouble() }.toFloat()
         if (toCome <= 0f) return null
-        val budget = left * share / toCome
-        val kcalPerGram = food.kcal100 / food.servingG
-        if (kcalPerGram <= 0f) return null
-        val grams = ((budget / kcalPerGram) / 10f).roundToInt() * 10f
-        return grams.coerceIn(food.servingG * 0.5f, food.servingG * 1.5f).let { (it / 10f).roundToInt() * 10f }
+        return left * share / toCome
     }
 
     /** "Tuesday dinner", "yesterday's dinner", "today's lunch". */
@@ -65,5 +81,11 @@ object HomemadeAmount {
     }
 }
 
-/** What the homemade amount screen offers: the last amount (grams and when) and what fits the day. */
-data class HomemadeHelp(val lastGrams: Float? = null, val lastWhen: String = "", val fitsGrams: Float? = null)
+/**
+ * What the homemade amount screen offers: the last amount (grams and when) and what fits the day. For a
+ * dish that's counted ([CountedDish]): how many last time, the calories this meal has room for, and one's.
+ */
+data class HomemadeHelp(
+    val lastGrams: Float? = null, val lastWhen: String = "", val fitsGrams: Float? = null,
+    val lastCount: Float? = null, val kcalLeft: Float? = null, val kcalEach: Float = 0f,
+)

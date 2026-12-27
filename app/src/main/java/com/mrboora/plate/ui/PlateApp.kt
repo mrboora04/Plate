@@ -433,50 +433,63 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     var forecastLow by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val forecast = @Composable {
         val weekSetup by vm.weekBurn.collectAsStateWithLifecycle()
+        val stepsRead by vm.steps.collectAsStateWithLifecycle()
         val premiumOn = com.mrboora.plate.data.Premium.on.value
-        val levelFor = remember(weekSetup, profile, premiumOn) { vm.forecastLevels() }
+        val levelFor = remember(weekSetup, stepsRead?.usual, profile, premiumOn) { vm.forecastLevels() }
         com.mrboora.plate.ui.screens.ForecastInput(
             todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
             onAddWorkout = vm::addWorkout, onDeleteWorkout = vm::deleteWorkout,
             history = history, workoutsByDay = workoutsByDay, levelFor = levelFor,
-            dayOffToday = weekSetup.isDayOff(java.time.LocalDate.ofEpochDay(PlateViewModel.today())),
             includeLow = forecastLow, onIncludeLow = { forecastLow = it },
         )
     }
 
-    // "Burn from your real week" (premium): what's set, and turning steps on through Health Connect.
-    val realWeek: com.mrboora.plate.ui.screens.RealWeek? = if (!com.mrboora.plate.data.Premium.on.value) null else {
+    // Regular day / Irregular day (premium): what's set, and turning steps on through Health Connect.
+    val aims = vm.aims.collectAsStateWithLifecycle().value
+    val regular: com.mrboora.plate.ui.screens.RegularDay? = if (!com.mrboora.plate.data.Premium.on.value || aims == null) null else {
         val W = com.mrboora.plate.data.WeekBurn
         val H = com.mrboora.plate.data.HealthSteps
         val setup by vm.weekBurn.collectAsStateWithLifecycle()
         val read by vm.steps.collectAsStateWithLifecycle()
-        val burn by vm.burnFactor.collectAsStateWithLifecycle()
-        fun turnOn() = vm.saveWeekBurn(vm.weekBurn.value.copy(stepsOn = true))
+        fun turnOn() { W.saveRefused(context, 0); vm.saveWeekBurn(vm.weekBurn.value.copy(stepsOn = true)) }
+        fun openHealth() {
+            vm.waitForSteps()
+            runCatching { context.startActivity(androidx.health.connect.client.HealthConnectClient.getHealthConnectManageDataIntent(context)) }
+        }
+        fun getHealth() {
+            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.google.android.apps.healthdata"))) }
+        }
         val ask = androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.health.connect.client.PermissionController.createRequestPermissionResultContract(),
         ) { got ->
             if (got.containsAll(H.PERMISSIONS)) turnOn()
-            else scope.launch {
-                W.asked(context, PlateViewModel.today())
-                // The phone stops showing its question after two refusals; Health Connect can still allow it.
-                val go = snackbar.showSnackbar("Steps are still off. You can allow them for Plate in Health Connect.", "Open", withDismissAction = true)
-                if (go == SnackbarResult.ActionPerformed) runCatching { context.startActivity(androidx.health.connect.client.HealthConnectClient.getHealthConnectManageDataIntent(context)) }
+            // The pop-up that asked still says steps are off, and has the way to allow them.
+            else W.saveRefused(context, W.refused(context) + 1)
+        }
+        // [pressed]: they asked for steps themselves, so a phone that no longer shows its question opens Health Connect.
+        fun allow(pressed: Boolean) {
+            if (!H.available(context)) { if (pressed) getHealth(); return }
+            scope.launch {
+                when {
+                    H.granted(context) -> turnOn()
+                    W.refused(context) < W.MOST_ASKS -> runCatching { ask.launch(H.PERMISSIONS) }
+                    pressed -> openHealth()
+                }
             }
         }
-        val aims = remember(profile, currentKg, setup, read, burn) { vm.weekAims(profile.copy(weightKg = currentKg), setup, read, burn) }
-        com.mrboora.plate.ui.screens.RealWeek(
-            setup, aims.first, aims.second, read?.averages, onChange = vm::saveWeekBurn,
-            onSteps = { on ->
-                if (!on) vm.saveWeekBurn(setup.copy(stepsOn = false))
-                else if (H.available(context)) scope.launch { if (H.granted(context)) turnOn() else runCatching { ask.launch(H.PERMISSIONS) } }
-                else scope.launch {
-                    val go = snackbar.showSnackbar("Steps need the Health Connect app on this phone.", "Get it", withDismissAction = true)
-                    if (go == SnackbarResult.ActionPerformed) runCatching {
-                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.google.android.apps.healthdata")))
-                    }
-                }
+        val state = com.mrboora.plate.data.WeekBurn.DayState(setup, read, aims, profile.copy(weightKg = currentKg), PlateViewModel.today())
+        com.mrboora.plate.ui.screens.RegularDay(
+            state,
+            onIrregular = { on ->
+                vm.saveWeekBurn(setup.copy(irregular = if (on) PlateViewModel.today() else null))
+                if (on && !state.allowed) allow(pressed = false)
             },
-            onNotNow = { W.asked(context, PlateViewModel.today()) },
+            onSteps = { on -> if (on) allow(pressed = true) else vm.saveWeekBurn(setup.copy(stepsOn = false)) },
+            onLevel = { vm.saveWeekBurn(setup.copy(level = it)) },
+            onAllow = { allow(pressed = true) },
+            // Look again; still nothing: Health Connect shows which app should be counting.
+            onCheck = { vm.refreshSteps { if (it == 0L) openHealth() } },
+            onLook = { vm.refreshSteps() },
         )
     }
 
@@ -561,8 +574,10 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         avoid = nutrientSettings.avoid,
                     )
                 }
+                // A past day keeps the aim it had.
+                val dayTargets = if (day == PlateViewModel.today()) targets else remember(day, aims, history) { vm.targetsOn(day) } ?: targets
                 TodayScreen(
-                    profile, targets, day, entries, water, content,
+                    profile, dayTargets, day, entries, water, content,
                     onShiftDay = vm::shiftDay, onToday = vm::goToToday,
                     onAdd = { openAdd(it) },
                     onDelete = { vm.deleteEntry(it) },
@@ -607,9 +622,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                             )
                         }
                     },
-                    dayAim = realWeek?.takeIf { it.setup.answered }?.let { w ->
-                        { com.mrboora.plate.ui.screens.TodayAim(w, targets.kcal, java.time.LocalDate.ofEpochDay(PlateViewModel.today()), Modifier.padding(horizontal = 16.dp)) }
-                    },
+                    regular = regular,
                     selfie = {
                         val has = day in selfieDays
                         // Past days only show a card when there's a photo, to keep old diaries tidy.
@@ -677,21 +690,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             PROGRESS -> {
                 // The weight dialog opens once from the shortcut, then the flag is cleared.
                 androidx.compose.runtime.LaunchedEffect(Unit) { openWeightLog = false }
-                // Steps would tell the days apart better: asked here at most once in two weeks (board RealWeek).
-                var askSteps by remember { mutableStateOf(false) }
-                androidx.compose.runtime.LaunchedEffect(at, realWeek?.setup) {
-                    val s = realWeek?.setup
-                    val W = com.mrboora.plate.data.WeekBurn
-                    askSteps = at == PROGRESS && s != null && s.answered && com.mrboora.plate.data.HealthSteps.available(context) &&
-                        W.shouldAsk(W.loadAsk(context), s, PlateViewModel.today(), premiumJustOn = false, featureNeedsIt = true)
-                }
-                if (askSteps) {
-                    fun done(never: Boolean = false) { askSteps = false; com.mrboora.plate.data.WeekBurn.asked(context, PlateViewModel.today(), never) }
-                    com.mrboora.plate.ui.screens.StepsAsk(onAllow = { done(); realWeek?.onSteps?.invoke(true) }, onNotNow = { done() }, onNever = { done(never = true) })
-                }
                 ProgressScreen(
-                    profile, targets, weights, history, content, vm::logWeight, vm::deleteWeight,
-                    startLogging = openWeightLog,
+                    profile, aims?.regular ?: targets, weights, history, content, vm::logWeight, vm::deleteWeight,
+                    startLogging = openWeightLog, aimOn = { vm.targetsOn(it)?.kcal },
                     slides = if (!com.mrboora.plate.data.Premium.on.value) null else com.mrboora.plate.ui.screens.ProgressNutrients(
                         remember(targets.kcal, profile, vm.country.collectAsStateWithLifecycle().value) { vm.nutrientGoals(targets.kcal) }, forecast(), vm::nutrientDays,
                     ),
@@ -723,7 +724,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             PROFILE -> {
                 val nutrientSettings by vm.nutrientSettings.collectAsStateWithLifecycle()
                 ProfileScreen(
-                    profile, targets, currentKg, com.mrboora.plate.data.StartWeight.get(context) ?: weights.firstOrNull()?.kg ?: profile.weightKg, content,
+                    // Every day's target: an irregular day's extra stays on Today.
+                    profile, aims?.regular ?: targets, currentKg, com.mrboora.plate.data.StartWeight.get(context) ?: weights.firstOrNull()?.kg ?: profile.weightKg, content,
                     onEdit = { nav.navigate("edit") },
                     onReset = vm::resetAll,
                     onUnits = vm::setUnits,
@@ -741,7 +743,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                             .onFailure { scope.launch { snackbar.showSnackbar("No file manager found to pick the files.") } }
                     },
                     forecast = forecast(),
-                    week = realWeek,
+                    regular = regular,
                     selfieSettings = {
                         com.mrboora.plate.ui.components.SelfieSettings(
                             count = selfieDays.size, locked = selfieLock, canLock = com.mrboora.plate.data.Selfies.canLock(context),

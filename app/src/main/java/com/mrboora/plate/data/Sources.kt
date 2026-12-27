@@ -37,6 +37,7 @@ object Sources {
      */
     fun numbersLine(food: FoodItem): String? = when {
         food.origin == "Label" -> "From the label"
+        food.source == FoodItem.Source.CUSTOM && CountedDish.ordered(food.name, food.brand) -> "Plate's estimate"
         food.source == FoodItem.Source.CUSTOM -> "Your recipe"
         food.origin == PACK -> "Estimate, not checked yet"
         food.isEstimate || food.origin == PLATE -> "Plate's estimate"
@@ -67,6 +68,7 @@ object Sources {
     /** Behind the mark: who, how the numbers were made, and how far to trust them. Never who asked for it. */
     fun about(food: FoodItem): Triple<String, String, String> = when {
         food.origin == "Label" -> Triple("Added by you", "You copied this from the label.", "Only you see it, unless you ask us to add it for everyone.")
+        food.source == FoodItem.Source.CUSTOM && CountedDish.ordered(food.name, food.brand) -> Triple("Added by you", "An estimate, from the size, crust and toppings you picked.", "Only you see it.")
         food.source == FoodItem.Source.CUSTOM && food.brand == "Homemade" -> Triple("Made by you", "Plate added up what you put in it.", "Only you see it.")
         food.source == FoodItem.Source.CUSTOM -> Triple("Added by you", "You typed these numbers in.", "Only you see it, unless you ask us to add it for everyone.")
         platesOwn(food) -> Triple("Asked for by someone using Plate", "The numbers are Plate's estimate.", "We never show who asked.")
@@ -79,6 +81,18 @@ object Sources {
         food.origin == HEALTH_CANADA -> Triple("Health Canada", "From the government food list that ships with Plate.", "Plate uses these numbers as they are.")
         food.origin == "USDA" -> Triple("USDA", "From the US government's food list.", if (looksOff(food)) "These numbers don't add up. Check the label." else "Plate uses these numbers as they are.")
         else -> Triple(food.origin, "The numbers come from ${food.origin}.", "Plate uses these numbers as they are.")
+    }
+
+    /** A line some numbers must carry by their licence, and the page it links to. */
+    data class Credit(val text: String, val link: String)
+
+    /** Paneer's iron, fibre and vitamins are from the UK's CoFID 2021, so paneer and every dish with it name the licence. */
+    fun credit(food: FoodItem): Credit? = when {
+        food.origin == PACK && Packs.find(food.key)?.credit == "cofid" -> Credit(
+            "Contains public sector information licensed under the Open Government Licence v3.0.",
+            "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+        )
+        else -> null
     }
 
     /** The source in one plain line. */

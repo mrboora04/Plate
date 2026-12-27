@@ -19,12 +19,12 @@ object AmountTiles {
     )
 
     /** How a food is measured, which decides its choices. */
-    enum class Way { BEER, HOMEMADE, PACK, DRINK, COUNTED, BOWL, ITEM, WEIGHED }
+    enum class Way { BEER, HOMEMADE, PACK, DRINK, COUNTED, BOWL, ITEM, WEIGHED, COUNT }
 
     /** Everything the sheet offers for one food: four choices, the folded ones by row, and the one it opens on. */
     data class Choices(val way: Way, val tiles: List<Tile>, val others: List<Pair<String, List<Tile>>>, val start: String) {
         val all = tiles + others.flatMap { it.second }
-        val unit get() = when (way) { Way.BEER, Way.DRINK -> "ml"; Way.ITEM -> ""; else -> "g" }
+        val unit get() = when (way) { Way.BEER, Way.DRINK -> "ml"; Way.ITEM, Way.COUNT -> ""; else -> "g" }
     }
 
     const val EXACT = "exact"
@@ -168,7 +168,7 @@ object AmountTiles {
 
     private fun homemade(food: FoodItem, help: HomemadeHelp, mine: List<WaterContainers.Container>): Choices {
         val d = Portions.density(food).first
-        val bowls = WaterContainers.bowls(mine).map { b -> ((b.ml * d / 5f).roundToInt() * 5f).let { g -> Tile("b:${b.name}", b.name, "${n(g)} g · yours", g) } }
+        val bowls = (if (HomemadeAmount.fromABowl(food.name)) WaterContainers.bowls(mine) else emptyList()).map { b -> ((b.ml * d / 5f).roundToInt() * 5f).let { g -> Tile("b:${b.name}", b.name, "${n(g)} g · yours", g) } }
         val all = ArrayList<Tile>()
         fun add(t: Tile) { if (all.none { !it.day && same(it.each, t.each) }) all += t }
         help.lastGrams?.let { add(Tile("last", "Same as last time", listOf("${n(it)} g", help.lastWhen).filter(String::isNotBlank).joinToString(" · "), it)) }

@@ -159,7 +159,8 @@ internal suspend fun dhabaPlate(foods: Map<String, FoodItem>, dish: suspend (Str
         food?.let { MealRow(label, "", it, grams, amount, if (on) grams else 0f) }
     return ReadyMeal("Dhaba meal", listOfNotNull(
         row("Dal", foods["Dal (lentil curry)"], 200f, "1 bowl", true),
-        row("Matar paneer", dish("Matar Paneer"), 200f, "1 cup", true),
+        // The food pack's one has iron, fibre and vitamins; the built-in dish has none.
+        row("Matar paneer", com.mrboora.plate.data.Packs.state.value.foods.firstOrNull { it.id == "matar_paneer" }?.food ?: dish("Matar Paneer"), 200f, "1 cup", true),
         row("Roti", foods["Roti / chapati"], 80f, "2 rotis", true),
         row("Lassi", dish("Meethi lassi"), 250f, "1 glass", false),
         row("Mix veg", dish("Mix Veg Sabji"), 200f, "1 cup", false),
@@ -453,7 +454,7 @@ private fun PlatePicker(rows: MutableList<MealRow>, search: suspend (String) -> 
                     ) {
                         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
                             Text(plateName(f), style = MaterialTheme.typography.bodyLarge)
-                            Text("${f.servingLabel.ifBlank { "${gramsText(usualOf(f))} g" }}, about ${f.kcalFor(usualOf(f)).roundToInt()} kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                            Text("${f.servingLabel.ifBlank { "${gramsText(usualOf(f))} g" }}, about ${"%,d".format(f.kcalFor(usualOf(f)).roundToInt())} kcal", style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
                         Box(Modifier.size(30.dp).background(c.accent, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { Text("+", style = MaterialTheme.typography.titleMedium, color = c.onAccent) }
                     }

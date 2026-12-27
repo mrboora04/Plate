@@ -1,29 +1,30 @@
 package com.mrboora.plate.data
 
 import android.content.Context
-import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * "Burn from your real week" (premium, Dec 16). A week has two kinds of day, workdays ("Weekday") and
- * days off ("Day off"; Saturday and Sunday unless the person swaps a day), and each kind has its own activity
- * level. Day burn = Mifflin-St Jeor × that day's level, so a desk week and an active day off each
- * get their own target.
+ * Regular day / Irregular day (premium, board IrregularDay, Boora's OK Dec 27; replaces weekday / day off).
  *
- * Steps from Health Connect (only with permission) are used for one thing: picking the level for
- * each kind of day from its 28-day average. Steps never add kcal of their own. A single unusual
- * day moves the burn by 10% at most. With no permission or no steps, the person's answers stand.
+ * The regular aim is the same every day: resting energy × one activity level, picked by the 28-day
+ * average of the phone's steps, or by the person when steps are off.
  *
- * Nothing changes until the person answers: both levels start at their current single level.
+ * "Irregular day" is a switch for today only. While it's on, steps past the usual count add an
+ * estimate to the burn: half of it when losing weight, all of it otherwise, with a cap. Steps only
+ * ever raise the aim. With no permission or no steps, the regular aim stands.
+ *
  * "Your log vs your scale" ([BodyCheck]) still corrects on top, and still asks first.
  */
 object WeekBurn {
-    enum class Level(val label: String, val detail: String, val factor: Float) {
-        SITTING("Mostly sitting", "Desk, car, sofa", 1.2f),
-        ON_FEET("On my feet", "Walking, standing, chores", 1.4f),
-        ACTIVE("Active work", "Lots of walking or a workout", 1.6f),
-        VERY("Very active", "Physical work or hard training", 1.8f);
+    enum class Level(val label: String, val factor: Float) {
+        SITTING("Mostly sitting", 1.2f),
+        ON_FEET("On my feet", 1.4f),
+        ACTIVE("Active work", 1.6f),
+        VERY("Very active", 1.8f);
 
         companion object {
             /** 28-day average steps → level: under 5k, 5–7.5k, 7.5–10k, over 10k. */
@@ -37,89 +38,147 @@ object WeekBurn {
     }
 
     const val STEP_DAYS = 28
-    /** Fewer days with steps than this for a kind of day and its average isn't used. */
+    /** Fewer days with steps than this and the average isn't used. */
     const val MIN_STEP_DAYS = 4
-    /** One unusual day moves burn by this much at most. */
-    const val DAY_CAP = 0.10f
-    const val ASK_EVERY_DAYS = 14L
+    /** Walking one step past the usual, per kg of body weight. */
+    private const val KCAL_PER_STEP_KG = 0.0004f
+    private const val CAP_LOSING = 300f
+    private const val CAP = 600f
+    /** Never more than this share of the regular aim. */
+    private const val CAP_SHARE = 0.25f
 
-    /**
-     * What the person set. [workdayFactor]/[dayOffFactor] null = not answered (their single
-     * level from the profile). [daysOff] = the days that count as days off.
-     */
+    /** What the person set. [level] null = not answered (their activity from the profile). */
     data class Setup(
-        val daysOff: Set<DayOfWeek> = DEFAULT_DAYS_OFF,
-        val workdayFactor: Float? = null,
-        val dayOffFactor: Float? = null,
+        val level: Float? = null,
         val stepsOn: Boolean = false,
-        /** The one day (epoch day) that counts as the other kind: a day off taken on a Tuesday, a Saturday shift. */
-        val swapped: Long? = null,
+        /** The one day (epoch day) that is irregular; any other day is regular. */
+        val irregular: Long? = null,
     ) {
-        fun isDayOff(d: DayOfWeek) = d in daysOff
-        fun isDayOff(date: LocalDate) = isDayOff(date.dayOfWeek) != (date.toEpochDay() == swapped)
-        /** Something was set, so the week's levels are used instead of the profile's single one. */
-        val answered: Boolean get() = workdayFactor != null || dayOffFactor != null || stepsOn
+        /** Something was set, so this level is used instead of the profile's. */
+        val answered: Boolean get() = level != null || stepsOn
     }
 
-    val DEFAULT_DAYS_OFF = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+    /** A day with clearly more steps than usual. */
+    data class Active(val day: Long, val steps: Int)
 
-    /** Average steps per kind of day over the last 28 days, when there are enough days. */
-    data class StepAverages(val workday: Int?, val dayOff: Int?)
+    /** The average steps over the last 28 days, when there are enough days with steps. */
+    fun usual(stepsByDay: Map<LocalDate, Long>, today: LocalDate): Int? {
+        val days = before(stepsByDay, today).values
+        return if (days.size < MIN_STEP_DAYS) null else days.average().roundToInt()
+    }
 
-    fun averages(stepsByDay: Map<LocalDate, Long>, today: LocalDate, s: Setup): StepAverages {
+    private fun before(stepsByDay: Map<LocalDate, Long>, today: LocalDate): Map<LocalDate, Long> {
         val from = today.minusDays(STEP_DAYS.toLong())
-        val days = stepsByDay.filter { (d, n) -> d >= from && d < today && n > 0 }
-        fun avg(dayOff: Boolean): Int? {
-            val v = days.filter { s.isDayOff(it.key) == dayOff }.values
-            return if (v.size < MIN_STEP_DAYS) null else v.average().roundToInt()
+        return stepsByDay.filter { (d, n) -> d >= from && d < today && n > 0 }
+    }
+
+    /** At least a quarter and at least 2,000 steps over the usual. */
+    fun isActive(steps: Long, usual: Int): Boolean = steps >= max(usual * 1.25f, usual + 2_000f)
+
+    /** The latest active day of the last 28, today left out; null when there was none. */
+    fun lastActive(stepsByDay: Map<LocalDate, Long>, today: LocalDate): Active? {
+        val usual = usual(stepsByDay, today) ?: return null
+        return before(stepsByDay, today).filterValues { isActive(it, usual) }.maxByOrNull { it.key }
+            ?.let { Active(it.key.toEpochDay(), it.value.toInt()) }
+    }
+
+    /** The one level for every regular day: from steps when there are enough, else the answer, else the profile. */
+    fun regularFactor(s: Setup, profileFactor: Float, usual: Int?): Float =
+        if (s.stepsOn && usual != null) Level.fromSteps(usual).factor else s.level ?: profileFactor
+
+    private fun share(goal: Goal) = if (goal == Goal.LOSE) 0.5f else 1f
+    private fun cap(goal: Goal, regularKcal: Int) = min(if (goal == Goal.LOSE) CAP_LOSING else CAP, regularKcal * CAP_SHARE)
+
+    /** The kcal today's steps add on an irregular day. An estimate; it never lowers the aim. */
+    fun extra(goal: Goal, weightKg: Float, steps: Long, usual: Int, regularKcal: Int): Int =
+        min(max(0L, steps - usual) * KCAL_PER_STEP_KG * weightKg * share(goal), cap(goal, regularKcal)).roundToInt()
+
+    /** [today] is [regular] unless today is irregular and past the usual steps. [wanted]: the regular aim before the lowest aim Plate gives. */
+    data class Aims(val regular: Targets, val today: Targets, val extra: Int, val wanted: Float)
+
+    /** [saved]: today's extra as last worked out, used until the steps have been read. */
+    fun aims(p: Profile, burn: Float, s: Setup, read: HealthSteps.Read?, today: Long, saved: Int = 0): Aims {
+        val steps = read?.takeIf { it.day == today }
+        val factor = regularFactor(s, p.activity.factor, read?.usual)
+        val regular = Nutrition.targets(p, burn, factor)
+        val extra = when {
+            s.irregular != today || !s.stepsOn -> 0
+            steps == null -> saved
+            steps.usual == null -> 0
+            else -> extra(p.goal, p.weightKg, steps.today, steps.usual, regular.kcal)
         }
-        return StepAverages(avg(false), avg(true))
+        return Aims(regular, if (extra > 0) Nutrition.targets(p, burn, factor, extra) else regular, extra, Nutrition.wanted(p, burn, factor))
     }
 
-    /**
-     * The level factor for [date]: from steps when they're on and there's enough of them, else the
-     * person's answer for that kind of day, else their single profile level.
-     */
-    fun factorFor(date: LocalDate, s: Setup, profileFactor: Float, steps: StepAverages? = null): Float {
-        val dayOff = s.isDayOff(date)
-        val fromSteps = if (s.stepsOn && steps != null) (if (dayOff) steps.dayOff else steps.workday) else null
-        fromSteps?.let { return Level.fromSteps(it).factor }
-        return (if (dayOff) s.dayOffFactor else s.workdayFactor) ?: profileFactor
+    /** What the chip on Today and the two pop-ups say. */
+    data class DayState(val setup: Setup, val read: HealthSteps.Read?, val aims: Aims, val profile: Profile, val today: Long) {
+        val on: Boolean get() = setup.irregular == today
+        /** Steps are on and the phone still allows them. */
+        val allowed: Boolean get() = setup.stepsOn && read?.allowed != false
+        private val now = read?.takeIf { allowed && it.day == today }
+        val steps: Long get() = now?.today ?: 0L
+        val usual: Int? get() = now?.usual
+        private val past: Boolean get() = usual?.let { isActive(steps, it) } == true
+        val none: Boolean get() = on && allowed && now != null && steps == 0L
+        /** Off, but today looks irregular. */
+        val nudge: Boolean get() = !on && past
+        val showsCount: Boolean get() = steps > 0 && (on || past)
+
+        val chip: String get() = when {
+            nudge -> "Irregular day?"
+            !on -> "Regular day"
+            !allowed || none -> "Irregular, no steps"
+            else -> "Irregular day"
+        }
+        val sub: String get() = when {
+            !on -> "Off \u00b7 today is a regular day"
+            !allowed -> "On \u00b7 needs your steps"
+            none -> "On \u00b7 no steps found yet"
+            else -> "On until midnight"
+        }
+        private val included: Boolean get() = on && aims.today.kcal > aims.regular.kcal
+        val line: String get() {
+            val aim = num(aims.today.kcal)
+            val u = usual
+            return when {
+                nudge -> "You are past your usual steps. Turn this on and your food aim follows."
+                !on -> "Turn it on when you work or walk more than usual. Your food aim then follows today\u2019s steps, until midnight."
+                !allowed -> "Plate can\u2019t see today\u2019s steps, so your aim stays at $aim."
+                included -> "Your goal already includes the extra steps (estimate)."
+                now == null -> "Reading today\u2019s steps."
+                none -> "No steps found today, so your aim stays at $aim. If you have walked, check that your phone or health app is counting."
+                u == null -> "Plate needs $MIN_STEP_DAYS days of steps to know your usual, so your aim stays at $aim."
+                steps > u && aims.wanted < aims.regular.kcal - 5 ->
+                    "Your aim is $aim, the lowest Plate goes. " + (growsAt(u)?.let { "It starts to grow at about ${num(it)} steps." } ?: "Today\u2019s steps can\u2019t raise it.")
+                else -> "Your goal goes up once you pass your usual steps."
+            }
+        }
+        val small: String? get() = if (included) "Steps don\u2019t count lifting or carrying." else null
+
+        /** The step count where the aim leaves the lowest one; null when the cap comes first. */
+        private fun growsAt(usual: Int): Int? {
+            val need = aims.regular.kcal - aims.wanted
+            if (need >= cap(profile.goal, aims.regular.kcal)) return null
+            return ceil((usual + need / share(profile.goal) / (KCAL_PER_STEP_KG * profile.weightKg)) / 100f).toInt() * 100
+        }
+
+        val stepsLine: String get() = when {
+            !allowed -> "Off \u00b7 tell Plate how active you usually are"
+            usual != null -> "On \u00b7 about ${about(usual!!)} a day, from the last $STEP_DAYS days"
+            setup.level == null -> "On \u00b7 needs $MIN_STEP_DAYS days of steps first. Pick one for now"
+            else -> "On \u00b7 needs $MIN_STEP_DAYS days of steps, so your answer counts for now"
+        }
+        /** The person's answer counts: steps are off, or there aren't enough days yet. */
+        val answerCounts: Boolean get() = !allowed || (now != null && usual == null)
+        val usualLine: String? get() = usual?.let { "about ${about(it)} steps" }
+        /** The level behind the regular aim, for "Daily target"; null when it's the profile's own. */
+        val levelName: String? get() = if (!setup.answered) null else
+            regularFactor(setup, profile.activity.factor, read?.usual).let { f -> Level.entries.firstOrNull { it.factor == f }?.label }
     }
 
-    /**
-     * Today's factor, letting today's own steps nudge it by at most ±10% from the usual level for
-     * this kind of day. Today's steps so far only count upwards (the day isn't over).
-     */
-    fun factorToday(date: LocalDate, s: Setup, profileFactor: Float, steps: StepAverages?, stepsToday: Long?): Float {
-        val base = factorFor(date, s, profileFactor, steps)
-        if (!s.stepsOn || stepsToday == null || steps == null) return base
-        val usual = (if (s.isDayOff(date)) steps.dayOff else steps.workday) ?: return base
-        val todayLevel = Level.fromSteps(stepsToday.toInt()).factor
-        if (stepsToday < usual) return base
-        return todayLevel.coerceIn(base, base * (1f + DAY_CAP))
-    }
-
-    /** The average level over a week (workdays + days off), for the forecast. */
-    fun weekFactor(s: Setup, profileFactor: Float, steps: StepAverages? = null): Float {
-        val monday = LocalDate.of(2024, 1, 1) // any Monday
-        return (0L until 7L).map { factorFor(monday.plusDays(it), s, profileFactor, steps) }.average().toFloat()
-    }
-
-    // --- Asking ---------------------------------------------------------------------------------
-
-    data class AskState(val lastAskDay: Long = 0L, val never: Boolean = false, val askedOnce: Boolean = false)
-
-    /**
-     * Whether to ask about steps now. First time: right after premium is turned on. After that:
-     * only when a premium feature needs it, and at most once every 14 days. "Don't ask again" is
-     * for good. Never when steps are already on.
-     */
-    fun shouldAsk(a: AskState, s: Setup, today: Long, premiumJustOn: Boolean, featureNeedsIt: Boolean): Boolean {
-        if (a.never || s.stepsOn) return false
-        if (!a.askedOnce) return premiumJustOn || featureNeedsIt
-        return featureNeedsIt && today - a.lastAskDay >= ASK_EVERY_DAYS
-    }
+    fun num(v: Int): String = "%,d".format(v)
+    /** To the nearest hundred: an average isn't more exact than that. */
+    fun about(steps: Int): String = num((steps / 100f).roundToInt() * 100)
 
     // --- Saved on the phone ---------------------------------------------------------------------
 
@@ -127,28 +186,34 @@ object WeekBurn {
 
     fun load(c: Context): Setup {
         val p = prefs(c)
-        val daysOff = p.getString("daysOff", null)?.split(',')?.filter { it.isNotBlank() }
-            ?.mapNotNull { runCatching { DayOfWeek.valueOf(it) }.getOrNull() }?.toSet() ?: DEFAULT_DAYS_OFF
-        fun f(k: String) = if (p.contains(k)) p.getFloat(k, 1.2f).coerceIn(1.2f, 1.8f) else null
-        return Setup(daysOff, f("workday"), f("dayOff"), p.getBoolean("steps", false), p.getLong("swapped", -1L).takeIf { it >= 0 })
+        // "workday" is what a normal weekday was, up to 2.16.15: most days, so it carries over.
+        val level = listOf("level", "workday").firstOrNull { p.contains(it) }?.let { p.getFloat(it, 1.2f).coerceIn(1.2f, 1.8f) }
+        return Setup(level, p.getBoolean("steps", false), p.getLong("irregular", -1L).takeIf { it >= 0 })
     }
 
     fun save(c: Context, s: Setup) {
         prefs(c).edit().apply {
-            putString("daysOff", s.daysOff.joinToString(",") { it.name })
-            if (s.workdayFactor != null) putFloat("workday", s.workdayFactor) else remove("workday")
-            if (s.dayOffFactor != null) putFloat("dayOff", s.dayOffFactor) else remove("dayOff")
+            if (s.level != null) putFloat("level", s.level) else remove("level")
             putBoolean("steps", s.stepsOn)
-            if (s.swapped != null) putLong("swapped", s.swapped) else remove("swapped")
+            if (s.irregular != null) putLong("irregular", s.irregular) else remove("irregular")
+            listOf("daysOff", "workday", "dayOff", "swapped", "askDay", "askNever", "asked").forEach { remove(it) }
         }.apply()
     }
 
-    fun loadAsk(c: Context): AskState = prefs(c).let {
-        AskState(it.getLong("askDay", 0L), it.getBoolean("askNever", false), it.getBoolean("asked", false))
-    }
+    /** The kcal added on each irregular day, so a past day is still judged by the aim it had. No steps are saved. */
+    fun extras(c: Context): Map<Long, Int> = prefs(c).getString("extras", null).orEmpty().split(',')
+        .mapNotNull { r -> r.split(':').takeIf { it.size == 2 }?.let { (d, k) -> (d.toLongOrNull() ?: return@mapNotNull null) to (k.toIntOrNull() ?: return@mapNotNull null) } }.toMap()
 
-    fun asked(c: Context, today: Long, never: Boolean = false) {
-        prefs(c).edit().putLong("askDay", today).putBoolean("asked", true)
-            .apply { if (never) putBoolean("askNever", true) }.apply()
-    }
+    fun saveExtras(c: Context, extras: Map<Long, Int>) =
+        prefs(c).edit().putString("extras", extras.entries.sortedByDescending { it.key }.take(120).joinToString(",") { "${it.key}:${it.value}" }).apply()
+
+    /** The level steps last picked, for the home-screen widgets: they can't read steps themselves. */
+    fun stepsLevel(c: Context): Float? = prefs(c).let { if (it.contains("stepsLevel")) it.getFloat("stepsLevel", 1.2f) else null }
+    fun saveStepsLevel(c: Context, factor: Float?) =
+        prefs(c).edit().apply { if (factor == null) remove("stepsLevel") else putFloat("stepsLevel", factor) }.apply()
+
+    /** The phone stops showing its question after two refusals; from then on Health Connect itself is opened. */
+    fun refused(c: Context): Int = prefs(c).getInt("refused", 0)
+    fun saveRefused(c: Context, n: Int) = prefs(c).edit().putInt("refused", n).apply()
+    const val MOST_ASKS = 2
 }

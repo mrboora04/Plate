@@ -124,6 +124,8 @@ fun ProgressScreen(
     logScale: @Composable (onAddWeight: () -> Unit) -> Unit = {},
     /** Premium: the calendar card slides on to nutrients (board NutriClear); null keeps the calendar alone. */
     slides: ProgressNutrients? = null,
+    /** The aim a day had, for one that wasn't the regular one; null uses [targets] for every day. */
+    aimOn: ((Long) -> Int?)? = null,
 ) {
     val c = Plate.colors
     var logging by remember { mutableStateOf(startLogging) }
@@ -180,7 +182,7 @@ fun ProgressScreen(
             items(history.take(shown), key = { it.day }) { d ->
                 val hasSelfie = d.day in selfieDays
                 DayCard(
-                    d, targets.kcal, { onOpenDay(d.day) }, Modifier.padding(horizontal = 16.dp),
+                    d, aimOn?.invoke(d.day) ?: targets.kcal, { onOpenDay(d.day) }, Modifier.padding(horizontal = 16.dp),
                     selfie = if (!hasSelfie) null else SelfieThumb(
                         version = selfieVersion,
                         shown = selfiesUnlocked && d.day in openSelfies,

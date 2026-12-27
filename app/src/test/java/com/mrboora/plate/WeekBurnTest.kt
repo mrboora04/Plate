@@ -1,7 +1,13 @@
 package com.mrboora.plate
 
 import com.mrboora.plate.data.Activity
+import com.mrboora.plate.data.Forecast
+import com.mrboora.plate.data.Goal
+import com.mrboora.plate.data.HealthSteps
+import com.mrboora.plate.data.History
 import com.mrboora.plate.data.Nutrition
+import com.mrboora.plate.data.Profile
+import com.mrboora.plate.data.Sex
 import com.mrboora.plate.data.WeekBurn
 import com.mrboora.plate.data.WeekBurn.Level
 import com.mrboora.plate.data.WeekBurn.Setup
@@ -10,107 +16,111 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.DayOfWeek
 import java.time.LocalDate
 
-/** "Burn from your real week" (premium, Dec 16): workday / day off levels, steps pick the level. */
+/** Regular day / Irregular day (premium, Dec 27): one regular aim, and today's steps on top when the day is irregular. */
 class WeekBurnTest {
-    private val monday = LocalDate.of(2026, 12, 14)
-    private val saturday = LocalDate.of(2026, 12, 19)
+    private val date = LocalDate.of(2026, 12, 14)
+    private val today = date.toEpochDay()
     private val light = Activity.LIGHT.factor
+    private val me = Profile(name = "", sex = Sex.MALE, age = 28, heightCm = 180f, weightKg = 107f, goalWeightKg = 100f, activity = Activity.LIGHT, goal = Goal.LOSE, paceKgPerWeek = 1f)
+    private val on = Setup(stepsOn = true, irregular = today)
+    private fun read(steps: Long, usual: Int? = 8_000) = HealthSteps.Read(today, usual, steps)
+    private fun aims(p: Profile, steps: Long, s: Setup = on, usual: Int? = 8_000) = WeekBurn.aims(p, 1f, s, read(steps, usual), today)
+    private fun state(p: Profile, steps: Long, s: Setup = on, usual: Int? = 8_000) = WeekBurn.DayState(s, read(steps, usual), aims(p, steps, s, usual), p, today)
 
     @Test fun nothingChangesUntilTheyAnswer() {
-        val s = Setup()
-        assertEquals(light, WeekBurn.factorFor(monday, s, light), 0f)
-        assertEquals(light, WeekBurn.factorFor(saturday, s, light), 0f)
-        assertEquals(light, WeekBurn.weekFactor(s, light), 1e-5f)
+        assertEquals(light, WeekBurn.regularFactor(Setup(), light, null), 0f)
+        assertEquals(light, WeekBurn.regularFactor(Setup(), light, 12_000), 0f)
+        assertEquals(1.6f, WeekBurn.regularFactor(Setup(level = 1.6f), light, 12_000), 0f)
+        assertEquals(Nutrition.targets(me), WeekBurn.aims(me, 1f, Setup(), null, today).today)
     }
 
-    @Test fun eachKindOfDayHasItsOwnLevel() {
-        val s = Setup(workdayFactor = Level.SITTING.factor, dayOffFactor = Level.ACTIVE.factor)
-        assertEquals(1.2f, WeekBurn.factorFor(monday, s, light), 0f)
-        assertEquals(1.6f, WeekBurn.factorFor(saturday, s, light), 0f)
-        assertEquals((5 * 1.2f + 2 * 1.6f) / 7f, WeekBurn.weekFactor(s, light), 1e-5f)
+    @Test fun stepsPickTheOneLevel() {
+        assertEquals(Level.SITTING, Level.fromSteps(4_999)); assertEquals(Level.ON_FEET, Level.fromSteps(5_000))
+        assertEquals(Level.ACTIVE, Level.fromSteps(7_500)); assertEquals(Level.VERY, Level.fromSteps(10_001))
+        assertEquals(1.6f, WeekBurn.regularFactor(Setup(1.2f, true), light, 8_000), 0f)
+        // Not enough days yet: the answer counts.
+        assertEquals(1.2f, WeekBurn.regularFactor(Setup(1.2f, true), light, null), 0f)
     }
 
-    @Test fun anyDayCanBeSwapped() {
-        val s = Setup(daysOff = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY), workdayFactor = 1.8f, dayOffFactor = 1.2f)
-        assertEquals(1.2f, WeekBurn.factorFor(monday, s, light), 0f)
-        assertEquals(1.8f, WeekBurn.factorFor(saturday, s, light), 0f)
+    @Test fun usualIsEveryDayWithStepsOfTheLast28() {
+        val days = (0..40).associate { date.minusDays(it.toLong()) to if (it == 0) 30_000L else if (it > 28) 50_000L else if (it % 2 == 0) 0L else 6_000L }
+        assertEquals(6_000, WeekBurn.usual(days, date))
+        assertNull(WeekBurn.usual((1..3).associate { date.minusDays(it.toLong()) to 6_000L }, date))
     }
 
-    @Test fun stepsMapToLevels() {
-        assertEquals(Level.SITTING, Level.fromSteps(4_999))
-        assertEquals(Level.ON_FEET, Level.fromSteps(5_000))
-        assertEquals(Level.ACTIVE, Level.fromSteps(7_500))
-        assertEquals(Level.VERY, Level.fromSteps(10_001))
+    @Test fun anActiveDayIsAQuarterAndTwoThousandOver() {
+        assertFalse(WeekBurn.isActive(9_999, 8_000)); assertTrue(WeekBurn.isActive(10_000, 8_000))
+        assertFalse(WeekBurn.isActive(4_500, 3_000)); assertTrue(WeekBurn.isActive(5_000, 3_000))
+        assertFalse(WeekBurn.isActive(14_000, 12_000)); assertTrue(WeekBurn.isActive(15_000, 12_000))
+        val days = (1..28).associate { date.minusDays(it.toLong()) to if (it == 3 || it == 20) 17_400L else 8_000L } + (date to 30_000L)
+        assertEquals(WeekBurn.Active(today - 3, 17_400), WeekBurn.lastActive(days, date))
+        assertNull(WeekBurn.lastActive(days.mapValues { 8_000L }, date))
+        assertEquals(HealthSteps.Read(today, WeekBurn.usual(days, date), 30_000L, WeekBurn.Active(today - 3, 17_400)), HealthSteps.Read.of(days, date))
     }
 
-    @Test fun stepsPickTheLevelOnlyWhenOnAndEnoughDays() {
-        val steps = (1..28).associate { monday.minusDays(it.toLong()) to if (monday.minusDays(it.toLong()).dayOfWeek.value >= 6) 11_000L else 3_000L }
-        val on = Setup(stepsOn = true, workdayFactor = 1.4f, dayOffFactor = 1.4f)
-        val avg = WeekBurn.averages(steps, monday, on)
-        assertEquals(3_000, avg.workday)
-        assertEquals(11_000, avg.dayOff)
-        assertEquals(1.2f, WeekBurn.factorFor(monday, on, light, avg), 0f)
-        assertEquals(1.8f, WeekBurn.factorFor(saturday, on, light, avg), 0f)
-        // Off: their answers stand.
-        assertEquals(1.4f, WeekBurn.factorFor(monday, on.copy(stepsOn = false), light, avg), 0f)
-        // Too few days with steps: their answers stand.
-        val few = WeekBurn.averages(steps.entries.take(3).associate { it.toPair() }, monday, on)
-        assertNull(few.workday)
-        assertEquals(1.4f, WeekBurn.factorFor(monday, on, light, few), 0f)
+    @Test fun extraFollowsTheGoalAndItsCaps() {
+        // 9,400 steps over × 0.0004 × 107 kg = 402 kcal: half when losing, all when keeping or gaining.
+        assertEquals(201, WeekBurn.extra(Goal.LOSE, 107f, 17_400, 8_000, 1_900))
+        assertEquals(402, WeekBurn.extra(Goal.MAINTAIN, 107f, 17_400, 8_000, 2_900))
+        assertEquals(300, WeekBurn.extra(Goal.LOSE, 107f, 60_000, 8_000, 1_900))
+        assertEquals(600, WeekBurn.extra(Goal.GAIN, 107f, 60_000, 8_000, 3_000))
+        assertEquals(500, WeekBurn.extra(Goal.GAIN, 107f, 60_000, 8_000, 2_000)) // a quarter of the aim
+        assertEquals(0, WeekBurn.extra(Goal.LOSE, 107f, 3_000, 8_000, 1_900))
     }
 
-    @Test fun oneBigDayMovesBurnByTenPercentAtMost() {
-        val on = Setup(stepsOn = true)
-        val avg = WeekBurn.StepAverages(workday = 3_000, dayOff = null)
-        assertEquals(1.2f * 1.1f, WeekBurn.factorToday(monday, on, light, avg, 25_000L), 1e-5f)
-        // A quiet day so far doesn't lower today.
-        assertEquals(1.2f, WeekBurn.factorToday(monday, on, light, avg, 500L), 0f)
+    @Test fun onlyAnIrregularDayMovesTheAim() {
+        val a = aims(me, 17_400)
+        assertEquals(201, a.extra); assertEquals(200, a.today.kcal - a.regular.kcal)
+        assertEquals(a.regular.proteinG, a.today.proteinG)
+        assertTrue(a.today.carbsG > a.regular.carbsG && a.today.fatG > a.regular.fatG)
+        assertEquals(a.regular, aims(me, 17_400, Setup(stepsOn = true)).today)
+        assertEquals(a.regular, aims(me, 17_400, on.copy(irregular = today - 1)).today) // off again at midnight
+        assertEquals(a.regular, aims(me, 2_000).today)
+        assertEquals(0, aims(me, 17_400, usual = null).extra)
+        assertEquals(0, aims(me, 17_400, on.copy(stepsOn = false)).extra)
+        // Steps not read yet: what was worked out last. Yesterday's reading is never today's.
+        assertEquals(180, WeekBurn.aims(me, 1f, on, null, today, 180).extra)
+        assertEquals(0, WeekBurn.aims(me, 1f, on, read(17_400).copy(day = today - 1), today).extra)
+        assertEquals(0, WeekBurn.aims(me, 1f, on, HealthSteps.Read(today, allowed = false), today, 180).extra)
     }
 
-    @Test fun targetsUseTheDayLevelAndKeepTheFloor() {
-        val p = com.mrboora.plate.data.Profile(
-            name = "", sex = com.mrboora.plate.data.Sex.FEMALE, age = 30, heightCm = 160f, weightKg = 55f,
-            goalWeightKg = 50f, activity = Activity.LIGHT, goal = com.mrboora.plate.data.Goal.LOSE, paceKgPerWeek = 1f,
-        )
-        val sitting = Nutrition.targets(p, 1f, 1.2f)
-        val active = Nutrition.targets(p, 1f, 1.6f)
-        assertTrue(active.tdee > sitting.tdee)
-        assertEquals(1200, sitting.kcal)
-        assertEquals(Nutrition.targets(p).kcal, Nutrition.targets(p, 1f, p.activity.factor).kcal)
+    @Test fun theLowestAimSaysWhenItGrows() {
+        val p = Profile(name = "", sex = Sex.FEMALE, age = 50, heightCm = 160f, weightKg = 80f, goalWeightKg = 65f, activity = Activity.LIGHT, goal = Goal.LOSE, paceKgPerWeek = 1f)
+        val s = state(p, 9_000)
+        assertEquals(1_200, s.aims.today.kcal)
+        val at = Regex("about ([\\d,]+) steps").find(s.line)!!.groupValues[1].replace(",", "").toLong()
+        assertEquals(1_200, aims(p, at - 400).today.kcal)
+        assertTrue(aims(p, at + 400).today.kcal > 1_200)
+        // Too far under for the cap: never promises a step count.
+        val far = state(p.copy(paceKgPerWeek = 1.5f), 9_000)
+        assertEquals("Your aim is 1,200, the lowest Plate goes. Today\u2019s steps can\u2019t raise it.", far.line)
+        assertEquals(1_200, aims(p.copy(paceKgPerWeek = 1.5f), 90_000).today.kcal)
     }
 
-    @Test fun askingRules() {
-        val s = Setup()
-        val fresh = WeekBurn.AskState()
-        assertTrue(WeekBurn.shouldAsk(fresh, s, 100, premiumJustOn = true, featureNeedsIt = false))
-        assertFalse(WeekBurn.shouldAsk(fresh, s, 100, premiumJustOn = false, featureNeedsIt = false))
-        val once = WeekBurn.AskState(lastAskDay = 100, askedOnce = true)
-        assertFalse(WeekBurn.shouldAsk(once, s, 105, premiumJustOn = true, featureNeedsIt = true))
-        assertTrue(WeekBurn.shouldAsk(once, s, 114, premiumJustOn = false, featureNeedsIt = true))
-        assertFalse(WeekBurn.shouldAsk(once, s, 200, premiumJustOn = false, featureNeedsIt = false))
-        assertFalse(WeekBurn.shouldAsk(once.copy(never = true), s, 300, premiumJustOn = false, featureNeedsIt = true))
-        assertFalse(WeekBurn.shouldAsk(fresh, s.copy(stepsOn = true), 100, premiumJustOn = true, featureNeedsIt = true))
+    @Test fun whatTheChipSays() {
+        val off = Setup(stepsOn = true)
+        assertEquals("Regular day", state(me, 9_000, off).chip)
+        assertEquals("Irregular day?", state(me, 14_200, off).chip)
+        assertEquals("Irregular day", state(me, 1_200).chip)
+        assertEquals("Irregular, no steps", state(me, 0).chip)
+        assertEquals("Irregular, no steps", state(me, 5_000, on.copy(stepsOn = false)).chip)
+        assertFalse(state(me, 9_000, off).showsCount); assertTrue(state(me, 14_200, off).showsCount); assertTrue(state(me, 1_200).showsCount)
+        assertTrue(state(me, 9_000, usual = null).line.startsWith("Plate needs 4 days of steps"))
     }
 
-    @Test fun forecastUsesEachDaysLevelAndNoWorkouts() {
-        val p = com.mrboora.plate.data.Profile(
-            name = "", sex = com.mrboora.plate.data.Sex.MALE, age = 35, heightCm = 175f, weightKg = 80f,
-            goalWeightKg = 75f, activity = Activity.LIGHT, goal = com.mrboora.plate.data.Goal.LOSE, paceKgPerWeek = 0.5f,
-        )
-        val today = monday.toEpochDay()
-        val s = Setup(workdayFactor = 1.2f, dayOffFactor = 1.6f)
-        val levels = { d: Long -> WeekBurn.factorFor(LocalDate.ofEpochDay(d), s, light) }
-        val week = com.mrboora.plate.data.Forecast.week(p, 80f, 2200f, today, levels)
-        val bmr = Nutrition.bmr(p.sex, 80f, p.heightCm, p.age)
-        assertEquals(bmr * 1.2f, week.burn, 0.5f) // Monday is a workday
-        // Same intake, everyday 1.2 with no workouts: the week with active days off loses more.
-        val flat = com.mrboora.plate.data.Forecast.today(p, 80f, 2200f, 0f, today)
-        assertTrue(week.in12Weeks < flat.in12Weeks)
-        // Settles where resting × the week's average level = intake.
-        val avg = (5 * 1.2f + 2 * 1.6f) / 7f
-        assertEquals(com.mrboora.plate.data.Forecast.settlingKgAt(p, 2200f, avg), week.settlesKg, 0.01f)
+    @Test fun aPastDayIsJudgedByTheAimItHad() {
+        val e = com.mrboora.plate.data.FoodEntry(1, today - 1, com.mrboora.plate.data.Meal.LUNCH, "Dal", "", 100f, 2_150f, 1f, 1f, 1f)
+        assertEquals(com.mrboora.plate.data.DayStatus.OVER, History.summarise(listOf(e), emptyList(), emptyList(), 1_900).single().status)
+        assertEquals(com.mrboora.plate.data.DayStatus.ON_TARGET, History.summarise(listOf(e), emptyList(), emptyList(), 1_900) { if (it == today - 1) 2_100 else 1_900 }.single().status)
+    }
+
+    @Test fun forecastUsesTheRegularLevelAndNoWorkouts() {
+        val p = me.copy(weightKg = 80f, goalWeightKg = 75f, heightCm = 175f, paceKgPerWeek = 0.5f)
+        val week = Forecast.week(p, 80f, 2200f, today) { 1.4f }
+        assertEquals(Nutrition.bmr(p.sex, 80f, p.heightCm, p.age) * 1.4f, week.burn, 0.5f)
+        assertTrue(week.in12Weeks < Forecast.today(p, 80f, 2200f, 0f, today).in12Weeks)
+        assertEquals(Forecast.settlingKgAt(p, 2200f, 1.4f), week.settlesKg, 0.01f)
     }
 }

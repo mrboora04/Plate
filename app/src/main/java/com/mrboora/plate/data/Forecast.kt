@@ -106,8 +106,8 @@ object Forecast {
             .copy(settlesKg = settlingKgDaily(p, eaten, workoutKcal))
 
     /**
-     * Premium "Burn from your real week" (Boora, Dec 17): each day burns resting × that day's
-     * level ([levelFor] by epoch day: workday or day off, today with the steps nudge). Logged
+     * Premium regular day ([WeekBurn]): each day burns resting × the level [levelFor] gives for it
+     * (by epoch day; an irregular day doesn't move the forecast). Logged
      * workouts are NOT added: the level already holds the person's usual activity.
      */
     fun week(p: Profile, currentKg: Float, eaten: Float, today: Long, levelFor: (Long) -> Float): Result {
@@ -122,7 +122,7 @@ object Forecast {
         return (intake / level - 6.25f * p.heightCm + 5f * p.age - s) / 10f
     }
 
-    /** [run] with a burn that can change by day (weekday / day off). */
+    /** [run] with a burn that can change by day. */
     private fun runDays(p: Profile, currentKg: Float, intake: Float, today: Long, levelToday: Float, burnOf: (Float, Long) -> Float): Result {
         val burnNow = Nutrition.bmr(p.sex, currentKg, p.heightCm, p.age) * levelToday
         var w = currentKg
