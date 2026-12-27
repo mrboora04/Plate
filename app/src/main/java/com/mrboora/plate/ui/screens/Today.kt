@@ -634,7 +634,7 @@ private fun MealsCard(
                         com.mrboora.plate.data.MilkKinds.rowName(e.name, e.brand), "${e.kcal.roundToInt()}", numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
                         background = glow.compositeOver(tint),
                     )
-                    val brand = if (e.brand.isNotBlank() && e.brand != com.mrboora.plate.data.Sources.PLATE_LIST) "${e.brand} · " else ""
+                    val brand = if (e.brand.isNotBlank() && e.brand != com.mrboora.plate.data.Sources.PLATE_LIST) "${com.mrboora.plate.data.CountedDish.brand(e.name, e.brand)} · " else ""
                     val time = java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault())
                         .format(DateTimeFormatter.ofPattern("h:mm a"))
                     Text(

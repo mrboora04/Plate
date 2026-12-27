@@ -1257,7 +1257,7 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                     com.mrboora.plate.data.BeerList.abvOf(food)?.let { add(com.mrboora.plate.data.BeerList.abvText(it)) }
                     if (food.key in LocalRecentKeys.current && com.mrboora.plate.data.BeerList.abvOf(food) != null) add("you had it last time")
                     add(usualLabel)
-                    if (!pack && food.brand.isNotBlank() && !com.mrboora.plate.data.Sources.platesOwn(food)) add(food.brand)
+                    if (!pack && food.brand.isNotBlank() && !com.mrboora.plate.data.Sources.platesOwn(food)) add(com.mrboora.plate.data.CountedDish.brand(food.name, food.brand))
                     // The ≈ and the mark already say it's an estimate.
                     if (food.isEstimate && com.mrboora.plate.data.Sources.mark(food) == null) add("estimate")
                 }

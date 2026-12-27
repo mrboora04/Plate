@@ -77,6 +77,7 @@ data class FoodEntry(
     val step: Float get() = if (portion > 0f) portion else if (unit == "item") 1f else grams
 
     val amountText: String get() {
+        CountedDish.rowText(this)?.let { return it }
         if (unit == "item") return "${trimNum(grams)} ×"
         if (unit == MissedDays.UNIT) return "≈"
         val u = if (unit == "ml") "ml" else "g"

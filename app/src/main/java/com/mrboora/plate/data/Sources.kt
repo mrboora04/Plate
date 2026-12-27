@@ -67,6 +67,7 @@ object Sources {
     /** Behind the mark: who, how the numbers were made, and how far to trust them. Never who asked for it. */
     fun about(food: FoodItem): Triple<String, String, String> = when {
         food.origin == "Label" -> Triple("Added by you", "You copied this from the label.", "Only you see it, unless you ask us to add it for everyone.")
+        food.source == FoodItem.Source.CUSTOM && CountedDish.ordered(food.name, food.brand) -> Triple("Added by you", "An estimate, from the size, crust and toppings you picked.", "Only you see it.")
         food.source == FoodItem.Source.CUSTOM && food.brand == "Homemade" -> Triple("Made by you", "Plate added up what you put in it.", "Only you see it.")
         food.source == FoodItem.Source.CUSTOM -> Triple("Added by you", "You typed these numbers in.", "Only you see it, unless you ask us to add it for everyone.")
         platesOwn(food) -> Triple("Asked for by someone using Plate", "The numbers are Plate's estimate.", "We never show who asked.")

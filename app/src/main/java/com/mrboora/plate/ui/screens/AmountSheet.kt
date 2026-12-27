@@ -45,10 +45,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.AmountTiles
+import com.mrboora.plate.data.CountedDish
 import com.mrboora.plate.data.DishRebuild
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.HomemadeAmount
@@ -66,6 +69,9 @@ import com.mrboora.plate.ui.components.LabelBox
 import com.mrboora.plate.ui.components.TilePick
 import com.mrboora.plate.ui.theme.Plate
 import kotlin.math.roundToInt
+
+/** The pick's key when the counter isn't on one of the choices. */
+private const val COUNT = "count"
 
 /** A logged food being changed: "Breakfast · 8:10 AM", its meal, and Move / Remove. */
 class LoggedEdit(val subtitle: String, val meal: Meal, val onMove: (Meal) -> Unit, val onRemove: () -> Unit, val onAnother: (() -> Unit)? = null)
@@ -121,12 +127,19 @@ internal fun AmountSheet(
     val pack = remember(chosen) { if (MilkKinds.isMilk(chosen)) null else Packs.find(chosen.key) }
     val home = homemade != null && HomemadeAmount.isHomemade(food)
     // A dish you made is asked about in grams and logged in servings.
-    val per = if (home) food.servingG else 1f
+    // A pizza is counted in slices, a sandwich or a shake by the piece (board CountSlices): as it's logged.
+    val counted = remember(food, home) { if (home) CountedDish.of(food) else null }
+    val remembered = CountedDish.state.value
+    val known = remember(food, counted, remembered) { if (counted?.pizza == true) CountedDish.whole(food) else null }
+    // An older pizza: worked out from its name and one slice, until they say.
+    val whole = known ?: remember(food, counted) { if (counted?.pizza == true) CountedDish.guess(food) else null }
+    val ordered = counted != null && CountedDish.ordered(food.name, food.brand)
+    val per = if (home && counted == null) food.servingG else 1f
     val help by produceState(HomemadeHelp(), food) { if (home) value = homemade!!(food) }
     val lastAmount = LocalLastAmount.current
     val last by produceState<Float?>(null, food) { if (editing == null) value = lastAmount?.invoke(food) }
     var containers by remember { mutableStateOf(WaterContainers.load(context)) }
-    val choices = remember(chosen, last, help, containers) { AmountTiles.choices(chosen, containers, last, pack, isBeerSheet(chosen), if (home) help else null) }
+    val choices = remember(chosen, last, help, containers, whole) { if (counted != null) CountedDish.choices(counted, help, whole) else AmountTiles.choices(chosen, containers, last, pack, isBeerSheet(chosen), if (home) help else null) }
     var pick by remember(opened) { mutableStateOf(TilePick(choices.start)) }
     var touched by remember(opened) { mutableStateOf(false) }
     // The amount in g, ml or items: what's lit, or what was typed.
@@ -134,6 +147,7 @@ internal fun AmountSheet(
     var amount by remember(opened) { mutableStateOf(initial?.times(per) ?: amountOf(pick)) }
     fun choose(p: TilePick) { pick = p; amount = amountOf(p) }
     fun light(a: Float) {
+        if (counted != null) return choose(choices.tiles.firstOrNull { it.each == a }?.let { TilePick(it.key) } ?: TilePick(COUNT, 1, a.clean()))
         val at = AmountTiles.match(choices.all, a, if (choices.way == AmountTiles.Way.COUNTED) Portions.MAX_COUNT else 12)
         choose(if (at != null) TilePick(at.first, at.second) else TilePick(AmountTiles.EXACT, 1, a.clean()))
     }
@@ -145,9 +159,13 @@ internal fun AmountSheet(
             initial != null -> light(initial * per)
             else -> choose(TilePick(choices.start))
         }
+        // The whole pizza was changed to fewer slices than were picked.
+        if (counted != null && initial == null && whole != null) amount?.let { if (it > whole) light(whole.toFloat()) }
     }
+    // Slices eaten can't go over the whole pizza; one already logged keeps its amount.
+    val most = maxOf(if (counted?.pizza == true) (whole ?: 48).toFloat() else 99f, initial ?: 0f)
     val tile = choices.all.firstOrNull { it.key == pick.key } ?: choices.tiles.last()
-    val g = amount?.takeIf { it > 0f && it <= (if (choices.way == AmountTiles.Way.ITEM) 50f else 5000f) }
+    val g = amount?.takeIf { it > 0f && it <= when (choices.way) { AmountTiles.Way.ITEM -> 50f; AmountTiles.Way.COUNT -> most; else -> 5000f } }
 
     var addingBowl by remember { mutableStateOf(false) }
     if (addingBowl) MyBowlDialog(onDismiss = { addingBowl = false }) { name, ml ->
@@ -169,6 +187,7 @@ internal fun AmountSheet(
     fun macro(v: Float, key: Char) = if (key in chosen.unknown) "–" else (if (key in chosen.estimated) "≈" else "") + "${if (v < 10f) "%.1f".format(java.util.Locale.US, v).removeSuffix(".0") else v.roundToInt().toString()} g"
     val said = when {
         g == null -> "–"
+        counted != null -> CountedDish.say(counted, g) + (whole?.let { " of $it" } ?: "")
         choices.way != AmountTiles.Way.ITEM -> "${g.clean()} ${choices.unit}"
         g == 1f -> chosen.servingLabel.ifBlank { "1 serving" }
         else -> "${g.clean()} × ${chosen.servingLabel.removePrefix("1 ").ifBlank { "serving" }}"
@@ -176,10 +195,19 @@ internal fun AmountSheet(
 
     val mealPick = LocalMealPick.current?.takeIf { editing == null }
     var done by remember(food) { mutableStateOf(false) }
+    // Asked once, when the pizza is opened to add; after that it's behind "Other amounts".
+    var askWhole by remember(food, counted) { mutableStateOf(counted?.pizza == true && known == null && editing == null) }
+    var askFrom by remember(food) { mutableStateOf(false) }
+    if (askWhole) WholePizzaSheet(whole, guessed = known == null, onDismiss = { askWhole = false }) { CountedDish.setWhole(context, food, it); askWhole = false }
+    if (askFrom) WhereFromSheet(ordered, onDismiss = { askFrom = false }) { CountedDish.setOrdered(context, food, it); askFrom = false }
     val body: @Composable ColumnScope.() -> Unit = {
         Text(if (milk && kinds != null) "Milk" else chosen.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         sourceLine(chosen, pack?.let { listOf(it.hindi, it.english).filter(String::isNotBlank).joinToString(", ") }).takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            if (counted == null || editing != null) Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            else Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.weight(1f, fill = false))
+                TextButton({ askFrom = true }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Change where it's from" }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("Change") }
+            }
         }
         if (editing != null) Text(editing.subtitle, style = MaterialTheme.typography.bodySmall, color = c.muted)
         kinds?.takeIf { it.size > 1 }?.let { all ->
@@ -201,7 +229,13 @@ internal fun AmountSheet(
             "Check the label: this listing's calories don't match its protein, carbs and fat, so one of them was probably typed in wrong.",
             style = MaterialTheme.typography.bodySmall, color = c.carbs, modifier = Modifier.padding(top = 8.dp),
         )
-        AmountTilePicker(
+        if (counted != null) CountPicker(
+            counted, choices, pick.key, g ?: 0f, whole, most,
+            onPick = { key, n -> touched = true; if (key != null) choose(TilePick(key)) else light(n) },
+            onWhole = { askWhole = true },
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        else AmountTilePicker(
             choices, tile, pick,
             onPick = { touched = true; choose(it) },
             // "Exact amount" starts from what was picked.
@@ -241,13 +275,13 @@ internal fun AmountSheet(
         ) { Text(if (editing != null) "Save changes" else "Add" + ((mealPick?.meal ?: meal)?.let { " to ${it.low}" } ?: ""), style = MaterialTheme.typography.titleMedium) }
 
         // A dish you made can go to someone else (board ShareDish).
-        if (home && editing == null && food.source == FoodItem.Source.CUSTOM && Premium.on.value) {
+        if (home && !ordered && editing == null && food.source == FoodItem.Source.CUSTOM && Premium.on.value) {
             var sharing by remember { mutableStateOf(false) }
             OutlinedButton({ sharing = true }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp)) { Text("Share this dish") }
             if (sharing) ShareDishSheet(food) { sharing = false }
         }
         if (editing != null) EditLogged(editing)
-        Notes(chosen, weight)
+        Notes(chosen, weight, ordered)
         // On its page a food says where it's from underneath; a drink, and a sheet, say it here on tap.
         if (editing == null && (!inline || choices.unit == "ml")) Sources.numbersLine(chosen)?.let { line ->
             var whereFrom by remember(food) { mutableStateOf(false) }
@@ -267,6 +301,7 @@ internal fun AmountSheet(
 /** Under the name: a pack food's Hindi and English names, a brand, a beer's strength, or who measured it. */
 private fun sourceLine(food: FoodItem, packNames: String?): String = when {
     packNames != null -> packNames
+    CountedDish.ordered(food.name, food.brand) -> "Ordered \u00b7 estimate"
     HomemadeAmount.isHomemade(food) && food.source == FoodItem.Source.CUSTOM -> if (food.recipe != null) "Homemade \u00b7 your recipe" else "Homemade \u00b7 saved by you"
     isBeerSheet(food) -> com.mrboora.plate.data.BeerList.abvOf(food)?.let { "${com.mrboora.plate.data.BeerList.abvText(it)} beer" }.orEmpty()
     food.brand.isNotBlank() && !Sources.platesOwn(food) -> food.brand
@@ -288,9 +323,10 @@ private fun QuietBox(mark: String, content: @Composable ColumnScope.() -> Unit) 
 
 /** What the ≈ and the – mean, and the vitamins worth knowing: small print, under the button. */
 @Composable
-private fun Notes(food: FoodItem, weight: Float) {
+private fun Notes(food: FoodItem, weight: Float, ordered: Boolean = false) {
     @Composable fun note(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted, modifier = Modifier.padding(top = 8.dp))
     when {
+        ordered && CountedDish.of(food)?.pizza == true -> note("≈ Estimated from the size, crust and toppings you picked.")
         food.isEstimate && food.source == FoodItem.Source.CUSTOM -> note("≈ Worked out from your recipe.")
         food.isEstimate && food.brand == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES -> note("≈ = estimated from the dish and a typical cup.")
         food.isEstimate && food.origin == Sources.MENU && !Sources.platesOwn(food) -> note("≈ = estimated from the dish and serving size; this restaurant doesn't publish nutrition info.")

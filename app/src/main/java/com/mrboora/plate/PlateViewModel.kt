@@ -738,18 +738,21 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val t = today()
         val last = dao.lastOf(food.name, food.brand)
         val p = dao.profile().first()
-        val fits = p?.let { prof ->
+        val counted = com.mrboora.plate.data.CountedDish.of(food) != null
+        val (fits, left) = p?.let { prof ->
             val kg = currentWeight.value ?: prof.weightKg
             val target = Nutrition.targets(prof.copy(weightKg = kg), _burnFactor.value, activityToday(prof, _weekBurn.value, _steps.value)).kcal
             val entries = dao.entriesIn(t - H.WINDOW_DAYS, t)
             val logged = entries.filter { it.day == t }.sumOf { it.kcal.toDouble() }.toFloat()
             val shares = H.shares(entries, t, com.mrboora.plate.data.Forecast.halfLoggedBelow(prof, kg))
-            H.fits(food, target, logged, meal, shares)
-        }
+            H.fits(food, target, logged, meal, shares) to H.budget(target, logged, meal, shares)
+        } ?: (null to null)
         com.mrboora.plate.data.HomemadeHelp(
             lastGrams = last?.let { if (it.unit == "item") it.grams * food.servingG else it.grams }?.let { (it / 5f).roundToInt() * 5f },
             lastWhen = last?.let { H.whenLabel(it.day, it.meal, t) }.orEmpty(),
             fitsGrams = fits,
+            lastCount = last?.takeIf { counted }?.let { if (it.unit == "item") it.grams else it.grams / food.servingG },
+            kcalLeft = left, kcalEach = food.kcal100,
         )
     }
 

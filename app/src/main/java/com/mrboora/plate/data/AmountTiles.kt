@@ -19,12 +19,12 @@ object AmountTiles {
     )
 
     /** How a food is measured, which decides its choices. */
-    enum class Way { BEER, HOMEMADE, PACK, DRINK, COUNTED, BOWL, ITEM, WEIGHED }
+    enum class Way { BEER, HOMEMADE, PACK, DRINK, COUNTED, BOWL, ITEM, WEIGHED, COUNT }
 
     /** Everything the sheet offers for one food: four choices, the folded ones by row, and the one it opens on. */
     data class Choices(val way: Way, val tiles: List<Tile>, val others: List<Pair<String, List<Tile>>>, val start: String) {
         val all = tiles + others.flatMap { it.second }
-        val unit get() = when (way) { Way.BEER, Way.DRINK -> "ml"; Way.ITEM -> ""; else -> "g" }
+        val unit get() = when (way) { Way.BEER, Way.DRINK -> "ml"; Way.ITEM, Way.COUNT -> ""; else -> "g" }
     }
 
     const val EXACT = "exact"

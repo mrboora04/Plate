@@ -167,7 +167,7 @@ fun AmountTilePicker(
 
 /** One choice, the same in the four and in the folded rows: the look of a chosen one is SelectRing's. */
 @Composable
-private fun Choice(t: AmountTiles.Tile, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun Choice(t: AmountTiles.Tile, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = Plate.colors
     val shape = RoundedCornerShape(16.dp)
     val touch = remember(t.key) { MutableInteractionSource() }
