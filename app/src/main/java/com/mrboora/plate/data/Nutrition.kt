@@ -15,17 +15,13 @@ object Nutrition {
 
     /**
      * [burnFactor]: the person's own adjustment from "your log vs your scale" ([BurnFactor]), 1 by default.
-     * [activityFactor]: the level for this day ([WeekBurn], premium); their single profile level by default.
+     * [activityFactor]: the regular day's level ([WeekBurn], premium); their profile level by default.
+     * [extraKcal]: what an irregular day's steps add ([WeekBurn]), before the lowest aim is applied.
      */
-    fun targets(p: Profile, burnFactor: Float = 1f, activityFactor: Float = p.activity.factor): Targets {
+    fun targets(p: Profile, burnFactor: Float = 1f, activityFactor: Float = p.activity.factor, extraKcal: Int = 0): Targets {
         val bmr = bmr(p.sex, p.weightKg, p.heightCm, p.age)
-        val tdee = bmr * activityFactor * burnFactor
-        val delta = p.paceKgPerWeek * KCAL_PER_KG / 7f
-        val raw = when (p.goal) {
-            Goal.LOSE -> tdee - delta
-            Goal.MAINTAIN -> tdee
-            Goal.GAIN -> tdee + delta
-        }
+        val tdee = bmr * activityFactor * burnFactor + extraKcal
+        val raw = wanted(p, burnFactor, activityFactor) + extraKcal
         val floor = if (p.sex == Sex.MALE) 1500f else 1200f
         val kcal = (max(raw, floor) / 10f).roundToInt() * 10
 
@@ -35,6 +31,17 @@ object Nutrition {
         val fatG = (kcal * 0.28f / 9f).roundToInt()
         val carbsG = max(0, ((kcal - proteinG * 4 - fatG * 9) / 4f).roundToInt())
         return Targets(kcal, proteinG, carbsG, fatG, bmr.roundToInt(), tdee.roundToInt())
+    }
+
+    /** The aim for the goal's pace, before the lowest aim Plate gives. */
+    fun wanted(p: Profile, burnFactor: Float, activityFactor: Float): Float {
+        val tdee = bmr(p.sex, p.weightKg, p.heightCm, p.age) * activityFactor * burnFactor
+        val delta = p.paceKgPerWeek * KCAL_PER_KG / 7f
+        return when (p.goal) {
+            Goal.LOSE -> tdee - delta
+            Goal.MAINTAIN -> tdee
+            Goal.GAIN -> tdee + delta
+        }
     }
 
     /** Grams of protein per kg of body weight for the profile's activity level (+0.2 when losing). */

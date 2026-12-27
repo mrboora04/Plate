@@ -39,8 +39,8 @@ class HealthPrivacyActivity : ComponentActivity() {
 
     companion object {
         const val TEXT = "Plate reads your daily steps from Health Connect, and nothing else. It never writes to Health Connect.\n\n" +
-            "Steps are used for one thing: picking how active your weekdays and days off usually are, from the last 28 days. " +
-            "That sets how much you burn on those days. Steps never add calories of their own.\n\n" +
+            "The last 28 days tell Plate how active you usually are, and that sets your regular food aim. " +
+            "On a day you switch to irregular, today's steps past your usual raise that day's aim.\n\n" +
             "Your steps stay on your phone. Plate doesn't save them, send them anywhere, or share them. " +
             "You can turn this off any time in Plate's Profile, or in Health Connect."
     }

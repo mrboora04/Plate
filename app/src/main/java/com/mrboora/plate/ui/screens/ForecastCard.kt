@@ -80,12 +80,10 @@ class ForecastInput(
     /** Workout kcal per day, for the same average. */
     val workoutsByDay: Map<Long, Int> = emptyMap(),
     /**
-     * Premium "Burn from your real week": the level for each epoch day (weekday or day off).
+     * Premium: the regular day's level ([com.mrboora.plate.data.WeekBurn]), by epoch day.
      * Null = resting × 1.2 plus logged workouts, as before.
      */
     val levelFor: ((Long) -> Float)? = null,
-    /** Week mode only: today is one of the person's days off. */
-    val dayOffToday: Boolean = false,
     /** "Count them": half-logged days are in the average too. One answer, so every screen says one date. */
     val includeLow: Boolean = false,
     val onIncludeLow: (Boolean) -> Unit = {},
@@ -214,7 +212,7 @@ internal fun ForecastBody(
     if (!b.todayOnly) SheetLine("Today so far", "%,d kcal".format(now.eatenToday.roundToInt()))
     SheetLine("Water, no calories", "${u.volumeNumber(d.waterMl)} ${u.volume.label}", c.water)
     if (week) Text(
-        "Workouts are already counted in your ${if (d.dayOffToday) "day off" else "weekday"} level, so they aren't added on top.",
+        "Workouts are already counted in how active you usually are, so they aren't added on top.",
         style = small, color = c.muted, modifier = Modifier.padding(vertical = 10.dp),
     ) else SheetLine(if (b.todayOnly) "Workouts today" else "Workouts, a day on average", "+%,d kcal".format(b.workout.roundToInt()))
     if (!now.empty) {
@@ -225,7 +223,7 @@ internal fun ForecastBody(
         SheetLine("To stay at ${kg(holdKg)} $wu, eat", "%,d kcal".format((hold / 10f).roundToInt() * 10))
     }
     Text(
-        (if (week) "Burn is your resting energy × how active your weekdays and days off usually are"
+        (if (week) "Burn is your resting energy × how active you usually are"
         else "Burn is your resting energy × 1.2 for everyday moving, plus the workouts you add") +
             ", at " + "%,d".format(u.kcalPerWeightUnit().roundToInt()) + " kcal per $wu. It slows over time because a lighter body burns a little less.",
         style = small, color = c.muted, modifier = Modifier.padding(top = 10.dp),

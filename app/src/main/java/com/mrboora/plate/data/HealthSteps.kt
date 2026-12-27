@@ -13,12 +13,19 @@ import java.time.Period
  * Steps from Health Connect, read only, and only after the person said yes (Profile switch
  * "Steps from your phone"). Plate asks for one permission: read steps. Nothing is written to
  * Health Connect, nothing leaves the phone, and steps are not saved by Plate: they're read again
- * when needed. They only pick the activity level for each kind of day ([WeekBurn]).
+ * when needed. They pick the regular day's activity level, and add to the aim on a day the person
+ * calls irregular ([WeekBurn]).
  */
 object HealthSteps {
     val PERMISSIONS = setOf(HealthPermission.getReadPermission(StepsRecord::class))
 
-    data class Read(val averages: WeekBurn.StepAverages, val today: Long?)
+    /** [day]: the epoch day it was read. [allowed] false: the phone doesn't let Plate read steps (any more). */
+    data class Read(val day: Long, val usual: Int? = null, val today: Long = 0L, val lastActive: WeekBurn.Active? = null, val allowed: Boolean = true) {
+        companion object {
+            fun of(byDay: Map<LocalDate, Long>, today: LocalDate) =
+                Read(today.toEpochDay(), WeekBurn.usual(byDay, today), byDay[today] ?: 0L, WeekBurn.lastActive(byDay, today))
+        }
+    }
 
     /** Health Connect is on this phone (built in from Android 14, an app before that). */
     fun available(c: Context): Boolean =
@@ -28,9 +35,9 @@ object HealthSteps {
         HealthConnectClient.getOrCreate(c).permissionController.getGrantedPermissions().containsAll(PERMISSIONS)
     }.getOrDefault(false)
 
-    /** The last 28 days plus today, per day. Null when there's no permission or no Health Connect. */
-    suspend fun read(c: Context, today: LocalDate, s: WeekBurn.Setup): Read? = runCatching {
-        if (!available(c) || !granted(c)) return null
+    /** The last 28 days plus today, per day. Null when Health Connect couldn't answer. */
+    suspend fun read(c: Context, today: LocalDate): Read? = runCatching {
+        if (!available(c) || !granted(c)) return Read(today.toEpochDay(), allowed = false)
         val client = HealthConnectClient.getOrCreate(c)
         val start = today.minusDays(WeekBurn.STEP_DAYS.toLong()).atStartOfDay()
         val end = today.plusDays(1).atStartOfDay()
@@ -42,6 +49,6 @@ object HealthSteps {
             ),
         )
         val byDay = buckets.associate { it.startTime.toLocalDate() to (it.result[StepsRecord.COUNT_TOTAL] ?: 0L) }
-        Read(WeekBurn.averages(byDay, today, s), byDay[today])
+        Read.of(byDay, today)
     }.getOrNull()
 }

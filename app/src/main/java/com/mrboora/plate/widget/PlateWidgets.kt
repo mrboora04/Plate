@@ -102,10 +102,18 @@ internal fun stateFlow(context: Context): Flow<WidgetState> {
     val day = LocalDate.now().toEpochDay()
     return combine(dao.water(day), dao.profile(), dao.weights(), dao.entries(day)) { water, profile, weights, entries ->
         val latest = weights.lastOrNull()?.kg
-        val targets = profile?.let { Nutrition.targets(
-            if (latest != null) it.copy(weightKg = latest) else it, com.mrboora.plate.data.BurnFactor.get(context),
-            com.mrboora.plate.data.Premium.let { pr -> pr.load(context); if (pr.on.value) com.mrboora.plate.data.WeekBurn.factorFor(java.time.LocalDate.now(), com.mrboora.plate.data.WeekBurn.load(context), it.activity.factor) else it.activity.factor },
-        ) }
+        val targets = profile?.let {
+            val burn = com.mrboora.plate.data.BurnFactor.get(context)
+            val p = if (latest != null) it.copy(weightKg = latest) else it
+            com.mrboora.plate.data.Premium.load(context)
+            if (!com.mrboora.plate.data.Premium.on.value) Nutrition.targets(p, burn) else {
+                // A widget can't read steps: it uses the level and today's extra the app last worked out.
+                val W = com.mrboora.plate.data.WeekBurn
+                val s = W.load(context)
+                val factor = W.stepsLevel(context).takeIf { s.stepsOn } ?: W.regularFactor(s, p.activity.factor, null)
+                Nutrition.targets(p, burn, factor, if (s.irregular == day) W.extras(context)[day] ?: 0 else 0)
+            }
+        }
         val eaten = entries.sumOf { it.kcal.toDouble() }.roundToInt()
         WidgetState(
             waterMl = water?.ml ?: 0, waterGoal = profile?.waterGoalMl ?: 2000,

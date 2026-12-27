@@ -10,7 +10,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Installs Plate's own updates from inside the app; Android still asks the user every time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Premium "Burn from your real week": read steps from Health Connect, only after the person
+    <!-- Premium "Irregular day" and the regular day: read steps from Health Connect, only after the person
          turns on "Steps from your phone" and says yes. Read only; nothing is written or sent. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
 
