@@ -337,7 +337,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             }
             val now = LocalDate.now()
             // Health Connect didn't answer: keep what was read earlier today.
-            val read = H.read(getApplication(), now) ?: _steps.value?.takeIf { it.day == now.toEpochDay() } ?: H.Read(now.toEpochDay())
+            val read = H.read(getApplication(), now) ?: _steps.value?.takeIf { it.day == now.toEpochDay() } ?: com.mrboora.plate.data.HealthSteps.Read(now.toEpochDay())
             if (_weekBurn.value.stepsOn) _steps.value = read
             onRead(read.today)
         }
@@ -360,7 +360,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private fun aimsOf(p: com.mrboora.plate.data.Profile, burn: Float = _burnFactor.value, s: com.mrboora.plate.data.WeekBurn.Setup = _weekBurn.value, r: com.mrboora.plate.data.HealthSteps.Read? = _steps.value): com.mrboora.plate.data.WeekBurn.Aims {
         val W = com.mrboora.plate.data.WeekBurn
         return if (com.mrboora.plate.data.Premium.on.value) W.aims(p, burn, s, r, today(), _extras.value[today()] ?: 0)
-        else W.aims(p, burn, W.Setup(), null, today())
+        else W.aims(p, burn, com.mrboora.plate.data.WeekBurn.Setup(), null, today())
     }
 
     val aims: StateFlow<com.mrboora.plate.data.WeekBurn.Aims?> = combine(profileState, currentWeight, _burnFactor, _weekBurn, _steps) { s, w, f, wb, st ->

@@ -477,7 +477,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 }
             }
         }
-        val state = W.DayState(setup, read, aims, profile.copy(weightKg = currentKg), PlateViewModel.today())
+        val state = com.mrboora.plate.data.WeekBurn.DayState(setup, read, aims, profile.copy(weightKg = currentKg), PlateViewModel.today())
         com.mrboora.plate.ui.screens.RegularDay(
             state,
             onIrregular = { on ->
