@@ -63,7 +63,7 @@ class MakeItYourselfTest {
         }
     }
     private fun settle() { rule.mainClock.advanceTimeBy(800); rule.waitForIdle() }
-    private fun count(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().size
+    private fun count(text: String) = rule.onAllNodesWithText(text, substring = true, ignoreCase = true).fetchSemanticsNodes().size
     private fun waitFor(text: String) = rule.waitUntil(20_000) { count(text) > 0 }
     private fun open(tile: String, title: String) {
         rule.onNodeWithText("Make it yourself").performScrollTo().performClick(); settle()
@@ -146,5 +146,32 @@ class MakeItYourselfTest {
         settle()
         val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** A cooked dish kept every bit of its raw vitamin C and folate (nutrition's audit, Dec 28). */
+    @Test fun cookingTakesSomeVitaminCAndFolate() {
+        val L = com.mrboora.plate.data.CookingLoss
+        fun part(label: String) = label to Mix.Part(foods.getValue(Templates.DISH.chips.first { it.first == label }.second), 100f)
+        fun left(label: String, template: Templates.Template?, vararg with: String): Pair<Float, Float> {
+            val raw = part(label); val now = L.ways(template, listOf(raw) + with.map(::part), "")[0]
+            fun share(k: String) = now.food.micros.getValue(k) / raw.second.food.micros.getValue(k)
+            return share("vitC") to share("folate")
+        }
+        fun same(c: Float, f: Float, got: Pair<Float, Float>) { assertEquals(c, got.first, 0.001f); assertEquals(f, got.second, 0.001f) }
+        same(0.85f, 0.80f, left("Okra", Templates.DISH)); same(0.85f, 0.85f, left("Okra", Templates.DISH, "Mutton"))
+        same(0.85f, 0.80f, left("Bottle gourd", Templates.DISH)); same(0.85f, 0.80f, left("Peas", Templates.DISH))
+        same(0.70f, 0.75f, left("Spinach", Templates.DISH)); same(0.75f, 0.80f, left("Potato", Templates.DISH)); same(0.95f, 0.70f, left("Tomato", Templates.DISH))
+        // A side of tomato is raw, and so is what goes in a sandwich.
+        same(1f, 1f, left("Tomato", Templates.MEAL)); same(1f, 1f, left("Tomato", Templates.SANDWICH)); same(0.75f, 0.80f, left("Carrot", Templates.MEAL))
+        // Meat, fish and egg keep theirs, and nothing else changes.
+        listOf("Chicken", "Mutton", "Fish", "Prawns", "Egg", "Mince").forEach { assertEquals(it, part(it).second.food.micros, L.ways(Templates.DISH, listOf(part(it)), "")[0].food.micros) }
+        val okra = part("Okra").second.food.micros - "vitC" - "folate"
+        assertEquals(okra, L.ways(Templates.DISH, listOf(part("Okra")), "")[0].food.micros - "vitC" - "folate")
+    }
+
+    /** Mutton is goat (Boora); lamb stays lamb. */
+    @Test fun muttonIsGoat() {
+        assertEquals("Game meat, goat, raw", read("mutton curry")!!.items.first { it.label == "Mutton" }.food.name)
+        assertEquals("Lamb, Canadian, composite cuts, lean, raw", read("lamb curry")!!.items.first { it.label == "Lamb" }.food.name)
     }
 }

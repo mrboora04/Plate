@@ -1,0 +1,926 @@
+id,name,pack,kind,category,serving
+arhar_dal,Arhar dal,IN,food,dal,1 bowl
+avial,Avial,IN,food,sabji,1 bowl
+appam,Appam,IN,food,breakfast,2 appam
+anda_curry,Anda curry,IN,food,sabji,1 bowl
+anda_biryani,Anda biryani,IN,food,rice,1 plate
+aloo_posto,Aloo posto,IN,food,sabji,1 bowl
+aloo_capsicum,Aloo capsicum,IN,food,sabji,1 bowl
+akki_roti,Akki roti,IN,food,bread,1 roti
+anda_paratha,Anda paratha,IN,food,bread,1 paratha
+ajwain_paratha,Ajwain paratha,IN,food,bread,1 paratha
+anda_dosa,Anda dosa,IN,food,breakfast,1 dosa
+aloo_sabudana_pakoda,Aloo sabudana pakoda,IN,food,snack,1 plate
+aloo_sandwich,Aloo sandwich,IN,food,snack,1 sandwich
+anda_bhurji,Anda bhurji,IN,food,sabji,1 bowl
+anda_masala,Anda masala,IN,food,sabji,1 bowl
+ariselu,Ariselu,IN,food,sweet,2 pieces
+aloo_tikki_chaat,Aloo tikki chaat,IN,food,snack,1 plate
+ada_dosa,Ada dosa,IN,food,breakfast,1 dosa
+amritsari_kulcha,Amritsari kulcha,IN,food,bread,1 kulcha
+aamras,Aamras,IN,food,drink,1 bowl
+adrak_achar,Adrak achar,IN,addon,addon,1 tbsp
+anar_juice,Anar juice,IN,food,Drinks,1 glass
+anda_ubla,Ubla anda,IN,food,food,2 eggs
+anda_fry,Anda fry,IN,food,food,1 egg
+aloo_soya,Aloo soya,IN,food,sabji,1 bowl
+aloo_tamatar,Aloo tamatar,IN,food,sabji,1 bowl
+aloo_chana,Aloo chana,IN,food,sabji,1 bowl
+aloo_mushroom,Aloo mushroom,IN,food,sabji,1 bowl
+aloo_paneer,Aloo paneer,IN,food,sabji,1 bowl
+aloo_bhindi,Aloo bhindi,IN,food,sabji,1 bowl
+anjeer_roll,Anjeer roll,IN,food,sweet,2 pieces
+aam_shake,Aam shake,IN,food,Drinks,1 glass
+aloo_keema,Aloo keema,IN,food,sabji,1 bowl
+anda_curry_chawal,Anda curry chawal,IN,food,rice,1 plate
+anda_keema,Anda keema,IN,food,sabji,1 bowl
+aloo_bonda,Aloo bonda,IN,food,snack,2 bonda
+aloo_wedges,Aloo wedges,IN,food,snack,1 plate
+aloo_cutlet,Aloo cutlet,IN,food,snack,2 cutlet
+anda_cutlet,Anda cutlet,IN,food,snack,2 cutlet
+anda_noodles,Anda noodles,IN,food,snack,1 plate
+anda_fried_rice,Anda fried rice,IN,food,rice,1 plate
+aloo_bukhara,Aloo bukhara,IN,food,fruit,2 pieces
+amrood,Amrood,IN,food,fruit,1 amrood
+aloo_salad,Aloo salad,IN,food,sabji,1 bowl
+anda_salad,Anda salad,IN,food,sabji,1 bowl
+aadu,Aadu,IN,food,fruit,1 aadu
+aloo_bathua,Aloo bathua,IN,food,sabji,1 bowl
+aloo_arbi,Aloo arbi,IN,food,sabji,1 bowl
+aloo_paratha_plate,Aloo paratha plate,IN,food,bread,1 plate
+aloo_shalgam,Aloo shalgam,IN,food,sabji,1 bowl
+aloo_sem,Aloo sem,IN,food,sabji,1 bowl
+aloo_chaulai,Aloo chaulai,IN,food,sabji,1 bowl
+aloo_burger,Aloo burger,IN,food,snack,1 burger
+anda_roll,Anda roll,IN,food,snack,1 roll
+anda_burger,Anda burger,IN,food,snack,1 burger
+atta_biscuit,Atta biscuit,IN,food,snack,2 biscuits
+aloo_bhujia,Aloo bhujia,IN,food,snack,1 bowl
+arhar_dal_fry,Arhar dal fry,IN,food,dal,1 bowl
+aloo_gobhi_matar_mix,Aloo gobhi matar mix,IN,food,sabji,1 bowl
+aloo_pakoda,Aloo pakoda,IN,food,snack,1 plate
+aloo_pyaaz_paratha,Aloo pyaaz paratha,IN,food,bread,1 paratha
+aloo_halwa,Aloo halwa,IN,food,sweet,1 bowl
+ananas_juice,Ananas juice,IN,food,Drinks,1 glass
+anjeer_shake,Anjeer shake,IN,food,Drinks,1 glass
+angoor_juice,Angoor juice,IN,food,Drinks,1 glass
+amrood_juice,Amrood juice,IN,food,Drinks,1 glass
+ananas_shake,Ananas shake,IN,food,Drinks,1 glass
+anda_chaat,Anda chaat,IN,food,snack,1 plate
+aloo_raita,Aloo raita,IN,food,sabji,1 bowl
+ananas_raita,Ananas raita,IN,food,sabji,1 bowl
+angoor_raita,Angoor raita,IN,food,sabji,1 bowl
+aloo_soup,Aloo soup,IN,food,drink,1 bowl
+aam_raita,Aam raita,IN,food,sabji,1 bowl
+anda_poha,Anda poha,IN,food,breakfast,1 bowl
+aloo_cheela,Aloo cheela,IN,food,breakfast,1 cheela
+aloo_poha,Aloo poha,IN,food,breakfast,1 bowl
+anda_cheela,Anda cheela,IN,food,breakfast,1 cheela
+assamese_thali,Assamese thali,IN,food,rice,1 thali
+andhra_thali,Andhra thali,IN,food,rice,1 thali
+anda_thali,Anda thali,IN,food,rice,1 thali
+anda_plain,Anda,IN,food,food,1 anda
+aloo_pitika,Aloo pitika,IN,food,sabji,1 bowl
+amrakhand,Amrakhand,IN,food,sweet,1 small bowl
+ambal,Ambal,IN,food,sabji,1 bowl
+adadiya,Adadiya,IN,food,sweet,1 piece
+ari_pathiri,Ari pathiri,IN,food,bread,2 pieces
+bhindi_masala,Bhindi masala,IN,food,sabji,1 bowl
+bisi_bele_bath,Bisi bele bath,IN,food,rice,1 bowl
+bhains_ka_doodh,Bhains ka doodh,IN,food,Drinks,1 glass
+baghara_baingan,Baghara baingan,IN,food,sabji,1 bowl
+batata_vada,Batata vada,IN,food,snack,2 vada
+balushahi,Balushahi,IN,food,sweet,2 pieces
+bhatura,Bhatura,IN,food,bread,1 bhatura
+butter_chicken,Butter chicken,IN,food,sabji,1 bowl
+basundi,Basundi,IN,food,sweet,1 bowl
+boondi_raita,Boondi raita,IN,food,sabji,1 bowl
+bhutta_chaat,Bhutta chaat,IN,food,snack,1 bowl
+beans_poriyal,Beans poriyal,IN,food,sabji,1 bowl
+boondi_ladoo,Boondi ladoo,IN,food,sweet,1 ladoo
+bread_roll,Bread roll,IN,food,snack,2 rolls
+bharli_vangi,Bharli vangi,IN,food,sabji,1 bowl
+beans_matar,Beans matar,IN,food,sabji,1 bowl
+besan_barfi,Besan barfi,IN,food,sweet,2 pieces
+bread_pakoda_chaat,Bread pakoda chaat,IN,food,snack,1 plate
+badam_shake,Badam shake,IN,food,Drinks,1 glass
+badam_katli,Badam katli,IN,food,sweet,2 pieces
+butter_chicken_naan,Butter chicken naan,IN,food,bread,1 plate
+besan_paratha,Besan paratha,IN,food,bread,1 paratha
+bhutta_salad,Bhutta salad,IN,food,sabji,1 bowl
+beans_gajar,Beans gajar,IN,food,sabji,1 bowl
+burger_bun,Burger bun,IN,food,bread,1 bun
+brown_bread,Brown bread,IN,food,bread,1 slice
+brownie,Brownie,IN,food,sweet,1 brownie
+besan_sev,Besan sev,IN,food,snack,1 bowl
+beans_tamatar,Beans tamatar,IN,food,sabji,1 bowl
+bhindi_chawal,Bhindi chawal,IN,food,rice,1 plate
+baingan_pakoda,Baingan pakoda,IN,food,snack,1 plate
+bhindi_pakoda,Bhindi pakoda,IN,food,snack,1 plate
+besan_ladoo_plate,Besan ladoo plate,IN,food,sweet,1 ladoo
+besan_halwa,Besan halwa,IN,food,sweet,1 small bowl
+badam_ladoo,Badam ladoo,IN,food,sweet,1 ladoo
+badam_halwa,Badam halwa,IN,food,sweet,1 small bowl
+bhel_plate,Bhel plate,IN,food,snack,1 plate
+bhutta_soup,Bhutta soup,IN,food,drink,1 bowl
+bhutta_raita,Bhutta raita,IN,food,sabji,1 bowl
+bhindi_raita,Bhindi raita,IN,food,sabji,1 bowl
+beans_soup,Beans soup,IN,food,drink,1 bowl
+bread_upma,Bread upma,IN,food,breakfast,1 bowl
+bhutta_cheela,Bhutta cheela,IN,food,breakfast,1 cheela
+bengali_thali,Bengali thali,IN,food,rice,1 thali
+bihari_thali,Bihari thali,IN,food,rice,1 thali
+begun_bhaja,Begun bhaja,IN,food,sabji,2 pieces
+bhakri_gujarati,Gujarati bhakri,IN,food,bread,1 piece
+bajra_rotla,Bajra rotla,IN,food,bread,1 piece
+bhinda_bataka,Bhinda bataka,IN,food,sabji,1 bowl
+bafauri,Bafauri,IN,food,snack,1 bowl
+bendakaya_pulusu,Bendakaya pulusu,IN,food,sabji,1 bowl
+babru,Babru,IN,food,bread,2 pieces
+bai_mizo,Bai mizo,IN,food,sabji,1 bowl
+chana_dal,Chana dal,IN,food,dal,1 bowl
+chicken_curry,Chicken curry,IN,food,sabji,1 bowl
+chicken_tikka,Chicken tikka,IN,food,snack,1 plate
+chicken_biryani,Chicken biryani,IN,food,rice,1 plate
+chilli_paneer,Chilli paneer,IN,food,snack,1 plate
+cholar_dal,Cholar dal,IN,food,dal,1 bowl
+chana_chaat,Chana chaat,IN,food,snack,1 bowl
+cold_coffee,Cold coffee,IN,food,Drinks,1 glass
+chakli,Chakli,IN,food,snack,1 plate
+chukandar_halwa,Chukandar halwa,IN,food,sweet,1 bowl
+chicken_korma,Chicken korma,IN,food,sabji,1 bowl
+chicken_65,Chicken 65,IN,food,snack,1 plate
+chilli_chicken,Chilli chicken,IN,food,snack,1 plate
+chicken_do_pyaza,Chicken do pyaza,IN,food,sabji,1 bowl
+chole_kulche,Chole kulche,IN,food,snack,1 plate
+chicken_soup,Chicken soup,IN,food,drink,1 bowl
+chana_masala,Chana masala,IN,food,sabji,1 bowl
+chiku_shake,Chiku shake,IN,food,Drinks,1 glass
+cham_cham,Cham cham,IN,food,sweet,2 pieces
+chicken_curry_chawal,Chicken curry chawal,IN,food,rice,1 plate
+chicken_momos,Chicken momos,IN,food,snack,2 momos
+chicken_pakoda,Chicken pakoda,IN,food,snack,1 plate
+chicken_kebab,Chicken kebab,IN,food,snack,1 plate
+corn_cutlet,Corn cutlet,IN,food,snack,2 cutlet
+chicken_cutlet,Chicken cutlet,IN,food,snack,2 cutlet
+chicken_fried_rice,Chicken fried rice,IN,food,rice,1 plate
+cheese_paratha,Cheese paratha,IN,food,bread,1 paratha
+chilli_chicken_rice,Chilli chicken rice,IN,food,rice,1 plate
+chicken_noodles,Chicken noodles,IN,food,snack,1 plate
+chilli_paneer_rice,Chilli paneer rice,IN,food,rice,1 plate
+cheeni_paratha,Cheeni paratha,IN,food,bread,1 paratha
+chukandar_salad,Chukandar salad,IN,food,sabji,1 bowl
+chicken_salad,Chicken salad,IN,food,sabji,1 bowl
+custard_fruit,Custard fruit,IN,food,sweet,1 bowl
+chana_salad,Chana salad,IN,food,sabji,1 bowl
+chana_gobhi,Chana gobhi,IN,food,sabji,1 bowl
+chicken_wrap,Chicken wrap,IN,food,snack,1 wrap
+chicken_pizza,Chicken pizza,IN,food,snack,2 slices
+chicken_pasta,Chicken pasta,IN,food,snack,1 plate
+cheese_pizza,Cheese pizza,IN,food,snack,2 slices
+chicken_burger,Chicken burger,IN,food,snack,1 burger
+chocolate_cake,Chocolate cake,IN,food,sweet,1 slice
+cheese_toast,Cheese toast,IN,food,breakfast,2 toast
+chivda,Chivda,IN,food,snack,1 bowl
+cornflakes_doodh,Cornflakes doodh,IN,food,breakfast,1 bowl
+chana_dal_fry,Chana dal fry,IN,food,dal,1 bowl
+chana_tamatar,Chana tamatar,IN,food,sabji,1 bowl
+chana_dal_paratha,Chana dal paratha,IN,food,bread,1 paratha
+chana_chawal,Chana chawal,IN,food,rice,1 plate
+chana_pakoda,Chana pakoda,IN,food,snack,1 plate
+chana_dal_ladoo,Chana dal ladoo,IN,food,sweet,1 ladoo
+chukandar_juice,Chukandar juice,IN,food,Drinks,1 glass
+coffee_shake,Coffee shake,IN,food,Drinks,1 glass
+chocolate_shake,Chocolate shake,IN,food,Drinks,1 glass
+chicken_chaat,Chicken chaat,IN,food,snack,1 plate
+chukandar_raita,Chukandar raita,IN,food,sabji,1 bowl
+chana_soup,Chana soup,IN,food,drink,1 bowl
+chicken_poha,Chicken poha,IN,food,breakfast,1 bowl
+chicken_thali,Chicken thali,IN,food,rice,1 thali
+chicken_plain,Chicken kaccha,IN,food,food,100 g
+chhena_poda,Chhena poda,IN,food,sweet,1 piece
+chingri_malaikari,Chingri malaikari,IN,food,sabji,1 bowl
+chhanar_dalna,Chhanar dalna,IN,food,sabji,1 bowl
+chakuli_pitha,Chakuli pitha,IN,food,breakfast,2 pieces
+chettinad_chicken,Chettinad chicken,IN,food,sabji,1 bowl
+chekkalu,Chekkalu,IN,food,snack,1 bowl
+chicken_varuval,Chicken varuval,IN,food,sabji,1 bowl
+chamthong,Chamthong,IN,food,sabji,1 bowl
+chemmeen_curry,Chemmeen curry,IN,food,sabji,1 bowl
+chhena_jhili,Chhena jhili,IN,food,sweet,2 pieces
+dal_makhani,Dal makhani,IN,food,dal,1 bowl
+dal_tadka,Dal tadka,IN,food,dal,1 bowl
+dal_baati,Dal baati,IN,food,breakfast,2 baati + dal
+dhokla,Dhokla,IN,food,snack,2 pieces
+dahi_chawal,Dahi chawal,IN,food,rice,1 bowl
+dal_panchmel,Dal panchmel,IN,food,dal,1 bowl
+dum_aloo,Dum aloo,IN,food,sabji,1 bowl
+doodh_double_toned,Double toned doodh,IN,food,Drinks,1 glass
+doodh_toned,Toned doodh,IN,food,Drinks,1 glass
+doodh_full_cream,Full cream doodh,IN,food,Drinks,1 glass
+doodh_skimmed,Skimmed doodh,IN,food,Drinks,1 glass
+doodh_standardised,Standardised doodh,IN,food,Drinks,1 glass
+dal_dhokli,Dal dhokli,IN,food,dal,1 bowl
+dabeli,Dabeli,IN,food,snack,1 dabeli
+dal_fry,Dal fry,IN,food,dal,1 bowl
+dalma,Dalma,IN,food,dal,1 bowl
+doodh_barfi,Doodh barfi,IN,food,sweet,2 pieces
+dal_paratha,Dal paratha,IN,food,bread,1 paratha
+dahi_puri,Dahi puri,IN,food,snack,1 plate
+dal_baati_churma,Dal baati churma,IN,food,bread,1 plate
+dahi_plain,Dahi,IN,food,food,1 bowl
+dal_shorba,Dal shorba,IN,food,drink,1 bowl
+dahi_aloo,Dahi aloo,IN,food,sabji,1 bowl
+dal_khichdi,Dal khichdi,IN,food,rice,1 bowl
+dry_fruit_ladoo,Dry fruit ladoo,IN,food,sweet,1 ladoo
+double_ka_meetha,Double ka meetha,IN,food,sweet,1 bowl
+dal_makhani_naan,Dal makhani naan,IN,food,bread,1 plate
+dal_chawal,Dal chawal,IN,food,rice,1 plate
+dahi_kebab,Dahi kebab,IN,food,snack,2 kebab
+doodh_chai,Doodh chai,IN,food,Drinks,1 cup
+dal_tadka_chawal,Dal tadka chawal,IN,food,rice,1 plate
+dal_kaddu,Dal kaddu,IN,food,dal,1 bowl
+dal_baingan,Dal baingan,IN,food,dal,1 bowl
+dal_mushroom,Dal mushroom,IN,food,dal,1 bowl
+dal_chicken,Dal chicken,IN,food,dal,1 bowl
+dal_paneer,Dal paneer,IN,food,dal,1 bowl
+dal_anda,Dal anda,IN,food,dal,1 bowl
+dahi_vada_plate,Dahi vada plate,IN,food,snack,1 plate
+dal_gobhi,Dal gobhi,IN,food,dal,1 bowl
+dal_bukhara,Dal bukhara,IN,food,dal,1 bowl
+dal_beans,Dal beans,IN,food,dal,1 bowl
+dal_aloo,Dal aloo,IN,food,dal,1 bowl
+dal_bhindi,Dal bhindi,IN,food,dal,1 bowl
+dhuli_moong_dal,Dhuli moong dal,IN,food,dal,1 bowl
+dal_tamatar,Dal tamatar,IN,food,dal,1 bowl
+dhuli_urad_dal,Dhuli urad dal,IN,food,dal,1 bowl
+dal_lasan,Dal lasan,IN,food,dal,1 bowl
+dal_gajar,Dal gajar,IN,food,dal,1 bowl
+dal_matar,Dal matar,IN,food,dal,1 bowl
+doodh_halwa,Doodh halwa,IN,food,sweet,1 bowl
+dahi_bhalla_plate,Dahi bhalla plate,IN,food,snack,1 plate
+doodh_dalia_plate,Doodh dalia plate,IN,food,breakfast,1 bowl
+dalia_upma,Dalia upma,IN,food,breakfast,1 bowl
+doodh_plain,Doodh,IN,food,Drinks,1 glass
+dimor_jhol,Dimor jhol,IN,food,sabji,1 bowl
+doi_machh,Doi machh,IN,food,sabji,1 bowl
+dhokar_dalna,Dhokar dalna,IN,food,dal,1 bowl
+dubki_kadhi,Dubki kadhi,IN,food,dal,1 bowl
+doodh_pak,Doodh pak,IN,food,sweet,1 small bowl
+dahi_baigana,Dahi baigana,IN,food,sabji,1 bowl
+dibba_rotti,Dibba rotti,IN,food,breakfast,1 piece
+erissery,Erissery,IN,food,sabji,1 bowl
+energy_ladoo,Energy ladoo,IN,food,sweet,1 ladoo
+eromba,Eromba,IN,food,sabji,1 bowl
+filter_coffee,Filter coffee,IN,food,drink,1 tumbler
+fafda,Fafda,IN,food,snack,1 plate
+falooda,Falooda,IN,food,Drinks,1 glass
+fried_veg_momos,Fried veg momos,IN,food,snack,2 momos
+french_fries,French fries,IN,food,snack,1 plate
+fruit_salad,Fruit salad,IN,food,sweet,1 bowl
+fruit_cream,Fruit cream,IN,food,sweet,1 bowl
+frankie_veg,Veg frankie,IN,food,snack,1 frankie
+frankie_paneer,Paneer frankie,IN,food,snack,1 frankie
+frankie_chicken,Chicken frankie,IN,food,snack,1 frankie
+family_thali,Family thali,IN,food,rice,1 person's share
+fara,Fara,IN,food,snack,1 bowl
+fish_moilee,Fish moilee,IN,food,sabji,1 bowl
+gai_ka_doodh,Gai ka doodh,IN,food,Drinks,1 glass
+gujiya,Gujiya,IN,food,sweet,2 pieces
+gobhi_manchurian,Gobhi manchurian,IN,food,snack,1 plate
+garlic_naan,Garlic naan,IN,food,bread,1 naan
+gobhi_aloo_matar,Gobhi aloo matar,IN,food,sabji,1 bowl
+gujarati_dal,Gujarati dal,IN,food,dal,1 bowl
+gathiya,Gathiya,IN,food,snack,1 plate
+grilled_sandwich,Grilled sandwich,IN,food,snack,1 sandwich
+gujarati_kadhi,Gujarati kadhi,IN,food,dal,1 bowl
+gobhi_tamatar,Gobhi tamatar,IN,food,sabji,1 bowl
+gajar_pak,Gajar pak,IN,food,sweet,2 pieces
+gobhi_keema,Gobhi keema,IN,food,sabji,1 bowl
+green_tea,Green tea,IN,food,Drinks,1 cup
+gajar_salad,Gajar salad,IN,food,sabji,1 bowl
+gobhi_palak,Gobhi palak,IN,food,sabji,1 bowl
+garlic_bread,Garlic bread,IN,food,snack,2 pieces
+gobhi_beans,Gobhi beans,IN,food,sabji,1 bowl
+gobhi_gajar,Gobhi gajar,IN,food,sabji,1 bowl
+gobhi_chawal,Gobhi chawal,IN,food,rice,1 plate
+gobhi_pyaaz_paratha,Gobhi pyaaz paratha,IN,food,bread,1 paratha
+gajar_ladoo,Gajar ladoo,IN,food,sweet,1 ladoo
+gajar_juice,Gajar juice,IN,food,Drinks,1 glass
+golgappe_plate,Golgappe plate,IN,food,snack,1 plate
+gobhi_soup,Gobhi soup,IN,food,drink,1 bowl
+gajar_soup,Gajar soup,IN,food,drink,1 bowl
+gajar_raita,Gajar raita,IN,food,sabji,1 bowl
+gobhi_cheela,Gobhi cheela,IN,food,breakfast,1 cheela
+goan_thali,Goan thali,IN,food,rice,1 thali
+gujarati_thali,Gujarati thali,IN,food,rice,1 thali
+ghugni,Ghugni,IN,food,snack,1 bowl
+gongura_pappu,Gongura pappu,IN,food,dal,1 bowl
+ghee_roast_chicken,Ghee roast chicken,IN,food,sabji,1 bowl
+gushtaba,Gushtaba,IN,food,sabji,1 bowl
+galho,Galho,IN,food,rice,1 bowl
+gur,Gur,IN,food,sweet,1 small piece
+handvo,Handvo,IN,food,breakfast,2 pieces
+hakka_noodles,Hakka noodles,IN,food,snack,1 plate
+handi_paneer,Handi paneer,IN,food,sabji,1 bowl
+hara_bhara_kebab,Hara bhara kebab,IN,food,snack,2 kebab
+haryanvi_thali,Haryanvi thali,IN,food,rice,1 thali
+haak_saag,Haak saag,IN,food,sabji,1 bowl
+idli,Idli,IN,food,breakfast,2 idli
+imarti,Imarti,IN,food,sweet,2 pieces
+imli_chawal,Imli chawal,IN,food,rice,1 plate
+idiyappam,Idiyappam,IN,food,breakfast,2 idiyappam
+imli_sharbat,Imli sharbat,IN,food,Drinks,1 glass
+idli_sambar,Idli sambar,IN,food,breakfast,1 plate
+ice_cream_chocolate,Chocolate ice cream,IN,food,sweet,1 scoop
+ice_cream_vanilla,Vanilla ice cream,IN,food,sweet,1 scoop
+idli_upma,Idli upma,IN,food,breakfast,1 bowl
+jeera_aloo,Jeera aloo,IN,food,sabji,1 bowl
+jaljeera,Jaljeera,IN,food,Drinks,1 glass
+jhinga_curry,Jhinga curry,IN,food,sabji,1 bowl
+jowar_sangati,Jowar sangati,IN,food,rice,1 bowl
+jhinga_fry,Jhinga fry,IN,food,snack,1 plate
+jhinga_biryani,Jhinga biryani,IN,food,rice,1 plate
+jowar_paratha,Jowar paratha,IN,food,bread,1 paratha
+jelly_custard,Jelly custard,IN,food,sweet,1 bowl
+jain_thali,Jain thali,IN,food,rice,1 thali
+jhinga_plain,Jhinga kaccha,IN,food,food,100 g
+jadoh,Jadoh,IN,food,rice,1 bowl
+jungli_maas,Jungli maas,IN,food,sabji,1 bowl
+kadhai_paneer,Kadhai paneer,IN,food,sabji,1 bowl
+khandvi,Khandvi,IN,food,snack,1 plate
+kulfi,Kulfi,IN,food,sweet,1 kulfi
+kalakand,Kalakand,IN,food,sweet,2 pieces
+kadhi_plain,Kadhi,IN,food,dal,1 bowl
+kaju_katli,Kaju katli,IN,food,sweet,2 pieces
+keema_matar,Keema matar,IN,food,sabji,1 bowl
+kaccha_kela_sabji,Kaccha kela sabji,IN,food,sabji,1 bowl
+kesar_doodh,Kesar doodh,IN,food,Drinks,1 glass
+kheera_raita,Kheera raita,IN,food,sabji,1 bowl
+khakhra,Khakhra,IN,food,snack,2 khakhra
+kuttu_cheela,Kuttu cheela,IN,food,breakfast,1 cheela
+khara_bath,Khara bath,IN,food,breakfast,1 bowl
+kesari_bath,Kesari bath,IN,food,sweet,1 bowl
+kothimbir_vadi,Kothimbir vadi,IN,food,snack,1 plate
+kalan,Kalan,IN,food,sabji,1 bowl
+kheera_pachadi,Kheera pachadi,IN,food,sabji,1 bowl
+kootu,Kootu,IN,food,sabji,1 bowl
+khichu,Khichu,IN,food,breakfast,1 bowl
+kadhai_veg,Kadhai veg,IN,food,sabji,1 bowl
+kela_shake,Kela shake,IN,food,Drinks,1 glass
+kulfi_falooda,Kulfi falooda,IN,food,sweet,1 plate
+kaju_roll,Kaju roll,IN,food,sweet,2 pieces
+kadhi_chawal,Kadhi chawal,IN,food,rice,1 plate
+kali_coffee,Kali coffee,IN,food,Drinks,1 cup
+kali_chai,Kali chai,IN,food,Drinks,1 cup
+khichdi_kadhi,Khichdi kadhi,IN,food,rice,1 plate
+kiwi,Kiwi,IN,food,fruit,2 kiwi
+kesar_pista_ice_cream,Kesar pista ice cream,IN,food,sweet,1 scoop
+kachumber_salad,Kachumber salad,IN,food,sabji,1 bowl
+kathi_roll_veg,Kathi roll veg,IN,food,snack,1 roll
+kela_halwa,Kela halwa,IN,food,sweet,1 bowl
+kaju_ladoo,Kaju ladoo,IN,food,sweet,1 ladoo
+kaddu_halwa,Kaddu halwa,IN,food,sweet,1 bowl
+kaju_halwa,Kaju halwa,IN,food,sweet,1 small bowl
+kheera_juice,Kheera juice,IN,food,Drinks,1 glass
+kesar_shake,Kesar shake,IN,food,Drinks,1 glass
+kaju_shake,Kaju shake,IN,food,Drinks,1 glass
+kitkat_shake,KitKat shake,IN,food,Drinks,1 glass
+khajur_shake,Khajur shake,IN,food,Drinks,1 glass
+kela_juice,Kela juice,IN,food,Drinks,1 glass
+kachori_plate,Kachori plate,IN,food,snack,1 plate
+kaddu_soup,Kaddu soup,IN,food,drink,1 bowl
+kashmiri_thali,Kashmiri thali,IN,food,rice,1 thali
+kerala_thali,Kerala thali,IN,food,rice,1 thali
+kosha_mangsho,Kosha mangsho,IN,food,sabji,1 bowl
+kanika,Kanika,IN,food,rice,1 bowl
+kakara_pitha,Kakara pitha,IN,food,sweet,2 pieces
+kerala_chicken_stew,Kerala chicken stew,IN,food,sabji,1 bowl
+kappa_biriyani,Kappa biriyani,IN,food,rice,1 bowl
+khar,Khar,IN,food,sabji,1 bowl
+kulcha,Kulcha,IN,food,bread,1 kulcha
+litti_chokha,Litti chokha,IN,food,breakfast,2 litti + chokha
+lauki_muthia,Lauki muthia,IN,food,snack,1 plate
+lauki_chana_dal,Lauki chana dal,IN,food,dal,1 bowl
+luchi,Luchi,IN,food,bread,2 luchi
+laccha_paratha,Laccha paratha,IN,food,bread,1 paratha
+lauki_thepla,Lauki thepla,IN,food,bread,2 thepla
+laal_maas,Laal maas,IN,food,sabji,1 bowl
+lasan_achar,Lasan achar,IN,addon,addon,1 tbsp
+lasan_chawal,Lasan chawal,IN,food,rice,1 plate
+lobhiya_aloo,Lobhiya aloo,IN,food,sabji,1 bowl
+lobhiya_tamatar,Lobhiya tamatar,IN,food,sabji,1 bowl
+lauki_juice,Lauki juice,IN,food,Drinks,1 glass
+lobhiya_chaat,Lobhiya chaat,IN,food,snack,1 plate
+lauki_raita,Lauki raita,IN,food,sabji,1 bowl
+lauki_soup,Lauki soup,IN,food,drink,1 bowl
+labra,Labra,IN,food,sabji,1 bowl
+locho,Locho,IN,food,snack,1 bowl
+lilva_kachori,Lilva kachori,IN,food,snack,2 pieces
+lapsi,Lapsi,IN,food,sweet,1 small bowl
+lai_xaak,Lai xaak,IN,food,sabji,1 bowl
+masoor_dal,Masoor dal,IN,food,dal,1 bowl
+matar_dal,Matar dal,IN,food,dal,1 bowl
+masala_dosa,Masala dosa,IN,food,breakfast,1 dosa
+mix_veg,Mix veg,IN,food,sabji,1 bowl
+matar_paneer,Matar paneer,IN,food,sabji,1 bowl
+misal_pav,Misal pav,IN,food,snack,1 plate
+mushroom_masala,Mushroom masala,IN,food,sabji,1 bowl
+motichoor_ladoo,Motichoor ladoo,IN,food,sweet,1 ladoo
+masala_omelette,Masala omelette,IN,food,breakfast,1 omelette
+masala_vada,Masala vada,IN,food,snack,2 vada
+modak,Modak,IN,food,sweet,2 modak
+malai_kofta,Malai kofta,IN,food,sabji,1 bowl
+medu_vada,Medu vada,IN,food,snack,2 vada
+murukku,Murukku,IN,food,snack,1 plate
+mysore_pak,Mysore pak,IN,food,sweet,2 pieces
+mysore_masala_dosa,Mysore masala dosa,IN,food,breakfast,1 dosa
+machhli_fry,Machhli fry,IN,food,snack,1 plate
+mushroom_biryani,Mushroom biryani,IN,food,rice,1 plate
+moong_khichdi,Moong khichdi,IN,food,rice,1 bowl
+machhli_curry,Machhli curry,IN,food,sabji,1 bowl
+mirchi_bajji,Mirchi bajji,IN,food,snack,2 bajji
+mysore_bonda,Mysore bonda,IN,food,snack,2 bonda
+mix_veg_pakoda,Mix veg pakoda,IN,food,snack,1 plate
+moongfali_chikki,Moongfali chikki,IN,food,sweet,2 pieces
+mishti_doi,Mishti doi,IN,food,sweet,1 bowl
+mirchi_bada,Mirchi bada,IN,food,snack,1 bada
+mushroom_soup,Mushroom soup,IN,food,drink,1 bowl
+mix_achar,Mix achar,IN,addon,addon,1 tbsp
+masala_chaas,Masala chaas,IN,food,Drinks,1 glass
+malai,Malai,IN,addon,addon,1 tbsp
+moongfali_chutney,Moongfali chutney,IN,addon,addon,2 tbsp
+mushroom_palak,Mushroom palak,IN,food,sabji,1 bowl
+moong_cheela_paneer,Moong cheela paneer,IN,food,breakfast,1 cheela
+malpua_rabri,Malpua rabri,IN,food,sweet,1 plate
+moong_dal_vada,Moong dal vada,IN,food,snack,2 vada
+mutton_biryani,Mutton biryani,IN,food,rice,1 plate
+machhli_biryani,Machhli biryani,IN,food,rice,1 plate
+mutton_keema,Mutton keema,IN,food,sabji,1 bowl
+mutton_curry,Mutton curry,IN,food,sabji,1 bowl
+machhli_chawal,Machhli chawal,IN,food,rice,1 plate
+mutton_kebab,Mutton kebab,IN,food,snack,1 plate
+machhli_cutlet,Machhli cutlet,IN,food,snack,2 cutlet
+masala_noodles,Masala noodles,IN,food,snack,1 bowl
+mushroom_fried_rice,Mushroom fried rice,IN,food,rice,1 plate
+makki_paratha,Makki paratha,IN,food,bread,1 paratha
+mango_ice_cream,Mango ice cream,IN,food,sweet,1 scoop
+mushroom_gobhi,Mushroom gobhi,IN,food,sabji,1 bowl
+moong_dal_fry,Moong dal fry,IN,food,dal,1 bowl
+masoor_dal_fry,Masoor dal fry,IN,food,dal,1 bowl
+muesli_doodh,Muesli doodh,IN,food,breakfast,1 bowl
+masala_moongfali,Masala moongfali,IN,food,snack,1 bowl
+mushroom_tamatar,Mushroom tamatar,IN,food,sabji,1 bowl
+matar_tamatar,Matar tamatar,IN,food,sabji,1 bowl
+mix_veg_dal,Mix veg dal,IN,food,dal,1 bowl
+mix_dal_sabji,Mix dal sabji,IN,food,dal,1 bowl
+matar_paratha,Matar paratha,IN,food,bread,1 paratha
+matar_chawal,Matar chawal,IN,food,rice,1 plate
+mushroom_paratha,Mushroom paratha,IN,food,bread,1 paratha
+mushroom_pakoda,Mushroom pakoda,IN,food,snack,1 plate
+matar_pakoda,Matar pakoda,IN,food,snack,1 plate
+mushroom_chawal,Mushroom chawal,IN,food,rice,1 plate
+mooli_pyaaz_paratha,Mooli pyaaz paratha,IN,food,bread,1 paratha
+moongfali_ladoo,Moongfali ladoo,IN,food,sweet,1 ladoo
+moong_halwa_plate,Moong halwa plate,IN,food,sweet,1 bowl
+moong_dal_ladoo,Moong dal ladoo,IN,food,sweet,1 ladoo
+misal_plate,Misal plate,IN,food,snack,1 plate
+moong_chaat,Moong chaat,IN,food,snack,1 plate
+matar_soup,Matar soup,IN,food,drink,1 bowl
+matar_raita,Matar raita,IN,food,sabji,1 bowl
+moong_soup,Moong soup,IN,food,drink,1 bowl
+mix_veg_raita,Mix veg raita,IN,food,sabji,1 bowl
+matar_poha,Matar poha,IN,food,breakfast,1 bowl
+matar_cheela,Matar cheela,IN,food,breakfast,1 cheela
+mini_thali,Mini thali,IN,food,rice,1 thali
+maharashtrian_thali,Maharashtrian thali,IN,food,rice,1 thali
+machhli_thali,Machhli thali,IN,food,rice,1 thali
+mutton_thali,Mutton thali,IN,food,rice,1 thali
+mutton_plain,Mutton kaccha,IN,food,food,100 g
+machhli_plain,Machhli kacchi,IN,food,food,100 g
+machher_jhol,Machher jhol,IN,food,sabji,1 bowl
+masor_tenga,Masor tenga,IN,food,sabji,1 bowl
+muri_ghonto,Muri ghonto,IN,food,rice,1 bowl
+murgir_jhol,Murgir jhol,IN,food,sabji,1 bowl
+mohanthal,Mohanthal,IN,food,sweet,1 piece
+machha_besara,Machha besara,IN,food,sabji,1 bowl
+manda_pitha,Manda pitha,IN,food,sweet,2 pieces
+madra,Madra,IN,food,dal,1 bowl
+meen_kuzhambu,Meen kuzhambu,IN,food,sabji,1 bowl
+mor_kuzhambu,Mor kuzhambu,IN,food,dal,1 bowl
+murgh_musallam,Murgh musallam,IN,food,sabji,1 bowl
+meen_pollichathu,Meen pollichathu,IN,food,sabji,1 piece
+mambazha_pulissery,Mambazha pulissery,IN,food,dal,1 bowl
+maggi,Maggi,IN,food,snack,1 packet
+nimbu_chawal,Nimbu chawal,IN,food,rice,1 plate
+nariyal_chutney,Nariyal chutney,IN,addon,addon,2 tbsp
+nariyal_chawal,Nariyal chawal,IN,food,rice,1 plate
+neer_dosa,Neer dosa,IN,food,breakfast,2 dosa
+naan,Naan,IN,food,bread,1 naan
+navratan_korma,Navratan korma,IN,food,sabji,1 bowl
+neer_mor,Neer mor,IN,food,Drinks,1 glass
+namak_mirch_paratha,Namak mirch paratha,IN,food,bread,1 paratha
+nariyal_barfi,Nariyal barfi,IN,food,sweet,2 pieces
+nimbu_pani,Nimbu pani,IN,food,Drinks,1 glass
+nashpati,Nashpati,IN,food,fruit,1 nashpati
+namkeen_mixture,Namkeen mixture,IN,food,snack,1 bowl
+nariyal_halwa,Nariyal halwa,IN,food,sweet,1 small bowl
+namkeen_dalia_plate,Namkeen dalia plate,IN,food,breakfast,1 bowl
+olan,Olan,IN,food,sabji,1 bowl
+oats_upma,Oats upma,IN,food,breakfast,1 bowl
+oats_cheela,Oats cheela,IN,food,breakfast,1 cheela
+oats_khichdi,Oats khichdi,IN,food,rice,1 bowl
+oreo_shake,Oreo shake,IN,food,Drinks,1 glass
+odisha_thali,Odisha thali,IN,food,rice,1 thali
+pav_bhaji,Pav bhaji,IN,food,snack,1 plate
+pongal,Pongal,IN,food,rice,1 bowl
+pesarattu,Pesarattu,IN,food,breakfast,1 dosa
+palak_paneer,Palak paneer,IN,food,sabji,1 bowl
+paneer_tikka,Paneer tikka,IN,food,snack,1 plate
+paneer_butter_masala,Paneer butter masala,IN,food,sabji,1 bowl
+patta_gobhi_thoran,Patta gobhi thoran,IN,food,sabji,1 bowl
+paneer_paratha,Paneer paratha,IN,food,bread,1 paratha
+paneer_bhurji,Paneer bhurji,IN,food,sabji,1 bowl
+puttu,Puttu,IN,food,breakfast,1 puttu
+phirni,Phirni,IN,food,sweet,1 bowl
+puran_poli,Puran poli,IN,food,sweet,1 poli
+pyaaz_raita,Pyaaz raita,IN,food,sabji,1 bowl
+patta_gobhi_matar,Patta gobhi matar,IN,food,sabji,1 bowl
+palak_dal,Palak dal,IN,food,dal,1 bowl
+peda,Peda,IN,food,sweet,2 pieces
+paneer_dosa,Paneer dosa,IN,food,breakfast,1 dosa
+petha,Petha,IN,food,sweet,2 pieces
+pyaaz_dosa,Pyaaz dosa,IN,food,breakfast,1 dosa
+paneer_sandwich,Paneer sandwich,IN,food,snack,1 sandwich
+paneer_biryani,Paneer biryani,IN,food,rice,1 plate
+paneer_pakoda,Paneer pakoda,IN,food,snack,1 plate
+pyaaz_kachori,Pyaaz kachori,IN,food,snack,1 kachori
+panakam,Panakam,IN,food,Drinks,1 glass
+paniyaram,Paniyaram,IN,food,breakfast,2 pieces
+punugulu,Punugulu,IN,food,snack,1 plate
+pakhala,Pakhala,IN,food,rice,1 bowl
+pal_payasam,Pal payasam,IN,food,sweet,1 bowl
+pinni,Pinni,IN,food,sweet,1 pinni
+pitla,Pitla,IN,food,sabji,1 bowl
+paneer_plain,Paneer,IN,food,food,100 g
+palak_soup,Palak soup,IN,food,drink,1 bowl
+pudina_chaas,Pudina chaas,IN,food,Drinks,1 glass
+palak_matar,Palak matar,IN,food,sabji,1 bowl
+paneer_jalfrezi,Paneer jalfrezi,IN,food,sabji,1 bowl
+palak_chana,Palak chana,IN,food,sabji,1 bowl
+paneer_korma,Paneer korma,IN,food,sabji,1 bowl
+paneer_do_pyaza,Paneer do pyaza,IN,food,sabji,1 bowl
+patta_gobhi_aloo,Patta gobhi aloo,IN,food,sabji,1 bowl
+paneer_momos,Paneer momos,IN,food,snack,2 momos
+poori_sabji,Poori sabji,IN,food,bread,1 plate
+paneer_kebab,Paneer kebab,IN,food,snack,1 plate
+paneer_cutlet,Paneer cutlet,IN,food,snack,2 cutlet
+popcorn,Popcorn,IN,food,snack,1 bowl
+pyaaz_bajji,Pyaaz bajji,IN,food,snack,1 plate
+paratha_dahi,Paratha dahi,IN,food,bread,1 plate
+pyaaz_chawal,Pyaaz chawal,IN,food,rice,1 plate
+paneer_fried_rice,Paneer fried rice,IN,food,rice,1 plate
+paneer_noodles,Paneer noodles,IN,food,snack,1 plate
+paneer_salad,Paneer salad,IN,food,sabji,1 bowl
+pasta_salad,Pasta salad,IN,food,snack,1 bowl
+paneer_pasta,Paneer pasta,IN,food,snack,1 plate
+paneer_burger,Paneer burger,IN,food,snack,1 burger
+pav,Pav,IN,food,bread,1 pav
+paneer_wrap,Paneer wrap,IN,food,snack,1 wrap
+paneer_pizza,Paneer pizza,IN,food,snack,2 slices
+pancake,Pancake,IN,food,breakfast,2 pancakes
+peanut_butter_toast,Peanut butter toast,IN,food,breakfast,2 toast
+protein_shake,Protein shake,IN,food,Drinks,1 glass
+palak_beans,Palak beans,IN,food,sabji,1 bowl
+panchratna_dal,Panchratna dal,IN,food,dal,1 bowl
+palak_tamatar,Palak tamatar,IN,food,sabji,1 bowl
+paneer_chawal,Paneer chawal,IN,food,rice,1 plate
+palak_pyaaz_paratha,Palak pyaaz paratha,IN,food,bread,1 paratha
+palak_chawal,Palak chawal,IN,food,rice,1 plate
+papita_halwa,Papita halwa,IN,food,sweet,1 bowl
+papita_shake,Papita shake,IN,food,Drinks,1 glass
+pista_shake,Pista shake,IN,food,Drinks,1 glass
+papita_juice,Papita juice,IN,food,Drinks,1 glass
+palak_juice,Palak juice,IN,food,Drinks,1 glass
+paneer_chaat,Paneer chaat,IN,food,snack,1 plate
+palak_raita,Palak raita,IN,food,sabji,1 bowl
+palak_cheela,Palak cheela,IN,food,breakfast,1 cheela
+poha_plate,Poha plate,IN,food,breakfast,1 bowl
+paneer_poha,Paneer poha,IN,food,breakfast,1 bowl
+paneer_cheela,Paneer cheela,IN,food,breakfast,1 cheela
+punjabi_thali,Punjabi thali,IN,food,rice,1 thali
+paneer_thali,Paneer thali,IN,food,rice,1 thali
+patishapta,Patishapta,IN,food,sweet,2 pieces
+poda_pitha,Poda pitha,IN,food,sweet,1 piece
+poondu_kuzhambu,Poondu kuzhambu,IN,food,dal,1 bowl
+parippu_pradhaman,Parippu pradhaman,IN,food,sweet,1 small bowl
+pappu_charu,Pappu charu,IN,food,dal,1 bowl
+pazham_pori,Pazham pori,IN,food,snack,2 pieces
+parippu_curry,Parippu curry,IN,food,dal,1 bowl
+pyaaz,Pyaaz,IN,food,sabji,100 g
+qubani_ka_meetha,Qubani ka meetha,IN,food,sweet,1 bowl
+rasam,Rasam,IN,food,drink,1 bowl
+rava_idli,Rava idli,IN,food,breakfast,2 idli
+rava_dosa,Rava dosa,IN,food,breakfast,1 dosa
+rasgulla,Rasgulla,IN,food,sweet,2 pieces
+rabri_meethi,Meethi rabri,IN,food,sweet,1 bowl
+ragda_pattice,Ragda pattice,IN,food,snack,1 plate
+rumali_roti,Rumali roti,IN,food,bread,1 roti
+rava_ladoo,Rava ladoo,IN,food,sweet,1 ladoo
+rasam_chawal,Rasam chawal,IN,food,rice,1 plate
+raj_kachori,Raj kachori,IN,food,snack,1 kachori
+ragi_sangati,Ragi sangati,IN,food,rice,1 bowl
+rajma_masala,Rajma masala,IN,food,sabji,1 bowl
+rose_milk,Rose milk,IN,food,Drinks,1 glass
+rajma_aloo,Rajma aloo,IN,food,sabji,1 bowl
+red_sauce_pasta,Red sauce pasta,IN,food,snack,1 plate
+roasted_chana,Roasted chana,IN,food,snack,1 bowl
+ragda_chaat,Ragda chaat,IN,food,snack,1 plate
+rajma_chaat,Rajma chaat,IN,food,snack,1 plate
+rajma_soup,Rajma soup,IN,food,drink,1 bowl
+rava_upma_plate,Rava upma plate,IN,food,breakfast,1 bowl
+rajasthani_thali,Rajasthani thali,IN,food,rice,1 thali
+radhaballabhi,Radhaballabhi,IN,food,bread,2 pieces
+ringna_bataka,Ringna bataka,IN,food,sabji,1 bowl
+ragi_rotti,Ragi rotti,IN,food,bread,1 piece
+rogan_josh,Rogan josh,IN,food,sabji,1 bowl
+sada_dosa,Sada dosa,IN,food,breakfast,1 dosa
+soya_sabji,Soya sabji,IN,food,sabji,1 bowl
+sambar,Sambar,IN,food,dal,1 bowl
+sattu_paratha,Sattu paratha,IN,food,bread,1 paratha
+shahi_paneer,Shahi paneer,IN,food,sabji,1 bowl
+shrikhand,Shrikhand,IN,food,sweet,1 bowl
+samosa_chaat,Samosa chaat,IN,food,snack,1 plate
+sev_puri,Sev puri,IN,food,snack,1 plate
+suran_sabji,Suran sabji,IN,food,sabji,1 bowl
+set_dosa,Set dosa,IN,food,breakfast,2 dosa
+soan_papdi,Soan papdi,IN,food,sweet,1 piece
+singhara_cheela,Singhara cheela,IN,food,breakfast,1 cheela
+soya_biryani,Soya biryani,IN,food,rice,1 plate
+sabudana_thalipeeth,Sabudana thalipeeth,IN,food,breakfast,1 thalipeeth
+soya_chaap,Soya chaap,IN,food,sabji,1 bowl
+sambar_chawal,Sambar chawal,IN,food,rice,1 plate
+sabudana_bonda,Sabudana bonda,IN,food,snack,2 bonda
+sev_khamani,Sev khamani,IN,food,snack,1 plate
+sandesh,Sandesh,IN,food,sweet,2 pieces
+santra_juice,Santra juice,IN,food,Drinks,1 glass
+shahad,Shahad,IN,addon,addon,1 tbsp
+soya_chunks,Soya chunks,IN,food,food,1 bowl cooked
+south_indian_thali,South Indian thali,IN,food,rice,1 thali
+sabudana_cheela,Sabudana cheela,IN,food,breakfast,1 cheela
+sitaphal_shake,Sitaphal shake,IN,food,Drinks,1 glass
+shahi_tukda,Shahi tukda,IN,food,sweet,1 plate
+soya_keema,Soya keema,IN,food,sabji,1 bowl
+soya_kebab,Soya kebab,IN,food,snack,2 kebab
+sabudana_cutlet,Sabudana cutlet,IN,food,snack,2 cutlet
+schezwan_rice,Schezwan rice,IN,food,rice,1 plate
+schezwan_noodles,Schezwan noodles,IN,food,snack,1 plate
+sprout_salad,Sprout salad,IN,food,sabji,1 bowl
+strawberry,Strawberry,IN,food,fruit,1 bowl
+sambar_vada,Sambar vada,IN,food,breakfast,1 plate
+sattu_drink,Sattu drink,IN,food,Drinks,1 glass
+sabut_masoor_dal,Sabut masoor dal,IN,food,dal,1 bowl
+soya_chawal,Soya chawal,IN,food,rice,1 plate
+soya_paratha,Soya paratha,IN,food,bread,1 paratha
+soya_pakoda,Soya pakoda,IN,food,snack,1 plate
+seb_halwa,Seb halwa,IN,food,sweet,1 bowl
+shakarkandi_halwa,Shakarkandi halwa,IN,food,sweet,1 bowl
+seb_juice,Seb juice,IN,food,Drinks,1 glass
+strawberry_shake,Strawberry shake,IN,food,Drinks,1 glass
+seb_shake,Seb shake,IN,food,Drinks,1 glass
+soya_chaat,Soya chaat,IN,food,snack,1 plate
+samosa_plate,Samosa plate,IN,food,snack,1 plate
+shakarkandi_chaat,Shakarkandi chaat,IN,food,snack,1 plate
+sev_bhel,Sev bhel,IN,food,snack,1 plate
+seb_raita,Seb raita,IN,food,sabji,1 bowl
+soya_soup,Soya soup,IN,food,drink,1 bowl
+soya_cheela,Soya cheela,IN,food,breakfast,1 cheela
+suji_upma_plate,Suji upma plate,IN,food,breakfast,1 bowl
+sabudana_upma,Sabudana upma,IN,food,breakfast,1 bowl
+soya_thali,Soya thali,IN,food,rice,1 thali
+satvik_thali,Satvik thali,IN,food,rice,1 thali
+santula,Santula,IN,food,sabji,1 bowl
+singju,Singju,IN,food,snack,1 bowl
+shorshe_machh,Shorshe machh,IN,food,sabji,1 bowl
+shukto,Shukto,IN,food,sabji,1 bowl
+sukhdi,Sukhdi,IN,food,sweet,1 piece
+siddu,Siddu,IN,food,bread,1 piece
+sev_tameta,Sev tameta,IN,food,sabji,1 bowl
+semiya_payasam,Semiya payasam,IN,food,sweet,1 small bowl
+sakkarai_pongal,Sakkarai pongal,IN,food,sweet,1 bowl
+sarva_pindi,Sarva pindi,IN,food,breakfast,1 piece
+sundal,Sundal,IN,food,snack,1 bowl
+sakinalu,Sakinalu,IN,food,snack,1 bowl
+sepu_vadi,Sepu vadi,IN,food,sabji,1 bowl
+safed_maas,Safed maas,IN,food,sabji,1 bowl
+sha_phaley_veg,Veg sha phaley,IN,food,snack,2 pieces
+sel_roti,Sel roti,IN,food,bread,2 pieces
+tamatar_chawal,Tamatar chawal,IN,food,rice,1 plate
+tandoori_roti,Tandoori roti,IN,food,bread,1 roti
+thandai,Thandai,IN,food,Drinks,1 glass
+thalipeeth,Thalipeeth,IN,food,breakfast,1 thalipeeth
+tehri,Tehri,IN,food,rice,1 plate
+til_gajak,Til gajak,IN,food,sweet,2 pieces
+tamatar_pappu,Tamatar pappu,IN,food,dal,1 bowl
+tamatar_soup,Tamatar soup,IN,food,drink,1 bowl
+til_chutney,Til chutney,IN,addon,addon,2 tbsp
+tarbooz_juice,Tarbooz juice,IN,food,Drinks,1 glass
+tawa_pulao,Tawa pulao,IN,food,rice,1 plate
+trail_mix,Trail mix,IN,food,snack,1 mutthi
+toast_makhan,Toast makhan,IN,food,breakfast,2 toast
+tamatar_juice,Tamatar juice,IN,food,Drinks,1 glass
+tamil_thali,Tamil thali,IN,food,rice,1 thali
+thukpa,Thukpa,IN,food,rice,1 bowl
+uttapam,Uttapam,IN,food,breakfast,1 uttapam
+upma,Upma,IN,food,breakfast,1 bowl
+undhiyu,Undhiyu,IN,food,sabji,1 bowl
+urad_papad,Urad papad,IN,food,snack,1 papad
+urad_dal_vada,Urad dal vada,IN,food,snack,2 vada
+urad_dal_fry,Urad dal fry,IN,food,dal,1 bowl
+unniyappam,Unniyappam,IN,food,sweet,2 pieces
+ulli_theeyal,Ulli theeyal,IN,food,sabji,1 bowl
+vada_pav,Vada pav,IN,food,snack,1 vada pav
+veg_biryani,Veg biryani,IN,food,rice,1 plate
+veg_fried_rice,Veg fried rice,IN,food,rice,1 plate
+veg_jalfrezi,Veg jalfrezi,IN,food,sabji,1 bowl
+veg_kolhapuri,Veg kolhapuri,IN,food,sabji,1 bowl
+veg_sandwich,Veg sandwich,IN,food,snack,1 sandwich
+veg_soup,Veg soup,IN,food,drink,1 bowl
+veg_pulao,Veg pulao,IN,food,rice,1 plate
+veg_handi,Veg handi,IN,food,sabji,1 bowl
+veg_thali,Veg thali,IN,food,rice,1 thali
+veg_momos,Veg momos,IN,food,snack,2 momos
+vada_sambar,Vada sambar,IN,food,breakfast,1 plate
+veg_cutlet,Veg cutlet,IN,food,snack,2 cutlet
+veg_manchurian_rice,Veg manchurian rice,IN,food,rice,1 plate
+veg_wrap,Veg wrap,IN,food,snack,1 wrap
+veg_pizza,Veg pizza,IN,food,snack,2 slices
+vanilla_cake,Vanilla cake,IN,food,sweet,1 slice
+vermicelli_upma,Vermicelli upma,IN,food,breakfast,1 bowl
+vrat_thali,Vrat thali,IN,food,rice,1 thali
+valor_papdi_shaak,Valor papdi shaak,IN,food,sabji,1 bowl
+vatha_kuzhambu,Vatha kuzhambu,IN,food,dal,1 bowl
+vangi_bath,Vangi bath,IN,food,rice,1 bowl
+vazhakkai_poriyal,Vazhakkai poriyal,IN,food,sabji,1 bowl
+white_sauce_pasta,White sauce pasta,IN,food,snack,1 plate
+waffle,Waffle,IN,food,breakfast,1 waffle
+yakhni,Yakhni,IN,food,sabji,1 bowl
+zunka,Zunka,IN,food,sabji,1 bowl
+angoor,Angoor,common,food,fruit,1 bowl
+aloo_ubla,Ubla aloo,common,food,sabji,1 aloo
+ananas,Ananas,common,food,fruit,1 bowl
+aam,Aam,common,food,fruit,1 aam
+anar,Anar,common,food,fruit,1 bowl
+akhrot,Akhrot,common,food,snack,1 mutthi
+bread_slice,Bread slice,common,food,bread,1 slice
+badam,Badam,common,food,snack,1 mutthi
+cheeni,Cheeni,common,addon,addon,1 tsp
+cheese_slice,Cheese slice,common,addon,addon,1 slice
+gajar,Gajar,common,food,sabji,1 gajar
+ghee,Ghee,common,addon,addon,1 tsp
+kela,Kela,common,food,fruit,1 kela
+kheera,Kheera,common,food,sabji,1 kheera
+kishmish,Kishmish,common,food,snack,1 mutthi
+kaju,Kaju,common,food,snack,1 mutthi
+khajur,Khajur,common,food,snack,4 khajur
+makhan,Makhan,common,addon,addon,1 tbsp
+moongfali,Moongfali,common,food,snack,1 mutthi
+oats,Oats,common,food,breakfast,1 bowl
+peanut_butter,Peanut butter,common,addon,addon,1 tbsp
+papita,Papita,common,food,fruit,1 bowl
+santra,Santra,common,food,fruit,1 santra
+seb,Seb,common,food,fruit,1 seb
+tarbooz,Tarbooz,common,food,fruit,1 bowl
+ubla_chawal,Ubla chawal,common,food,rice,1 bowl
+aloo_beans_sabji,Aloo beans ki sabji,IN-HR,food,sabji,1 bowl
+aloo_chaat,Aloo chaat,IN-HR,food,snack,1 bowl
+aloo_tikki,Aloo tikki,IN-HR,food,snack,2 tikki
+atta_ladoo,Atta ladoo,IN-HR,food,sweet,1 ladoo
+ankurit_moong_chaat,Ankurit moong chaat,IN-HR,food,snack,1 bowl
+atta_halwa,Atta halwa,IN-HR,food,sweet,1 bowl
+aloo_matar,Aloo matar,IN-HR,food,sabji,1 bowl
+arbi_sabji,Arbi ki sabji,IN-HR,food,sabji,1 bowl
+aloo_pulao,Aloo pulao,IN-HR,food,rice,1 plate
+aloo_gajar_sabji,Aloo gajar ki sabji,IN-HR,food,sabji,1 bowl
+aam_lassi,Aam lassi,IN-HR,food,Drinks,1 glass
+bhuni_moongfali,Bhuni moongfali,IN-HR,food,snack,1 small bowl
+bathua_paratha,Bathua paratha,IN-HR,food,bread,1 paratha
+bathua_aloo,Bathua aloo,IN-HR,food,sabji,1 bowl
+badam_doodh,Badam doodh,IN-HR,food,Drinks,1 glass
+bhutta_ubla,Ubla bhutta,IN-HR,food,snack,1 bhutta
+besan_cheela,Besan cheela,IN-HR,food,breakfast,1 cheela
+baingan_aloo,Baingan aloo,IN-HR,food,sabji,1 bowl
+bhuna_chana,Bhuna chana,IN-HR,food,snack,1 small bowl
+bread_pakoda,Bread pakoda,IN-HR,food,snack,1 bread pakoda
+chole,Chole,IN-HR,food,dal,1 bowl
+chaulai_sabji,Chaulai ki sabji,IN-HR,food,sabji,1 bowl
+chukandar_sabji,Chukandar ki sabji,IN-HR,food,sabji,1 bowl
+chole_bhature,Chole bhature,IN-HR,food,breakfast,1 plate
+chole_chawal,Chole chawal,IN-HR,food,rice,1 plate
+fruit_chaat,Fruit chaat,IN-HR,food,snack,1 bowl
+gobhi_paratha,Gobhi paratha,IN-HR,food,bread,1 paratha
+gehun_poori,Poori,IN-HR,food,bread,2 poori
+gobhi_matar,Gobhi matar,IN-HR,food,sabji,1 bowl
+gajar_achar,Gajar ka achar,IN-HR,addon,addon,1 tbsp
+gobhi_pakoda,Gobhi pakoda,IN-HR,food,snack,1 plate
+gatte_ki_sabji,Gatte ki sabji,IN-HR,food,sabji,1 bowl
+gajar_matar,Gajar matar,IN-HR,food,sabji,1 bowl
+gulab_jamun,Gulab jamun,IN-HR,food,sweet,2 gulab jamun
+hari_chutney,Hari chutney,IN-HR,addon,addon,2 tbsp
+haldi_doodh,Haldi doodh,IN-HR,food,Drinks,1 glass
+hari_mirch_achar,Hari mirch ka achar,IN-HR,addon,addon,1 tbsp
+imli_chutney,Imli chutney,IN-HR,addon,addon,2 tbsp
+jowar_raab,Jowar raab,IN-HR,food,Drinks,1 glass
+jeera_chawal,Jeera chawal,IN-HR,food,rice,1 plate
+jowar_khichdi,Jowar khichdi,IN-HR,food,breakfast,1 bowl
+jowar_roti,Jowar ki roti,IN-HR,food,bread,1 roti
+jalebi,Jalebi,IN-HR,food,sweet,2 jalebi
+jeera_chaach,Jeera chaach,IN-HR,food,Drinks,1 glass
+kaddu_sabji,Kaddu ki sabji,IN-HR,food,sabji,1 bowl
+kuttu_roti,Kuttu ki roti,IN-HR,food,bread,1 roti
+kala_chana_sabji,Kala chana,IN-HR,food,dal,1 bowl
+kuttu_pakoda,Kuttu pakoda,IN-HR,food,snack,1 plate
+khajur_ladoo,Khajur ladoo,IN-HR,food,sweet,1 ladoo
+kala_chana_chaat,Kala chana chaat,IN-HR,food,snack,1 bowl
+lobhiya_sabji,Lobhiya,IN-HR,food,dal,1 bowl
+lasan_chutney,Lasan chutney,IN-HR,addon,addon,1 tbsp
+lauki_moong_dal,Lauki moong dal,IN-HR,food,dal,1 bowl
+lauki_halwa,Lauki halwa,IN-HR,food,sweet,1 bowl
+makki_roti,Makki ki roti,IN-HR,food,bread,1 roti
+moong_dal_cheela,Moong dal cheela,IN-HR,food,breakfast,1 cheela
+mushroom_matar,Mushroom matar,IN-HR,food,sabji,1 bowl
+moong_dal_pakoda,Moong dal pakoda,IN-HR,food,snack,1 plate
+mooli_paratha,Mooli paratha,IN-HR,food,bread,1 paratha
+mathri,Mathri,IN-HR,food,snack,2 mathri
+matar_pulao,Matar pulao,IN-HR,food,rice,1 plate
+mooli_sabji,Mooli ki sabji,IN-HR,food,sabji,1 bowl
+mirchi_pakoda,Mirchi pakoda,IN-HR,food,snack,2 pakode
+moong_dal_halwa,Moong dal halwa,IN-HR,food,sweet,1 bowl
+mooli_achar,Mooli ka achar,IN-HR,addon,addon,1 tbsp
+moong_dal_kachori,Moong dal kachori,IN-HR,food,snack,1 kachori
+masala_chai,Masala chai,IN-HR,food,Drinks,1 cup
+nariyal_ladoo,Nariyal ladoo,IN-HR,food,sweet,1 ladoo
+nimbu_shikanji,Nimbu shikanji,IN-HR,food,Drinks,1 glass
+namak_pare,Namak pare,IN-HR,food,snack,1 small bowl
+namkeen_chawal,Namkeen chawal,IN-HR,food,rice,1 plate
+namkeen_lassi,Namkeen lassi,IN-HR,food,Drinks,1 glass
+palak_aloo,Palak aloo,IN-HR,food,sabji,1 bowl
+palak_paratha,Palak paratha,IN-HR,food,bread,1 paratha
+palak_pakoda,Palak pakoda,IN-HR,food,snack,1 plate
+pyaaz_paratha,Pyaaz paratha,IN-HR,food,bread,1 paratha
+pyaaz_pakoda,Pyaaz pakoda,IN-HR,food,snack,1 plate
+patta_gobhi_sabji,Patta gobhi ki sabji,IN-HR,food,sabji,1 bowl
+palak_moong_dal,Palak moong dal,IN-HR,food,dal,1 bowl
+pudina_chutney,Pudina chutney,IN-HR,addon,addon,2 tbsp
+papdi_chaat,Papdi chaat,IN-HR,food,snack,1 plate
+rajma,Rajma,IN-HR,food,dal,1 bowl
+rajma_chawal,Rajma chawal,IN-HR,food,rice,1 plate
+sabut_urad_dal,Sabut urad dal,IN-HR,food,dal,1 bowl
+sabudana_vada,Sabudana vada,IN-HR,food,snack,2 vade
+shalgam_sabji,Shalgam ki sabji,IN-HR,food,sabji,1 bowl
+shimla_mirch_aloo,Shimla mirch aloo,IN-HR,food,sabji,1 bowl
+sirka_pyaaz,Sirka pyaaz,IN-HR,addon,addon,2 tbsp
+suji_halwa,Suji halwa,IN-HR,food,sweet,1 bowl
+shakkar_pare,Shakkar pare,IN-HR,food,snack,1 small bowl
+sattu_sharbat,Sattu sharbat,IN-HR,food,Drinks,1 glass
+suji_ladoo,Suji ladoo,IN-HR,food,sweet,1 ladoo
+sabudana_khichdi,Sabudana khichdi,IN-HR,food,breakfast,1 bowl
+sem_phali_aloo,Sem phali aloo,IN-HR,food,sabji,1 bowl
+samosa_aloo,Aloo samosa,IN-HR,food,snack,1 samosa
+suji_cheela,Suji cheela,IN-HR,food,breakfast,1 cheela
+sev_namkeen,Sev namkeen,IN-HR,food,snack,1 small bowl
+til_ladoo,Til ladoo,IN-HR,food,sweet,1 ladoo
+ubli_shakarkandi,Ubali shakarkandi,IN-HR,food,snack,1 bowl
+gehu_roti,Gehu ki roti,IN-HR,food,Roti and paratha,1 roti
+bajra_roti,Bajre ki roti,IN-HR,food,Roti and paratha,1 roti
+missi_roti,Missi roti,IN-HR,food,Roti and paratha,1 roti
+aloo_paratha,Aloo paratha,IN-HR,food,Roti and paratha,1 paratha
+bajra_khichdi,Bajre ki khichdi,IN-HR,food,"Khichdi, dalia and rice",1 bowl
+dalia_namkeen,Namkeen dalia,IN-HR,food,"Khichdi, dalia and rice",1 bowl
+dalia_meetha,Doodh dalia,IN-HR,food,"Khichdi, dalia and rice",1 bowl
+meethe_chawal,Meethe chawal,IN-HR,food,"Khichdi, dalia and rice",1 bowl
+kadhi,Kadhi pakora,IN-HR,food,Dal and kadhi,1 bowl
+mix_dal,Mix dal,IN-HR,food,Dal and kadhi,1 bowl
+moong_dal,Moong dal,IN-HR,food,Dal and kadhi,1 bowl
+sarson_saag,Sarson ka saag,IN-HR,food,Sabzi and saag,1 bowl
+aloo_sabji,Aloo ki sabji,IN-HR,food,Sabzi and saag,1 bowl
+ghiya,Ghiye ki sabji,IN-HR,food,Sabzi and saag,1 bowl
+tori,Tori ki sabji,IN-HR,food,Sabzi and saag,1 bowl
+bhindi,Bhindi ki sabji,IN-HR,food,Sabzi and saag,1 bowl
+aloo_gobhi,Aloo gobhi,IN-HR,food,Sabzi and saag,1 bowl
+baingan_bharta,Baingan ka bharta,IN-HR,food,Sabzi and saag,1 bowl
+karela,Karele ki sabji,IN-HR,food,Sabzi and saag,1 bowl
+bathua_raita,Bathue ka raita,IN-HR,food,Sides and snacks,1 bowl
+tamatar_chutney,Tamatar ki chutney,IN-HR,food,Sides and snacks,2 tbsp
+dahi_vada,Dahi vada,IN-HR,food,Sides and snacks,2 pieces
+golgappa,Golgappe,IN-HR,food,Sides and snacks,6 pieces
+lassi,Meethi lassi,IN-HR,food,Drinks,1 glass
+chaach,Chaach,IN-HR,food,Drinks,1 glass
+raabdi,Raabdi,IN-HR,food,Drinks,1 glass
+kheer,Kheer,IN-HR,food,Sweets,1 bowl
+churma,Churma,IN-HR,food,Sweets,1 bowl
+gajar_halwa,Gajar ka halwa,IN-HR,food,Sweets,1 bowl
+besan_ladoo,Besan ka ladoo,IN-HR,food,Sweets,1 ladoo
+alsi_pinni,Alsi ki pinni,IN-HR,food,Sweets,1 pinni
+malpua,Malpua,IN-HR,food,Sweets,1 piece
+bhains_doodh,Bhains ka doodh,IN-HR,food,Drinks,1 glass

@@ -180,7 +180,10 @@ fun ShakeBuilder(
     val count = if (dishMode) ate else 1
     val saveLabel = "$count ${if (count > 1) (if (one.endsWith("ch") || one.endsWith("ss")) "${one}es" else "${one}s") else one} · ≈ %,d kcal".format((t.kcal / ((if (dishMode) slices else glasses).coerceAtLeast(1)) * count).roundToInt())
     fun save() {
-        val made = Mix.build(shownName.ifBlank { auto }, parts, n, unit = one)
+        // [parts] has the rows in order, then the base.
+        val labels = rows.filter { it.value != null }.map { it.label }
+        val eaten = com.mrboora.plate.data.CookingLoss.ways(tpl, parts.mapIndexed { i, p -> (labels.getOrNull(i) ?: base) to p }, draft?.word.orEmpty())
+        val made = Mix.build(shownName.ifBlank { auto }, eaten, n, unit = one)
         onSave(made, count.toFloat())
         if (n > 1) onCooked(made, n, count.toFloat())
     }

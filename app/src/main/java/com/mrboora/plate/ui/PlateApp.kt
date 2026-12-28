@@ -463,7 +463,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val stepsRead by vm.steps.collectAsStateWithLifecycle()
         val premiumOn = com.mrboora.plate.data.Premium.on.value
         val applied by vm.burnFactor.collectAsStateWithLifecycle()
-        val levelFor = remember(weekSetup, stepsRead?.usual, profile, premiumOn, applied) { vm.forecastLevels() }
+        val levelFor = remember(weekSetup, stepsRead == null, stepsRead?.usual, profile, premiumOn, applied) { vm.forecastLevels() }
         com.mrboora.plate.ui.screens.ForecastInput(
             todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
             onAddWorkout = vm::addWorkout, onDeleteWorkout = vm::deleteWorkout,

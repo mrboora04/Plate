@@ -1,0 +1,47 @@
+typed,foods,note
+lassi|lasi|lassee|glass lassi,lassi|chaach|namkeen_lassi,sweet lassi has far more calories than chaach
+rabdi|rabadi|raabdi|rabri|rabree,rabri_meethi|raabdi,rabri is a sweet; raabdi is a bajra drink
+yellow dal|yellow daal|peeli dal|pili dal,arhar_dal|moong_dal,
+sha phaley|shaphaley|shapaley,sha_phaley_veg,only the veg one is in the list; the usual one has meat
+butter chicken naan,butter_chicken_naan|butter_chicken,one plate with naan or butter chicken alone
+dal makhani naan,dal_makhani_naan|dal_makhani,one plate with naan or dal makhani alone
+paneer|panir|paneer sabji|paneer ki sabji,paneer_plain|matar_paneer|paneer_butter_masala,plain paneer or a paneer dish
+dalia|daliya,dalia_namkeen|dalia_meetha,salty or sweet
+dal|daal|dhal,arhar_dal|moong_dal|mix_dal,which dal?
+kebab|kabab|kebabs|seekh kebab|seekh kabab|sheekh kebab,mutton_kebab|chicken_kebab|soya_kebab,which kebab?
+aloo,aloo_sabji|aloo_ubla|jeera_aloo,which aloo?
+gobhi,aloo_gobhi|gobhi_matar|gobhi_paratha,which gobhi dish?
+matar,matar_paneer|aloo_matar|matar_tamatar,which matar dish?
+burger,aloo_burger|chicken_burger|paneer_burger,which burger?
+pizza,cheese_pizza|veg_pizza|chicken_pizza,which pizza?
+pasta,red_sauce_pasta|white_sauce_pasta|chicken_pasta,which pasta?
+sandwich,veg_sandwich|grilled_sandwich|paneer_sandwich,which sandwich?
+momos,veg_momos|chicken_momos|paneer_momos,which momos?
+noodles|chowmein,hakka_noodles|chicken_noodles|masala_noodles,which noodles?
+paratha,aloo_paratha|gobhi_paratha|paneer_paratha,which paratha?
+biryani,chicken_biryani|veg_biryani|mutton_biryani,which biryani?
+fried rice,veg_fried_rice|chicken_fried_rice|anda_fried_rice,which fried rice?
+halwa,suji_halwa|gajar_halwa|moong_dal_halwa,which halwa?
+ladoo,besan_ladoo|boondi_ladoo|motichoor_ladoo,which ladoo?
+chicken,chicken_curry|butter_chicken|chicken_tikka,which chicken dish?
+mutton,mutton_curry|rogan_josh|mutton_keema,which mutton dish?
+fish,machhli_curry|machhli_fry|fish_moilee,which fish dish?
+coffee,cold_coffee|filter_coffee|kali_coffee,which coffee?
+juice,santra_juice|seb_juice|anar_juice,which juice?
+cottage cheese,paneer_plain,in India this means paneer; the soft tub kind isn't in the list
+chaap|chap,soya_chaap,soya chaap; meat chaap isn't in the list
+dosa,sada_dosa|masala_dosa|paneer_dosa,which dosa?
+sabji,mix_veg|aloo_sabji|gobhi_matar,which sabji?
+kanda,pyaaz|suran_sabji,onion in Marathi but yam in Telugu
+chutney,hari_chutney|imli_chutney|nariyal_chutney,which chutney?
+namkeen,namkeen_mixture|sev_namkeen|chivda,which namkeen?
+raita|rayta,boondi_raita|kheera_raita|mix_veg_raita,which raita?
+kachori,pyaaz_kachori|moong_dal_kachori|raj_kachori,which kachori?
+barfi|burfi,besan_barfi|doodh_barfi|nariyal_barfi,which barfi?
+manchurian,gobhi_manchurian|veg_manchurian_rice,which manchurian?
+ice cream|icecream,ice_cream_vanilla|ice_cream_chocolate|mango_ice_cream,which ice cream?
+achar|achaar|pickle,mix_achar|gajar_achar|hari_mirch_achar,which achar?
+shakkar,gur|cheeni,jaggery powder or white sugar
+bathua sabji|bathua ki sabji|bathue ki sabji|bathua,bathua_aloo|aloo_bathua|bathua_raita,"the ones in the list have potato or dahi, so ask"
+lal chutney|laal chutney|red chutney|lal chatni,lasan_chutney|tamatar_chutney|imli_chutney,which chutney?
+namak wala ghee|namkeen ghee|dahi wala ghee|namak wale ghee|dahi wale ghee,ghee|makhan,ghee or white butter?

@@ -1,0 +1,163 @@
+package com.mrboora.plate.data
+
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/**
+ * What Add food shows for [Annapurna]'s reading of a typed line. She only picks foods: names,
+ * calories and servings all come from the food packs on this phone. Nothing typed leaves the phone.
+ */
+object AnnapurnaFoods {
+    /** One food to add. [amount] is what + logs. [ask]: open the amount first (ghee with no amount). */
+    data class Row(val food: FoodItem, val amount: Float, val label: String, val ask: Boolean = false)
+
+    enum class Kind {
+        /** One food fits. */ SURE,
+        /** The one this person picked last time. */ PICKED,
+        /** Several fit: ask which. */ CHOOSE,
+        /** Not in Plate, but like a plain curry that is. */ LIKE,
+        /** Not in the packs; Plate's other foods have it. */ OTHER,
+        /** Not in Plate, and there is something to start making it with. */ MAKE,
+        /** Not in Plate, and nothing close. */ REQUEST,
+    }
+
+    data class Line(val typed: String, val kind: Kind, val rows: List<Row>)
+    data class Reading(val query: String, val lines: List<Line>) {
+        /** Some of it isn't in Plate at all. */
+        val missing: Boolean get() = lines.any { it.kind == Kind.MAKE || it.kind == Kind.REQUEST }
+    }
+
+    @Volatile private var model: Annapurna? = null
+    private fun model(context: Context): Annapurna = model ?: synchronized(this) {
+        model ?: Annapurna { f -> context.assets.open("annapurna/$f").bufferedReader().use { it.readText() } }.also { model = it }
+    }
+
+    /** She reads Indian food, so only with India's pack on the phone. */
+    fun ready(foods: List<PackFood>): Boolean = foods.any { it.food.brand == Packs.place(Packs.INDIA).name }
+
+    /** Loads the model ahead of the first word typed. */
+    suspend fun warm(context: Context) = withContext(Dispatchers.Default) { model(context).meal("dal"); Unit }
+
+    /** "30 g berries", "400 ml milk": weighed food is read by [MixParser], which counts it exactly. */
+    private val WEIGHED = Regex("""\d\s*(g|gm|gms|gram|grams|kg|ml|l|oz|lb)\b""")
+
+    /** The foods in [query], from [foods]. [other] looks in the rest of Plate's lists. */
+    suspend fun read(context: Context, query: String, foods: List<PackFood>, other: suspend (String) -> List<FoodItem>): Reading {
+        val none = Reading(query, emptyList())
+        if (query.trim().length < 3 || !ready(foods) || WEIGHED.containsMatchIn(query.lowercase())) return none
+        val (found, rows) = withContext(Dispatchers.Default) {
+            val m = model(context)
+            val before = picks(context)
+            m.memory = object : Annapurna.Memory { override fun picks(typed: String) = before[typed].orEmpty() }
+            val ids = foods.associateBy { it.id }
+            val names by lazy { foods.associateBy { Packs.plain(it.food.name) } }
+            fun pack(id: String) = ids[id] ?: m.nameOf(id)?.let { names[Packs.plain(it)] }
+            val found = m.meal(query)
+            found to found.map { f -> f.foods.map { id -> pack(id)?.let { row(it, f) } } }
+        }
+        val lines = found.mapIndexed { i, f ->
+            val here = rows[i].filterNotNull().distinctBy { it.food.key }
+            val kind = when {
+                // The food she's sure of isn't in this pack: normal search has the better answer.
+                f.answer != Annapurna.Answer.MISSING && rows[i].firstOrNull() == null -> return none
+                f.answer == Annapurna.Answer.MISSING -> null
+                f.isItLike -> Kind.LIKE
+                f.answer == Annapurna.Answer.CHOOSE -> Kind.CHOOSE
+                f.why == Annapurna.PICKED -> Kind.PICKED
+                else -> Kind.SURE
+            }
+            if (kind != null) return@mapIndexed Line(f.typed, kind, if (kind == Kind.SURE || kind == Kind.LIKE) here.take(1) else here)
+            val rest = other(f.search).take(3).map { o -> Portions.usual(o).let { (label, amount) -> Row(o, amount, label) } }
+            when {
+                rest.isNotEmpty() -> Line(f.typed, Kind.OTHER, rest)
+                f.build.isNotEmpty() -> Line(f.typed, Kind.MAKE, here)
+                else -> Line(f.typed, Kind.REQUEST, emptyList())
+            }
+        }
+        return Reading(query, lines)
+    }
+
+    private fun row(p: PackFood, f: Annapurna.Found): Row {
+        val n = servings(p.serving, p.servingG, f.count.takeIf { f.unit != null }, f.unit.orEmpty())
+        return Row(p.food, p.food.servingG * n, if (n == 1f) p.serving.ifBlank { p.food.servingLabel } else p.amountText(n), ask = f.unit == null && p.id in SPOONED)
+    }
+
+    /** How much is anyone's guess, and it changes the number a lot (nutrition's rule, Dec 27). */
+    private val SPOONED = setOf("ghee", "makhan")
+
+    private val PIECES = setOf("piece", "pieces", "pcs", "pc", "tukda", "tukde")
+    private val SPOONS = setOf("chammach", "chamac", "chamach", "chamch", "chamcha", "chamche", "chamchi", "spoon", "spoons")
+    private val TBSP = setOf("tbsp", "tablespoon", "tablespoons")
+    private val TSP = setOf("tsp", "teaspoon", "teaspoons")
+    /** Served in something, so a bare number counts servings: "2 dal" is two bowls. */
+    private val MEASURED = Regex("""\b(bowl|plate|glass|thali|tbsp|tsp|cup|mutthi|scoop|g|ml)\b""")
+
+    /**
+     * Servings of a food served as [serving] ("2 poori", "1 bowl", "2 tbsp") for a typed [count] and
+     * its [unit]: 4 poori are two servings, 2 plates of golgappe are two, not two golgappe.
+     */
+    internal fun servings(serving: String, servingG: Float, count: Float?, unit: String): Float {
+        if (count == null || count <= 0f) return 1f
+        val per = serving.substringBefore(' ').toFloatOrNull()?.takeIf { it > 0f } ?: 1f
+        val measured = MEASURED.containsMatchIn(serving)
+        val spoon = when { "tbsp" in serving -> 15f; "tsp" in serving -> 5f; else -> 0f }
+        val typedSpoon = when (unit) { in TBSP -> 15f; in TSP -> 5f; in SPOONS -> if (spoon > 0f) spoon else 15f; else -> 0f }
+        val n = when {
+            typedSpoon > 0f && spoon > 0f -> count * typedSpoon / (per * spoon)
+            typedSpoon > 0f && servingG > 0f -> count * typedSpoon / servingG
+            !measured && (unit.isEmpty() || unit in PIECES) -> count / per
+            else -> count
+        }
+        // "Chicken 65" is a name, not 65 plates.
+        return if (n > MOST) 1f else n
+    }
+    private const val MOST = 20f
+
+    // ---- What this person picked before ----------------------------------------------------------
+
+    private const val PREFS = "plate_annapurna"
+    private const val PICKS = "picks"
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Typed words to the food ids picked for them and how often, latest last. Only on this phone. */
+    internal fun picks(context: Context): Map<String, Map<String, Int>> = runCatching {
+        val all = JSONObject(prefs(context).getString(PICKS, null) ?: "{}")
+        all.keys().asSequence().associateWith { typed ->
+            val a = all.getJSONArray(typed)
+            (0 until a.length()).associate { i -> a.getJSONArray(i).let { it.getString(0) to it.getInt(1) } }
+        }
+    }.getOrDefault(emptyMap())
+
+    private fun save(context: Context, picks: Map<String, Map<String, Int>>) {
+        val all = JSONObject()
+        picks.forEach { (typed, foods) ->
+            all.put(typed, org.json.JSONArray().apply { foods.forEach { (id, n) -> put(org.json.JSONArray().put(id).put(n)) } })
+        }
+        prefs(context).edit().putString(PICKS, all.toString()).apply()
+    }
+
+    /** Next time [typed] offers [food] first. */
+    fun learn(context: Context, typed: String, food: FoodItem) {
+        val id = Packs.find(food.key)?.id ?: return
+        val key = Annapurna.plain(typed).ifEmpty { return }
+        val all = picks(context)
+        val had = all[key].orEmpty()
+        save(context, all + (key to (had - id) + (id to (had[id] ?: 0) + 1)))
+    }
+
+    /** One pick taken back with its ✓. */
+    fun unlearn(context: Context, typed: String, food: FoodItem) {
+        val id = Packs.find(food.key)?.id ?: return
+        val key = Annapurna.plain(typed)
+        val all = picks(context)
+        val had = all[key] ?: return
+        val left = (had[id] ?: return) - 1
+        val now = if (left > 0) had + (id to left) else had - id
+        save(context, if (now.isEmpty()) all - key else all + (key to now))
+    }
+
+    fun forget(context: Context, typed: String) = save(context, picks(context) - Annapurna.plain(typed))
+}

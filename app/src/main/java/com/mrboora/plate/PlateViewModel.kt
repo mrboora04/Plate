@@ -364,21 +364,15 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The forecast's level when the regular day was set (premium); null keeps resting × 1.2 plus
-     * logged workouts (Boora, Dec 17). The same every day: one irregular day doesn't move the goal date.
+     * The burn level behind the forecast: the very one the regular aim is made of, so eating the aim
+     * always moves toward the goal (nutrition's audit, Dec 28; before, it was resting × 1.2 plus
+     * logged workouts with steps off). Workouts aren't added: the level already holds them. The same
+     * every day, so one irregular day doesn't move the goal date.
      */
     fun forecastLevels(): ((Long) -> Float)? {
-        if (!com.mrboora.plate.data.Premium.on.value) return null
-        val s = _weekBurn.value
-        if (!s.answered) return null
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return null
-        val usual = _steps.value?.usual
-        val burn = _burnFactor.value
-        heldLevel(s, _steps.value)?.let { held -> return { held * burn } }
-        // Steps are on but there are too few to say anything: nothing new is known, so the goal date stays (2.16.16 test).
-        if (!com.mrboora.plate.data.WeekBurn.told(s, usual)) return null
-        val factor = com.mrboora.plate.data.WeekBurn.regularFactor(s, p.activity.factor, usual) * burn
-        return { factor }
+        val level = regularLevel(p) * _burnFactor.value
+        return { level }
     }
 
     /** Steps are on but not read yet: the level they last gave. */
@@ -1123,7 +1117,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             com.mrboora.plate.data.Selfies.setReminder(getApplication(), false)
             com.mrboora.plate.data.StartWeight.clear(getApplication())
             // Also what's about the person but kept outside the diary (audit, Dec 28).
-            listOf("plate_week_burn", "plate_burn", "plate_counted", "plate_nutrients").forEach {
+            listOf("plate_week_burn", "plate_burn", "plate_counted", "plate_nutrients", "plate_annapurna").forEach {
                 getApplication<Application>().getSharedPreferences(it, android.content.Context.MODE_PRIVATE).edit().clear().commit()
             }
         }

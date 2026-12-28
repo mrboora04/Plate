@@ -151,5 +151,9 @@ class WeekBurnTest {
         assertEquals(Nutrition.bmr(p.sex, 80f, p.heightCm, p.age) * 1.4f, week.burn, 0.5f)
         assertTrue(week.in12Weeks < Forecast.today(p, 80f, 2200f, 0f, today).in12Weeks)
         assertEquals(Forecast.settlingKgAt(p, 2200f, 1.4f), week.settlesKg, 0.01f)
+        // Nutrition's example (Dec 28): eating the aim moves toward the goal, at about the pace asked for.
+        val man = Profile(name = "", sex = Sex.MALE, age = 30, heightCm = 175f, weightKg = 80f, goalWeightKg = 75f, activity = Activity.MODERATE, goal = Goal.LOSE, paceKgPerWeek = 0.5f)
+        val aim = Nutrition.targets(man).kcal
+        assertEquals(-0.5f, Forecast.week(man, 80f, aim.toFloat(), today) { man.activity.factor }.kgPerWeek, 0.05f)
     }
 }

@@ -246,7 +246,8 @@ object Templates {
             "Bell pepper" to "Pepper, sweet, green, raw",
             "Mushroom" to "Mushroom, white, raw",
             "Chicken" to "Chicken, broiler, meat only, raw",
-            "Mutton" to "Lamb, Canadian, composite cuts, lean, raw",
+            // Mutton is goat in India (Boora, Dec 28).
+            "Mutton" to "Game meat, goat, raw", "Lamb" to "Lamb, Canadian, composite cuts, lean, raw",
             "Mince" to "Beef, ground, lean, raw",
             "Fish" to "Fish, tilapia, raw",
             "Prawns" to "Crustaceans, shrimp, mixed species, raw",
@@ -281,7 +282,7 @@ object Templates {
             "onion" to "Onion", "pyaz" to "Onion", "pyaaz" to "Onion", "tomato" to "Tomato", "tamatar" to "Tomato",
             "oil" to "Oil", "tel" to "Oil", "ghee" to "Ghee",
             "chicken breast" to "Chicken", "chicken" to "Chicken", "murgh" to "Chicken", "murg" to "Chicken",
-            "mutton" to "Mutton", "lamb" to "Mutton", "goat" to "Mutton", "gosht" to "Mutton", "bakra" to "Mutton",
+            "mutton" to "Mutton", "lamb" to "Lamb", "goat" to "Mutton", "gosht" to "Mutton", "bakra" to "Mutton",
             "keema" to "Mince", "kheema" to "Mince", "qeema" to "Mince", "mince" to "Mince", "ground beef" to "Mince", "ground meat" to "Mince", "beef" to "Mince",
             "fish" to "Fish", "machhi" to "Fish", "macchi" to "Fish", "machli" to "Fish", "meen" to "Fish",
             "prawns" to "Prawns", "prawn" to "Prawns", "shrimp" to "Prawns", "jhinga" to "Prawns", "chingri" to "Prawns",
@@ -294,7 +295,7 @@ object Templates {
         reasoned = true, wholePieces = false, parts = HomeDish.PARTS, nameFromParts = true, homemade = true,
         // The star of the dish when there are vegetables too; on its own it's all of it.
         leads = mapOf(
-            "Chicken" to Lead(0.6f, gravy = true), "Mutton" to Lead(0.6f, gravy = true), "Mince" to Lead(0.6f, gravy = true),
+            "Chicken" to Lead(0.6f, gravy = true), "Mutton" to Lead(0.6f, gravy = true), "Lamb" to Lead(0.6f, gravy = true), "Mince" to Lead(0.6f, gravy = true),
             "Fish" to Lead(0.6f, gravy = true), "Prawns" to Lead(0.6f, gravy = true), "Egg" to Lead(0.5f, gravy = true),
             "Paneer" to Lead(0.3f), "Tofu" to Lead(0.4f), "Rice" to Lead(0.4f),
         ),
@@ -308,7 +309,7 @@ object Templates {
     /** What a home meal's usual amount is called and weighs: "1 cup" of cooked rice, "1 medium" potato. */
     private val MEAL_USUAL: Map<String, Pair<String, Float>> = mapOf(
         "Rice" to ("1 cup" to 160f), "Dal" to ("1 cup" to 250f), "Rajma" to ("1 cup" to 250f), "Chana" to ("1 cup" to 250f), "Curd" to ("½ cup" to 125f),
-        "Chicken" to ("1 piece" to 120f), "Mutton" to ("1 serving" to 100f), "Mince" to ("1 serving" to 100f), "Fish" to ("1 piece" to 115f),
+        "Chicken" to ("1 piece" to 120f), "Mutton" to ("1 serving" to 100f), "Lamb" to ("1 serving" to 100f), "Mince" to ("1 serving" to 100f), "Fish" to ("1 piece" to 115f),
         "Prawns" to ("1 serving" to 85f), "Egg" to ("1 egg" to 50f), "Tofu" to ("1 serving" to 100f), "Paneer" to ("1 serving" to 80f),
         "Potato" to ("1 medium" to 150f), "Carrot" to ("1 medium" to 60f), "Onion" to ("½ medium" to 55f), "Tomato" to ("1 medium" to 120f),
         "Oil" to ("2 tsp" to 9f), "Ghee" to ("1 tsp" to 5f),

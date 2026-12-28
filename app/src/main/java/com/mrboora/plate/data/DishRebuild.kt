@@ -21,7 +21,7 @@ object DishRebuild {
 
     /** The same dish, with its numbers from [parts]. */
     fun build(old: FoodItem, parts: List<Mix.Part>, servings: Int): FoodItem {
-        val new = Mix.build(old.name, parts, servings)
+        val new = Mix.build(old.name, CookingLoss.ways(Templates.forText(old.name), parts.map { "" to it }, old.name), servings)
         return old.copy(
             kcal100 = new.kcal100, protein100 = new.protein100, carbs100 = new.carbs100, fat100 = new.fat100,
             micros = new.micros, recipe = new.recipe, estimated = new.estimated, unknown = "",

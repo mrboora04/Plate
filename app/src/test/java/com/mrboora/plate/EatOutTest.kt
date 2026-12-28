@@ -100,6 +100,12 @@ class EatOutTest {
         assertEquals(520f, typed.kcalFor(1f), 0.5f)
         assertEquals("pcf", typed.unknown)
         assertFalse(typed.isEstimate)
+        // One menu number: the meal's protein, carbs and fat aren't known (nutrition's audit, Dec 28).
+        val mixed = EatOut.food(listOf(EatOut.Pick("Veg handi", null, 1f, 520), pick("naan")), false)
+        assertEquals("pcf", mixed.unknown); assertTrue(mixed.isEstimate)
+        // A teaspoon of butter doesn't hide the naan's vitamins.
+        val naan = EatOut.food(listOf(pick("butter naan")), false)
+        assertTrue(naan.micros.keys.toString(), naan.micros.keys.containsAll(listOf("iron", "calcium", "fibre")))
         assertEquals("Naan, dal makhani & 2 more", EatOut.names(listOf(pick("naan"), pick("dal makhani"), pick("chaach"), pick("jalebi"))))
     }
 

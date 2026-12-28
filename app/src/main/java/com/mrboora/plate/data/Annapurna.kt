@@ -36,6 +36,8 @@ class Annapurna(private val read: (String) -> String) {
         /** For a missing food: the words to look up in Plate's other foods. */
         val search: String = "",
         internal val counted: Boolean = false,
+        /** The word after the typed number: "" for "2 roti", "spoon" for "2 spoon ghee". Null when no number was typed. */
+        val unit: String? = null,
     )
 
     /** What this person picked before, by typed words: food id to times picked, latest last. */
@@ -467,7 +469,7 @@ class Annapurna(private val read: (String) -> String) {
     fun meal(text: String): List<Found> {
         val out = ArrayList<Found>()
         val beside = SIDE.containsMatchIn(text.lowercase())
-        fun last(n: Float) { out[out.size - 1] = out.last().copy(count = n) }
+        fun last(n: Float) { out[out.size - 1] = out.last().copy(count = n, unit = "") }
         fun pieces(x: Found) = x.foods.firstOrNull() in counted
         for (piece in pieces(text)) {
             val n = piece.count?.takeIf { it > 0f }
@@ -477,7 +479,7 @@ class Annapurna(private val read: (String) -> String) {
             if (n != null && piece.loose && many.isEmpty() && out.isNotEmpty() && !out.last().counted && pieces(out.last())) last(n) // "aloo ke paranthe 2 dahi ke sath": two paranthe
             else if (n != null) {
                 // "2 samose chatni ke sath": one chutney.
-                (if (new[0].why == SPLIT) new.indices.toList() else listOf(many.firstOrNull() ?: 0)).forEach { new[it] = new[it].copy(count = n) }
+                (if (new[0].why == SPLIT) new.indices.toList() else listOf(many.firstOrNull() ?: 0)).forEach { new[it] = new[it].copy(count = n, unit = piece.unit) }
                 new[0] = new[0].copy(counted = true)
             }
             out += new
@@ -486,13 +488,13 @@ class Annapurna(private val read: (String) -> String) {
         return if (q.isEmpty() || out.isNotEmpty()) out else listOf(pick(text).copy(typed = q))
     }
 
-    private class Piece(val count: Float?, /** The number stood alone, as in "2 roti", not "2 katori dal". */ val loose: Boolean, val words: String)
+    private class Piece(val count: Float?, /** The number stood alone, as in "2 roti", not "2 katori dal". */ val loose: Boolean, val words: String, val unit: String = "")
 
     private fun pieces(typed: String): List<Piece> {
         var text = typed.lowercase()
         for ((from, to) in READING) text = from.replace(text, to)
         val out = ArrayList<Piece>()
-        class Item(var n: Float?, var loose: Boolean) { val words = ArrayList<String>() }
+        class Item(var n: Float?, var loose: Boolean, var unit: String = "") { val words = ArrayList<String>() }
         for (piece in text.split(',')) {
             var all = words(piece)
             if ("i" in all || "it" in all) all = withoutPlace(all)
@@ -503,20 +505,21 @@ class Annapurna(private val read: (String) -> String) {
                 if (w in TALK || (w in BIG && next in UNITS)) continue
                 val n = if (DIGITS.matches(w)) w.toFloat() else NUMBER[w]
                 val alone = next == null || next !in UNITS
+                val unit = if (alone) "" else next.orEmpty()
                 when {
                     n == null -> if (w !in UNITS) now.words += w
-                    now.words.isEmpty() -> { now.n = n; now.loose = alone }
-                    next in UNITS && all.getOrNull(k + 2) == "it" -> now.n = n // "pizza ... 8 piece it has paneer": still the pizza
-                    all.drop(k + 1).all { it in UNITS } -> now.n = n // "chole bhature half plate"
+                    now.words.isEmpty() -> { now.n = n; now.loose = alone; now.unit = unit }
+                    next in UNITS && all.getOrNull(k + 2) == "it" -> { now.n = n; now.unit = unit } // "pizza ... 8 piece it has paneer": still the pizza
+                    all.drop(k + 1).all { it in UNITS } -> { now.n = n; now.unit = unit } // "chole bhature half plate"
                     w == "ek" || w == "one" -> if (next != null && next !in UNITS && next !in BIG) now.words += BESIDE.toString() // "sabji khayi ek roti"
-                    n >= 1f -> { now = Item(n, alone); items += now }
-                    else -> { now.n = n; now.loose = alone }
+                    n >= 1f -> { now = Item(n, alone, unit); items += now }
+                    else -> { now.n = n; now.loose = alone; now.unit = unit }
                 }
             }
             for (i in items) {
                 val n = i.n
-                if (i.words.any { it != BESIDE.toString() }) out += Piece(n, i.loose, i.words.joinToString(" "))
-                else if (n != null && n > 0f && out.isNotEmpty()) out[out.size - 1] = Piece(n, true, out.last().words) // "til ke ladoo 2 khaye"
+                if (i.words.any { it != BESIDE.toString() }) out += Piece(n, i.loose, i.words.joinToString(" "), i.unit)
+                else if (n != null && n > 0f && out.isNotEmpty()) out[out.size - 1] = Piece(n, true, out.last().words, i.unit) // "til ke ladoo 2 khaye"
             }
         }
         return out
@@ -533,6 +536,10 @@ class Annapurna(private val read: (String) -> String) {
         }
         return out.filter { it != "on" && it != "in" }
     }
+
+    /** What the model calls a food, for a pack that has it under another id. */
+    fun nameOf(id: String): String? = foodNames[id]
+    private val foodNames by lazy { foodRows.associate { it["id"].orEmpty() to it["name"].orEmpty() } }
 
     companion object {
         /** At or above SURE: one pick. Down to MAYBE: up to three choices. Below: not in the list. */

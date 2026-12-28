@@ -14,7 +14,11 @@ object EatOut {
     private const val HIGH = 1.3f
     /** "Extra butter or ghee": a teaspoon on each serving. */
     private const val EXTRA_G = 5f
-    private val BUTTER = FoodItem("Butter", kcal100 = 717f, protein100 = 0.85f, carbs100 = 0.06f, fat100 = 81.1f, origin = Sources.HEALTH_CANADA)
+    private val BUTTER = FoodItem(
+        "Butter", kcal100 = 717f, protein100 = 0.85f, carbs100 = 0.06f, fat100 = 81.1f, origin = Sources.HEALTH_CANADA,
+        // "Butter, regular". Without these a teaspoon hid every vitamin of the dish under it ([Mix.KNOWN_SHARE]).
+        micros = Micro.decode("calcium=24;fibre=0;folate=3;iron=0.02;magnesium=2;potassium=24;satfat=51.37;sodium=643;sugars=0.06;vitA=684;vitB12=0.17;vitB6=0.003;vitC=0;vitD=0.593;vitE=2.32;vitK=7;zinc=0.09"),
+    )
     const val BRAND = "Ate out"
 
     /** One dish as it's counted: a naan, a bowl, a plate of 6. [grams] is one of them. */
@@ -125,7 +129,8 @@ object EatOut {
         val estimated = picks.any { it.menu == null }
         return Mix.build(names(picks), parts(picks, extra), 1, unit = "meal").copy(
             brand = BRAND, source = FoodItem.Source.BUILT_IN,
-            estimated = if (estimated) "k" else "", unknown = if (estimated) "" else "pcf",
+            estimated = if (estimated) "k" else "", // One menu number leaves the whole meal's protein, carbs and fat unknown, not just that dish's.
+            unknown = if (picks.any { it.menu != null }) "pcf" else "",
         )
     }
 

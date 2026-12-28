@@ -1,0 +1,10 @@
+typed,foods
+butter naan,naan|makhan
+butter nan,naan|makhan
+butter roti,gehu_roti|makhan
+butter tandoori roti,tandoori_roti|makhan
+ghee roti,gehu_roti|ghee
+roti ghee,gehu_roti|ghee
+ghee wali roti,gehu_roti|ghee
+chupdi roti,gehu_roti|ghee
+roti ghee wali,gehu_roti|ghee

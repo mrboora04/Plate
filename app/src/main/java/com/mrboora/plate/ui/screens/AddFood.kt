@@ -450,6 +450,20 @@ private fun AddFoodBody(
         if (chain != null) chain = null else shelf = null
     }
 
+    /** What the homemade builder starts with for [text]. */
+    suspend fun homeDraft(text: String): com.mrboora.plate.data.MixParser.Draft? {
+        val typed = text.trim().lowercase()
+        // "bhindi thing": read it as a home-cooked dish, so okra is in it; nothing read starts
+        // empty and named as typed, never with a guessed potato (2.15.28 test).
+        // Never the shake builder unless it reads like a shake: a fruit, or something to blend it in.
+        return parseMix(typed)?.takeIf { d ->
+            d.template != null || d.dish != null || com.mrboora.plate.data.Mix.isShake(typed) ||
+                d.items.any { i -> i.isBase || com.mrboora.plate.data.Mix.ALL_FRUITS.any { it.first == i.label } }
+        }
+            ?: parseMix("$typed sabji")?.takeIf { typed.isNotBlank() && it.items.any { i -> i.said.isNotBlank() && i.said.lowercase() in typed } }
+            ?: parseMix("sabji")?.let { it.copy(items = emptyList(), word = typed.ifBlank { it.word }) }
+    }
+
     LaunchedEffect(shelf, chain) {
         val s = shelf?.let(Shelves::byTitle)
         val ch = chain
@@ -464,6 +478,15 @@ private fun AddFoodBody(
     val packs by com.mrboora.plate.data.Packs.state.collectAsState()
     // × on a saved food takes its row away at once and searches again (2.16.12 test: it stayed).
     var forgets by remember { mutableStateOf(0) }
+    /** What Annapurna read from the search, with India's foods on the phone. */
+    var annapurna by remember { mutableStateOf<com.mrboora.plate.data.AnnapurnaFoods.Reading?>(null) }
+    /** "None of these": the ways to add it show under her foods. */
+    var noneOfThese by remember { mutableStateOf(false) }
+    /** Words whose remembered pick was just forgotten. */
+    var forgotten by remember { mutableStateOf<String?>(null) }
+    /** The ingredient "Make it yourself" starts with. */
+    var makeWith by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(packs.foods) { if (com.mrboora.plate.data.AnnapurnaFoods.ready(packs.foods)) com.mrboora.plate.data.AnnapurnaFoods.warm(context) }
     val forget: (FoodItem) -> Unit = { food ->
         onForget(food)
         local = local.filter { it.key != food.key }
@@ -506,6 +529,16 @@ private fun AddFoodBody(
             ?.takeUnless { query.trim().lowercase().startsWith(it.trim().lowercase()) }
             // Only a suggestion that finds something ("kachri chutney" offered "kashi chunky", which found nothing).
             ?.takeIf { searchLocal(it).isNotEmpty() || searchMine(it).isNotEmpty() } else null
+        if (annapurna?.query != query) { noneOfThese = false; forgotten = null }
+        val read = com.mrboora.plate.data.AnnapurnaFoods.read(context, query, packs.foods, searchLocal)
+        // The everyday food with that very name, or milk outside India, stays first: "banana" is Banana.
+        val everyday = local.firstOrNull()?.takeIf { it.brand.isBlank() && it.origin != com.mrboora.plate.data.Sources.PACK }?.let {
+            com.mrboora.plate.data.Packs.plain(it.name) == com.mrboora.plate.data.Packs.plain(query) || com.mrboora.plate.data.MilkKinds.isMilk(it)
+        } == true
+        // Not found in the packs but found by normal search: the list below already has it.
+        val listed = read.lines.size == 1 && local.isNotEmpty() && (read.missing || read.lines[0].kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.OTHER)
+        makeWith = if (read.missing) homeDraft(query)?.items?.firstOrNull { it.said.isNotBlank() }?.said?.lowercase() else null
+        annapurna = read.takeIf { it.lines.isNotEmpty() && !listed && !(everyday && it.lines.size == 1) }
     }
 
     // Rows hold ::quickAdd, which can outlive the meal it was made with.
@@ -530,20 +563,37 @@ private fun AddFoodBody(
     /** "Made at home: build it now": the homemade builder, named from what was typed. */
     fun buildHomemade(text: String) {
         scope.launch {
-            val typed = text.trim().lowercase()
-            // "bhindi thing": read it as a home-cooked dish, so okra is in it; nothing read starts
-            // empty and named as typed, never with a guessed potato (2.15.28 test).
-            // Never the shake builder unless it reads like a shake: a fruit, or something to blend it in.
-            chipDraft = parseMix(typed)?.takeIf { d ->
-                d.template != null || d.dish != null || com.mrboora.plate.data.Mix.isShake(typed) ||
-                    d.items.any { i -> i.isBase || com.mrboora.plate.data.Mix.ALL_FRUITS.any { it.first == i.label } }
-            }
-                ?: parseMix("$typed sabji")?.takeIf { typed.isNotBlank() && it.items.any { i -> i.said.isNotBlank() && i.said.lowercase() in typed } }
-                ?: parseMix("sabji")?.let { it.copy(items = emptyList(), word = typed.ifBlank { it.word }) }
-            typedDraft = typed.isNotBlank()
+            chipDraft = homeDraft(text)
+            typedDraft = text.isNotBlank()
             useDraft = true; showShake = true
         }
     }
+    /** A food picked from Annapurna's choices is offered first next time; its row's key starts with [ANN]. */
+    fun learnPicked() {
+        val food = picked ?: return
+        pickedFrom?.takeIf { it.startsWith(ANN) }?.let { com.mrboora.plate.data.AnnapurnaFoods.learn(context, it.removePrefix(ANN), food) }
+    }
+    val annapurnaActions = AnnapurnaActions(
+        onOpen = { line, row ->
+            pickedFrom = if (line.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.SURE) null else ANN + line.typed
+            pickedAmount = row.amount.takeIf { row.food.origin == com.mrboora.plate.data.Sources.PACK && it != row.food.servingG }
+            picked = row.food
+        },
+        onPlus = { line, row ->
+            val sure = line.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.SURE
+            if (row.ask && row.food.key !in plussed) { pickedFrom = if (sure) null else ANN + line.typed; pickedAmount = null; picked = row.food }
+            else {
+                if (!sure) if (row.food.key in plussed) com.mrboora.plate.data.AnnapurnaFoods.unlearn(context, line.typed, row.food)
+                    else com.mrboora.plate.data.AnnapurnaFoods.learn(context, line.typed, row.food)
+                quickAdd(row.food, row.amount)
+            }
+        },
+        onForget = { line -> com.mrboora.plate.data.AnnapurnaFoods.forget(context, line.typed); forgotten = line.typed; forgets++ },
+        onNone = { noneOfThese = true },
+        onMake = { buildHomemade(query) },
+        onRequest = { showRequest = true },
+    )
+
     // An order row that isn't on the menu goes straight to its builder.
     LaunchedEffect(Unit) { if (startBuild) buildHomemade(startQuery) }
 
@@ -596,8 +646,9 @@ private fun AddFoodBody(
                     val since = System.currentTimeMillis()
                     if (flow != null) {
                         // The page stays up while Today slides in; a second tap must not add it twice.
-                        if (!leaving) { leaving = true; flow.add(chosen, grams, mealPicked ?: meal); landed(since) }
+                        if (!leaving) { leaving = true; learnPicked(); flow.add(chosen, grams, mealPicked ?: meal); landed(since) }
                     } else {
+                        learnPicked()
                         onAdd(chosen, grams)
                         pickedAmount = null
                         picked = null
@@ -806,8 +857,14 @@ private fun AddFoodBody(
                     item { Eyebrow("Made by you", Modifier.padding(top = 4.dp)) }
                     item(key = "mine") { MealCards(mineTop, onOpen = { pickedFrom = "m" + it.key; picked = it }, onQuickAdd = ::quickAdd) }
                 }
+                // Annapurna's reading (board Annapurna), unless a chain's item, a pizza or a shake was typed.
+                val hers = annapurna?.takeIf { reading == null && !menuHit && !isPizza && !com.mrboora.plate.data.Mix.isShake(query) && !isPlateWord(query) }
+                if (hers != null) item(key = "annapurna") { AnnapurnaCard(hers, makeWith, forgotten, annapurnaActions) }
+                val onHerCard = hers?.lines.orEmpty().flatMap { l -> l.rows.map { it.food.key } }.toSet()
+                // Until "None of these", her question stands alone.
+                val asking = hers?.lines?.singleOrNull()?.kind in setOf(com.mrboora.plate.data.AnnapurnaFoods.Kind.CHOOSE, com.mrboora.plate.data.AnnapurnaFoods.Kind.LIKE)
                 // Typed a food with an amount ("peanut butter two spoon", "4 eggs"): add it in one tap.
-                val quick = if (!isMix && com.mrboora.plate.data.MixParser.hasAmount(query)) local.asSequence()
+                val quick = if (hers == null && !isMix && com.mrboora.plate.data.MixParser.hasAmount(query)) local.asSequence()
                     .filter { it.brand.isBlank() }
                     .mapNotNull { f -> com.mrboora.plate.data.MixParser.amountFor(query, f)?.let { f to it } }
                     .firstOrNull()
@@ -827,7 +884,7 @@ private fun AddFoodBody(
                     }
                 }
                 // A home-cooked dish or meal: tick what's in it (board ThreeWays).
-                val checklist = mixDraft?.takeIf { it.template?.nameFromParts == true && !menuHit && reading == null }
+                val checklist = mixDraft?.takeIf { it.template?.nameFromParts == true && !menuHit && reading == null && hers == null }
                 val plateWord = isPlateWord(query)
                 item {
                     // Typed what's in it: show how it was read and open the builder filled in.
@@ -835,7 +892,7 @@ private fun AddFoodBody(
                     DhabaRow(::openPlate)
                 } else if (checklist != null) {
                     HomemadeCard(checklist) { homeMeal = checklist }
-                } else if (mixDraft != null && !menuHit && reading == null) {
+                } else if (mixDraft != null && !menuHit && reading == null && (hers == null || mixDraft.template?.nameFromParts == false)) {
                     PlateCard(Modifier.padding(top = 12.dp).clickable { useDraft = true; showShake = true }, padding = 14.dp) {
                         Text(
                             when {
@@ -868,7 +925,7 @@ private fun AddFoodBody(
                     }
                 }
                 }
-                suggestion?.let { s ->
+                suggestion?.takeIf { hers == null }?.let { s ->
                     item {
                         PlateCard(Modifier.clickable { query = s }, padding = 14.dp) {
                             Text("Did you mean", style = MaterialTheme.typography.bodySmall, color = c.muted)
@@ -889,7 +946,7 @@ private fun AddFoodBody(
                 item {
                     when (val st = onlineState) {
                         "loading" -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                        null -> if (online.isEmpty() && checklist == null && (local.isNotEmpty() || mine.isNotEmpty())) SearchOnlineLink(::runOnline)
+                        null -> if (online.isEmpty() && checklist == null && (local.isNotEmpty() || mine.isNotEmpty() || hers != null)) SearchOnlineLink(::runOnline)
                         "none" -> Text("No packaged products online match \"${query.trim()}\".", style = MaterialTheme.typography.bodyMedium, color = c.muted)
                         else -> Column {
                             Text(st, style = MaterialTheme.typography.bodyMedium, color = c.muted)
@@ -900,24 +957,32 @@ private fun AddFoodBody(
                         }
                     }
                 }
-                if (local.isNotEmpty()) {
+                // Under "None of these", so the ways don't end up below a long list.
+                if (asking && noneOfThese) item(key = "none") {
+                    ThreeWaysCard(
+                        title = if (hers?.lines?.single()?.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.LIKE) "Not in Plate yet" else "Not what you ate?",
+                        onHome = { buildHomemade(query) }, onLabel = ::scan, onRequest = { showRequest = true },
+                    )
+                }
+                val others = local.filter { it.key !in onHerCard }
+                if (others.isNotEmpty()) {
                     item { Eyebrow("On this phone", Modifier.padding(top = 8.dp)) }
-                    com.mrboora.plate.data.Sources.otherCountryNote(local, country)?.let { note ->
+                    com.mrboora.plate.data.Sources.otherCountryNote(others, country)?.let { note ->
                         item { PlateCard(padding = 12.dp) { Text(note, style = MaterialTheme.typography.bodySmall, color = c.muted) } }
                     }
-                    items(local, key = { "l" + it.key }) { FoodRow(it, "l" + it.key, { pickedFrom = "l" + it.key; picked = it }, forget, ::quickAdd) }
+                    items(others, key = { "l" + it.key }) { FoodRow(it, "l" + it.key, { pickedFrom = "l" + it.key; picked = it }, forget, ::quickAdd) }
                 }
                 if (mineAfter.isNotEmpty()) {
                     item { Eyebrow("Made by you, with \u201c${query.trim()}\u201d in it", Modifier.padding(top = 8.dp)) }
                     items(mineAfter, key = { "m" + it.key }) { FoodRow(it, "m" + it.key, { pickedFrom = "m" + it.key; picked = it }, null, ::quickAdd) }
                 }
-                item {
+                if (!asking) item {
                     // Nothing (or not the right thing) found: the three ways to add it (board ThreeWays).
-                    val nothing = mine.isEmpty() && local.isEmpty() && online.isEmpty() && mixDraft == null
+                    val nothing = mine.isEmpty() && local.isEmpty() && online.isEmpty() && mixDraft == null && hers == null
                     Column {
                         ThreeWaysCard(
-                            title = when { checklist != null || plateWord -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
-                            onHome = if (checklist != null || plateWord) null else ({ buildHomemade(query) }),
+                            title = when { checklist != null || plateWord || hers?.missing == true -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
+                            onHome = if (checklist != null || plateWord || hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE } == true) null else ({ buildHomemade(query) }),
                             onLabel = ::scan, onRequest = { showRequest = true },
                         )
                         if (nothing && onlineState == null) SearchOnlineLink(::runOnline)
@@ -1028,7 +1093,7 @@ private fun AddFoodBody(
     }
     // A beer and a pack's food open the same sheet over the list instead of on the food page.
     picked?.takeIf { isBeerSheet(it) || (com.mrboora.plate.data.Packs.find(it.key) != null && !com.mrboora.plate.data.MilkKinds.isMilk(it)) }?.let { f ->
-        fun added(since: Long) { picked = null; pickedAmount = null; mealPicked = null; landed(since) }
+        fun added(since: Long) { learnPicked(); picked = null; pickedAmount = null; mealPicked = null; landed(since) }
         CompositionLocalProvider(LocalMealPick provides if (flow == null) null else MealPick(mealPicked ?: meal, mealPicked != null) { mealPicked = it }) {
             AmountSheet(
                 f, initial = pickedAmount, onDismiss = { picked = null; pickedAmount = null; mealPicked = null }, foodTypes = foodTypes, meal = meal,
@@ -1251,6 +1316,9 @@ private fun MealCard(food: FoodItem, modifier: Modifier, tall: androidx.compose.
 private class MacroBar(val name: String, val grams: Float, goal: Int, val color: androidx.compose.ui.graphics.Color) {
     val share = grams / goal.coerceAtLeast(1)
 }
+
+/** Marks a food opened from Annapurna's card, before the words typed for it. */
+private const val ANN = "annapurna:"
 
 @Composable
 private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForget: ((FoodItem) -> Unit)?, onQuickAdd: ((FoodItem) -> Unit)? = null) {

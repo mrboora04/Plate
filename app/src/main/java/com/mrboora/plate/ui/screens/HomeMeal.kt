@@ -285,7 +285,8 @@ internal fun HomeMealScreen(
         val used = rows.filter { it.grams > 0f }
         if (ready != null) PlateHad.add(context, used.map { it.label })
         val name = if (ready != null) named.trim().ifBlank { ready.name } else MixNames.home(draft, used.map { it.label to it.said })
-        onSave(Mix.build(name, used.map { Mix.Part(it.food, it.grams) }, 1, unit = draft.template?.unit ?: "plate"))
+        val eaten = com.mrboora.plate.data.CookingLoss.ways(if (ready != null) null else draft.template, used.map { it.label to Mix.Part(it.food, it.grams) }, draft.word.orEmpty())
+        onSave(Mix.build(name, eaten, 1, unit = draft.template?.unit ?: "plate"))
     }
 
     val label: @Composable () -> Unit = {
