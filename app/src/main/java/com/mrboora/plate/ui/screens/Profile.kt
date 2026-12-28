@@ -396,7 +396,7 @@ private fun TargetBody(profile: Profile, targets: Targets, burnFactor: Float, on
     }
     val adj = targets.kcal - targets.tdee
     SheetLine(
-        if (profile.goal == Goal.MAINTAIN) "No adjustment" else "${profile.goal.label} ${num2(u.weightRaw(profile.paceKgPerWeek))} ${u.weight.label} a week",
+        if (Nutrition.atLowest(profile, targets)) "%,d is the lowest Plate will set.".format(Nutrition.lowest(profile)) else if (profile.goal == Goal.MAINTAIN) "No adjustment" else "${profile.goal.label} ${num2(u.weightRaw(profile.paceKgPerWeek))} ${u.weight.label} a week",
         (if (adj > 0) "+" else if (adj < 0) "−" else "") + "%,d kcal".format(abs(adj)),
     )
     SheetLine("Your target", "%,d kcal".format(targets.kcal), c.accent)

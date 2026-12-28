@@ -72,6 +72,7 @@ object Sources {
         food.source == FoodItem.Source.CUSTOM && food.brand == "Homemade" -> Triple("Made by you", "Plate added up what you put in it.", "Only you see it.")
         food.source == FoodItem.Source.CUSTOM -> Triple("Added by you", "You typed these numbers in.", "Only you see it, unless you ask us to add it for everyone.")
         platesOwn(food) -> Triple("Asked for by someone using Plate", "The numbers are Plate's estimate.", "We never show who asked.")
+        food.origin == PACK && Packs.find(food.key)?.from == "label" -> Triple("From the ${food.brand} foods", "Copied from the brand's label. Not checked against a real packet yet.", "Labels change, so check it against yours.")
         food.origin == PACK -> Triple("From the ${food.brand} foods", "Worked out from a home recipe or a food table, so it is an estimate. Nobody from there has checked it yet.", "It changes from home to home. Change the amount to match yours.")
         food.brand == RestaurantFoods.BOWL_DISHES -> Triple("Plate's estimate", "Worked out from the usual recipe and a one-cup serving.", "It changes from home to home. Change the amount to match yours.")
         food.origin == MENU && food.isEstimate -> Triple("Estimated from the dish", "${food.brand} publishes no numbers, so Plate worked them out from the dish and its size.", "Treat it as a close guess.")
@@ -84,11 +85,12 @@ object Sources {
     }
 
     /** A line some numbers must carry by their licence, and the page it links to. */
-    data class Credit(val text: String, val link: String)
+    data class Credit(val why: String, val text: String, val link: String)
 
     /** Paneer's iron, fibre and vitamins are from the UK's CoFID 2021, so paneer and every dish with it name the licence. */
     fun credit(food: FoodItem): Credit? = when {
         food.origin == PACK && Packs.find(food.key)?.credit == "cofid" -> Credit(
+            "Paneer's vitamin and mineral numbers use a UK government food table.",
             "Contains public sector information licensed under the Open Government Licence v3.0.",
             "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
         )

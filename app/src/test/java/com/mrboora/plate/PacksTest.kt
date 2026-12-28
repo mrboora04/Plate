@@ -339,10 +339,13 @@ class PacksTest {
         india()
         fun food(id: String) = Packs.state.value.foods.first { it.id == id }.food
         listOf("paneer_plain", "matar_paneer", "sandesh", "punjabi_thali").forEach { assertTrue(it, com.mrboora.plate.data.Sources.credit(food(it)) != null) }
+        assertTrue("brand's label" in com.mrboora.plate.data.Sources.about(food("doodh_toned")).second)
+        assertTrue("recipe" in com.mrboora.plate.data.Sources.about(food("matar_paneer")).second)
         listOf("kheer", "doodh_toned", "aloo_sabji").forEach { assertTrue(it, com.mrboora.plate.data.Sources.credit(food(it)) == null) }
         search("matar paneer", dark)
         waitFor("Matar paneer")
         rule.onAllNodesWithText("@india").onFirst().performClick()
+        waitFor("UK government food table")
         waitFor("Open Government Licence v3.0")
         shot("packs_credit$name")
     }
