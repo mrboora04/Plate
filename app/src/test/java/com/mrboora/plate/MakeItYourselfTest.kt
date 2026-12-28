@@ -140,6 +140,7 @@ class MakeItYourselfTest {
         waitFor("HOME-COOKED DISH"); settle()
         assertTrue(count("Garden side") > 0); assertEquals(1, count("Potato"))
         shot("make_from_order")
+        listOf("cress", "emu").forEach { assertEquals(it, 0, count("($it)")) }
     }
 
     private fun shot(name: String) {

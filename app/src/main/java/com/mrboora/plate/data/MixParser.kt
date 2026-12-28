@@ -276,11 +276,18 @@ object MixParser {
         return found.size >= 2
     }
 
+    /** Words on a menu that aren't a food: "Garden side" was read as cress and emu (Dec 28). */
+    private val MENU_WORDS = setOf(
+        "garden", "side", "sides", "house", "special", "combo", "regular", "classic", "fresh", "style", "meal", "plate",
+        "platter", "kids", "family", "deluxe", "value", "small", "medium", "large", "original", "signature", "famous",
+    )
+
     /**
      * A food found by searching counts only if it really has the word: a one-letter-off guess
      * read "aloo" as "also" and added an English muffin (2.16.9 test).
      */
     private fun really(food: FoodItem, name: String): Boolean {
+        if (Spelling.words(name).all { it in MENU_WORDS }) return false
         val hay = food.name.lowercase()
         return Spelling.words(name).all { w -> Spelling.containsTerm(hay, w.removeSuffix("s")) || (w.length >= 6 && Spelling.words(hay).any { Spelling.close(w, it) }) }
     }
