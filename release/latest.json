@@ -1,11 +1,11 @@
 {
-  "versionCode": 89,
-  "versionName": "2.16.15",
+  "versionCode": 90,
+  "versionName": "2.16.16",
   "notes": [
-    "Vitamins in plain words, by name, or in numbers: you pick once",
-    "One \"How much\" sheet for every food, and a camera that reads labels",
-    "Set your weekdays and days off, and the day's aim follows"
+    "Irregular day: tap the chip under your goal, and the aim follows today's steps",
+    "Pizza is counted in slices, sandwiches and shakes in halves",
+    "Fixes: water goal, plain Banana first, and iron and fibre for paneer"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "56b20757a2875ed2f7375608a0b19d091e7f8cac8bac7b3d9d1a127ec54a36c0"
+  "sha256": "a98cbe86591d6d43846d18178d13ce8b7393bcb46e959d5f52fd2b64bd848013"
 }
