@@ -103,6 +103,8 @@ fun ShakeBuilder(
     preview: Map<String, FoodItem>? = null,
     /** What the user typed, already read into ingredients and amounts. */
     draft: com.mrboora.plate.data.MixParser.Draft? = null,
+    /** Something was typed, so the page says how it was read; opened from a picture, there is nothing to read. */
+    typed: Boolean = true,
     /** Remember (label) or forget (null) the user's own reading of a word, e.g. "milk" → "Milk 3.25%". */
     onRemember: (word: String, label: String?) -> Unit = { _, _ -> },
     foodTypes: suspend (FoodItem) -> List<Pair<String, FoodItem>>? = { null },
@@ -232,7 +234,9 @@ fun ShakeBuilder(
             }
             Spacer(Modifier.height(12.dp))
             // How the typed text was read, step by step, so it can be checked.
-            if (draft?.dish != null) {
+            if (!typed || draft?.items?.isEmpty() == true && draft.unknown.isEmpty()) {
+                // Nothing was read.
+            } else if (draft?.dish != null) {
                 // Pizza: one plain line is enough; no grams to check.
                 val tops = draft.parts.filter { it.food.name !in Mix.CRUST_FOODS }.map { it.label.lowercase() }
                 PlateCard(padding = 14.dp) {
@@ -417,7 +421,7 @@ fun ShakeBuilder(
                         if (picks != null && !r.exact) {
                             Text("${r.value?.let(::g) ?: "–"} g", style = MaterialTheme.typography.titleSmall, color = c.muted)
                         } else OutlinedTextField(
-                            r.grams, { r.grams = it; r.reasoned = false }, singleLine = true, suffix = { Text("g") }, isError = r.value == null,
+                            r.grams, { r.grams = it; r.reasoned = false }, singleLine = true, suffix = { Text(Mix.unitFor(r.label)) }, isError = r.value == null,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.width(110.dp),
                         )
                         IconButton({ rows.remove(r) }) { Icon(Icons.Rounded.Close, "Remove ${r.label}", tint = c.muted) }
@@ -442,7 +446,7 @@ fun ShakeBuilder(
                         // Plain words where the template has them: Small · Regular · Big, 1 tsp · 2 tsp.
                         // A sabji's vegetables in parts of a cup.
                         val plain = tpl?.quick?.get(r.label) ?: tpl?.parts?.takeIf { it.isNotEmpty() }
-                        val unitWord = if (plain != null && r.label in setOf("Tea", "Coffee")) "ml" else "g"
+                        val unitWord = Mix.unitFor(r.label)
                         (if (isPizza) listOf("1 pizza" to size.grams, "2 pizzas" to size.grams * 2) else plain ?: Mix.quickAmounts(r.food)).forEach { (label, grams) ->
                             FilterChip(r.value == grams.roundToInt().toFloat() || r.value == grams, { r.grams = g(grams); r.reasoned = false }, label = { Text(if (label.endsWith(" g")) label else "$label · ${g(grams)} $unitWord") })
                         }

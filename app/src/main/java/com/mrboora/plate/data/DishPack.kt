@@ -122,6 +122,21 @@ class DishPack(private val context: Context) {
     }
 
     companion object {
+        /**
+         * Nutrition's check (Dec 28). In search: whole recipes the India pack doesn't already have.
+         * Never an idea: something big is missing from the recipe (meat, batter, oil or ghee).
+         */
+        private val SEARCHED = setOf(91, 103, 99, 10, 22, 15, 9, 23)
+        private val INCOMPLETE = setOf(45, 70, 32, 100, 75)
+        fun searched(d: Dish) = d.id in SEARCHED
+        fun complete(d: Dish) = d.id !in INCOMPLETE
+
+        /** The home dishes [query] names, without one [already] listed under the same name. */
+        fun search(query: String, dishes: List<FoodItem>, already: List<FoodItem>): List<FoodItem> {
+            val names = already.map { Packs.plain(it.name) }.toSet()
+            return dishes.filter { Packs.plain(it.name) !in names && (Spelling.foundAll(query, listOf(it.name)) || Spelling.sounds(it.name, query)) }
+        }
+
         /** 0.333 → "⅓", 1.5 → "1½", 250 → "250": the nearest quarter or third. */
         fun qty(x: Float): String {
             val whole = x.toInt()

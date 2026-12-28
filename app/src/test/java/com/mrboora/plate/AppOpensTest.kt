@@ -34,4 +34,15 @@ class AppOpensTest {
         vm.checkDay(today + 2)
         assertEquals(looking, vm.day.value); assertEquals(today + 2, vm.todayDay.value)
     }
+
+    /** The premium page promised home dishes, but search never looked at them (Dec 28). */
+    @Test fun homeDishesAreFound() = kotlinx.coroutines.runBlocking {
+        val vm = PlateViewModel(ApplicationProvider.getApplicationContext<Application>())
+        listOf("harira" to "Moroccan harira", "kimchi jjigae" to "Kimchi jjigae", "haleem" to "Hyderabadi mutton haleem", "mirchi ka salan" to "Mirchiyon ka salan").forEach { (typed, dish) ->
+            val found = vm.searchLocal(typed)
+            assertEquals("$typed: ${found.map { it.name }}", 1, found.count { it.name == dish })
+        }
+        // Its recipe has no oil or ghee in it, so it stays out until it's fixed.
+        assertEquals(0, vm.searchLocal("lamb kadhai").count { it.name == "Lamb kadhai" })
+    }
 }

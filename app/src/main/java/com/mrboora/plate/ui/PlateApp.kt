@@ -396,6 +396,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     val order by vm.order.collectAsStateWithLifecycle()
     /** An ordered food Plate has no menu numbers for, searched for on Add food. */
     var orderSearch by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var orderBuild by remember { androidx.compose.runtime.mutableStateOf(false) }
 
     // ---- Food requests. Plate can't see whether the email was sent, so it asks when you come back,
     // and only then saves the request (Profile's "Waiting") and offers a heads-up when it's in.
@@ -531,7 +532,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             o, onDismiss = vm::closeOrder,
             onBuild = { name ->
                 vm.showDay(o.time().toLocalDate().toEpochDay())
-                orderSearch = name
+                orderSearch = name; orderBuild = true
                 openAdd(Meal.forNow(o.time().hour))
             },
             onAdd = vm::addOrder,
@@ -808,13 +809,15 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             ADD -> androidx.compose.runtime.key(addVisit) {
                 val meal = remember(addMeal) { addMeal ?: Meal.forNow() }
                 val asked = remember { orderSearch }
-                androidx.compose.runtime.LaunchedEffect(Unit) { orderSearch = "" }
+                val build = remember { orderBuild }
+                androidx.compose.runtime.LaunchedEffect(Unit) { orderSearch = ""; orderBuild = false }
                 val below = if (foodPage) 0.dp else pad.calculateBottomPadding()
                 Box(Modifier.padding(bottom = below).consumeWindowInsets(PaddingValues(bottom = below))) {
                 androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalAddTabs provides { open: Boolean -> foodPage = open }) {
                 AddFoodScreen(
                     meal = meal,
                     startQuery = asked,
+                    startBuild = build,
                     dayText = dayLabel(day),
                     recent = recent,
                     searchLocal = vm::searchLocal,

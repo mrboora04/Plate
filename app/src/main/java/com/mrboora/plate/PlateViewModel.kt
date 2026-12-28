@@ -811,7 +811,10 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
                 .filter { com.mrboora.plate.data.HomeDish.vegetables(it.name).toSet() == veg.toSet() }
         } else emptyList()
         val rest = saved + chains.filter { keys.add(it.key) } + everyday + canada.filter { keys.add(it.key) }
-        return dish.filter { keys.add(it.key) } + com.mrboora.plate.data.MyFoods.namedFirst(q, rest)
+        val found = dish.filter { keys.add(it.key) } + com.mrboora.plate.data.MyFoods.namedFirst(q, rest)
+        if (!com.mrboora.plate.data.Premium.on.value) return found
+        // Home dishes, promised on the premium page but never searched before (Dec 28).
+        return found + withContext(Dispatchers.Default) { com.mrboora.plate.data.DishPack.search(q, homeDishes(com.mrboora.plate.data.DishPack::searched), found + packs.value.foods.map { it.food }) }.filter { keys.add(it.key) }
     }
 
     /** "How much did you have?" for a homemade dish: the last amount and what fits the rest of [meal]'s day. */
@@ -846,6 +849,10 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private fun dishPortions(): List<FoodItem> = dishPortionsCache ?: dishPack.all()
         .map { d -> d.portion(potMicros = d.potMicros { canadian.byName(it) }) }
         .also { dishPortionsCache = it }
+
+    /** Home dishes that are [right] for a place in the app; the rest stay for what's already in the diary. */
+    private fun homeDishes(right: (com.mrboora.plate.data.DishPack.Dish) -> Boolean): List<FoodItem> =
+        dishPack.all().filter(right).map { it.name to it.region }.toSet().let { ok -> dishPortions().filter { (it.name to it.brand) in ok } }
 
     /** The home recipe a dish portion came from, for "What you need" on its sheet (2.16.8 test). */
     suspend fun recipeOf(food: FoodItem): com.mrboora.plate.data.DishPack.Dish? = withContext(Dispatchers.Default) {
@@ -884,7 +891,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val avoid = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
         I.rank(
             meal, history, com.mrboora.plate.data.Leftovers.asIdeaPots(pots),
-            dishPortions(), food, budget, proteinLow, now, hidden = { hiddenByAvoid(it, avoid) },
+            homeDishes(com.mrboora.plate.data.DishPack::complete), food, budget, proteinLow, now, hidden = { hiddenByAvoid(it, avoid) },
         )
     }
 

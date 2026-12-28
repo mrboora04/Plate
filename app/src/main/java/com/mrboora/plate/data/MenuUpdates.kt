@@ -186,8 +186,7 @@ object MenuUpdates {
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val title = when {
-            found.size == 1 && Mix.isShake(found[0].label) -> "Build your ${found[0].label} in Plate's shake builder"
-            found.size == 1 && found[0].homemade -> "Build your ${found[0].label} in Plate's ${Templates.forText(found[0].label + " " + found[0].details)?.dishName?.lowercase() ?: "dish"} builder"
+            found.size == 1 && (Mix.isShake(found[0].label) || found[0].homemade) -> "${found[0].label}: make it yourself in Plate"
             found.size == 1 -> "${found[0].label} has been added"
             else -> "${found.size} foods you asked for have been added"
         }

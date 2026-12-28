@@ -161,6 +161,8 @@ fun AddFoodScreen(
     onRemember: (word: String, label: String?) -> Unit = { _, _ -> },
     /** Text to start the search with (screenshots and shortcuts). */
     startQuery: String = "",
+    /** Opens the "Make it yourself" builder on [startQuery] at once. */
+    startBuild: Boolean = false,
     /** Kinds of the same food to choose between (an egg: whole or white), from the food file. */
     foodTypes: suspend (FoodItem) -> List<Pair<String, FoodItem>>? = { null },
     /** Your saved and homemade foods matching the typed words, any order, small typos OK. */
@@ -205,7 +207,7 @@ fun AddFoodScreen(
     AddFoodBody(
         meal, dayText, recent, searchLocal, searchOnline, lookupBarcode, restaurantChains, restaurantMenu, shelfFoods, didYouMean,
         onRequest, onCreate, onForget, onAdd, onBack, mixIngredients, searchIngredients, onSaveMix, parseMix, onRemember, startQuery,
-        foodTypes, searchMine, alreadyHave, dishes, onAddOnce, onAddWith, yours,
+        foodTypes, searchMine, alreadyHave, dishes, onAddOnce, onAddWith, yours, startBuild,
     )
     }
 }
@@ -307,6 +309,7 @@ private fun AddFoodBody(
     onAddOnce: (FoodItem, Float) -> Unit,
     onAddWith: (FoodItem, FoodItem, Float) -> Unit,
     yours: (suspend (Meal) -> List<com.mrboora.plate.data.Yours.Row>)?,
+    startBuild: Boolean,
 ) {
     val c = Plate.colors
     val scope = rememberCoroutineScope()
@@ -326,7 +329,9 @@ private fun AddFoodBody(
     var showGroups by remember { mutableStateOf(false) }
     val yoursRows = produceState<List<com.mrboora.plate.data.Yours.Row>?>(null, meal) { value = yours?.invoke(meal) }.value
         ?: if (yours == null) recent.map { com.mrboora.plate.data.Yours.row(it) } else emptyList()
-    var showShake by rememberSaveable { mutableStateOf(false) }
+    // Not saved: if Android closed Plate meanwhile, what was in the builder is gone, and a saved "open"
+    // brought back a shake nobody asked for.
+    var showShake by remember { mutableStateOf(false) }
     // Typed a description like "1 banana with 30 g berries and 400 ml milk": read it into a mix.
     val isMix = com.mrboora.plate.data.MixParser.looksLikeMix(query)
     // The word "pizza" alone is enough to offer the pizza builder.
@@ -341,6 +346,8 @@ private fun AddFoodBody(
         }
     }.value
     var useDraft by remember { mutableStateOf(false) }
+    /** The builder was opened with something typed, so it says how that was read. */
+    var typedDraft by remember { mutableStateOf(true) }
     var eatOut by remember { mutableStateOf(false) }
     /** A typed home meal, open on its one screen. */
     var homeMeal by remember { mutableStateOf<com.mrboora.plate.data.MixParser.Draft?>(null) }
@@ -350,7 +357,7 @@ private fun AddFoodBody(
     var chipDraft by remember { mutableStateOf<com.mrboora.plate.data.MixParser.Draft?>(null) }
     if (showShake) {
         ShakeBuilder(
-            mixIngredients, searchIngredients, onDismiss = { showShake = false; useDraft = false; chipDraft = null },
+            mixIngredients, searchIngredients, onDismiss = { showShake = false; useDraft = false; chipDraft = null; typedDraft = true },
             onSave = { food, count ->
                 showShake = false
                 val since = System.currentTimeMillis()
@@ -358,6 +365,7 @@ private fun AddFoodBody(
                 landed(since)
             },
             draft = if (useDraft) chipDraft ?: mixDraft else null,
+            typed = typedDraft,
             onRemember = onRemember,
             foodTypes = foodTypes,
             onCooked = LocalIdeas.current?.onCooked ?: { _, _, _ -> },
@@ -517,7 +525,7 @@ private fun AddFoodBody(
     fun quickAdd(food: FoodItem) = quickAdd(food, Portions.usual(food).second)
 
     /** Opens a builder with its usual recipe ("chai", "roti"). */
-    fun openBuilder(word: String) { scope.launch { chipDraft = parseMix(word); useDraft = true; showShake = true } }
+    fun openBuilder(word: String) { scope.launch { chipDraft = parseMix(word); typedDraft = false; useDraft = true; showShake = true } }
 
     /** "Made at home: build it now": the homemade builder, named from what was typed. */
     fun buildHomemade(text: String) {
@@ -531,10 +539,13 @@ private fun AddFoodBody(
                     d.items.any { i -> i.isBase || com.mrboora.plate.data.Mix.ALL_FRUITS.any { it.first == i.label } }
             }
                 ?: parseMix("$typed sabji")?.takeIf { typed.isNotBlank() && it.items.any { i -> i.said.isNotBlank() && i.said.lowercase() in typed } }
-                ?: parseMix("sabji")?.let { if (typed.isBlank()) it else it.copy(items = emptyList(), word = typed) }
+                ?: parseMix("sabji")?.let { it.copy(items = emptyList(), word = typed.ifBlank { it.word }) }
+            typedDraft = typed.isNotBlank()
             useDraft = true; showShake = true
         }
     }
+    // An order row that isn't on the menu goes straight to its builder.
+    LaunchedEffect(Unit) { if (startBuild) buildHomemade(startQuery) }
 
     /** "dhaba", "thali": the home-meal page with the usual plate on it. */
     fun openPlate() {
@@ -828,7 +839,7 @@ private fun AddFoodBody(
                     PlateCard(Modifier.padding(top = 12.dp).clickable { useDraft = true; showShake = true }, padding = 14.dp) {
                         Text(
                             when {
-                                mixDraft.dish != null -> "Build your pizza: size, crust, toppings, slices"
+                                mixDraft.dish != null -> "Make it yourself: size, crust, toppings, slices"
                                 mixDraft.template != null -> "Make it yourself: ${mixDraft.template.title.lowercase()}. I read:"
                                 else -> "Sounds homemade. I read:"
                             },
@@ -836,7 +847,7 @@ private fun AddFoodBody(
                         )
                         mixDraft.items.forEach { i ->
                             Text(
-                                "• ${i.label}, ${if (i.isBase && i.ml != null) "${i.ml.roundToInt()} ml" else "${"%,d".format(i.grams.roundToInt())} g"}",
+                                "• ${i.label}, ${if (i.isBase && i.ml != null) "${i.ml.roundToInt()} ml" else com.mrboora.plate.data.Mix.shownAmount(i.label, i.grams)}",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
@@ -844,16 +855,16 @@ private fun AddFoodBody(
                             Text("Not found: ${mixDraft.unknown.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = c.over)
                         }
                         val kcal = mixDraft.items.sumOf { it.food.kcalFor(it.grams).toDouble() }.roundToInt()
-                        Button({ useDraft = true; showShake = true }, Modifier.padding(top = 8.dp)) { Text("Build it · ≈ %,d kcal".format(kcal)) }
+                        Button({ useDraft = true; showShake = true }, Modifier.padding(top = 8.dp)) { Text("Make it yourself · ≈ %,d kcal".format(kcal)) }
                     }
                 } else if (com.mrboora.plate.data.Mix.isShake(query)) {
                     PlateCard(Modifier.padding(top = 12.dp).clickable { showShake = true }, padding = 14.dp) {
                         Text("Homemade shake?", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Build it from your fruit, grams and base (milk, yogurt, oat drink or water). Plate does the math.",
+                            "Pick your fruit, grams and base (milk, yogurt, oat drink or water). Plate does the math.",
                             style = MaterialTheme.typography.bodySmall, color = c.muted,
                         )
-                        Button({ showShake = true }, Modifier.padding(top = 8.dp)) { Text("Open shake builder") }
+                        Button({ showShake = true }, Modifier.padding(top = 8.dp)) { Text("Make it yourself") }
                     }
                 }
                 }
@@ -927,13 +938,13 @@ private fun AddFoodBody(
             val across = if (large > 1.7f) 2 else if (large > 1.15f) 3 else 4
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(
-                    Triple(R.drawable.make_homemade, "Homemade", "sabji"), Triple(R.drawable.make_shake, "Shake", null),
+                    Triple(R.drawable.make_homemade, "Homemade", ""), Triple(R.drawable.make_shake, "Shake", null),
                     Triple(R.drawable.make_chai, "Chai", "chai"), Triple(R.drawable.make_roti, "Roti meal", "roti"),
                     Triple(R.drawable.make_pizza, "Pizza", "pizza"), Triple(R.drawable.make_eggs, "Eggs", "omelette"),
                     Triple(R.drawable.make_sandwich, "Sandwich", "sandwich"), Triple(R.drawable.make_ricebowl, "Rice bowl", "rice bowl"),
                 ).chunked(across).forEach { line ->
                     Row(Modifier.fillMaxWidth()) {
-                        line.forEach { (picture, label, word) -> BuilderTile(picture, label, Modifier.weight(1f)) { showMake = false; if (word == null) showShake = true else openBuilder(word) } }
+                        line.forEach { (picture, label, word) -> BuilderTile(picture, label, Modifier.weight(1f)) { showMake = false; if (word == null) showShake = true else if (word.isEmpty()) buildHomemade("") else openBuilder(word) } }
                         repeat(across - line.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -1431,7 +1442,7 @@ internal fun RequestForm(
         // A homemade shake doesn't need a request: the builder makes it now.
         if (restaurant.isBlank() && com.mrboora.plate.data.Mix.isShake(item)) {
             Text("Homemade shake? You don't need to wait for it:", style = MaterialTheme.typography.bodyMedium)
-            Button(onBuildShake) { Text("Build it now") }
+            Button(onBuildShake) { Text("Make it yourself") }
         }
     }
 }

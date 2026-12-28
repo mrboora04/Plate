@@ -143,7 +143,7 @@ class OrderShotTest {
         open()
         rule.onNodeWithText("1,660").assertExists() // 2 × 680 + 300
         shot("order_shot")
-        rule.onNodeWithText("Build it").performClick()
+        rule.onNodeWithText("Make it yourself").performClick()
         assertEquals("Garden side", build)
         rule.onNodeWithContentDescription("Fewer Original Chicken Sandwich").performClick()
         rule.onNodeWithText("Onion Rings, medium").performClick()

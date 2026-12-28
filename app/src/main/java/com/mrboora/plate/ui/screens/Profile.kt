@@ -711,7 +711,7 @@ private fun RequestsList(
                             )
                             if (r.logged) Text("Logged. You can log it again any time.", style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
-                        r.done -> Text("It's made in Plate's Homemade builder: in Add food, type “${r.label}”.", style = MaterialTheme.typography.bodyMedium)
+                        r.done -> Text("You can make it yourself: in Add food, type “${r.label}”.", style = MaterialTheme.typography.bodyMedium)
                         r.trackable && checkedNow -> Text("Checked just now, still waiting. Plate keeps checking every hour and tells you when it's in.", style = MaterialTheme.typography.bodyMedium)
                         r.trackable -> Text(
                             "Not in Plate yet. Plate checks every hour" +

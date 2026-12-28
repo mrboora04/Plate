@@ -394,7 +394,7 @@ object MixParser {
             val density = if (label == "Water") 1f else Mix.mlToGrams(food, 1f)
             fun fromMl(ml: Float, said: String): Pair<Float, String> {
                 val gr = ml * density
-                return gr to (if (said.isEmpty()) "" else "$said = ") + "${fmt(ml)} ml × ${"%.2f".format(density)} g/ml = ${fmt(gr.roundToInt().toFloat())} g"
+                return gr to (if (said.isEmpty()) "" else "$said = ") + "${fmt(ml)} ml × ${"%.2f".format(density)} g/ml = ${Mix.shownAmount(label!!, gr)}"
             }
             val sizeFactor = when (size) {
                 "small", "little" -> 0.75f
@@ -430,7 +430,7 @@ object MixParser {
                 tpl != null && tpl.usual[label] != null -> {
                     val gr = tpl.usual.getValue(label!!)
                     val said1 = tpl.quick[label]?.getOrNull(1)?.takeIf { tpl === Templates.MEAL }?.first
-                    gr to if (said1 != null) "no amount given, so $said1 ≈ ${fmt(gr)} g" else "no amount given: a usual amount in a ${tpl.unit} ≈ ${fmt(gr)} g (change it if yours had more)"
+                    gr to if (said1 != null) "no amount given, so $said1 ≈ ${fmt(gr)} g" else "no amount given: a usual amount in a ${tpl.unit} ≈ ${Mix.shownAmount(label!!, gr)} (change it if yours had more)"
                 }
                 pizza != null -> {
                     val gr = Mix.toppingGrams(if (label in toppingLabels) label!! else "", pizza)
@@ -466,7 +466,7 @@ object MixParser {
                 if (lbl in tpl.main && items.any { it.label in tpl.main }) return@forEachIndexed
                 val needed = bare || (i == 0 && items.none { it.label in tpl.main })
                 val food = labels[lbl]?.let { foods[it] } ?: return@forEachIndexed
-                if (needed) items.add(if (bare) items.size else 0, Item(lbl, food, gr, null, false, "${fmt(gr)} g, a usual ${tpl.unit}"))
+                if (needed) items.add(if (bare) items.size else 0, Item(lbl, food, gr, null, false, "${Mix.shownAmount(lbl, gr)}, a usual ${tpl.unit}"))
             }
             if (tpl.hasBase && items.none { it.isBase }) {
                 val key = labels[tpl.baseLabel]

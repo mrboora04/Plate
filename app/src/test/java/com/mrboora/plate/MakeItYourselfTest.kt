@@ -52,13 +52,13 @@ class MakeItYourselfTest {
     private val saved = mutableListOf<FoodItem>()
 
     @androidx.compose.runtime.Composable
-    private fun AddFood(query: String = "") = PlateTheme(dark = false) {
+    private fun AddFood(query: String = "", build: Boolean = false) = PlateTheme(dark = false) {
         Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
             AddFoodScreen(
                 Meal.SNACK, "Today", emptyList(),
                 { emptyList() }, { Result.success(emptyList()) }, { Result.success(null) },
                 { emptyList() }, { emptyList() }, { emptyList() }, { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
-                mixIngredients = { foods }, onSaveMix = { f, _ -> saved += f }, parseMix = ::read, startQuery = query,
+                mixIngredients = { foods }, onSaveMix = { f, _ -> saved += f }, parseMix = ::read, startQuery = query, startBuild = build,
             )
         }
     }
@@ -77,5 +77,74 @@ class MakeItYourselfTest {
         open("Chai", "CHAI & COFFEE")
         again.emulateSavedInstanceStateRestore(); settle()
         assertEquals("a shake nobody asked for", 0, count("SHAKE BUILDER"))
+    }
+
+    /** Turning the phone or going dark must not rebuild the screen at all, so the picks stay. */
+    @Test fun turningOrGoingDarkKeepsTheScreen() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val handled = app.packageManager.getActivityInfo(android.content.ComponentName(app, MainActivity::class.java), PackageManager.GET_META_DATA).configChanges
+        listOf(ActivityInfo.CONFIG_ORIENTATION, ActivityInfo.CONFIG_SCREEN_SIZE, ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE, ActivityInfo.CONFIG_SCREEN_LAYOUT, ActivityInfo.CONFIG_UI_MODE)
+            .forEach { assertTrue("$it", handled and it != 0) }
+    }
+
+    @Test fun homemadeStartsEmpty() {
+        rule.setContent { AddFood() }
+        open("Homemade", "HOME-COOKED DISH")
+        assertEquals("nothing was typed", 0, count("How I read it")); assertEquals(0, count("Looks good"))
+        assertEquals("only the chip, no potato row", 1, count("Potato"))
+        shot("make_homemade")
+        rule.onNodeWithText("Carrot").performScrollTo().performClick(); settle()
+        assertEquals(1, count("Potato")); assertTrue(count("Carrot") > 1)
+        shot("make_homemade_carrot")
+    }
+
+    @Test fun chaiFromItsPicture() {
+        rule.setContent { AddFood() }
+        open("Chai", "CHAI & COFFEE")
+        assertEquals(0, count("How I read it"))
+        assertTrue(count("Regular · 120 ml") > 0)
+        shot("make_chai")
+    }
+
+    @Test fun pizzaFromItsPicture() {
+        rule.setContent { AddFood() }
+        open("Pizza", "PIZZA BUILDER")
+        assertEquals(0, count("I read")); shot("make_pizza")
+    }
+
+    @Test fun typedWordsStillSayHowTheyWereRead() {
+        rule.setContent { AddFood("chai with 2 spoons sugar") }
+        waitFor("Make it yourself: chai")
+        shot("make_typed_card")
+        rule.onAllNodesWithText("Make it yourself ·", substring = true).onFirst().performScrollTo().performClick()
+        waitFor("How I read it"); settle(); shot("make_typed_chai")
+    }
+
+    /** The card said 8 g of sugar, the box 8.5 g; tea was grams in one place and ml in the other. */
+    @Test fun oneAmountForSugarAndTea() {
+        val items = read("chai with 2 spoons sugar")!!.items
+        val sugar = items.first { it.label == "Sugar" }
+        assertTrue(sugar.how, sugar.how.endsWith(Mix.shownAmount("Sugar", sugar.grams)))
+        assertTrue(items.first { it.label == "Tea" }.how, "120 ml" in items.first { it.label == "Tea" }.how)
+        assertEquals("8.5 g", Mix.shownAmount("Sugar", 8.5f)); assertEquals("5 g", Mix.shownAmount("Ghee", 5f)); assertEquals("1,250 g", Mix.shownAmount("Rice", 1250f))
+    }
+
+    @Test fun twoBowls() {
+        val dal = foods.getValue("Dal (lentil curry)")
+        assertEquals(listOf("1 bowl", "2 bowls", "3 bowls"), Mix.quickAmounts(dal).map { it.first })
+    }
+
+    /** "Make it yourself" on an order row opens the builder, named as on the order. */
+    @Test fun anOrderRowOpensItsBuilder() {
+        rule.setContent { AddFood("Garden side", build = true) }
+        waitFor("HOME-COOKED DISH"); settle()
+        assertTrue(count("Garden side") > 0); assertEquals(1, count("Potato"))
+        shot("make_from_order")
+    }
+
+    private fun shot(name: String) {
+        settle()
+        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
