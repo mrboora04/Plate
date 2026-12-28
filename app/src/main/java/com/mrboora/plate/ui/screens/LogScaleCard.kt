@@ -88,11 +88,11 @@ fun LogScaleCard(
     /** The adjustment in use now ([BurnFactor]), 1 if none. */
     applied: Float,
     today: Long,
-    /** The activity level behind the goal, so Now and Suggested are the goal as it is and would be. */
-    level: Float = profile.activity.factor,
     onApply: (Float) -> Unit,
     onAddWeight: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The activity level behind the goal, so Now and Suggested are the goal as it is and would be. */
+    level: Float = profile.activity.factor,
 ) {
     val c = Plate.colors
     val u = LocalUnits.current
