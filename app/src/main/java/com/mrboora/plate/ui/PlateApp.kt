@@ -78,8 +78,8 @@ internal val PAGE = androidx.compose.animation.core.tween<Float>(320, easing = c
  * once the pager is done with it. The page slide is timed, so even from nothing to nothing it held the
  * stretch back for its whole 320 ms, which looked like a jerk. A pager already on its page answers at once.
  */
-internal fun stillWhenSettled(pager: androidx.compose.foundation.pager.PagerState, slide: androidx.compose.foundation.gestures.snapping.TargetedFlingBehavior) =
-    object : androidx.compose.foundation.gestures.snapping.TargetedFlingBehavior {
+internal fun stillWhenSettled(pager: androidx.compose.foundation.pager.PagerState, slide: androidx.compose.foundation.gestures.TargetedFlingBehavior) =
+    object : androidx.compose.foundation.gestures.TargetedFlingBehavior {
         override suspend fun androidx.compose.foundation.gestures.ScrollScope.performFling(initialVelocity: Float, onRemainingDistanceUpdated: (Float) -> Unit): Float =
             if (initialVelocity == 0f && kotlin.math.abs(pager.currentPageOffsetFraction) < 0.001f) 0f
             else with(slide) { performFling(initialVelocity, onRemainingDistanceUpdated) }
