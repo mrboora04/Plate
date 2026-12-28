@@ -70,10 +70,22 @@ private const val PROGRESS = 2
 private const val PROFILE = 3
 private const val HOME = "home"
 
-private val PAGE = androidx.compose.animation.core.tween<Float>(320, easing = com.mrboora.plate.ui.components.TabBar.EASE)
+internal val PAGE = androidx.compose.animation.core.tween<Float>(320, easing = com.mrboora.plate.ui.components.TabBar.EASE)
 
 /** A card that swipes sideways keeps its own drag at its last slide: the page doesn't change under it. */
-private val KeepSideways = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+/**
+ * A list that reaches its top or bottom hands what's left of the fling to the pager, and only stretches
+ * once the pager is done with it. The page slide is timed, so even from nothing to nothing it held the
+ * stretch back for its whole 320 ms, which looked like a jerk. A pager already on its page answers at once.
+ */
+internal fun stillWhenSettled(pager: androidx.compose.foundation.pager.PagerState, slide: androidx.compose.foundation.gestures.snapping.TargetedFlingBehavior) =
+    object : androidx.compose.foundation.gestures.snapping.TargetedFlingBehavior {
+        override suspend fun androidx.compose.foundation.gestures.ScrollScope.performFling(initialVelocity: Float, onRemainingDistanceUpdated: (Float) -> Unit): Float =
+            if (initialVelocity == 0f && kotlin.math.abs(pager.currentPageOffsetFraction) < 0.001f) 0f
+            else with(slide) { performFling(initialVelocity, onRemainingDistanceUpdated) }
+    }
+
+internal val KeepSideways = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
     override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource) =
         androidx.compose.ui.geometry.Offset(available.x, 0f)
     override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity) =
@@ -558,7 +570,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 androidx.activity.compose.BackHandler(at != TODAY) { go(if (onAddFood && addFrom != ADD) addFrom else TODAY) }
                 androidx.compose.foundation.pager.HorizontalPager(
                     pager, Modifier.fillMaxSize(), userScrollEnabled = !foodPage, verticalAlignment = Alignment.Top,
-                    flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pager, snapAnimationSpec = PAGE, snapPositionalThreshold = 0.18f),
+                    flingBehavior = stillWhenSettled(pager, androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pager, snapAnimationSpec = PAGE, snapPositionalThreshold = 0.18f)),
                 ) { page ->
                 Box(Modifier.fillMaxSize().nestedScroll(KeepSideways)) {
                 when (page) {
