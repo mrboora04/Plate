@@ -233,7 +233,7 @@ internal fun HomemadeTotals(t: Mix.Totals, names: String?, modifier: Modifier = 
         fun macro(name: String, grams: Float, goal: Int?, colour: Color, modifier: Modifier) = Column(modifier) {
             Row {
                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
-                Text("${grams.roundToInt()} g", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text("${"%,d".format(grams.roundToInt())} g", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             }
             Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.track)) {
                 if (goal != null && goal > 0) Box(Modifier.fillMaxWidth((grams / goal).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colour))

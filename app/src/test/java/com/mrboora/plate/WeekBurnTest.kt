@@ -36,6 +36,12 @@ class WeekBurnTest {
         assertEquals(Nutrition.targets(me), WeekBurn.aims(me, 1f, Setup(), null, today).today)
     }
 
+    /** Switching steps on with none found moved the goal date by eight days (2.16.16 test). */
+    @Test fun stepsWithNoneFoundSayNothingNew() {
+        assertFalse(WeekBurn.told(Setup(), 8_000)); assertFalse(WeekBurn.told(Setup(stepsOn = true), null))
+        assertTrue(WeekBurn.told(Setup(stepsOn = true), 8_000)); assertTrue(WeekBurn.told(Setup(level = 1.2f), null))
+    }
+
     @Test fun stepsPickTheOneLevel() {
         assertEquals(Level.SITTING, Level.fromSteps(4_999)); assertEquals(Level.ON_FEET, Level.fromSteps(5_000))
         assertEquals(Level.ACTIVE, Level.fromSteps(7_500)); assertEquals(Level.VERY, Level.fromSteps(10_001))

@@ -468,6 +468,10 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             vm.waitForSteps()
             runCatching { context.startActivity(androidx.health.connect.client.HealthConnectClient.getHealthConnectManageDataIntent(context)) }
         }
+        fun openAccess() {
+            vm.waitForSteps()
+            H.accessPages(context).firstOrNull { page -> runCatching { context.startActivity(page) }.isSuccess }
+        }
         fun getHealth() {
             runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.google.android.apps.healthdata"))) }
         }
@@ -485,7 +489,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 when {
                     H.granted(context) -> turnOn()
                     W.refused(context) < W.MOST_ASKS -> runCatching { ask.launch(H.PERMISSIONS) }
-                    pressed -> openHealth()
+                    pressed -> openAccess()
                 }
             }
         }

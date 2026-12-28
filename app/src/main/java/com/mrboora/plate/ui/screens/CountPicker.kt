@@ -75,7 +75,8 @@ internal fun CountPicker(
     most: Float,
     /** A choice by its key, or a number from the counter. */
     onPick: (key: String?, n: Float) -> Unit,
-    onWhole: () -> Unit,
+    /** Null for one already logged: how the pizza was cut is asked when adding. */
+    onWhole: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val c = Plate.colors
@@ -102,7 +103,7 @@ internal fun CountPicker(
             FlowRow(Modifier.padding(top = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CountedDish.others(kind, whole).forEach { (name, n) -> Pill(name, n == now && choices.tiles.none { it.key == picked }) { onPick(null, n) } }
             }
-            if (kind.pizza) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (kind.pizza && onWhole != null) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (whole != null) "The whole pizza is $whole slices" else "How many slices is the whole pizza?", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.muted)
                 TextButton(onWhole, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Change the slices in the whole pizza" }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text(if (whole != null) "Change" else "Set") }
             }

@@ -87,6 +87,33 @@ object CountedDish {
     /** Slices in the whole pizza: what the person said, else what it was built with. Null: ask. */
     fun whole(food: FoodItem): Int? = state.value[food.key]?.whole ?: food.recipe?.makes?.takeIf { it > 1 }
 
+    /**
+     * [food] with a slice as big as they say: the same pizza cut into 16 instead of 24 has bigger slices, so
+     * one has more of everything (2.16.16 test: it kept a 24th of the pizza). Only for a pizza that kept what
+     * went into it; an older one was saved by the slice, so its slice stays.
+     */
+    fun sized(food: FoodItem): FoodItem {
+        val r = food.recipe?.takeIf { it.makes > 1 } ?: return food
+        val n = state.value[food.key]?.whole?.takeIf { it != r.makes } ?: return food
+        if (of(food)?.pizza != true) return food
+        val f = r.makes.toFloat() / n
+        return food.copy(
+            kcal100 = food.kcal100 * f, protein100 = food.protein100 * f, carbs100 = food.carbs100 * f, fat100 = food.fat100 * f,
+            servingG = food.servingG * f, micros = food.micros.mapValues { it.value * f }, recipe = r.copy(makes = n),
+        )
+    }
+
+    /** [food] for changing [e]: a slice logged before the pizza was cut another way is no longer "of" the whole one. */
+    fun asLogged(food: FoodItem, e: FoodEntry): FoodItem {
+        val r = food.recipe ?: return food
+        if (of(food)?.pizza != true || e.grams <= 0f) return food
+        val same = kotlin.math.abs(e.kcal / e.grams - food.kcal100) <= food.kcal100 * 0.02f
+        return if (same) food else food.copy(recipe = r.copy(makes = 1))
+    }
+
+    /** Slices in the whole pizza a logged slice is from, or null when that's no longer known. */
+    fun wholeLogged(food: FoodItem): Int? = if (food.recipe != null) food.recipe.makes.takeIf { it > 1 } else state.value[food.key]?.whole
+
     // ---- Ordered or made at home
 
     /** A pizza is ordered unless they say otherwise; the rest are made at home. The numbers are the same. */

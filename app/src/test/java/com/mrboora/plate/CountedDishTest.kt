@@ -88,6 +88,39 @@ class CountedDishTest {
         assertTrue(CountedDish.decode("{broken").isEmpty())
     }
 
+    // The Pixel 7's pizza: 5,132 kcal in 24 slices, then cut into 16.
+    private val party = FoodItem(
+        "Party cheese pizza with paneer", "Homemade", 5132f / 24, 10f, 25f, 8.3f, 1940f / 24, "1 slice", FoodItem.Source.CUSTOM,
+        perItem = true, estimated = "k", micros = mapOf("iron" to 2f), recipe = Recipe(listOf(Recipe.Ingredient("Paneer", 195f)), 24),
+    )
+
+    @Test fun halfAPizzaIsHalfHoweverItIsCut() {
+        assertEquals(party, CountedDish.sized(party))
+        CountedDish.setWhole(app, party, 16)
+        val s = CountedDish.sized(party)
+        assertEquals(2566f, s.kcalFor(8f), 1f); assertEquals(15f, s.protein100, 0.01f); assertEquals(3f, s.micros["iron"]!!, 0.01f)
+        assertEquals(1940f, s.servingG * 16, 1f); assertEquals(16, s.recipe!!.makes)
+        assertEquals(s, CountedDish.sized(s))
+        // An older one was saved by the slice: that slice stays.
+        CountedDish.setWhole(app, pizza, 12); assertEquals(pizza, CountedDish.sized(pizza))
+    }
+
+    @Test fun aLoggedSliceIsOnlyOfTheWholeItCameFrom() {
+        CountedDish.setWhole(app, party, 16)
+        val s = CountedDish.sized(party)
+        fun row(kcal: Float) = FoodEntry(day = 1, meal = Meal.LUNCH, name = party.name, brand = party.brand, grams = 8f, unit = "item", kcal = kcal, protein = 0f, carbs = 0f, fat = 0f)
+        assertEquals(16, CountedDish.wholeLogged(CountedDish.asLogged(s, row(s.kcalFor(8f)))))
+        assertNull(CountedDish.wholeLogged(CountedDish.asLogged(s, row(party.kcalFor(8f)))))
+        CountedDish.setWhole(app, pizza, 16); assertEquals(16, CountedDish.wholeLogged(pizza))
+    }
+
+    /** "Allow steps" after two refusals opened a page with no way to allow Plate (2.16.16 test). */
+    @Test fun accessOpensPlatesOwnPage() {
+        val first = com.mrboora.plate.data.HealthSteps.accessPages(app).first()
+        assertEquals("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS", first.action)
+        assertEquals(app.packageName, first.getStringExtra(android.content.Intent.EXTRA_PACKAGE_NAME))
+    }
+
     @Test fun fitsWholeSlicesOrNothing() {
         val slices = CountedDish.of(pizza)!!; val pieces = CountedDish.of(sandwich)!!
         assertEquals(2f, CountedDish.fits(slices, 520f, 236f)!!, 0f)
@@ -194,5 +227,39 @@ class CountedDishTest {
         CountedDish.setWhole(app, pizza, 6)
         open(pizza, saturday, initial = 8f)
         tap("Add to dinner"); assertEquals(8f, logged!!, 0f)
+    }
+
+    @Test fun cuttingItAnotherWayChangesTheSlice() {
+        open(party, HomemadeHelp())
+        rule.onNodeWithText("1 slice of 24").assertExists(); rule.onNodeWithText("≈214").assertExists()
+        tap("Other amounts"); press("Change the slices in the whole pizza"); tap("16"); tap("Done")
+        tap("Half the pizza")
+        rule.onNodeWithText("8 slices of 16").assertExists(); rule.onNodeWithText("≈2,566").assertExists()
+    }
+
+    /** From Today, where nothing offers "Same as last time": still slices and halves (2.16.16 test). */
+    private fun change(food: FoodItem, n: Float, name: String, dark: Boolean, scale: Float = 1f) {
+        if (scale != 1f) org.robolectric.RuntimeEnvironment.setFontScale(scale)
+        rule.setContent {
+            PlateTheme(dark = dark) {
+                Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
+                    AmountSheet(food, initial = n, onDismiss = {}, editing = com.mrboora.plate.ui.screens.LoggedEdit("Lunch · 11:37 AM", Meal.LUNCH, {}, {}, {})) { _, a -> logged = a }
+                }
+            }
+        }
+        rule.waitForIdle(); shot("slices_change$name")
+    }
+    private fun changePizza(name: String, dark: Boolean, scale: Float = 1f) {
+        change(party, 8f, name, dark, scale)
+        rule.onNodeWithText("8 slices of 24").assertExists(); rule.onNodeWithText("the whole thing").assertDoesNotExist()
+        tap("Other amounts"); rule.onNodeWithContentDescription("Change the slices in the whole pizza").assertDoesNotExist()
+        press("Less"); tap("Save changes"); assertEquals(7f, logged!!, 0f)
+    }
+    @Test fun changeAPizza() = changePizza("", false)
+    @Test fun changeAPizzaDark() = changePizza("_dark", true)
+    @Test fun changeAPizzaLarge() = changePizza("_large", false, 1.3f)
+    @Test fun changeASandwich() {
+        change(sandwich, 1f, "_sandwich", false)
+        tap("½ sandwich"); tap("Save changes"); assertEquals(0.5f, logged!!, 0f)
     }
 }

@@ -274,7 +274,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun current(saved: SavedFood): FoodItem {
         val item = saved.toItem()
-        if (saved.custom) return item
+        if (saved.custom) return com.mrboora.plate.data.CountedDish.sized(item)
         return (restaurants.find(saved.key) ?: com.mrboora.plate.data.Packs.find(saved.key)?.food)?.copy(source = FoodItem.Source.SAVED)
             ?: com.mrboora.plate.data.MicroFill.saved(item, canadian::byName)
     }
@@ -352,7 +352,10 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val s = _weekBurn.value
         if (!s.answered) return null
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return null
-        val factor = com.mrboora.plate.data.WeekBurn.regularFactor(s, p.activity.factor, _steps.value?.usual)
+        val usual = _steps.value?.usual
+        // Steps are on but there are too few to say anything: nothing new is known, so the goal date stays (2.16.16 test).
+        if (!com.mrboora.plate.data.WeekBurn.told(s, usual)) return null
+        val factor = com.mrboora.plate.data.WeekBurn.regularFactor(s, p.activity.factor, usual)
         return { factor }
     }
 
@@ -584,8 +587,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
      * (name and brand), with numbers taken from the row itself so the sheet matches what was logged.
      */
     suspend fun foodFor(e: FoodEntry): FoodItem {
-        val base = dao.allSaved().firstOrNull { it.name == e.name && it.brand == e.brand }?.let { current(it) }
+        val saved = dao.allSaved().firstOrNull { it.name == e.name && it.brand == e.brand }?.let { current(it) }
             ?: FoodCatalog.foods.firstOrNull { it.name == e.name }
+        val base = saved?.let { com.mrboora.plate.data.CountedDish.asLogged(it, e) }
         val per = if (e.grams > 0f) (if (e.unit == "item") 1f / e.grams else 100f / e.grams) else 0f
         val item = e.unit == "item"
         return (base ?: FoodItem(e.name, e.brand, 0f, 0f, 0f, 0f, e.portion.takeIf { it > 0f } ?: e.grams)).copy(

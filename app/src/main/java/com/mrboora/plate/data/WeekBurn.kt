@@ -82,6 +82,9 @@ object WeekBurn {
             ?.let { Active(it.key.toEpochDay(), it.value.toInt()) }
     }
 
+    /** Whether the regular day's level is known from an answer or from enough steps, not only the profile. */
+    fun told(s: Setup, usual: Int?): Boolean = s.level != null || (s.stepsOn && usual != null)
+
     /** The one level for every regular day: from steps when there are enough, else the answer, else the profile. */
     fun regularFactor(s: Setup, profileFactor: Float, usual: Int?): Float =
         if (s.stepsOn && usual != null) Level.fromSteps(usual).factor else s.level ?: profileFactor

@@ -836,7 +836,7 @@ private fun AddFoodBody(
                         )
                         mixDraft.items.forEach { i ->
                             Text(
-                                "• ${i.label}, ${if (i.isBase && i.ml != null) "${i.ml.roundToInt()} ml" else "${i.grams.roundToInt()} g"}",
+                                "• ${i.label}, ${if (i.isBase && i.ml != null) "${i.ml.roundToInt()} ml" else "${"%,d".format(i.grams.roundToInt())} g"}",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }

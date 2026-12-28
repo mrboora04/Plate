@@ -62,6 +62,8 @@ import com.mrboora.plate.ui.theme.PosterType
 import kotlin.math.roundToInt
 
 /** Grams for the text fields: no thousands separator, because the field reads "1,5" as 1.5. */
+/** [g] for reading only: 1,745. The fields keep plain digits. */
+private fun shown(v: Float) = if (v < 1000f) g(v) else "%,d".format(v.roundToInt())
 private fun g(v: Float) = if (v < 10f) "%.1f".format(java.util.Locale.ROOT, v) else "${v.roundToInt()}"
 
 /** One editable ingredient row's state. */
@@ -479,11 +481,11 @@ fun ShakeBuilder(
                             // The chip's own name ("Sugar"), not Health Canada's ("Sweets, sugars, granulated").
                             (if (p.food.name in Mix.CRUST_FOODS) "Pizza"
                             else rows.firstOrNull { it.food === p.food }?.label ?: if (p.food === baseFood) base else p.food.name.substringBefore(',')) +
-                                " ${g(p.grams)} g × ${p.food.kcal100.roundToInt()}/100 g",
+                                " ${shown(p.grams)} g × ${p.food.kcal100.roundToInt()}/100 g",
                             "%,d".format(p.kcal.roundToInt()), unit = "KCAL", nameStyle = MaterialTheme.typography.bodyMedium, numberStyle = num,
                         )
                     }
-                    MenuLine("Whole batch, ${g(t.grams)} g", "%,d".format(t.kcal.roundToInt()), unit = "KCAL", numberStyle = num)
+                    MenuLine("Whole batch, ${shown(t.grams)} g", "%,d".format(t.kcal.roundToInt()), unit = "KCAL", numberStyle = num)
                 }
                 if (rows.any { it.food.name == Mix.MIXED_BERRIES }) {
                     Text("Mixed berries = equal parts blueberry, raspberry and strawberry.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 6.dp))
