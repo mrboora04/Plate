@@ -305,7 +305,7 @@ internal fun AmountSheet(
 private fun sourceLine(food: FoodItem, packNames: String?): String = when {
     packNames != null -> packNames
     CountedDish.ordered(food.name, food.brand) -> "Ordered \u00b7 estimate"
-    HomemadeAmount.isHomemade(food) && food.source == FoodItem.Source.CUSTOM -> if (food.recipe != null) "Homemade \u00b7 your recipe" else "Homemade \u00b7 saved by you"
+    HomemadeAmount.isHomemade(food) && food.source == FoodItem.Source.CUSTOM -> if (!food.recipe?.parts.isNullOrEmpty()) "Homemade \u00b7 your recipe" else "Homemade \u00b7 saved by you"
     isBeerSheet(food) -> com.mrboora.plate.data.BeerList.abvOf(food)?.let { "${com.mrboora.plate.data.BeerList.abvText(it)} beer" }.orEmpty()
     food.brand.isNotBlank() && !Sources.platesOwn(food) -> food.brand
     else -> Sources.measuredBy(food).orEmpty()

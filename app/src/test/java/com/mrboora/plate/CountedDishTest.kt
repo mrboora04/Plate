@@ -101,8 +101,31 @@ class CountedDishTest {
         assertEquals(2566f, s.kcalFor(8f), 1f); assertEquals(15f, s.protein100, 0.01f); assertEquals(3f, s.micros["iron"]!!, 0.01f)
         assertEquals(1940f, s.servingG * 16, 1f); assertEquals(16, s.recipe!!.makes)
         assertEquals(s, CountedDish.sized(s))
-        // An older one was saved by the slice: that slice stays.
-        CountedDish.setWhole(app, pizza, 12); assertEquals(pizza, CountedDish.sized(pizza))
+        // An older one with no size in its name: that slice stays.
+        val friday = pizza.copy(name = "Friday pizza")
+        CountedDish.setWhole(app, friday, 12); assertEquals(friday, CountedDish.sized(friday))
+    }
+
+    /** Boora's 2.16.16 test: 24 picked on the older pizza read half of it as 2,836 kcal. */
+    @Test fun anOlderPizzaIsTheSamePizzaHoweverItIsCut() {
+        CountedDish.setWhole(app, pizza, 24)
+        val s = CountedDish.sized(pizza)
+        assertEquals(pizza.kcalFor(8f), s.kcalFor(12f), 1f); assertEquals(1552f, s.servingG * 24, 1f); assertNull(s.recipe)
+        assertEquals(s, CountedDish.sized(s))
+        CountedDish.load(app); assertEquals(s, CountedDish.sized(pizza))
+        // Back to the worked-out count, from the slice already saved smaller.
+        CountedDish.setWhole(app, s, 16)
+        assertEquals(236f, CountedDish.sized(s).kcal100, 0.1f); assertEquals(97f, CountedDish.sized(s).servingG, 0.1f)
+        // A slice logged before is no longer "of" the pizza as it's cut now.
+        CountedDish.setWhole(app, pizza, 24)
+        val row = FoodEntry(day = 1, meal = Meal.LUNCH, name = pizza.name, brand = pizza.brand, grams = 8f, unit = "item", kcal = pizza.kcalFor(8f), protein = 0f, carbs = 0f, fat = 0f)
+        assertNull(CountedDish.wholeLogged(CountedDish.asLogged(s, row)))
+    }
+
+    @Test fun aWeightLoggedInSlicesIsAWholeNumber() {
+        assertEquals(8f, CountedDish.countOf(775f, 97f), 0f)
+        assertEquals(1.5f, CountedDish.countOf(240f, 160f), 0f)
+        assertEquals(1.35f, CountedDish.countOf(216f, 160f), 0.001f)
     }
 
     @Test fun aLoggedSliceIsOnlyOfTheWholeItCameFrom() {

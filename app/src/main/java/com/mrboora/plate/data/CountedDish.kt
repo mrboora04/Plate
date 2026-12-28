@@ -62,6 +62,15 @@ object CountedDish {
     /** A diary row's amount in words, or null when it isn't one of these. */
     fun rowText(e: FoodEntry): String? = if (e.unit == "item" && e.brand == "Homemade") byName(e.name)?.let { say(it, e.grams) } else null
 
+    /**
+     * "Same as last time" from a logged weight: 775 g of 97 g slices is 8, not 7.99. A weight was rounded
+     * to 5 g, so within that of a quarter it is the quarter.
+     */
+    fun countOf(grams: Float, serving: Float): Float {
+        val q = (grams / serving * 4f).roundToInt() / 4f
+        return if (q > 0f && kotlin.math.abs(q * serving - grams) <= 3f) q else grams / serving
+    }
+
     // ---- The whole pizza
 
     /** Over this many slices in one pizza, or this many of anything else at once, Plate asks to check the number. */
@@ -89,26 +98,33 @@ object CountedDish {
 
     /**
      * [food] with a slice as big as they say: the same pizza cut into 16 instead of 24 has bigger slices, so
-     * one has more of everything (2.16.16 test: it kept a 24th of the pizza). Only for a pizza that kept what
-     * went into it; an older one was saved by the slice, so its slice stays.
+     * one has more of everything (2.16.16 test: it kept a 24th of the pizza). A newer one knows its count
+     * from its recipe. An older one was saved by the slice: the count it was saved at is the one worked out
+     * from its name ([Said.cut]); with no size in the name, its slice stays.
      */
     fun sized(food: FoodItem): FoodItem {
-        val r = food.recipe?.takeIf { it.makes > 1 } ?: return food
-        val n = state.value[food.key]?.whole?.takeIf { it != r.makes } ?: return food
         if (of(food)?.pizza != true) return food
-        val f = r.makes.toFloat() / n
+        val said = state.value[food.key] ?: return food
+        val n = said.whole ?: return food
+        val r = food.recipe?.takeIf { it.makes > 1 }
+        val f = if (r != null) r.makes.toFloat() / n
+        else if (said.cut != null && said.slice != null && food.servingG > 0f) said.slice * said.cut / n / food.servingG
+        else 1f
+        if (kotlin.math.abs(f - 1f) < 0.001f) return food
         return food.copy(
             kcal100 = food.kcal100 * f, protein100 = food.protein100 * f, carbs100 = food.carbs100 * f, fat100 = food.fat100 * f,
-            servingG = food.servingG * f, micros = food.micros.mapValues { it.value * f }, recipe = r.copy(makes = n),
+            servingG = food.servingG * f, micros = food.micros.mapValues { it.value * f }, recipe = r?.copy(makes = n),
         )
     }
 
     /** [food] for changing [e]: a slice logged before the pizza was cut another way is no longer "of" the whole one. */
     fun asLogged(food: FoodItem, e: FoodEntry): FoodItem {
-        val r = food.recipe ?: return food
         if (of(food)?.pizza != true || e.grams <= 0f) return food
         val same = kotlin.math.abs(e.kcal / e.grams - food.kcal100) <= food.kcal100 * 0.02f
-        return if (same) food else food.copy(recipe = r.copy(makes = 1))
+        if (same) return food
+        // A count of 1 stands for "not known", also on an older pizza that was since cut another way.
+        val r = food.recipe ?: if (state.value[food.key]?.cut != null) Recipe(emptyList(), 1) else return food
+        return food.copy(recipe = r.copy(makes = 1))
     }
 
     /** Slices in the whole pizza a logged slice is from, or null when that's no longer known. */
@@ -127,7 +143,8 @@ object CountedDish {
 
     // ---- What's remembered
 
-    data class Said(val whole: Int? = null, val ordered: Boolean? = null)
+    /** [cut] and [slice]: the count and slice weight an older pizza was saved at. */
+    data class Said(val whole: Int? = null, val ordered: Boolean? = null, val cut: Int? = null, val slice: Float? = null)
 
     /** Read by screens; changes redraw them. */
     val state = mutableStateOf<Map<String, Said>>(emptyMap())
@@ -137,7 +154,11 @@ object CountedDish {
 
     fun load(c: Context) { state.value = decode(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "").orEmpty()) }
 
-    fun setWhole(c: Context, food: FoodItem, n: Int) = put(c, food) { it.copy(whole = n.coerceIn(1, MOST_SLICES)) }
+    fun setWhole(c: Context, food: FoodItem, n: Int) {
+        // Worked out before the first answer, while the slice is still the saved one.
+        val cut = if (food.recipe == null && of(food)?.pizza == true && state.value[food.key]?.cut == null) guess(food) else null
+        put(c, food) { it.copy(whole = n.coerceIn(1, MOST_SLICES), cut = it.cut ?: cut, slice = it.slice ?: food.servingG.takeIf { cut != null }) }
+    }
     fun setOrdered(c: Context, food: FoodItem, ordered: Boolean) = put(c, food) { it.copy(ordered = ordered) }
 
     private fun put(c: Context, food: FoodItem, change: (Said) -> Said) {
@@ -146,7 +167,7 @@ object CountedDish {
     }
 
     internal fun encode(m: Map<String, Said>): String = JSONObject().apply {
-        m.forEach { (k, v) -> put(k, JSONObject().apply { v.whole?.let { put("n", it) }; v.ordered?.let { put("o", it) } }) }
+        m.forEach { (k, v) -> put(k, JSONObject().apply { v.whole?.let { put("n", it) }; v.ordered?.let { put("o", it) }; v.cut?.let { put("c", it) }; v.slice?.let { put("s", it.toDouble()) } }) }
     }.toString()
 
     /** Blank or damaged reads as nothing said. */
@@ -154,7 +175,10 @@ object CountedDish {
         val o = JSONObject(s)
         o.keys().asSequence().associateWith { k ->
             val v = o.getJSONObject(k)
-            Said(v.optInt("n").takeIf { it in 1..MOST_SLICES }, if (v.has("o")) v.optBoolean("o") else null)
+            Said(
+                v.optInt("n").takeIf { it in 1..MOST_SLICES }, if (v.has("o")) v.optBoolean("o") else null,
+                v.optInt("c").takeIf { it in 1..MOST_SLICES }, v.optDouble("s", 0.0).toFloat().takeIf { it > 0f },
+            )
         }
     }.getOrDefault(emptyMap())
 

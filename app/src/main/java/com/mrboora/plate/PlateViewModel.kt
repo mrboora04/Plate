@@ -782,7 +782,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             lastGrams = last?.let { if (it.unit == "item") it.grams * food.servingG else it.grams }?.let { (it / 5f).roundToInt() * 5f },
             lastWhen = last?.let { H.whenLabel(it.day, it.meal, t) }.orEmpty(),
             fitsGrams = fits,
-            lastCount = last?.takeIf { counted }?.let { if (it.unit == "item") it.grams else it.grams / food.servingG },
+            lastCount = last?.takeIf { counted }?.let { if (it.unit == "item") it.grams else com.mrboora.plate.data.CountedDish.countOf(it.grams, food.servingG) },
             kcalLeft = left, kcalEach = food.kcal100,
         )
     }
