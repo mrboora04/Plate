@@ -65,6 +65,7 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            it.maxHeapSize = "2g"
             // The whole assertion in the run's log, not just the line number.
             it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
             it.systemProperty("screenshots.dir", rootProject.file("docs/screenshots").absolutePath)

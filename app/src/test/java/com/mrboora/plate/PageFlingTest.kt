@@ -34,6 +34,7 @@ import org.robolectric.annotation.Config
 
 /** A list flung to its end inside the app's pager: the pager mustn't keep it waiting before it stretches. */
 @RunWith(RobolectricTestRunner::class)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 class PageFlingTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()

@@ -135,15 +135,15 @@ class AnnapurnaTest {
     }
 
     @Test fun aPickIsRememberedAndForgotten() {
-        val asked = read("burger").lines.single()
+        val asked = read("pakoda").lines.single()
         assertEquals(Kind.CHOOSE, asked.kind)
         val pick = asked.rows.last().food
-        AnnapurnaFoods.learn(app, "Burger", pick)
-        read("burger").lines.single().let { assertEquals(Kind.PICKED, it.kind); assertEquals(pick.name, it.rows[0].food.name) }
-        AnnapurnaFoods.unlearn(app, "burger", pick)
-        assertEquals(Kind.CHOOSE, read("burger").lines.single().kind)
-        AnnapurnaFoods.learn(app, "burger", pick); AnnapurnaFoods.forget(app, "burger")
-        assertEquals(Kind.CHOOSE, read("burger").lines.single().kind)
+        AnnapurnaFoods.learn(app, "Pakoda", pick)
+        read("pakoda").lines.single().let { assertEquals(Kind.PICKED, it.kind); assertEquals(pick.name, it.rows[0].food.name) }
+        AnnapurnaFoods.unlearn(app, "pakoda", pick)
+        assertEquals(Kind.CHOOSE, read("pakoda").lines.single().kind)
+        AnnapurnaFoods.learn(app, "pakoda", pick); AnnapurnaFoods.forget(app, "pakoda")
+        assertEquals(Kind.CHOOSE, read("pakoda").lines.single().kind)
     }
 
     // ---- The screens ----
@@ -160,7 +160,7 @@ class AnnapurnaTest {
         shot("failed_ann")
         fun texts(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
             n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + n.children.flatMap(::texts)
-        throw AssertionError("No \"$text\" in ${rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().flatMap(::texts)}", e)
+        throw AssertionError("No \"$text\" in ${rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().flatMap(::texts)}; read: ${read("burger")}; ${Thread.getAllStackTraces().filterKeys { "Default" in it.name }.map { (t, st) -> t.name + " " + t.state + " " + st.take(6) }}", e)
     }
     private fun shot(name: String) {
         rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
@@ -223,8 +223,8 @@ class AnnapurnaTest {
     }
 
     @Test fun state7PickedBefore() {
-        AnnapurnaFoods.learn(app, "burger", read("burger").lines.single().rows.last().food)
-        type("burger"); waitFor("You picked this before"); shot("ann_7_picked")
+        AnnapurnaFoods.learn(app, "pakoda", read("pakoda").lines.single().rows.last().food)
+        type("pakoda"); waitFor("You picked this before"); shot("ann_7_picked")
         rule.onNodeWithText("Forget").performClick(); waitFor("asks you again"); shot("ann_7_forgotten")
         assertTrue(AnnapurnaFoods.picks(app).isEmpty())
     }

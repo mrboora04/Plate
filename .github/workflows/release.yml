@@ -17,6 +17,10 @@ on:
       - ".github/workflows/release.yml"
       - ".github/scripts/**"
   workflow_dispatch:
+    inputs:
+      tests:
+        description: "Only these tests, for a quick check while fixing (class names, spaces between). Never for a new version."
+        default: ""
 
 permissions:
   contents: write
@@ -66,7 +70,11 @@ jobs:
           PY
 
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        env:
+          ONLY: ${{ steps.v.outputs.release != 'true' && inputs.tests || '' }}
+        run: |
+          only=(); for t in $ONLY; do only+=(--tests "$t"); done
+          ./gradlew --no-daemon testDebugUnitTest "${only[@]}"
 
       - name: Keep review screenshots on a work branch (hand-runs off main only)
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}
