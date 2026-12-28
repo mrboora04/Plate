@@ -19,6 +19,8 @@ import org.junit.Test
 import java.time.LocalDate
 
 /** Regular day / Irregular day (premium, Dec 27): one regular aim, and today's steps on top when the day is irregular. */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class WeekBurnTest {
     private val date = LocalDate.of(2026, 12, 14)
     private val today = date.toEpochDay()
@@ -56,6 +58,13 @@ class WeekBurnTest {
         assertEquals(Nutrition.targets(me, 1f, 1.6f), WeekBurn.aims(me, 1f, s, null, today, held = 1.6f).regular)
         assertEquals(Nutrition.targets(me, 1f, light), WeekBurn.aims(me, 1f, s, read(0, null), today, held = 1.6f).regular)
         assertEquals(Nutrition.targets(me), WeekBurn.aims(me, 1f, Setup(), null, today, held = 1.6f).regular)
+    }
+
+    @Test fun aDaysAimIsKept() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val days = mapOf(today to WeekBurn.DayAim(2_250, 150, 250, 70, 1.6f, 120), today - 1 to WeekBurn.DayAim(1_850, 140, 180, 58, 1.4f, 0))
+        WeekBurn.saveDayAims(c, days)
+        assertEquals(days, WeekBurn.dayAims(c))
     }
 
     @Test fun usualIsEveryDayWithStepsOfTheLast28() {

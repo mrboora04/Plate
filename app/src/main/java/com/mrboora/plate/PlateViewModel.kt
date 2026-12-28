@@ -325,6 +325,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private val _steps = MutableStateFlow<com.mrboora.plate.data.HealthSteps.Read?>(null)
     /** The kcal added on each irregular day, by epoch day. */
     private val _extras = MutableStateFlow(com.mrboora.plate.data.WeekBurn.extras(app))
+    /** The aim each day ended with ([com.mrboora.plate.data.WeekBurn.DayAim]). */
+    private val _dayAims = MutableStateFlow(com.mrboora.plate.data.WeekBurn.dayAims(app))
     /** Health Connect was opened to allow steps: they go on as soon as it says yes. */
     private var waitingForSteps = false
     // Runs here, after all of them exist: called from the first init it crashed on opening (2.16.6).
@@ -371,10 +373,11 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         if (!s.answered) return null
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return null
         val usual = _steps.value?.usual
-        heldLevel(s, _steps.value)?.let { held -> return { held } }
+        val burn = _burnFactor.value
+        heldLevel(s, _steps.value)?.let { held -> return { held * burn } }
         // Steps are on but there are too few to say anything: nothing new is known, so the goal date stays (2.16.16 test).
         if (!com.mrboora.plate.data.WeekBurn.told(s, usual)) return null
-        val factor = com.mrboora.plate.data.WeekBurn.regularFactor(s, p.activity.factor, usual)
+        val factor = com.mrboora.plate.data.WeekBurn.regularFactor(s, p.activity.factor, usual) * burn
         return { factor }
     }
 
@@ -406,7 +409,17 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** Keeps today's extra for tomorrow's diary, and what the widgets need. */
     private fun rememberAims(a: com.mrboora.plate.data.WeekBurn.Aims, p: com.mrboora.plate.data.Profile, s: com.mrboora.plate.data.WeekBurn.Setup, r: com.mrboora.plate.data.HealthSteps.Read?) {
         val W = com.mrboora.plate.data.WeekBurn
-        if (!com.mrboora.plate.data.Premium.on.value || (s.stepsOn && r == null)) return
+        val premium = com.mrboora.plate.data.Premium.on.value
+        if (premium && s.stepsOn && r == null) return
+        val day = W.DayAim(
+            a.today.kcal, a.today.proteinG, a.today.carbsG, a.today.fatG,
+            if (premium) W.regularFactor(s, p.activity.factor, r?.usual) else p.activity.factor, a.extra,
+        )
+        if (_dayAims.value[today()] != day) {
+            _dayAims.value = _dayAims.value + (today() to day)
+            W.saveDayAims(getApplication(), _dayAims.value)
+        }
+        if (!premium) return
         val level = if (s.stepsOn && r?.usual != null) W.regularFactor(s, p.activity.factor, r.usual) else null
         val extras = if (a.extra > 0) _extras.value + (today() to a.extra) else _extras.value - today()
         if (level == W.stepsLevel(getApplication()) && extras == _extras.value) return
@@ -422,6 +435,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     fun targetsOn(day: Long): Targets? {
         val a = aims.value ?: return null
         if (day == today()) return a.today
+        // The aim it ended with. A day from before Plate kept them is judged as it was until now.
+        _dayAims.value[day]?.let { return a.regular.copy(kcal = it.kcal, proteinG = it.proteinG, carbsG = it.carbsG, fatG = it.fatG) }
         val extra = _extras.value[day]?.takeIf { com.mrboora.plate.data.Premium.on.value } ?: return a.regular
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return a.regular
         val factor = com.mrboora.plate.data.WeekBurn.regularFactor(_weekBurn.value, p.activity.factor, _steps.value?.usual)
@@ -444,7 +459,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** "Your log vs your scale" for the last weeks (premium; shown in test builds). */
     val bodyCheck: StateFlow<com.mrboora.plate.data.BodyCheck.Result?> = combine(profileState, history, weights, workoutsByDay) { s, h, w, wk ->
         val p = (s as? ProfileState.Ready)?.profile ?: return@combine null
-        com.mrboora.plate.data.BodyCheck.check(p, h, w, wk, today())
+        com.mrboora.plate.data.BodyCheck.check(p, h, w, wk, today(), aimOf = { d ->
+            _dayAims.value[d]?.let { it.level to it.extra.toFloat() } ?: (regularLevel(p) to (_extras.value[d]?.toFloat() ?: 0f))
+        })
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Days the person chose to skip in the missed-days sheet. */
@@ -1105,6 +1122,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         }
         _weekBurn.value = com.mrboora.plate.data.WeekBurn.load(getApplication())
         _extras.value = emptyMap()
+        _dayAims.value = emptyMap()
         _steps.value = null
         _burnFactor.value = 1f
         com.mrboora.plate.data.CountedDish.load(getApplication())

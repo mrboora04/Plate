@@ -126,4 +126,15 @@ class BodyCheckTest {
         assertEquals(BodyCheck.Outcome.NOT_YET, r.outcome)
         assertEquals(listOf("most days fully logged"), r.needs)
     }
+
+    /** Against the level the aim uses, activity isn't counted a second time (nutrition, Dec 28). */
+    @Test fun measuredAgainstTheLevelBehindTheAim() {
+        val resting = Forecast.dailyLife(p, 84f) / Forecast.DAILY_LIFE
+        // Burns exactly resting x 1.6: eats 550 under it and loses what that predicts.
+        val (days, w) = weeks(resting * 1.6f - 550f, -550f * 7f / Forecast.KCAL_PER_KG)
+        assertEquals(BodyCheck.Outcome.DIFFERS, BodyCheck.check(p, days, w, emptyMap(), today).outcome)
+        val r = BodyCheck.check(p, days, w, emptyMap(), today, aimOf = { 1.6f to 0f })
+        assertEquals(BodyCheck.Outcome.WITHIN_ERROR, r.outcome)
+        assertEquals(1f, r.factor, 0.02f)
+    }
 }

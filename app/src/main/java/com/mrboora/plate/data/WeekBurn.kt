@@ -210,6 +210,20 @@ object WeekBurn {
     fun saveExtras(c: Context, extras: Map<Long, Int>) =
         prefs(c).edit().putString("extras", extras.entries.sortedByDescending { it.key }.take(120).joinToString(",") { "${it.key}:${it.value}" }).apply()
 
+    /** The aim a day ended with, and the activity level behind it, so that day is still judged by it. */
+    data class DayAim(val kcal: Int, val proteinG: Int, val carbsG: Int, val fatG: Int, val level: Float, val extra: Int)
+
+    fun dayAims(c: Context): Map<Long, DayAim> = prefs(c).getString("days", null).orEmpty().split(';').mapNotNull { r ->
+        val v = r.split(':')
+        if (v.size != 7) return@mapNotNull null
+        runCatching { v[0].toLong() to DayAim(v[1].toInt(), v[2].toInt(), v[3].toInt(), v[4].toInt(), v[5].toFloat(), v[6].toInt()) }.getOrNull()
+    }.toMap()
+
+    fun saveDayAims(c: Context, days: Map<Long, DayAim>) = prefs(c).edit().putString(
+        "days",
+        days.entries.sortedByDescending { it.key }.take(200).joinToString(";") { (d, a) -> "$d:${a.kcal}:${a.proteinG}:${a.carbsG}:${a.fatG}:${a.level}:${a.extra}" },
+    ).apply()
+
     /** The level steps last picked, for the home-screen widgets: they can't read steps themselves. */
     fun stepsLevel(c: Context): Float? = prefs(c).let { if (it.contains("stepsLevel")) it.getFloat("stepsLevel", 1.2f) else null }
     fun saveStepsLevel(c: Context, factor: Float?) =
