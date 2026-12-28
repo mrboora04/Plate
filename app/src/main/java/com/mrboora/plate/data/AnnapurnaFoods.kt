@@ -38,7 +38,7 @@ object AnnapurnaFoods {
     fun ready(foods: List<PackFood>): Boolean = foods.any { it.food.brand == Packs.place(Packs.INDIA).name }
 
     /** Loads the model ahead of the first word typed. */
-    suspend fun warm(context: Context) = withContext(Dispatchers.Default) { model(context).meal("dal"); Unit }
+    suspend fun warm(context: Context) = withContext(Dispatchers.Default) { model(context).let { m -> synchronized(m) { m.meal("dal") } }; Unit }
 
     /** "30 g berries", "400 ml milk": weighed food is read by [MixParser], which counts it exactly. */
     private val WEIGHED = Regex("""\d\s*(g|gm|gms|gram|grams|kg|ml|l|oz|lb)\b""")
@@ -50,11 +50,14 @@ object AnnapurnaFoods {
         val (found, rows) = withContext(Dispatchers.Default) {
             val m = model(context)
             val before = picks(context)
-            m.memory = object : Annapurna.Memory { override fun picks(typed: String) = before[typed].orEmpty() }
             val ids = foods.associateBy { it.id }
             val names by lazy { foods.associateBy { Packs.plain(it.food.name) } }
             fun pack(id: String) = ids[id] ?: m.nameOf(id)?.let { names[Packs.plain(it)] }
-            val found = m.meal(query)
+            // She keeps notes as she reads, so one line at a time: a fast typist's last one may still be running.
+            val found = synchronized(m) {
+                m.memory = object : Annapurna.Memory { override fun picks(typed: String) = before[typed].orEmpty() }
+                m.meal(query)
+            }
             found to found.map { f -> f.foods.map { id -> pack(id)?.let { row(it, f) } } }
         }
         val lines = found.mapIndexed { i, f ->

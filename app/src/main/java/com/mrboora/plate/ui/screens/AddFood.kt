@@ -235,7 +235,7 @@ private fun SourceTag(text: String, ink: androidx.compose.ui.graphics.Color, bg:
 
 /** The small mark on a search row, and the pop-up behind it: who added the food, and how far to trust it. */
 @Composable
-private fun WhoAdded(food: FoodItem, mark: String) {
+internal fun WhoAdded(food: FoodItem, mark: String) {
     var open by remember { mutableStateOf(false) }
     Text(
         mark, style = MaterialTheme.typography.labelSmall, color = Plate.colors.muted, maxLines = 1,
@@ -892,7 +892,9 @@ private fun AddFoodBody(
                     DhabaRow(::openPlate)
                 } else if (checklist != null) {
                     HomemadeCard(checklist) { homeMeal = checklist }
-                } else if (mixDraft != null && !menuHit && reading == null && (hers == null || mixDraft.template?.nameFromParts == false)) {
+                } else if (mixDraft != null && !menuHit && reading == null && (hers == null ||
+                    // She already lists the rotis and what's with them.
+                    (mixDraft.template?.nameFromParts == false && mixDraft.template !== com.mrboora.plate.data.Templates.ROTI))) {
                     PlateCard(Modifier.padding(top = 12.dp).clickable { useDraft = true; showShake = true }, padding = 14.dp) {
                         Text(
                             when {

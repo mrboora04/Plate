@@ -149,10 +149,14 @@ private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: An
                 numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp), maxLines = 2,
             )
             val hindi = remember(food.key) { Packs.find(food.key)?.hindi.orEmpty() }
-            Text(
-                added?.let { "Added to ${it.meal.low}" } ?: listOf(hindi, row.label).filter { it.isNotBlank() }.joinToString(", "),
-                style = MaterialTheme.typography.bodySmall, color = c.muted,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    added?.let { "Added to ${it.meal.low}" } ?: listOf(hindi, row.label).filter { it.isNotBlank() }.joinToString(", "),
+                    Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall, color = c.muted,
+                )
+                // A licence that has to be named (paneer) stays one tap away, behind the same @ as on every row.
+                if (Sources.credit(food) != null) Sources.mark(food)?.let { WhoAdded(food, it) }
+            }
             below?.invoke()
         }
         PlusOrDone(food.name, added != null) { act.onPlus(line, row) }
