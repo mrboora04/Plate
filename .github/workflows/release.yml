@@ -45,13 +45,18 @@ jobs:
 
       - name: Is this a new version?
         id: v
+        env:
+          ONLY: ${{ inputs.tests }}
         run: |
           code=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
           name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           published=$(python3 -c "import json; print(json.load(open('release/latest.json'))['versionCode'])")
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          if [ "$code" -gt "$published" ]; then
+          if [ -n "$ONLY" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "Only a few tests: no release."
+          elif [ "$code" -gt "$published" ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"
             echo "Releasing Plate $name (versionCode $code; published is $published)."
           else
@@ -71,7 +76,7 @@ jobs:
 
       - name: Unit tests
         env:
-          ONLY: ${{ steps.v.outputs.release != 'true' && inputs.tests || '' }}
+          ONLY: ${{ inputs.tests }}
         run: |
           only=(); for t in $ONLY; do only+=(--tests "$t"); done
           ./gradlew --no-daemon testDebugUnitTest "${only[@]}"

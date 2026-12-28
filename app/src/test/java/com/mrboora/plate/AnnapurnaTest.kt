@@ -160,7 +160,7 @@ class AnnapurnaTest {
         shot("failed_ann")
         fun texts(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
             n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + n.children.flatMap(::texts)
-        throw AssertionError("No \"$text\" in ${rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().flatMap(::texts)}; read: ${read("burger")}; ${Thread.getAllStackTraces().filterKeys { "Default" in it.name }.map { (t, st) -> t.name + " " + t.state + " " + st.take(6) }}", e)
+        throw AssertionError("No \"$text\" in ${rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().flatMap(::texts)}; trace: ${AnnapurnaFoods.trace.takeLast(6)}", e)
     }
     private fun shot(name: String) {
         rule.mainClock.advanceTimeBy(800); rule.waitForIdle()

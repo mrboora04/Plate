@@ -538,6 +538,7 @@ private fun AddFoodBody(
         // Not found in the packs but found by normal search: the list below already has it.
         val listed = read.lines.size == 1 && local.isNotEmpty() && (read.missing || read.lines[0].kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.OTHER)
         makeWith = if (read.missing) homeDraft(query)?.items?.firstOrNull { it.said.isNotBlank() }?.said?.lowercase() else null
+        com.mrboora.plate.data.AnnapurnaFoods.trace += "$query everyday=$everyday listed=$listed foods=${packs.foods.size} local=${local.take(2).map { it.name + it.origin + it.brand }} read=${read.lines.map { l -> l.kind.name + l.rows.map { it.food.name } }}"
         annapurna = read.takeIf { it.lines.isNotEmpty() && !listed && !(everyday && it.lines.size == 1) }
     }
 
@@ -859,6 +860,7 @@ private fun AddFoodBody(
                 }
                 // Annapurna's reading (board Annapurna), unless a chain's item, a pizza or a shake was typed.
                 val hers = annapurna?.takeIf { reading == null && !menuHit && !isPizza && !com.mrboora.plate.data.Mix.isShake(query) && !isPlateWord(query) }
+                if (hers == null && annapurna != null) com.mrboora.plate.data.AnnapurnaFoods.trace += "hidden reading=$reading menuHit=$menuHit pizza=$isPizza plate=${isPlateWord(query)}"
                 if (hers != null) item(key = "annapurna") { AnnapurnaCard(hers, makeWith, forgotten, annapurnaActions) }
                 val onHerCard = hers?.lines.orEmpty().flatMap { l -> l.rows.map { it.food.key } }.toSet()
                 // Until "None of these", her question stands alone.
