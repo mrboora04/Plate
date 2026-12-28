@@ -515,7 +515,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 vm.saveWeekBurn(setup.copy(irregular = if (on) PlateViewModel.today() else null))
             },
             onSteps = { on -> if (on) allow(pressed = true) else vm.saveWeekBurn(setup.copy(stepsOn = false)) },
-            onLevel = { vm.saveWeekBurn(setup.copy(level = it)) },
             onAllow = { allow(pressed = true) },
             // Look again; still nothing: Health Connect shows which app should be counting.
             onCheck = { vm.refreshSteps { if (it == 0L) openHealth() } },

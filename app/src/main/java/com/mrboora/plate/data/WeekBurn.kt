@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
  * Regular day / Irregular day (premium, board IrregularDay, Boora's OK Dec 27; replaces weekday / day off).
  *
  * The regular aim is the same every day: resting energy × one activity level, which slides with the
- * middle day of the last 28 by the phone's steps, or is picked by the person when steps are off.
+ * middle day of the last 28 by the phone's steps; with steps off it is the profile's activity.
  *
  * "Irregular day" is a switch for today only. While it's on, steps past the usual count add an
  * estimate to the burn: half of it when losing weight, all of it otherwise, with a cap. Steps only
@@ -43,15 +43,14 @@ object WeekBurn {
     /** Never more than this share of the regular aim. */
     private const val CAP_SHARE = 0.25f
 
-    /** What the person set. [level] null = not answered (their activity from the profile). */
+    /** What the person set. With steps off, the activity in their profile is the level. */
     data class Setup(
-        val level: Float? = null,
         val stepsOn: Boolean = false,
         /** The one day (epoch day) that is irregular; any other day is regular. */
         val irregular: Long? = null,
     ) {
-        /** Something was set, so this level is used instead of the profile's. */
-        val answered: Boolean get() = level != null || stepsOn
+        /** Something was set, so Plate works the aim out from it. */
+        val answered: Boolean get() = stepsOn
     }
 
     /** A day with clearly more steps than usual. */
@@ -78,12 +77,12 @@ object WeekBurn {
             ?.let { Active(it.key.toEpochDay(), it.value.toInt()) }
     }
 
-    /** Whether the regular day's level is known from an answer or from enough steps, not only the profile. */
-    fun told(s: Setup, usual: Int?): Boolean = s.level != null || (s.stepsOn && usual != null)
+    /** Whether the regular day's level is known from enough steps, not only the profile. */
+    fun told(s: Setup, usual: Int?): Boolean = s.stepsOn && usual != null
 
-    /** The one level for every regular day: from steps when there are enough, else the answer, else the profile. */
+    /** The one level for every regular day: from steps when there are enough, else the profile. */
     fun regularFactor(s: Setup, profileFactor: Float, usual: Int?): Float =
-        if (s.stepsOn && usual != null) factorFor(usual) else s.level ?: profileFactor
+        if (s.stepsOn && usual != null) factorFor(usual) else profileFactor
 
     private fun share(goal: Goal) = if (goal == Goal.LOSE) 0.5f else 1f
     private fun cap(goal: Goal, regularKcal: Int) = min(if (goal == Goal.LOSE) CAP_LOSING else CAP, regularKcal * CAP_SHARE)
@@ -162,17 +161,13 @@ object WeekBurn {
         }
 
         val stepsLine: String get() = when {
-            !allowed -> "Off \u00b7 tell Plate how active you usually are"
+            !allowed -> "Off \u00b7 your aim uses the activity in your profile"
             usual != null -> "On \u00b7 about ${about(usual!!)} a day, from the last $STEP_DAYS days"
-            setup.level == null -> "On \u00b7 needs $MIN_STEP_DAYS days of steps first. Pick one for now"
-            else -> "On \u00b7 needs $MIN_STEP_DAYS days of steps, so your answer counts for now"
+            else -> "On \u00b7 needs $MIN_STEP_DAYS days of steps, so your profile\u2019s activity counts for now"
         }
-        /** The person's answer counts: steps are off, or there aren't enough days yet. */
-        val answerCounts: Boolean get() = !allowed || (now != null && usual == null)
         val usualLine: String? get() = usual?.let { "about ${about(it)} steps" }
         /** The level behind the regular aim, for "Daily target"; null when it's the profile's own. */
-        val levelName: String? get() = if (!setup.answered) null else if (setup.stepsOn && read?.usual != null) "Your usual steps"
-            else regularFactor(setup, profile.activity.factor, read?.usual).let { f -> Level.entries.firstOrNull { it.factor == f }?.label }
+        val levelName: String? get() = "Your usual steps".takeIf { setup.stepsOn && read?.usual != null }
     }
 
     fun num(v: Int): String = "%,d".format(v)
@@ -185,17 +180,14 @@ object WeekBurn {
 
     fun load(c: Context): Setup {
         val p = prefs(c)
-        // "workday" is what a normal weekday was, up to 2.16.15: most days, so it carries over.
-        val level = listOf("level", "workday").firstOrNull { p.contains(it) }?.let { p.getFloat(it, 1.2f).coerceIn(1.2f, 1.8f) }
-        return Setup(level, p.getBoolean("steps", false), p.getLong("irregular", -1L).takeIf { it >= 0 })
+        return Setup(p.getBoolean("steps", false), p.getLong("irregular", -1L).takeIf { it >= 0 })
     }
 
     fun save(c: Context, s: Setup) {
         prefs(c).edit().apply {
-            if (s.level != null) putFloat("level", s.level) else remove("level")
             putBoolean("steps", s.stepsOn)
             if (s.irregular != null) putLong("irregular", s.irregular) else remove("irregular")
-            listOf("daysOff", "workday", "dayOff", "swapped", "askDay", "askNever", "asked").forEach { remove(it) }
+            listOf("level", "daysOff", "workday", "dayOff", "swapped", "askDay", "askNever", "asked").forEach { remove(it) }
         }.apply()
     }
 

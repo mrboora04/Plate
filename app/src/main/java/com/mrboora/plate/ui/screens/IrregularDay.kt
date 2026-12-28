@@ -57,7 +57,6 @@ class RegularDay(
     val onIrregular: (Boolean) -> Unit,
     /** Turns steps on (asking the phone first) or off. */
     val onSteps: (Boolean) -> Unit,
-    val onLevel: (Float) -> Unit,
     /** "Allow steps" and "Check steps" in the Irregular day pop-up. */
     val onAllow: () -> Unit,
     val onCheck: () -> Unit,
@@ -145,7 +144,7 @@ internal fun StepsCard(s: WeekBurn.DayState, modifier: Modifier = Modifier, onCl
 private fun dayName(day: Long, today: Long): String =
     LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern(if (today - day < 7) "EEE" else "MMM d"))
 
-/** Profile's pop-up: steps on or off, how active most days are when steps can't say, and the one regular aim. */
+/** Profile's pop-up: steps on or off, and the one regular aim. */
 @Composable
 internal fun RegularDayBody(d: RegularDay) {
     val c = Plate.colors
@@ -156,14 +155,6 @@ internal fun RegularDayBody(d: RegularDay) {
         Text(s.stepsLine, style = MaterialTheme.typography.bodySmall, color = c.muted)
     }
     HorizontalDivider(color = c.line)
-    if (s.answerCounts) {
-        Text("Most days you are", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
-        WeekBurn.Level.entries.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { l -> FilterChip(s.setup.level == l.factor, { d.onLevel(l.factor) }, label = { Text(l.label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = Modifier.weight(1f)) }
-            }
-        }
-    }
     Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text("Regular day", style = MaterialTheme.typography.bodySmall, color = c.muted)
         Text("${WeekBurn.num(s.aims.regular.kcal)} kcal", style = PosterType.number)

@@ -34,14 +34,13 @@ class WeekBurnTest {
     @Test fun nothingChangesUntilTheyAnswer() {
         assertEquals(light, WeekBurn.regularFactor(Setup(), light, null), 0f)
         assertEquals(light, WeekBurn.regularFactor(Setup(), light, 12_000), 0f)
-        assertEquals(1.6f, WeekBurn.regularFactor(Setup(level = 1.6f), light, 12_000), 0f)
         assertEquals(Nutrition.targets(me), WeekBurn.aims(me, 1f, Setup(), null, today).today)
     }
 
     /** Switching steps on with none found moved the goal date by eight days (2.16.16 test). */
     @Test fun stepsWithNoneFoundSayNothingNew() {
         assertFalse(WeekBurn.told(Setup(), 8_000)); assertFalse(WeekBurn.told(Setup(stepsOn = true), null))
-        assertTrue(WeekBurn.told(Setup(stepsOn = true), 8_000)); assertTrue(WeekBurn.told(Setup(level = 1.2f), null))
+        assertTrue(WeekBurn.told(Setup(stepsOn = true), 8_000))
     }
 
     @Test fun theLevelSlidesWithSteps() {
@@ -49,9 +48,9 @@ class WeekBurnTest {
         assertEquals(1.5f, WeekBurn.factorFor(7_500), 0.001f); assertEquals(1.8f, WeekBurn.factorFor(20_000), 0f)
         // 100 more steps is a small step, not a jump.
         assertEquals(0.008f, WeekBurn.factorFor(7_550) - WeekBurn.factorFor(7_450), 0.001f)
-        assertEquals(1.54f, WeekBurn.regularFactor(Setup(1.2f, true), light, 8_000), 0.001f)
-        // Not enough days yet: the answer counts.
-        assertEquals(1.2f, WeekBurn.regularFactor(Setup(1.2f, true), light, null), 0f)
+        assertEquals(1.54f, WeekBurn.regularFactor(Setup(stepsOn = true), light, 8_000), 0.001f)
+        // Not enough days yet: the profile counts.
+        assertEquals(light, WeekBurn.regularFactor(Setup(stepsOn = true), light, null), 0f)
     }
 
     @Test fun oneLongWalkDoesNotMoveTheUsual() {
