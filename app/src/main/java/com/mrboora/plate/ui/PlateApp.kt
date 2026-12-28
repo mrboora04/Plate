@@ -317,11 +317,25 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) { vm.lockSelfies(); comparing = false }
             // Today's steps have moved on, or were turned off in Health Connect meanwhile.
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) vm.refreshSteps()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) { vm.checkDay(); vm.refreshSteps() }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    // Left open over midnight: the phone's own minute tick moves Plate to the new day.
+    androidx.compose.runtime.DisposableEffect(context) {
+        val clock = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, i: android.content.Intent?) = vm.checkDay()
+        }
+        val changes = android.content.IntentFilter(android.content.Intent.ACTION_TIME_TICK).apply {
+            addAction(android.content.Intent.ACTION_TIME_CHANGED)
+            addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        androidx.core.content.ContextCompat.registerReceiver(context, clock, changes, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(clock) }
+    }
+    // Read here so everything that asks for today's date is drawn again when it moves.
+    vm.todayDay.collectAsStateWithLifecycle().value
     val revealSelfies = com.mrboora.plate.ui.components.rememberSelfieUnlock(selfieLock) { vm.unlockSelfies() }
     var compareAfterUnlock by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(selfiesShown, compareAfterUnlock) {
@@ -498,7 +512,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             state,
             onIrregular = { on ->
                 vm.saveWeekBurn(setup.copy(irregular = if (on) PlateViewModel.today() else null))
-                if (on && !state.allowed) allow(pressed = false)
             },
             onSteps = { on -> if (on) allow(pressed = true) else vm.saveWeekBurn(setup.copy(stepsOn = false)) },
             onLevel = { vm.saveWeekBurn(setup.copy(level = it)) },
@@ -580,7 +593,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 when (page) {
             TODAY -> {
                 val nutrientSettings by vm.nutrientSettings.collectAsStateWithLifecycle()
-                val nutrientGoals = remember(targets.kcal, profile, vm.country.collectAsStateWithLifecycle().value) { vm.nutrientGoals(targets.kcal) }
+                // A past day keeps the aim it had.
+                val dayTargets = if (day == PlateViewModel.today()) targets else remember(day, aims, history) { vm.targetsOn(day) } ?: targets
+                val nutrientGoals = remember(dayTargets.kcal, profile, vm.country.collectAsStateWithLifecycle().value) { vm.nutrientGoals(dayTargets.kcal) }
                 val nutrientHooks = if (!com.mrboora.plate.data.Premium.on.value) null else remember(vm, nutrientSettings, day, profile.age) {
                     com.mrboora.plate.ui.screens.NutrientHooks(
                         vm::nutrientRange, vm::nutrientTip, { tip -> vm.addEntry(Meal.forNow(), tip.food, tip.amount) },
@@ -590,8 +605,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         avoid = nutrientSettings.avoid,
                     )
                 }
-                // A past day keeps the aim it had.
-                val dayTargets = if (day == PlateViewModel.today()) targets else remember(day, aims, history) { vm.targetsOn(day) } ?: targets
                 TodayScreen(
                     profile, dayTargets, day, entries, water, content,
                     onShiftDay = vm::shiftDay, onToday = vm::goToToday,
@@ -618,7 +631,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     nutrientsTab = nutrientHooks?.let { hooks ->
                         {
                             val eaten = entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.sumOf { it.kcal.toDouble() }.toFloat()
-                            com.mrboora.plate.ui.screens.NutrientsCard(nutrientEntries, day == PlateViewModel.today(), targets.kcal - eaten, nutrientGoals, hooks)
+                            com.mrboora.plate.ui.screens.NutrientsCard(nutrientEntries, day == PlateViewModel.today(), dayTargets.kcal - eaten, nutrientGoals, hooks)
                         }
                     },
                     nutrientsLow = nutrientHooks?.let { com.mrboora.plate.ui.screens.nutrientsLow(nutrientEntries, day == PlateViewModel.today(), nutrientGoals, it) } == true,
@@ -726,7 +739,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         // Premium (Dec 7): hidden when the premium switch is off.
                         bodyCheck?.takeIf { com.mrboora.plate.data.Premium.on.value }?.let { r ->
                             com.mrboora.plate.ui.screens.LogScaleCard(
-                                r, profile, currentKg, burnFactor, PlateViewModel.today(),
+                                r, profile, currentKg, burnFactor, PlateViewModel.today(), vm.regularLevel(profile.copy(weightKg = currentKg)),
                                 onApply = vm::applyBurnFactor, onAddWeight = addWeight,
                             )
                         }
@@ -860,7 +873,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     },
                 ) { p ->
                     Column(Modifier.padding(p).imePadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
-                        ProfileForm(profile.copy(weightKg = currentKg), "Save changes", onUnits = vm::setUnits) { updated ->
+                        ProfileForm(profile.copy(weightKg = currentKg), "Save changes", onUnits = vm::setUnits, targetsFor = vm::regularAim) { updated ->
                             // A changed weight on this form counts as today's weigh-in.
                             vm.saveProfile(updated, logWeight = updated.weightKg != currentKg)
                             nav.popBackStack()

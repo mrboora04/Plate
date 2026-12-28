@@ -50,6 +50,14 @@ class WeekBurnTest {
         assertEquals(1.2f, WeekBurn.regularFactor(Setup(1.2f, true), light, null), 0f)
     }
 
+    /** The goal showed one number and then another while the steps were being read (audit, Dec 28). */
+    @Test fun beforeStepsAreReadTheirLastLevelStands() {
+        val s = Setup(stepsOn = true)
+        assertEquals(Nutrition.targets(me, 1f, 1.6f), WeekBurn.aims(me, 1f, s, null, today, held = 1.6f).regular)
+        assertEquals(Nutrition.targets(me, 1f, light), WeekBurn.aims(me, 1f, s, read(0, null), today, held = 1.6f).regular)
+        assertEquals(Nutrition.targets(me), WeekBurn.aims(me, 1f, Setup(), null, today, held = 1.6f).regular)
+    }
+
     @Test fun usualIsEveryDayWithStepsOfTheLast28() {
         val days = (0..40).associate { date.minusDays(it.toLong()) to if (it == 0) 30_000L else if (it > 28) 50_000L else if (it % 2 == 0) 0L else 6_000L }
         assertEquals(6_000, WeekBurn.usual(days, date))

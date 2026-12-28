@@ -100,9 +100,9 @@ object WeekBurn {
     data class Aims(val regular: Targets, val today: Targets, val extra: Int, val wanted: Float)
 
     /** [saved]: today's extra as last worked out, used until the steps have been read. */
-    fun aims(p: Profile, burn: Float, s: Setup, read: HealthSteps.Read?, today: Long, saved: Int = 0): Aims {
+    fun aims(p: Profile, burn: Float, s: Setup, read: HealthSteps.Read?, today: Long, saved: Int = 0, held: Float? = null): Aims {
         val steps = read?.takeIf { it.day == today }
-        val factor = regularFactor(s, p.activity.factor, read?.usual)
+        val factor = held.takeIf { s.stepsOn && read == null } ?: regularFactor(s, p.activity.factor, read?.usual)
         val regular = Nutrition.targets(p, burn, factor)
         val extra = when {
             s.irregular != today || !s.stepsOn -> 0

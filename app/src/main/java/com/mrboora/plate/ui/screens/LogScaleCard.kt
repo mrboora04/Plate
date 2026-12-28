@@ -88,6 +88,8 @@ fun LogScaleCard(
     /** The adjustment in use now ([BurnFactor]), 1 if none. */
     applied: Float,
     today: Long,
+    /** The activity level behind the goal, so Now and Suggested are the goal as it is and would be. */
+    level: Float = profile.activity.factor,
     onApply: (Float) -> Unit,
     onAddWeight: () -> Unit,
     modifier: Modifier = Modifier,
@@ -174,8 +176,8 @@ fun LogScaleCard(
 
     if (sheet && r.outcome == BodyCheck.Outcome.DIFFERS) {
         val p = profile.copy(weightKg = currentKg)
-        val now = Nutrition.targets(p, applied)
-        val next = Nutrition.targets(p, r.factor)
+        val now = Nutrition.targets(p, applied, level)
+        val next = Nutrition.targets(p, r.factor, level)
         val less = r.factor < 1f
         val fell = (r.expectedKg ?: 0f) < 0f
         ModalBottomSheet({ sheet = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
