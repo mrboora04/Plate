@@ -10,8 +10,8 @@ import kotlin.math.roundToInt
 /**
  * Regular day / Irregular day (premium, board IrregularDay, Boora's OK Dec 27; replaces weekday / day off).
  *
- * The regular aim is the same every day: resting energy × one activity level, picked by the 28-day
- * average of the phone's steps, or by the person when steps are off.
+ * The regular aim is the same every day: resting energy × one activity level, which slides with the
+ * middle day of the last 28 by the phone's steps, or is picked by the person when steps are off.
  *
  * "Irregular day" is a switch for today only. While it's on, steps past the usual count add an
  * estimate to the burn: half of it when losing weight, all of it otherwise, with a cap. Steps only
@@ -24,18 +24,14 @@ object WeekBurn {
         SITTING("Mostly sitting", 1.2f),
         ON_FEET("On my feet", 1.4f),
         ACTIVE("Active work", 1.6f),
-        VERY("Very active", 1.8f);
-
-        companion object {
-            /** 28-day average steps → level: under 5k, 5–7.5k, 7.5–10k, over 10k. */
-            fun fromSteps(avg: Int): Level = when {
-                avg < 5_000 -> SITTING
-                avg < 7_500 -> ON_FEET
-                avg < 10_000 -> ACTIVE
-                else -> VERY
-            }
-        }
+        VERY("Very active", 1.8f),
     }
+
+    /**
+     * The level steps give: it slides with them, so a few more steps never jump the aim (Boora's pick,
+     * Dec 28; nutrition's numbers). It meets [Level] at each band's middle: 6,250 → 1.4, 8,750 → 1.6.
+     */
+    fun factorFor(usual: Int): Float = (1.2f + (usual - 3_750) * 0.00008f).coerceIn(Level.SITTING.factor, Level.VERY.factor)
 
     const val STEP_DAYS = 28
     /** Fewer days with steps than this and the average isn't used. */
@@ -61,10 +57,10 @@ object WeekBurn {
     /** A day with clearly more steps than usual. */
     data class Active(val day: Long, val steps: Int)
 
-    /** The average steps over the last 28 days, when there are enough days with steps. */
+    /** The middle day's steps of the last 28, so one long walk doesn't move it; null with too few days. */
     fun usual(stepsByDay: Map<LocalDate, Long>, today: LocalDate): Int? {
-        val days = before(stepsByDay, today).values
-        return if (days.size < MIN_STEP_DAYS) null else days.average().roundToInt()
+        val days = before(stepsByDay, today).values.sorted()
+        return if (days.size < MIN_STEP_DAYS) null else ((days[(days.size - 1) / 2] + days[days.size / 2]) / 2.0).roundToInt()
     }
 
     private fun before(stepsByDay: Map<LocalDate, Long>, today: LocalDate): Map<LocalDate, Long> {
@@ -87,7 +83,7 @@ object WeekBurn {
 
     /** The one level for every regular day: from steps when there are enough, else the answer, else the profile. */
     fun regularFactor(s: Setup, profileFactor: Float, usual: Int?): Float =
-        if (s.stepsOn && usual != null) Level.fromSteps(usual).factor else s.level ?: profileFactor
+        if (s.stepsOn && usual != null) factorFor(usual) else s.level ?: profileFactor
 
     private fun share(goal: Goal) = if (goal == Goal.LOSE) 0.5f else 1f
     private fun cap(goal: Goal, regularKcal: Int) = min(if (goal == Goal.LOSE) CAP_LOSING else CAP, regularKcal * CAP_SHARE)
@@ -175,8 +171,8 @@ object WeekBurn {
         val answerCounts: Boolean get() = !allowed || (now != null && usual == null)
         val usualLine: String? get() = usual?.let { "about ${about(it)} steps" }
         /** The level behind the regular aim, for "Daily target"; null when it's the profile's own. */
-        val levelName: String? get() = if (!setup.answered) null else
-            regularFactor(setup, profile.activity.factor, read?.usual).let { f -> Level.entries.firstOrNull { it.factor == f }?.label }
+        val levelName: String? get() = if (!setup.answered) null else if (setup.stepsOn && read?.usual != null) "Your usual steps"
+            else regularFactor(setup, profile.activity.factor, read?.usual).let { f -> Level.entries.firstOrNull { it.factor == f }?.label }
     }
 
     fun num(v: Int): String = "%,d".format(v)

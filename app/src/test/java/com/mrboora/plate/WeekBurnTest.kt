@@ -44,12 +44,19 @@ class WeekBurnTest {
         assertTrue(WeekBurn.told(Setup(stepsOn = true), 8_000)); assertTrue(WeekBurn.told(Setup(level = 1.2f), null))
     }
 
-    @Test fun stepsPickTheOneLevel() {
-        assertEquals(Level.SITTING, Level.fromSteps(4_999)); assertEquals(Level.ON_FEET, Level.fromSteps(5_000))
-        assertEquals(Level.ACTIVE, Level.fromSteps(7_500)); assertEquals(Level.VERY, Level.fromSteps(10_001))
-        assertEquals(1.6f, WeekBurn.regularFactor(Setup(1.2f, true), light, 8_000), 0f)
+    @Test fun theLevelSlidesWithSteps() {
+        assertEquals(1.2f, WeekBurn.factorFor(1_000), 0f); assertEquals(1.4f, WeekBurn.factorFor(6_250), 0.001f)
+        assertEquals(1.5f, WeekBurn.factorFor(7_500), 0.001f); assertEquals(1.8f, WeekBurn.factorFor(20_000), 0f)
+        // 100 more steps is a small step, not a jump.
+        assertEquals(0.008f, WeekBurn.factorFor(7_550) - WeekBurn.factorFor(7_450), 0.001f)
+        assertEquals(1.54f, WeekBurn.regularFactor(Setup(1.2f, true), light, 8_000), 0.001f)
         // Not enough days yet: the answer counts.
         assertEquals(1.2f, WeekBurn.regularFactor(Setup(1.2f, true), light, null), 0f)
+    }
+
+    @Test fun oneLongWalkDoesNotMoveTheUsual() {
+        val days = (1..28).associate { date.minusDays(it.toLong()) to if (it == 1) 40_000L else 7_000L }
+        assertEquals(7_000, WeekBurn.usual(days, date))
     }
 
     /** The goal showed one number and then another while the steps were being read (audit, Dec 28). */

@@ -411,7 +411,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val W = com.mrboora.plate.data.WeekBurn
         val premium = com.mrboora.plate.data.Premium.on.value
         if (premium && s.stepsOn && r == null) return
-        val day = W.DayAim(
+        val day = com.mrboora.plate.data.WeekBurn.DayAim(
             a.today.kcal, a.today.proteinG, a.today.carbsG, a.today.fatG,
             if (premium) W.regularFactor(s, p.activity.factor, r?.usual) else p.activity.factor, a.extra,
         )
