@@ -3,9 +3,11 @@
 
     python3 tools/packs/build_pack.py <folder with haryana_foods.csv and haryana_names.csv>
     python3 tools/packs/build_pack.py IN <folder with in_foods.csv and in_names.csv>
+    python3 tools/packs/build_pack.py marks
 
 The second takes the Notion tables' own columns (plate-data-format.md) and leaves out rows on HOLD,
-ingredients, and foods that break a rule, naming each one.
+ingredients, and foods that break a rule, naming each one. The third only puts tools/packs/has.csv
+into the packs as they are.
 
 Writes packs/india/.../{foods,names}.csv and packs/manifest.json. Stops, writing nothing, when
 the data breaks a rule. The version goes up by itself when the files changed.
@@ -32,7 +34,10 @@ MICROS = {"fibre_g": "fibre", "sugars_g": "sugars", "satfat_g": "satfat", "sodiu
           "vitC_mg": "vitC", "vitD_ug": "vitD", "vitE_mg": "vitE", "vitK_ug": "vitK", "vitB6_mg": "vitB6",
           "vitB12_ug": "vitB12", "folate_ug": "folate"}
 OUT = ["id", "category", "kind", "add_to", "name", "hindi", "english", "serving", "serving_g",
-       "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "micros_100g", "status", "from", "credit"]
+       "kcal_100g", "protein_100g", "carbs_100g", "fat_100g", "micros_100g", "status", "from", "has", "credit"]
+# What each food contains, for "Foods I don't eat" (nutrition's diet.py, from the recipes): tags joined by |,
+# "none", or blank when it can't be told, and then the app hides it from anyone with a filter on.
+HAS = pathlib.Path(__file__).with_name("has.csv")
 # Cooking destroys part of these, and the recipes add up raw ingredients. Unknown is better than too
 # high, so cooked foods say "No info" until the cooking losses are worked out.
 COOKING_LOSS = {"vitC", "folate"}
@@ -212,7 +217,16 @@ def main(src, PACK, notion):
     write(PACK, foods, names)
 
 
+def marks(PACK):
+    out = ROOT / "packs" / PACK["dir"]
+    write(PACK, rows(out / "foods.csv"), rows(out / "names.csv"))
+
+
 def write(PACK, foods, names):
+    has = {r["id"]: r["has"] for r in rows(HAS)}
+    foods = [f | {"has": has.get(f["id"], ""), "credit": f.get("credit", "")} for f in foods]
+    if unmarked := [f["id"] for f in foods if not f["has"]]:
+        print("hidden from anyone with a filter on, not marked: " + ", ".join(unmarked))
     out = ROOT / "packs" / PACK["dir"]
     out.mkdir(parents=True, exist_ok=True)
     files = {"foods": text(OUT if any(f["credit"] for f in foods) else OUT[:-1], foods), "names": text(["food_id", "search_name"], names)}
@@ -231,5 +245,9 @@ def write(PACK, foods, names):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "marks":
+        for pack in PACKS.values():
+            marks(pack)
+        sys.exit()
     which = sys.argv[1] if sys.argv[1] in PACKS else "IN-HR"
     main(pathlib.Path(sys.argv[-1]), PACKS[which], which == "IN")

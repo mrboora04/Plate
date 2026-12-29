@@ -6,7 +6,8 @@ import android.content.Context
  * "Foods I don't eat" (Nutrients card, premium): tips never suggest these. Tags and words from
  * assets/foods_i_dont_eat.csv (nutrition thread, Dec 16). A food is hidden when its name has one
  * of the words (whole word where possible) or its Health Canada food group is listed. For a dish,
- * any line matching hides it. Plate never calls a food "safe".
+ * any line matching hides it, whether it's a home recipe or a dish the person made ([Filter]). A food
+ * pack says what each of its foods contains. Plate never calls a food "safe".
  */
 object FoodsIDontEat {
     data class Tag(val tag: String, val label: String, val allergy: Boolean, val words: List<String>, val groups: Set<String>, val also: List<String>)
@@ -70,6 +71,53 @@ object FoodsIDontEat {
     fun hides(names: List<String>, group: String?, tags: List<Tag>): Boolean = tags.any { t ->
         names.any { n -> val low = n.lowercase(); t.words.any { hasWord(low, it) } } ||
             (group != null && group in t.groups && !(t.tag == "allergy_milk" && names.any { it.lowercase().startsWith("egg") }))
+    }
+
+    /**
+     * The one check behind meal ideas, tips, quick picks, last night's dinner and usuals (nutrition's
+     * audit, Dec 28). The lookups are only for finding out what a food is made of.
+     */
+    class Filter(
+        private val tags: List<Tag>,
+        /** The Health Canada food group of a name, or null. */
+        private val groupOf: (String) -> String?,
+        /** Plate's home recipe with this name. */
+        private val dish: (String) -> DishPack.Dish? = { null },
+        private val packs: () -> List<PackFood> = { emptyList() },
+        /** What went into a saved food, by its [FoodItem.key]: a diary row or an older pot doesn't say. */
+        private val saved: (String) -> Recipe? = { null },
+    ) {
+        private val chosen = tags.map { it.tag }.toSet()
+
+        fun hides(f: FoodItem): Boolean {
+            if (tags.isEmpty()) return false
+            if (Packs.places.any { it.name == f.brand }) return packHides(f)
+            if (named(f.name)) return true
+            return (f.recipe ?: saved(f.key))?.parts.orEmpty().any { partHides(it.name, 0) }
+        }
+
+        private fun named(name: String): Boolean =
+            hidesFood(name, dish(name)?.let { linesOf(it, groupOf) }.orEmpty(), groupOf(name), tags)
+
+        private fun marked(p: PackFood): Boolean = p.has == null || p.has.any { it in chosen }
+        private fun packFood(name: String): PackFood? = packs().let { all ->
+            all.firstOrNull { it.food.name.equals(name.trim(), ignoreCase = true) }
+        }
+
+        /** By its marks. One that isn't marked, or isn't on the phone any more, stays hidden. */
+        private fun packHides(f: FoodItem): Boolean {
+            packFood(f.name)?.let { return marked(it) }
+            // "Gehu ki roti with ghee": one row for two foods ([Packs.with]).
+            val two = f.name.split(" with ", limit = 2)
+            return two.size < 2 || two.any { n -> packFood(n)?.let(::marked) ?: true }
+        }
+
+        /** One ingredient of a saved dish. It can be a dish the person made too. */
+        private fun partHides(name: String, depth: Int): Boolean {
+            if (groupOf(name) == null) packFood(name)?.let { return marked(it) }
+            if (named(name)) return true
+            return depth < 3 && saved("${name.trim().lowercase()}|homemade")?.parts.orEmpty().any { partHides(it.name, depth + 1) }
+        }
     }
 
     private fun prefs(c: Context) = c.getSharedPreferences("plate_nutrients", Context.MODE_PRIVATE)

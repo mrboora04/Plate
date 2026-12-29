@@ -46,6 +46,8 @@ data class PackFood(
     val credit: String = "",
     /** "dal", "bread", "sweet": the list it was collected in. */
     val category: String = "",
+    /** The "Foods I don't eat" tags its recipe meets, none of them being an empty set. Null: not known. */
+    val has: Set<String>? = null,
 ) {
     val isAddOn: Boolean get() = addTo.isNotEmpty()
 
@@ -386,6 +388,7 @@ object Packs {
                 r["hindi"].orEmpty(), r["english"].orEmpty(), names[id].orEmpty(), serving, grams, drink,
                 r["add_to"].orEmpty().split('|').filter { it.isNotBlank() }.toSet(),
                 r["from"].orEmpty(), r["credit"].orEmpty(), r["category"].orEmpty(),
+                r["has"]?.takeIf { it.isNotBlank() }?.split('|')?.minus("none")?.toSet(),
             )
         }
     }

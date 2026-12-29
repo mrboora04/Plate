@@ -61,6 +61,20 @@ class NutrientsDayTest {
         assertEquals(15, tip?.adds)
     }
 
+    /** One limit passed used to mean no tips at all (nutrition's audit, Dec 28). */
+    @Test fun aPassedLimitOnlyRefusesFoodsThatAddToIt() {
+        fun food(name: String, micros: String) = FoodItem(name, "", 90f, 1f, 20f, 0f, 100f, micros = Micro.decode("folate=80;$micros"))
+        val t = NutrientsDay.today(listOf(e("Chips", "sodium=2600")))
+        fun tip(f: FoodItem) = NutrientsDay.tip(Micro.FOLATE, t, listOf(f to 100f), kcalLeft = 500f)
+        assertEquals("Orange", tip(food("Orange", "sodium=1;sugars=9;satfat=0"))?.food?.name)
+        assertEquals(null, tip(food("Beans in sauce", "sodium=300;sugars=2;satfat=0")))
+        // Not listed isn't none.
+        assertEquals(null, tip(food("Soup", "sugars=2;satfat=0")))
+        // Salt isn't over yet, but this would take it there.
+        val near = NutrientsDay.today(listOf(e("Chips", "sodium=2200")))
+        assertEquals(null, NutrientsDay.tip(Micro.FOLATE, near, listOf(food("Beans in sauce", "sodium=300") to 100f), kcalLeft = 500f))
+    }
+
     @Test fun unknownIsNotZero() {
         val t = NutrientsDay.today(listOf(e("Dal", "iron=3;fibre=8")))
         val zinc = Micro.entries.first { it.key == "zinc" }

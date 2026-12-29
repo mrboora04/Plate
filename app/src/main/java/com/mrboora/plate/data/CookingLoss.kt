@@ -26,11 +26,11 @@ object CookingLoss {
     private val QUICK_DAL = Kept(0.70f, 0.65f)
     private val LONG_DAL = Kept(0.70f, 0.50f)
 
-    private val UNCOOKED = Regex("""\b(raw|unprepared|uncooked)\b|\bflour\b""")
+    private val UNCOOKED = Regex("""\b(raw|unprepared|uncooked)\b|\bflour\b|mature seeds, dry$|^grains, .*\bdry$|^grains, semolina$|^pasta \(.*\bdry$""")
     private fun any(vararg words: String) = Regex("\\b(" + words.joinToString("|") + ")\\b")
     private val quickDal = any("lentils?", "split")
     private val longDal = any("chickpeas?", "mung", "mungo", "pigeon", "cowpeas?", "kidney", "pinto", "black")
-    private val flour = any("flour", "rice", "wheat", "millet", "sorghum")
+    private val flour = any("flour", "rice", "wheat", "millet", "sorghum", "barley", "bulgur", "semolina", "pasta")
     private val greens = any("spinach", "greens", "fenugreek leaves", "amaranth leaves", "kale", "chard", "collards")
     private val roots = any("potato", "carrots?", "taro", "beets?", "radish(es)?", "turnips?", "yam", "sweet potato")
     private val tomato = any("tomato(es)?")

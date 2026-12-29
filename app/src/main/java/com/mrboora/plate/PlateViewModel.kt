@@ -608,7 +608,12 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** What's usually had about now, for the usual-time bubble ([com.mrboora.plate.data.UsualTime]). */
     suspend fun usualNow(now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()): List<com.mrboora.plate.data.UsualTime.Food> = withContext(Dispatchers.Default) {
         val today = now.toLocalDate().toEpochDay()
-        com.mrboora.plate.data.UsualTime.find(dao.entriesIn(today - com.mrboora.plate.data.UsualTime.BACK, today), now)
+        val saved = dao.allSaved()
+        val food = foodOfRow(saved.associateBy { it.key })
+        val hidden = avoided(saved)
+        com.mrboora.plate.data.UsualTime.find(
+            dao.entriesIn(today - com.mrboora.plate.data.UsualTime.BACK, today).filterNot { e -> food(e)?.let(hidden) ?: false }, now,
+        )
     }
 
     /** Logs a past food again today, as it was; [undo] takes that one back. */
@@ -866,7 +871,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val t = today()
         val now = System.currentTimeMillis()
         val history = dao.entriesIn(t - I.HISTORY_DAYS, t)
-        val food = foodOfRow(dao.allSaved().associateBy { it.key })
+        val saved = dao.allSaved()
+        val food = foodOfRow(saved.associateBy { it.key })
         val prof = dao.profile().first()
         var budget: Float? = null
         var proteinLow = false
@@ -882,24 +888,24 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             proteinLow = targets.proteinG > 0 && targets.kcal > 0 && p / targets.proteinG < logged / targets.kcal - 0.1f
         }
         val pots = com.mrboora.plate.data.Leftovers.active(com.mrboora.plate.data.Leftovers.load(getApplication()), now)
-        val avoid = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
         I.rank(
             meal, history, com.mrboora.plate.data.Leftovers.asIdeaPots(pots),
-            homeDishes(com.mrboora.plate.data.DishPack::complete), food, budget, proteinLow, now, hidden = { hiddenByAvoid(it, avoid) },
+            homeDishes(com.mrboora.plate.data.DishPack::complete), food, budget, proteinLow, now, hidden = avoided(saved),
         )
     }
 
     /**
-     * Whether "Foods I don't eat" hides [f] (a food, or a home dish by any of its ingredients).
-     * Used by tips and by "Not sure what to make?", so an allergy can't be suggested anywhere.
+     * What "Foods I don't eat" hides, by what a food is made of. Used by every place that suggests a
+     * food, so an allergy can't be suggested anywhere. Search still finds everything.
      */
-    private fun hiddenByAvoid(f: FoodItem, avoid: List<com.mrboora.plate.data.FoodsIDontEat.Tag>): Boolean {
-        if (avoid.isEmpty()) return false
-        // A food pack doesn't say what its dishes are made of, so none is suggested to someone with an allergy.
-        if (com.mrboora.plate.data.Packs.places.any { it.name == f.brand }) return true
-        val lines = dishPack.all().firstOrNull { it.name == f.name }
-            ?.let { com.mrboora.plate.data.FoodsIDontEat.linesOf(it, canadian::groupOf) }.orEmpty()
-        return com.mrboora.plate.data.FoodsIDontEat.hidesFood(f.name, lines, canadian.groupOf(f.name), avoid)
+    private fun avoided(saved: List<com.mrboora.plate.data.SavedFood>): (FoodItem) -> Boolean {
+        val tags = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
+        if (tags.isEmpty()) return { false }
+        val recipes = saved.filter { it.recipe.isNotBlank() }.associateBy { it.key }
+        return com.mrboora.plate.data.FoodsIDontEat.Filter(
+            tags, canadian::groupOf, { name -> dishPack.all().firstOrNull { it.name == name } },
+            { com.mrboora.plate.data.Packs.state.value.foods }, { key -> recipes[key]?.let { com.mrboora.plate.data.Recipe.decode(it.recipe) } },
+        )::hides
     }
 
     /** A diary row's food: the saved food if there is one, else the row itself (per unit eaten). */
@@ -917,7 +923,10 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val I = com.mrboora.plate.data.MealIdeas
         val t = today()
         val real = I.realHistory(dao.entriesIn(t - I.HISTORY_DAYS, t))
-        val all = I.usualPlates(real, meal, food = foodOfRow(dao.allSaved().associateBy { it.key }))
+        val saved = dao.allSaved()
+        val hidden = avoided(saved)
+        val all = I.usualPlates(real, meal, food = foodOfRow(saved.associateBy { it.key }))
+            .filter { (parts, _) -> parts.none { hidden(it.food) } }
             .sortedWith(compareByDescending<Pair<List<com.mrboora.plate.data.MealIdeas.Part>, Int>> { it.second }.thenBy { I.nameOf(it.first) })
             .map { (parts, _) -> com.mrboora.plate.data.MealIdeas.Idea(I.nameOf(parts), com.mrboora.plate.data.MealIdeas.Kind.USUAL, parts, parts, false, "your usual") }
         com.mrboora.plate.data.Favourites.apply(meal, all, com.mrboora.plate.data.Favourites.load(getApplication()))
@@ -1008,9 +1017,10 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val now = System.currentTimeMillis()
         val day = today()
         val recent = dao.entriesIn(day - 1, day).filter { now - it.createdAt < 3 * 3_600_000L }.map { "${it.name.trim().lowercase()}|${it.brand.trim().lowercase()}" }.toSet()
-        val avoid = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
-        val foods = dao.allSaved().map { it.toItem() }.filter { it.micros.isNotEmpty() }
-            .filter { f -> !hiddenByAvoid(f, avoid) }
+        val saved = dao.allSaved()
+        val hidden = avoided(saved)
+        val foods = saved.map { it.toItem() }.filter { it.micros.isNotEmpty() }
+            .filter { f -> !hidden(f) }
             .map { f ->
             f to (dao.lastOf(f.name, f.brand)?.takeIf { it.grams > 0f }?.grams ?: com.mrboora.plate.data.Portions.usual(f).second)
         }
@@ -1032,10 +1042,14 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** Last night's dinner as it was logged, for "Leftovers from last night?"; empty if nothing was logged. */
     suspend fun lastNight(): List<com.mrboora.plate.data.MealIdeas.Part> = withContext(Dispatchers.Default) {
         val t = today()
-        val food = foodOfRow(dao.allSaved().associateBy { it.key })
+        val saved = dao.allSaved()
+        val food = foodOfRow(saved.associateBy { it.key })
+        val hidden = avoided(saved)
         val rows = dao.entriesIn(t - 1, t - 1).filter { it.meal == Meal.DINNER && it.unit != com.mrboora.plate.data.MissedDays.UNIT && it.grams > 0f }
         val I = com.mrboora.plate.data.MealIdeas
-        rows.mapNotNull { e -> food(e)?.let { com.mrboora.plate.data.MealIdeas.Part(it, I.weighed(e, it).grams) } }.takeIf { I.isDinner(it) }.orEmpty()
+        rows.mapNotNull { e -> food(e)?.let { com.mrboora.plate.data.MealIdeas.Part(it, I.weighed(e, it).grams) } }
+            // Part of a dinner isn't the dinner: one food you don't eat hides it all.
+            .takeIf { I.isDinner(it) && it.none { p -> hidden(p.food) } }.orEmpty()
     }
 
     /** "Clear leftovers": the pot is gone at once. */
