@@ -183,7 +183,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
                 kcal = food.kcalFor(w(food, grams)), protein = food.proteinFor(w(food, grams)),
                 carbs = food.carbsFor(w(food, grams)), fat = food.fatFor(w(food, grams)),
                 micros = com.mrboora.plate.data.Micro.encode(com.mrboora.plate.data.Micro.forAmount(food, grams)),
-                kind = com.mrboora.plate.data.AddHabit.kindOf(food),
+                kind = com.mrboora.plate.data.AddHabit.kindOf(food), unknown = food.unknown,
             )
         )
         rememberFood(food)
@@ -531,7 +531,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             micros = com.mrboora.plate.data.Micro.encode(com.mrboora.plate.data.Micro.forAmount(food, grams)),
             kind = com.mrboora.plate.data.AddHabit.kindOf(food, fromPot = food.perItem &&
                 com.mrboora.plate.data.Leftovers.load(getApplication()).any { it.key == food.key }),
-            createdAt = at,
+            createdAt = at, unknown = food.unknown,
         )
 
     /** An order read from a shared picture, waiting for "Add what I ate" (board OrderShot). */
@@ -670,6 +670,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             perItem = item,
             // Logged in ml: keep it a drink and count ml as they were logged.
             drink = e.unit == "ml",
+            // A row from before 2.16.19 doesn't say what was missing: a 0 the food itself doesn't know is "–".
+            unknown = "pcf".filter { it in e.unknown || base != null && it in base.unknown && (when (it) { 'p' -> e.protein; 'c' -> e.carbs; else -> e.fat }) == 0f },
         )
     }
 
@@ -1233,7 +1235,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private fun FoodItem.toSaved(custom: Boolean) = SavedFood(
         key, name.trim(), brand.trim(), kcal100, protein100, carbs100, fat100, servingG, custom,
         System.currentTimeMillis(), perItem, estimated, servingLabel, drink,
-        com.mrboora.plate.data.Micro.encode(micros), recipe?.encode().orEmpty(),
+        com.mrboora.plate.data.Micro.encode(micros), recipe?.encode().orEmpty(), unknown, quality,
     )
 
     companion object {

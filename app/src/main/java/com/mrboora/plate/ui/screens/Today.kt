@@ -644,8 +644,7 @@ private fun MealsCard(
                     val time = java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault())
                         .format(DateTimeFormatter.ofPattern("h:mm a"))
                     Text(
-                        "$time · $brand${e.amountText} · " + if (e.protein == 0f && e.carbs == 0f && e.fat == 0f && e.kcal > 20f) "calories only"
-                        else "P\u00A0${e.protein.roundToInt()} · C\u00A0${e.carbs.roundToInt()} · F\u00A0${e.fat.roundToInt()}",
+                        "$time · $brand${e.amountText} · ${e.macrosText}",
                         style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, overflow = TextOverflow.Ellipsis,
                         // Large text: carbs and fat go to the next line instead of being cut.
                         maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 3 else 1,

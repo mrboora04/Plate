@@ -3,6 +3,7 @@ package com.mrboora.plate.data
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlin.math.roundToInt
 
 enum class Sex(val label: String) { FEMALE("Female"), MALE("Male") }
 
@@ -70,7 +71,16 @@ data class FoodEntry(
     @ColumnInfo(defaultValue = "") val micros: String = "",
     /** What kind of add this was ([AddHabit]: home, out, drink, pot, packaged); blank before 2.16.5. */
     @ColumnInfo(defaultValue = "") val kind: String = "",
+    /** Same as [FoodItem.unknown]: stored as 0, shown as "–". Blank before 2.16.19. */
+    @ColumnInfo(defaultValue = "") val unknown: String = "",
 ) {
+    /** The row's protein, carbs and fat: "P 7 · C – · F 2". */
+    val macrosText: String get() {
+        fun g(v: Float, key: Char) = if (key in unknown) "–" else v.roundToInt().toString()
+        return if ("pcf".all { it in unknown } || protein == 0f && carbs == 0f && fat == 0f && kcal > 20f) "calories only"
+        else "P\u00A0${g(protein, 'p')} · C\u00A0${g(carbs, 'c')} · F\u00A0${g(fat, 'f')}"
+    }
+
     val microsMap: Map<String, Float> get() = Micro.decode(micros)
 
     /** How much one tap on + adds. */
@@ -122,6 +132,10 @@ data class SavedFood(
     @ColumnInfo(defaultValue = "") val micros: String = "",
     /** Same as [FoodItem.recipe], as [Recipe.encode] writes it. */
     @ColumnInfo(defaultValue = "") val recipe: String = "",
+    /** Same as [FoodItem.unknown]. */
+    @ColumnInfo(defaultValue = "") val unknown: String = "",
+    /** Same as [FoodItem.quality]. */
+    @ColumnInfo(defaultValue = "-1") val quality: Int = -1,
 )
 
 @Entity(tableName = "weight")
@@ -200,6 +214,8 @@ fun SavedFood.toItem() = FoodItem(
     drink = drink,
     micros = Micro.decode(micros),
     recipe = Recipe.decode(recipe),
+    unknown = unknown,
+    quality = quality,
     // Older saved foods have no serving name: borrow it from Plate's list when the name matches.
     servingLabel = servingLabel.ifBlank { FoodCatalog.foods.firstOrNull { it.name == name }?.servingLabel.orEmpty() },
 )

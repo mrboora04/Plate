@@ -338,7 +338,7 @@ private fun Notes(food: FoodItem, weight: Float, ordered: Boolean = false) {
     }
     // Premium says it your way (board Explain); everyone else keeps the one line.
     if (Premium.on.value) FoodExplained(food, weight, Modifier.padding(top = 12.dp)) else MicroLine(food, weight)
-    if (food.unknown.isNotEmpty()) note("– = not published${if (food.source == FoodItem.Source.ONLINE) "" else " by the restaurant"}; counted as 0 in your totals.")
+    if (food.unknown.isNotEmpty()) note("– = not published${if (food.source == FoodItem.Source.ONLINE || food.source == FoodItem.Source.SAVED) "" else " by the restaurant"}; counted as 0 in your totals.")
 }
 
 /** A logged food: another one, another meal, or out. */
