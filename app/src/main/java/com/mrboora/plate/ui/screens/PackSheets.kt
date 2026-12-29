@@ -198,7 +198,8 @@ internal fun YourFoodsChoices(
                         val on = when (code) {
                             Country.CA -> "Its menus and beers are on."
                             Country.US -> "Its menus are on."
-                            else -> when (packs.status[code]) {
+                            // The country's foods, or a state's while the country's are still on the way.
+                            else -> when (Packs.places.filter { it.country == code }.sortedBy { it.id != code }.firstNotNullOfOrNull { p -> packs.status[p.id]?.takeIf { it != Packs.Status.OFF } }) {
                                 Packs.Status.READY -> "Its foods are on."
                                 Packs.Status.GETTING -> "Getting India foods…"
                                 Packs.Status.WAITING -> "India foods will arrive when you're online."

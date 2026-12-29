@@ -64,7 +64,7 @@ import kotlin.math.roundToInt
 /** Grams for the text fields: no thousands separator, because the field reads "1,5" as 1.5. */
 /** [g] for reading only: 1,745. The fields keep plain digits. */
 private fun shown(v: Float) = if (v < 1000f) g(v) else "%,d".format(v.roundToInt())
-private fun g(v: Float) = if (v < 10f) "%.1f".format(java.util.Locale.ROOT, v) else "${v.roundToInt()}"
+private fun g(v: Float) = if (v < 10f && v > 0f) "%.1f".format(java.util.Locale.ROOT, v) else "${v.roundToInt()}"
 
 /** One editable ingredient row's state. */
 private class MixRow(val label: String, food: FoodItem, grams: String, val said: String = "", reasoned: Boolean = false) {
@@ -522,7 +522,7 @@ fun ShakeBuilder(
 
             // How much it makes; the sums wait behind "See the math".
             PlateCard(padding = 14.dp) {
-                Eyebrow("${if (!dishMode && (tpl == null || tpl.hasBase)) 3 else 2} · How much it makes")
+                Eyebrow(if (dishMode) "How much it makes" else "${if (tpl == null || tpl.hasBase) 3 else 2} · How much it makes")
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (dishMode) {
