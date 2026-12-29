@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,12 +62,13 @@ internal fun FoodExplained(food: FoodItem, amount: Float, modifier: Modifier = M
     val items = remember(food, amount, goals) { Explain.top(food, amount, goals) }
     if (items.isEmpty()) return
     val picked by Explain.level
-    // Closing the question isn't an answer: this food shows names and percentages, the next one asks again.
-    var closed by remember(food.key) { mutableStateOf(false) }
-    if (picked == null && !closed) AskHowToExplain(onDismiss = { closed = true }) { Explain.set(context, it) }
+    var asking by remember(food.key) { mutableStateOf(false) }
+    if (asking) AskHowToExplain(onDismiss = { asking = false }) { Explain.set(context, it); asking = false }
     val level = picked ?: Explain.Level.BASICS
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEachIndexed { i, it -> ItemCard(it, level, tints(c)[i % 3]) }
+        // Names and percentages until it's answered, without a pop-up over the first food (board FirstMeal). Then Profile has it.
+        if (picked == null) TextButton({ asking = true }) { Text("Say it simpler, or in numbers") }
     }
 }
 
@@ -102,7 +104,7 @@ private fun ItemCard(item: Explain.Item, level: Explain.Level, tint: Color) {
     }
 }
 
-/** The first time only: "How should Plate explain food?" */
+/** "How should Plate explain food?", from the link under a food until it's answered. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AskHowToExplain(onDismiss: () -> Unit, onPick: (Explain.Level) -> Unit) {
@@ -110,8 +112,8 @@ internal fun AskHowToExplain(onDismiss: () -> Unit, onPick: (Explain.Level) -> U
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 18.dp)) {
             Text("How should Plate explain food?", style = PosterType.section, modifier = Modifier.padding(bottom = 6.dp))
-            ExplainChoices(null, onPick)
-            Text("Pick once. Change it any time in Profile.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 12.dp))
+            ExplainChoices(Explain.Level.BASICS, onPick)
+            Text("Change it any time in Profile.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 12.dp))
         }
     }
 }

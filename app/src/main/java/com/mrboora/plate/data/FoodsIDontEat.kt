@@ -25,6 +25,25 @@ object FoodsIDontEat {
         Chip("Nut allergy", listOf("allergy_peanut", "allergy_treenut"), allergy = true),
         Chip("Other allergy", emptyList(), allergy = true),
     )
+    /** The chips before the first idea. Someone vegetarian who eats no egg has eggs hidden too. */
+    val FIRST = listOf(
+        Chip("Vegetarian", listOf("vegetarian", "allergy_egg")), Chip("Vegetarian, eats egg", listOf("vegetarian")), Chip("No beef", listOf("no_beef")), Chip("No pork", listOf("no_pork")),
+        Chip("Milk", listOf("allergy_milk")), Chip("Peanuts", listOf("allergy_peanut")), Chip("Tree nuts", listOf("allergy_treenut")), Chip("Wheat and gluten", listOf("allergy_wheat")),
+    )
+    /** Behind "More". */
+    val FIRST_MORE = listOf("allergy_sesame", "allergy_egg", "allergy_fish", "allergy_shellfish", "allergy_soy", "allergy_mustard")
+
+    /** One tap on a [FIRST] chip. The two kinds of vegetarian take each other's place. */
+    fun first(avoid: Set<String>, chip: Chip): Set<String> = when {
+        firstOn(avoid, chip) -> avoid - chip.tags.toSet()
+        chip.tags == listOf("vegetarian") -> avoid + "vegetarian" - "allergy_egg"
+        else -> avoid + chip.tags
+    }
+    fun firstOn(avoid: Set<String>, chip: Chip): Boolean = if (chip.tags == listOf("vegetarian")) "vegetarian" in avoid && "allergy_egg" !in avoid else avoid.containsAll(chip.tags)
+
+    /** Only one of the two nuts: "Nut allergy" stands for both, so it needs a name of its own in Profile. */
+    fun oneNut(avoid: Set<String>): List<String> = listOf("allergy_peanut", "allergy_treenut").filter { it in avoid }.takeIf { it.size == 1 }.orEmpty()
+
     /** Shown under "Other allergy". */
     val OTHER = listOf("allergy_sesame", "allergy_egg", "allergy_fish", "allergy_shellfish", "allergy_soy", "allergy_wheat", "allergy_mustard")
 
@@ -122,5 +141,8 @@ object FoodsIDontEat {
 
     private fun prefs(c: Context) = c.getSharedPreferences("plate_nutrients", Context.MODE_PRIVATE)
     fun chosen(c: Context): Set<String> = prefs(c).getStringSet("avoid", emptySet()).orEmpty()
+    /** "Anything you don't eat?" shows once, before the first idea (board FirstMeal); not to someone who has said already. */
+    fun asked(c: Context): Boolean = prefs(c).getBoolean("asked", false) || chosen(c).isNotEmpty()
+    fun setAsked(c: Context) = prefs(c).edit().putBoolean("asked", true).apply()
     fun save(c: Context, tags: Set<String>) = prefs(c).edit().putStringSet("avoid", tags).apply()
 }

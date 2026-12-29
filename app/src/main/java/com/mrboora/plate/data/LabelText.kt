@@ -170,7 +170,10 @@ object LabelText {
             // "Fibre / Fibres 4 g": the value follows the last of its names.
             val at = name.findAll(r).toList().let { all -> all.lastOrNull { x -> r.substring(all[0].range.first, x.range.first).none(Char::isDigit) } } ?: continue
             if (not != null && not.containsMatchIn(r.substring(0, at.range.last + 1))) continue
-            val after = r.substring(at.range.last + 1).let { a -> NAMES.find(a)?.let { a.substring(0, it.range.first) } ?: a }
+            val after = r.substring(at.range.last + 1).let { a ->
+                // "Saturated Fat 1 g" is one name; any other name after it starts another value.
+                NAMES.findAll(a).firstOrNull { it.value != "fat" || a.substring(0, it.range.first).any(Char::isDigit) }?.let { a.substring(0, it.range.first) } ?: a
+            }
             val unit = IN_LABEL.find(after)?.groupValues?.get(1)
             val said = VALUE.findAll(after).filter { v -> v.groupValues[3].let { if (unit != null) it.isEmpty() || it == unit else it in setOf("mg", "mcg", "ug", "gm", "g") } }.toList()
             val v = said.getOrNull(col) ?: continue
