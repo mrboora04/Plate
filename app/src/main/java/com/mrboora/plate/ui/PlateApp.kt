@@ -103,6 +103,7 @@ fun PlateApp(vm: PlateViewModel = viewModel()) {
         com.mrboora.plate.ui.components.LocalUnits provides units,
         com.mrboora.plate.ui.screens.LocalTakeDish provides { code -> if (com.mrboora.plate.data.Premium.on.value) vm.takeDishCode(code) else vm.showNotice("Dishes from friends are part of Plate premium.") },
         com.mrboora.plate.ui.screens.LocalFruitsHad provides { vm.fruitsHad() },
+        com.mrboora.plate.ui.screens.LocalIngredientUse provides { vm.ingredientUse() },
         com.mrboora.plate.ui.screens.LocalFoodsLogged provides { vm.foodsLogged() },
         com.mrboora.plate.ui.screens.LocalExtraCountry provides extraCountry,
         com.mrboora.plate.ui.screens.LocalHomes provides (setOf(homeCountry, extraCountry).filter { it.isNotEmpty() } + homePacks.chosen.map { it.country }).toSet(),

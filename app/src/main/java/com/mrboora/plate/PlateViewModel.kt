@@ -722,6 +722,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun fruitsHad(): Set<String> = withContext(Dispatchers.Default) { com.mrboora.plate.data.Mix.fruitsHad(dao.allSaved().map { it.name }) }
 
+    /** For the builders' chips: the eight used most come first. */
+    suspend fun ingredientUse(): Map<String, Int> = withContext(Dispatchers.Default) { com.mrboora.plate.data.Mix.uses(dao.allSaved().map { it.name to it.recipe }) }
     suspend fun foodsLogged(): Set<String> = withContext(Dispatchers.Default) { dao.allSaved().map { it.name }.toSet() }
 
     fun forgetFood(food: FoodItem) = viewModelScope.launch { dao.deleteFood(food.key) }
