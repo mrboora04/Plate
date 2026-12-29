@@ -157,10 +157,13 @@ class AnnapurnaTest {
 
     private fun count(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().size
     private fun waitFor(text: String) = try { rule.waitUntil(30_000) { count(text) > 0 } } catch (e: Throwable) {
+        val seen = AnnapurnaFoods.trace.size
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.waitForIdle()
+        val nudged = "after a nudge: ${count(text)}, redrawn ${AnnapurnaFoods.trace.size - seen}"
         shot("failed_ann")
         fun texts(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
             n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + n.children.flatMap(::texts)
-        throw AssertionError("No \"$text\" in ${rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().flatMap(::texts)}; trace: ${AnnapurnaFoods.trace.takeLast(6)}", e)
+        throw AssertionError("No \"$text\" in ${rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().flatMap(::texts)}; $nudged; trace: ${AnnapurnaFoods.trace.takeLast(14)}", e)
     }
     private fun shot(name: String) {
         rule.mainClock.advanceTimeBy(800); rule.waitForIdle()

@@ -860,6 +860,7 @@ private fun AddFoodBody(
                 }
                 // Annapurna's reading (board Annapurna), unless a chain's item, a pizza or a shake was typed.
                 val hers = annapurna?.takeIf { reading == null && !menuHit && !isPizza && !com.mrboora.plate.data.Mix.isShake(query) && !isPlateWord(query) }
+                com.mrboora.plate.data.AnnapurnaFoods.trace += "list drawn for $query with ${annapurna?.query}"
                 if (hers == null && annapurna != null) com.mrboora.plate.data.AnnapurnaFoods.trace += "hidden reading=$reading menuHit=$menuHit pizza=$isPizza plate=${isPlateWord(query)}"
                 if (hers != null) item(key = "annapurna") { AnnapurnaCard(hers, makeWith, forgotten, annapurnaActions) }
                 val onHerCard = hers?.lines.orEmpty().flatMap { l -> l.rows.map { it.food.key } }.toSet()
