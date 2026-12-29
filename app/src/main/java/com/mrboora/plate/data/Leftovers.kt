@@ -21,6 +21,8 @@ object Leftovers {
         listOf(
             p.food.name, p.food.brand, p.food.kcal100, p.food.protein100, p.food.carbs100, p.food.fat100,
             p.food.servingG, p.portions, p.left, p.madeAt,
+            // What went into it, for "Foods I don't eat". Older pots don't have it.
+            p.food.recipe?.encode().orEmpty(),
         ).joinToString("\t") { it.toString().replace("\t", " ").replace("\n", " ") }
     }
 
@@ -31,6 +33,7 @@ object Leftovers {
             name = c[0], brand = c[1], kcal100 = c[2].toFloatOrNull() ?: return@mapNotNull null,
             protein100 = c[3].toFloatOrNull() ?: 0f, carbs100 = c[4].toFloatOrNull() ?: 0f, fat100 = c[5].toFloatOrNull() ?: 0f,
             servingG = c[6].toFloatOrNull() ?: 0f, servingLabel = "1 portion", source = FoodItem.Source.CUSTOM, perItem = true, estimated = "k",
+            recipe = Recipe.decode(c.getOrElse(10) { "" }),
         )
         Pot(food, c[7].toFloatOrNull() ?: 1f, c[8].toFloatOrNull() ?: 0f, c[9].toLongOrNull() ?: 0L)
     }

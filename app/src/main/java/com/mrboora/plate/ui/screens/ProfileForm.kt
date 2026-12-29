@@ -1,6 +1,21 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.mrboora.plate.ui.theme.PosterType
 import kotlinx.coroutines.launch
 
 import androidx.compose.foundation.layout.Arrangement
@@ -72,8 +87,10 @@ fun Float.clean(): String = "%.2f".format(java.util.Locale.US, this).trimEnd('0'
 @Composable
 fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> Unit = {}, targetsFor: ((Profile) -> com.mrboora.plate.data.Targets)? = null, onSave: (Profile) -> Unit) {
     val u = LocalUnits.current
+    // The first time (board FirstMeal): nothing is picked for the person, and the page asks only what it needs.
+    val setup = initial == null
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
-    var sex by rememberSaveable { mutableStateOf(initial?.sex ?: Sex.FEMALE) }
+    var sex by rememberSaveable { mutableStateOf<Sex?>(initial?.sex) }
     var age by rememberSaveable { mutableStateOf(initial?.age?.toString() ?: "") }
     // Height: cm, or feet and inches in two boxes.
     var height by rememberSaveable { mutableStateOf(initial?.heightCm?.roundToInt()?.toString() ?: "") }
@@ -82,7 +99,7 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     var weight by rememberSaveable { mutableStateOf(initial?.weightKg?.let { u.weightValue(it).clean() } ?: "") }
     var goalWeight by rememberSaveable { mutableStateOf(initial?.goalWeightKg?.let { u.weightValue(it).clean() } ?: "") }
     var activity by rememberSaveable { mutableStateOf(initial?.activity ?: Activity.LIGHT) }
-    var goal by rememberSaveable { mutableStateOf(initial?.goal ?: Goal.LOSE) }
+    var goal by rememberSaveable { mutableStateOf<Goal?>(initial?.goal) }
     var pace by rememberSaveable { mutableStateOf(initial?.paceKgPerWeek ?: 0.5f) }
     var water by rememberSaveable { mutableStateOf(u.volumeValue(initial?.waterGoalMl ?: 2000).clean()) }
 
@@ -104,7 +121,10 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     else same("$feet $inches", initial?.heightCm) { feetInches(it).let { (f, i) -> "$f $i" } }
         ?: feet.toNumber()?.let { f -> cmFrom(f, inches.toNumber() ?: 0f) }
     val weightN = same(weight, initial?.weightKg) { u.weightValue(it).clean() } ?: weight.toNumber()?.let(u::kgFrom)
-    val goalN = if (goal == Goal.MAINTAIN && goalWeight.isBlank()) weightN
+    val young = setup && ageN != null && ageN in 13 until Nutrition.ADULT
+    // Under 18 there is no goal, goal weight or pace; the first time those are asked only when the weight is to change.
+    val moving = !young && (goal == Goal.LOSE || goal == Goal.GAIN)
+    val goalN = if (setup && !moving || goal == Goal.MAINTAIN && goalWeight.isBlank()) weightN
     else same(goalWeight, initial?.goalWeightKg) { u.weightValue(it).clean() } ?: goalWeight.toNumber()?.let(u::kgFrom)
     val waterN = same(water, initial?.waterGoalMl) { u.volumeValue(it).clean() } ?: water.toNumber()?.let(u::mlFrom)?.let(com.mrboora.plate.data.WaterContainers::roundGoal)
 
@@ -115,7 +135,10 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         if (ageN == null || ageN !in 13..100) put("age", "Age 13–100")
         if (heightN == null || heightN !in 100f..250f) put("height", "${u.height(100f)}–${u.height(250f)}")
         if (weightN == null || weightN !in 30f..350f) put("weight", weightRange)
-        if (goalN == null || goalN !in 30f..350f) put("goal", weightRange)
+        if (sex == null) put("sex", "Pick one")
+        if (goal == null && !young) put("aim", "Pick one")
+        if (setup && !moving) Unit
+        else if (goalN == null || goalN !in 30f..350f) put("goal", weightRange)
         else if (weightN != null && goal == Goal.LOSE && goalN >= weightN) put("goal", "Should be below your current weight")
         else if (weightN != null && goal == Goal.GAIN && goalN <= weightN) put("goal", "Should be above your current weight")
         if (waterN == null || waterN !in 500..6000) put("water", "${u.volume(500)}–${u.volume(6000)}")
@@ -123,15 +146,15 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     var tried by rememberSaveable { mutableStateOf(false) }
     fun err(k: String) = if (tried) errors[k] else null
     // Save with a field wrong: scroll to the first one (2.16.8 test: the name box was off the top).
-    val order = listOf("name", "age", "height", "weight", "goal", "water")
+    val order = if (setup) listOf("name", "aim", "sex", "age", "height", "weight", "goal", "water") else listOf("name", "age", "height", "weight", "goal", "water")
     val bring = remember { order.associateWith { androidx.compose.foundation.relocation.BringIntoViewRequester() } }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     fun at(k: String, m: Modifier = Modifier.fillMaxWidth()) = m.bringIntoViewRequester(bring.getValue(k))
 
     val preview = if (errors.isEmpty()) Profile(
-        name = name.trim(), sex = sex, age = ageN!!, heightCm = heightN!!, weightKg = weightN!!,
-        goalWeightKg = goalN!!, activity = activity, goal = goal,
-        paceKgPerWeek = if (goal == Goal.MAINTAIN) 0f else pace, waterGoalMl = waterN!!,
+        name = name.trim(), sex = sex!!, age = ageN!!, heightCm = heightN!!, weightKg = weightN!!,
+        goalWeightKg = goalN!!, activity = activity, goal = if (young) Goal.MAINTAIN else goal!!,
+        paceKgPerWeek = if (!moving) 0f else pace, waterGoalMl = waterN!!,
     ) else null
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -139,12 +162,8 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
 
         UnitsCard(u, ::switch)
 
-        Eyebrow("Sex (for the energy formula)")
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            Sex.entries.forEachIndexed { i, s ->
-                SegmentedButton(sex == s, { sex = s }, SegmentedButtonDefaults.itemShape(i, Sex.entries.size)) { Text(s.label) }
-            }
-        }
+        if (setup) PickOne("Your goal", Goal.entries, goal, { it.label }, err("aim"), !young, at("aim")) { goal = it }
+        PickOne("Sex (for the energy formula)", Sex.entries, sex, { it.label }, err("sex"), true, if (setup) at("sex") else Modifier.fillMaxWidth()) { sex = it }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Field("Age", age, { age = it }, err("age"), KeyboardType.Number, at("age", Modifier.weight(1f)))
@@ -157,16 +176,11 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Field("Weight (${u.weight.label})", weight, { weight = it }, err("weight"), KeyboardType.Decimal, at("weight", Modifier.weight(1f)))
-            Field("Goal weight (${u.weight.label})", goalWeight, { goalWeight = it }, err("goal"), KeyboardType.Decimal, at("goal", Modifier.weight(1f)))
+            if (!setup || moving) Field("Goal weight (${u.weight.label})", goalWeight, { goalWeight = it }, err("goal"), KeyboardType.Decimal, at("goal", Modifier.weight(1f)))
         }
 
-        Eyebrow("Goal")
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            Goal.entries.forEachIndexed { i, g ->
-                SegmentedButton(goal == g, { goal = g }, SegmentedButtonDefaults.itemShape(i, Goal.entries.size)) { Text(g.label) }
-            }
-        }
-        if (goal != Goal.MAINTAIN) {
+        if (!setup) PickOne("Goal", Goal.entries, goal, { it.label }, null, true, Modifier.fillMaxWidth()) { goal = it }
+        if (moving) {
             Eyebrow("Pace per week")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Round steps in the user's unit: ¼ to 1 kg, or ½ to 2 lb, a week.
@@ -180,26 +194,31 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
             }
         }
 
-        Eyebrow("Activity")
-        Column {
-            Activity.entries.forEach { a ->
-                Row(
-                    Modifier.fillMaxWidth().selectable(activity == a, role = Role.RadioButton) { activity = a }
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(activity == a, null)
-                    Column(Modifier.padding(start = 8.dp)) {
-                        Text(a.label, style = MaterialTheme.typography.titleSmall)
-                        Text(a.detail, style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
-                    }
-                }
-            }
+        if (setup) ActivityLine(activity) { activity = it }
+        else {
+            Eyebrow("Activity")
+            ActivityChoices(activity) { activity = it }
+            Field("Daily water goal (${u.volume.label})", water, { water = it }, err("water"), KeyboardType.Number, at("water"))
         }
 
-        Field("Daily water goal (${u.volume.label})", water, { water = it }, err("water"), KeyboardType.Number, at("water"))
-
-        if (preview != null) {
+        if (preview != null && setup) {
+            val t = Nutrition.targets(preview)
+            setupNote(preview, goal, t.kcal)?.let { note ->
+                Text(
+                    note, style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth().background(Plate.colors.track, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            PlateCard {
+                Eyebrow("Your daily target")
+                Text("%,d kcal".format(t.kcal), style = MaterialTheme.typography.displayMedium.merge(TextStyle(fontFeatureSettings = TABULAR)))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (preview.sex == Sex.FEMALE) "Not for pregnancy, breastfeeding or a medical condition. Ask your doctor what to eat." else "If you have a medical condition, ask your doctor what to eat.",
+                    style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted,
+                )
+            }
+        } else if (preview != null) {
             val burn = com.mrboora.plate.data.BurnFactor.get(androidx.compose.ui.platform.LocalContext.current)
             val t = targetsFor?.invoke(preview) ?: Nutrition.targets(preview, burn)
             PlateCard {
@@ -230,8 +249,74 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         ) { Text(saveLabel) }
         if (tried && errors.isNotEmpty()) {
             val first = order.firstOrNull { it in errors }
-            val label = mapOf("name" to "your name", "age" to "age", "height" to "height", "weight" to "weight", "goal" to "goal weight", "water" to "water goal")
+            val label = mapOf("name" to "your name", "age" to "age", "height" to "height", "weight" to "weight", "aim" to "your goal", "sex" to "sex", "goal" to "goal weight", "water" to "water goal")
             Text("Check ${first?.let(label::get) ?: "the highlighted fields"}: ${first?.let(errors::get) ?: ""}".trimEnd(' ', ':') + ".", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** Why the target isn't what was asked for, or null. It never names a weight to aim at (nutrition thread, Dec 29). */
+internal fun setupNote(p: Profile, asked: Goal?, kcal: Int): String? = when {
+    p.age < Nutrition.ADULT -> "Plate doesn\u2019t plan weight changes under 18. A doctor or parent can help with food and growth."
+    asked != Goal.LOSE -> null
+    Nutrition.thin(p.weightKg, p.heightCm) -> "Plate won\u2019t set a lower target for you right now, so it stays at ${"%,d".format(kcal)} kcal. A doctor can help with what suits you."
+    Nutrition.bmi(p.goalWeightKg, p.heightCm) < Nutrition.LEAST_BMI -> "That goal is lower than Plate can plan for. Try a higher one, or ask a doctor what suits you."
+    else -> null
+}
+
+/** A row of answers with none picked until the person picks; [error] marks it when Start is tapped too soon. */
+@Composable
+private fun <T> PickOne(title: String, all: List<T>, chosen: T?, label: (T) -> String, error: String?, enabled: Boolean, modifier: Modifier, onPick: (T) -> Unit) {
+    val red = MaterialTheme.colorScheme.error
+    Column(modifier) {
+        Eyebrow(title)
+        Spacer(Modifier.height(14.dp))
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f)) {
+            all.forEachIndexed { i, x ->
+                SegmentedButton(
+                    enabled && chosen == x, { onPick(x) }, SegmentedButtonDefaults.itemShape(i, all.size), enabled = enabled,
+                    border = if (error != null) SegmentedButtonDefaults.borderStroke(red, 2.dp) else SegmentedButtonDefaults.borderStroke(MaterialTheme.colorScheme.outline),
+                ) { Text(label(x)) }
+            }
+        }
+        if (error != null) Text(error, style = MaterialTheme.typography.bodySmall, color = red, modifier = Modifier.padding(start = 16.dp, top = 4.dp))
+    }
+}
+
+@Composable
+private fun ActivityChoices(activity: Activity, onPick: (Activity) -> Unit) {
+    Column {
+        Activity.entries.forEach { a ->
+            Row(
+                Modifier.fillMaxWidth().selectable(activity == a, role = Role.RadioButton) { onPick(a) }.padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(activity == a, null)
+                Column(Modifier.padding(start = 8.dp)) {
+                    Text(a.label, style = MaterialTheme.typography.titleSmall)
+                    Text(a.detail, style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
+                }
+            }
+        }
+    }
+}
+
+/** The first time: what most people are, and Change. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ActivityLine(activity: Activity, onPick: (Activity) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(activity.label, style = MaterialTheme.typography.titleMedium)
+            Text(activity.detail, style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
+        }
+        TextButton({ open = true }, Modifier.semantics { contentDescription = "Change how active you are" }) { Text("Change") }
+    }
+    if (open) ModalBottomSheet({ open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Plate.colors.card) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 18.dp)) {
+            Text("HOW ACTIVE ARE YOU?", style = PosterType.section, modifier = Modifier.padding(bottom = 6.dp))
+            ActivityChoices(activity) { onPick(it); open = false }
         }
     }
 }

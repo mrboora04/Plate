@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.MealIdeas
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import kotlinx.coroutines.launch
 import com.mrboora.plate.ui.theme.Plate
 import kotlin.math.roundToInt
 
@@ -66,6 +69,8 @@ class IdeaHooks(
     val recipe: suspend (FoodItem) -> com.mrboora.plate.data.DishPack.Dish? = { null },
     /** Whether this dish was ever logged: a recipe nobody here has eaten says "New for you". */
     val eatenBefore: suspend (FoodItem) -> Boolean = { false },
+    /** Saves "Anything you don't eat?", asked once before the first idea; null never asks. */
+    val onAvoid: ((Set<String>) -> Unit)? = null,
 )
 
 val LocalIdeas = compositionLocalOf<IdeaHooks?> { null }
@@ -103,9 +108,30 @@ fun MealIdeasCard(meal: Meal, loaded: LoadedIdeas = rememberLoadedIdeas(meal), o
     val hooks = LocalIdeas.current ?: return
     if (!com.mrboora.plate.data.Premium.on.value) return
     val c = Plate.colors
+    // Asked once, where the first idea would be (board FirstMeal); then the ideas are worked out again without them.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var asking by remember { mutableStateOf(hooks.onAvoid != null && !com.mrboora.plate.data.FoodsIDontEat.asked(context)) }
+    var said by remember { mutableStateOf<Set<String>?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Worked out once per visit, so the list holds still while the screen is open.
     val ranked = loaded.ranked ?: return
-    if (ranked.isEmpty()) return
+    if (ranked.isEmpty()) {
+        said?.let { SaidLine(it) }
+        return
+    }
+    if (asking) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Not sure what to make?", style = MaterialTheme.typography.titleMedium)
+            AskWhatNotToEat { avoid ->
+                com.mrboora.plate.data.FoodsIDontEat.setAsked(context)
+                hooks.onAvoid?.invoke(avoid)
+                said = avoid
+                if (avoid.isEmpty()) asking = false
+                else scope.launch { loaded.version++; loaded.ranked = hooks.ideas(meal); loaded.lastNight = hooks.lastNight(); asking = false }
+            }
+        }
+        return
+    }
     var page by rememberSaveable { mutableStateOf(0) }
     var open by remember { mutableStateOf<MealIdeas.Idea?>(null) }
     // Cleared leftovers go at once, without working the list out again.
@@ -136,11 +162,47 @@ fun MealIdeasCard(meal: Meal, loaded: LoadedIdeas = rememberLoadedIdeas(meal), o
                 }
             }
         }
+        said?.let { SaidLine(it) }
         if (shown.size > 3) TextButton({ page++ }) { Text("Show other ideas") }
         Text("Tap an idea to see the amount and add it. Only dishes Plate can count are shown.", style = MaterialTheme.typography.bodySmall, color = c.muted)
     }
     open?.let { idea -> IdeaSheet(idea, onDismiss = { open = null },
         onClear = if (idea.kind == MealIdeas.Kind.LEFTOVER) ({ val f = idea.usual.first().food; hooks.onClearLeftover(f); cleared += f.key; open = null }) else null) { parts -> val since = System.currentTimeMillis(); hooks.onAdd(meal, idea, parts); open = null; onDone(idea.name, since) } }
+}
+
+/** What the answer did, and where to change it. */
+@Composable
+private fun SaidLine(avoid: Set<String>) = Text(
+    if (avoid.isEmpty()) "Change what you don\u2019t eat in Profile." else "Ideas skip: ${dontEatLine(avoid)}. Change it in Profile.",
+    style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+)
+
+/** "Anything you don't eat?": nothing picked, and one button that says what it will do. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun AskWhatNotToEat(onDone: (Set<String>) -> Unit) {
+    val c = Plate.colors
+    val D = com.mrboora.plate.data.FoodsIDontEat
+    var avoid by remember { mutableStateOf(emptySet<String>()) }
+    var more by remember { mutableStateOf(false) }
+    @Composable fun chip(label: String, on: Boolean, tap: () -> Unit) = FilterChip(
+        on, tap, { Text(label) }, Modifier.heightIn(min = 48.dp),
+        border = com.mrboora.plate.ui.components.chosenRing(on) ?: androidx.compose.material3.FilterChipDefaults.filterChipBorder(true, on),
+    )
+    com.mrboora.plate.ui.components.PlateCard {
+        Text("Anything you don\u2019t eat?", style = MaterialTheme.typography.titleLarge)
+        Text("Ideas and tips will skip it. Search still finds it.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 2.dp))
+        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            D.FIRST.forEach { ch -> chip(ch.label, D.firstOn(avoid, ch)) { avoid = D.first(avoid, ch) } }
+            if (more) D.FIRST_MORE.forEach { t -> chip(otherLabel(t), t in avoid) { avoid = if (t in avoid) avoid - t else avoid + t } }
+            else chip("More", false) { more = true }
+        }
+        if (avoid.any { it.startsWith("allergy_") && it != "allergy_milk" && !(it == "allergy_egg" && "vegetarian" in avoid) })
+            Text(D.ALLERGY_NOTE, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
+        Button({ onDone(avoid) }, Modifier.padding(top = 14.dp).fillMaxWidth().heightIn(min = 54.dp)) {
+            Text(if (avoid.isEmpty()) "I eat everything" else "Show ideas", style = MaterialTheme.typography.titleMedium)
+        }
+    }
 }
 
 /** "Idea amount: sized to your day": each part with − and +, Fits your day or Your usual, one Add. */

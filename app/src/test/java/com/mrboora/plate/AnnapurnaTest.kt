@@ -25,6 +25,7 @@ import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.Mix
 import com.mrboora.plate.data.MixParser
 import com.mrboora.plate.data.Packs
+import com.mrboora.plate.data.Spelling
 import com.mrboora.plate.data.Templates
 import com.mrboora.plate.ui.screens.AddFoodScreen
 import com.mrboora.plate.ui.theme.Plate
@@ -57,7 +58,7 @@ class AnnapurnaTest {
     }
     private fun clear() {
         listOf("plate_annapurna", "plate_packs").forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit() }
-        Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.setCanada(app, true); Packs.seen()
+        Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.seen()
     }
     @Before fun start() {
         clear()
@@ -88,7 +89,7 @@ class AnnapurnaTest {
         assertEquals(wrong.take(5).joinToString("\n"), 0, wrong.size)
     }
 
-    private fun read(text: String, other: (String) -> List<FoodItem> = { emptyList() }) =
+    private fun read(text: String, other: suspend (String) -> List<FoodItem> = { emptyList() }) =
         runBlocking { AnnapurnaFoods.read(app, text, Packs.state.value.foods) { other(it) } }
 
     @Test fun amountsAreInTheFoodsOwnServing() {
@@ -167,13 +168,13 @@ class AnnapurnaTest {
         val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots", "review").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    private fun type(text: String, dark: Boolean = false) {
+    private fun type(text: String, dark: Boolean = false, search: suspend (String) -> List<FoodItem> = { Packs.search(it, abroad = true).foods }) {
         rule.setContent {
             PlateTheme(dark = dark) {
                 Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
                     AddFoodScreen(
                         Meal.LUNCH, "Today", emptyList(),
-                        { Packs.search(it, abroad = true).foods }, { Result.success(emptyList()) }, { Result.success(null) },
+                        search, { Result.success(emptyList()) }, { Result.success(null) },
                         { emptyList() }, { emptyList() }, { emptyList() }, { null }, { _, _, _ -> }, {}, {}, { f, g -> logged += f to g }, {},
                         mixIngredients = { foods }, parseMix = { MixParser.parse(it, foods, search = { q -> cnf.search(q, 1).firstOrNull() }) }, startQuery = text,
                     )
@@ -228,6 +229,45 @@ class AnnapurnaTest {
         type("pakoda"); waitFor("You picked this before"); shot("ann_7_picked")
         rule.onNodeWithText("Forget").performClick(); waitFor("asks you again"); shot("ann_7_forgotten")
         assertTrue(AnnapurnaFoods.picks(app).isEmpty())
+    }
+
+    /** The phone also has Burger King's menu: "burger" isn't its name (2.16.17 phone test). */
+    @Test fun burgerIsNotBurgerKing() {
+        val whopper = FoodItem("Whopper Burger", "Burger King", kcal100 = 250f, protein100 = 10f, carbs100 = 20f, fat100 = 14f)
+        type("burger", search = { listOf(whopper) + Packs.search(it, abroad = true).foods }); waitFor("Which burger?")
+        assertTrue(Spelling.namesChain(listOf("burger", "king"), "Burger King"))
+        assertTrue(Spelling.namesChain(listOf("whopper", "king"), "Burger King"))
+        assertTrue(!Spelling.namesChain(listOf("burger"), "Burger King"))
+    }
+
+    private val gourd = FoodItem("Gourd, white flowered (calabash gourd), raw", "", kcal100 = 14f, protein100 = .6f, carbs100 = 3f, fat100 = 0f)
+
+    /** Search finds raw gourd for "ghiya": that isn't the dish (2.16.17 phone test). */
+    @Test fun aPartOfTheNameIsNotTheDish() {
+        val find: suspend (String) -> List<FoodItem> = { q -> if ("ghiya" in q) listOf(gourd) else emptyList() }
+        assertEquals(Kind.MAKE, read("ghiya ke copte", find).lines.single().kind)
+        type("ghiya ke copte", search = find); waitFor("Close ones"); shot("ann_5_make_with_gourd")
+        assertEquals(0, count("Which ghiya"))
+    }
+
+    /** She doesn't wait for the other searches, however slow they are. */
+    @Test fun aLongLineIsReadBeforeTheSearches() {
+        type("2 bajre ki roti sarson ke saag ke sath ghee dala", search = { kotlinx.coroutines.awaitCancellation() })
+        waitFor("Matched by Annapurna"); assertEquals(0, count("roti meal"))
+    }
+
+    /** One food whose searches are still running: no guess and no "Not in Plate yet" meanwhile. */
+    @Test fun nothingIsSaidBeforeSheAnswers() {
+        type("roti", search = { kotlinx.coroutines.awaitCancellation() })
+        rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+        assertEquals(0, count("Not in Plate yet")); assertEquals(0, count("roti meal"))
+    }
+
+    @Test fun everydayFoodsHaveTheirVitamins() {
+        val foods = FoodCatalog.foods.associateBy { it.name }
+        listOf("Chicken curry", "Jeera rice", "Biryani, chicken", "Idli", "Dosa, plain", "Poha", "Mixed salad", "Chai with milk & sugar").forEach { n ->
+            assertTrue(n, foods.getValue(n).micros.isNotEmpty())
+        }
     }
 
     @Test fun plusOnAChoiceIsRemembered() {

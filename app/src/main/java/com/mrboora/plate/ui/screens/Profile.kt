@@ -128,7 +128,6 @@ fun ProfileScreen(
     packs: com.mrboora.plate.data.Packs.State = com.mrboora.plate.data.Packs.State(),
     onAddPlace: (String) -> Unit = {},
     onRemovePlace: (String) -> Unit = {},
-    onCanada: (Boolean) -> Unit = {},
     /** Foods I don't eat (premium); null hides its row. */
     avoid: Set<String>? = null,
     onAvoid: (Set<String>) -> Unit = {},
@@ -191,7 +190,7 @@ fun ProfileScreen(
         item {
             val rows = buildList {
                 add(Triple("Daily target", "%,d kcal".format(targets.kcal), Popup.TARGET))
-                add(Triple("Your foods", packs.summary, Popup.FOODS))
+                add(Triple("Your foods", packs.summary(country, extraCountry), Popup.FOODS))
                 if (avoid != null) {
                     add(Triple("Foods I don't eat", dontEatLine(avoid), Popup.AVOID))
                     add(Triple("How food is explained", com.mrboora.plate.data.Explain.level.value?.label ?: "Not picked", Popup.EXPLAIN))
@@ -257,9 +256,7 @@ fun ProfileScreen(
         }
         Popup.TARGET -> ProfileSheet("Daily target", close) { TargetBody(profile, targets, burnFactor, onUndoBurn, u, regular?.state?.levelName ?: profile.activity.label) }
         Popup.FOODS -> ProfileSheet("Your foods", close) {
-            CountryChoice(country, phoneCountry, extraCountry, packs.canada, onCountry, onExtraCountry)
-            Spacer(Modifier.height(18.dp))
-            YourFoodsChoices(packs, onAddPlace, onRemovePlace, onCanada, setOf(country, extraCountry))
+            YourFoodsChoices(packs, country, extraCountry, onExtraCountry, onAddPlace, onRemovePlace, phoneCountry, onCountry)
         }
         Popup.AVOID -> if (avoid != null) ProfileSheet("Foods I don't eat", close) { FoodsIDontEatChoices(avoid, onAvoid) }
         Popup.REGULAR -> if (regular != null) ProfileSheet("Your regular day", close) { RegularDayBody(regular) }
@@ -268,14 +265,17 @@ fun ProfileScreen(
         }
         Popup.SELFIES -> if (selfieSettings != null) ProfileSheet("Selfies", close) { selfieSettings() }
         Popup.UNITS -> ProfileSheet("Units", close) { UnitsChoices(u, onUnits) }
+        // Only what the four tiles don't already say (board ProfileTidy).
         Popup.NUMBERS -> ProfileSheet("Your numbers", close) {
-            val bmi = Nutrition.bmi(currentKg, profile.heightCm)
-            SheetLine("Weight now", u.weight(currentKg))
             SheetLine("Started at", u.weight(startKg))
-            SheetLine("Height", u.height(profile.heightCm))
-            SheetLine("BMI, ${Nutrition.bmiLabel(bmi).lowercase()}", "%.1f".format(bmi))
+            val since = currentKg - startKg
+            SheetLine("Since then", (if (since >= 0.05f) "+" else if (since <= -0.05f) "−" else "") + u.weight(abs(since)))
+            SheetLine("Goal weight", u.weight(profile.goalWeightKg))
             SheetLine("Age and sex", "${profile.age}, ${profile.sex.label.lowercase()}")
-            SheetLine("Water a day", u.volume(profile.waterGoalMl))
+            Text(
+                "To change a number, use Edit profile and goals at the bottom of Profile.",
+                Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted,
+            )
         }
         Popup.REQUESTS -> if (requests.isNotEmpty()) ProfileSheet("Food requests", close) {
             RequestsList(requests, requestFood, onLogRequest, onCheckRequests, onDeleteRequest, onResendRequest)
@@ -323,7 +323,8 @@ private fun GoalLine(profile: Profile, targets: Targets, u: Units.Prefs) {
 
 /** The goal ring's share and what's written in it: how far along, or the weight now when the goal is to stay. */
 internal fun goalRing(profile: Profile, startKg: Float, currentKg: Float, u: Units.Prefs): Pair<Float, String> {
-    if (profile.goal == Goal.MAINTAIN) return 1f to u.weight(currentKg).substringBefore(' ')
+    // Staying put has no share to fill, so the ring stays empty.
+    if (profile.goal == Goal.MAINTAIN) return 0f to u.weight(currentKg).substringBefore(' ')
     val share = goalProgress(profile.goal, startKg, currentKg, profile.goalWeightKg)
     return share to "${(share * 100).roundToInt()}%"
 }
@@ -497,46 +498,6 @@ private fun ExtraSwitch(title: String, says: String, on: Boolean, onChange: (Boo
     }
 }
 
-/**
- * The person's country, read from the phone, and one more that can be added (board FoodCountry).
- * One chosen by hand in an earlier version stays until they go back to the phone's.
- */
-@Composable
-private fun CountryChoice(country: String, phone: String, extra: String, canadaOn: Boolean, onCountry: (String) -> Unit, onExtra: (String) -> Unit) {
-    val c = Plate.colors
-    val name = com.mrboora.plate.data.Country::name
-    var picking by remember { mutableStateOf(false) }
-    // A place whose foods are already on isn't offered again.
-    val offered = com.mrboora.plate.data.Country.ADDABLE.filter { it != country && !(it == com.mrboora.plate.data.Country.CA && canadaOn) }
-    Column(Modifier.fillMaxWidth().animateContentSize()) {
-        Eyebrow("Your country")
-        Text(name(country), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
-        if (country == phone || phone.isEmpty()) Text(if (country.isNotEmpty()) "From your phone" else "Your phone doesn't say" + if (canadaOn) ", so Canada's foods are on" else "", style = MaterialTheme.typography.bodySmall, color = c.muted)
-        else Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("You chose this. Your phone says ${name(phone)}.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
-            TextButton({ onCountry(phone) }) { Text("Use phone") }
-        }
-        androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 12.dp), color = c.line)
-        if (extra.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Eyebrow("Also")
-                Text(name(extra), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleLarge)
-            }
-            TextButton({ onExtra(""); picking = false }) { Text("Remove") }
-        } else if (offered.isEmpty()) Unit
-        else if (!picking) TextButton({ picking = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("+ Add one more country") }
-        else {
-            Text("Add one more country", style = MaterialTheme.typography.titleMedium)
-            offered.forEach { code ->
-                Text(
-                    name(code), style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { picking = false; onExtra(code) }.padding(vertical = 14.dp),
-                )
-            }
-        }
-    }
-}
-
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun <T> UnitRow(label: String, options: List<T>, chosen: T, name: (T) -> String, onPick: (T) -> Unit) {
@@ -546,6 +507,8 @@ private fun <T> UnitRow(label: String, options: List<T>, chosen: T, name: (T) ->
             options.forEachIndexed { i, o ->
                 SegmentedButton(
                     chosen == o, { onPick(o) }, androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, options.size),
+                    border = com.mrboora.plate.ui.components.chosenRing(chosen == o)
+                        ?: androidx.compose.material3.SegmentedButtonDefaults.borderStroke(MaterialTheme.colorScheme.outline),
                     icon = {},
                 ) { Text(name(o), maxLines = 1) }
             }
@@ -621,7 +584,7 @@ private fun PenStroke(modifier: Modifier) {
 }
 
 /** The download page for Plate. */
-const val SITE_URL = "https://mrboora04.github.io/ICE3/"
+const val SITE_URL = "https://mrboora04.github.io/Plate/"
 
 /** Opens Android's share sheet with a short message and the download page. */
 private fun shareApp(context: android.content.Context) {

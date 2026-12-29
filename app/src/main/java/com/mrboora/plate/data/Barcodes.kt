@@ -1,6 +1,7 @@
 package com.mrboora.plate.data
 
 import android.content.Context
+import com.mrboora.plate.ui.screens.clean
 
 /**
  * Barcodes the person added themselves from the label ("Not found yet", Dec 15): the next scan
@@ -19,18 +20,22 @@ object Barcodes {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(n, foodKey).apply()
     }
 
-    /** Per-serving numbers off a label → Plate's per-100 g (or ml) food. Blank sugars = no data. */
-    fun fromLabel(name: String, brand: String, serving: Float, ml: Boolean, kcal: Float, protein: Float, carbs: Float, fat: Float, sugars: Float?, measure: Pair<String, Int>? = null): FoodItem {
-        val k = 100f / serving
+    /**
+     * A label's numbers, for [per] g or ml of it, → Plate's per-100 food. [per] is null when the label gives a
+     * serving no weight: then it's counted in servings. [also]: other nutrients by [Micro.key], for the same
+     * amount. [one]: what it's had in next time ("1 packet", 150 g), else its serving.
+     */
+    fun fromLabel(
+        name: String, brand: String, per: Float?, ml: Boolean, kcal: Float, protein: Float, carbs: Float, fat: Float, also: Map<String, Float> = emptyMap(), one: Pair<String, Float>? = null,
+    ): FoodItem {
+        val k = if (per == null) 1f else 100f / per
         return FoodItem(
             name = name.trim(), brand = brand.trim(),
             kcal100 = kcal * k, protein100 = protein * k, carbs100 = carbs * k, fat100 = fat * k,
-            // "How do you measure it?": the spoon, cup or piece becomes the serving; the per-100 numbers stay.
-            servingG = measure?.second?.toFloat() ?: serving,
-            servingLabel = measure?.first
-                ?: if (!ml && Portions.isSpice(name)) "${serving.toInt()} g" else "1 serving (${serving.toInt()} ${if (ml) "ml" else "g"})",
-            source = FoodItem.Source.CUSTOM, drink = ml, origin = "Label",
-            micros = sugars?.let { mapOf(Micro.SUGARS.key to it * k) } ?: emptyMap(),
+            servingG = if (per == null) 1f else one?.second ?: per,
+            servingLabel = if (per == null) "1 serving" else one?.first ?: "1 serving (${per.clean()} ${if (ml) "ml" else "g"})",
+            source = FoodItem.Source.CUSTOM, perItem = per == null, drink = ml, origin = "Label",
+            micros = also.mapValues { it.value * k },
         )
     }
 }

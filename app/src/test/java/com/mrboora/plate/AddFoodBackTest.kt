@@ -66,7 +66,7 @@ class AddFoodBackTest {
 
     @Test fun backArrowOutOfRestaurantsAndAChain() {
         open()
-        rule.onNodeWithText("Restaurants").performClick()
+        rule.onNodeWithText("Ate out").performClick()
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
         rule.onNodeWithContentDescription("Back").performClick()

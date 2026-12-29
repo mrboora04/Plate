@@ -76,10 +76,10 @@ import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PosterType
 import kotlin.math.roundToInt
 
-/** "I ate out" (board EatOut, Boora's OK Dec 25): where, what, and a likely number to add. */
+/** "Ate out" (board EatOut, Boora's OK Dec 25): where, what, and a likely number to add. [onMenus]: the chains' menus, when they're on. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun EatOutSheet(foods: List<PackFood>, meal: Meal, onDismiss: () -> Unit, onAskUs: (item: String, place: String) -> Unit, onAdd: (FoodItem) -> Unit) {
+internal fun EatOutSheet(foods: List<PackFood>, meal: Meal, onDismiss: () -> Unit, onAskUs: (item: String, place: String) -> Unit, onMenus: (() -> Unit)? = null, onAdd: (FoodItem) -> Unit) {
     val c = Plate.colors
     val context = LocalContext.current
     var place by remember { mutableStateOf(EatOut.Place.RESTAURANT) }
@@ -165,6 +165,7 @@ internal fun EatOutSheet(foods: List<PackFood>, meal: Meal, onDismiss: () -> Uni
                 } else Row(Modifier.padding(top = 12.dp, bottom = 16.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     EatOut.Place.entries.forEach { p -> Key(p.label, p == place, Role.RadioButton, Modifier.weight(if (p == EatOut.Place.RESTAURANT) 1.25f else if (p == EatOut.Place.STREET) 1.2f else 0.92f).fillMaxHeight(), side = 4) { place = p } }
                 }
+                if (onMenus != null) TextButton(onMenus, Modifier.padding(bottom = 6.dp).heightIn(min = 48.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) { Text("At a chain? See the menus") }
                 DishSearch(q, { q = it }, foods, menus, place, onAskUs) { put(it); q = "" }
                 if (big) { list(); foot() }
                 else {

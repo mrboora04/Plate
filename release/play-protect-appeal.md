@@ -14,7 +14,7 @@
 | APK SHA-256 | *the release APK's: `sha256sum release/Plate.apk`, and also `"sha256"` in `release/latest.json`* |
 | Signing certificate SHA-256 (API 28+) | `4ff4df10da1c05d1ac83506f80945ab28cee00c93daa142b1f8b52b32457c3a3` |
 | Download link | https://raw.githubusercontent.com/mrboora04/ICE3/main/release/Plate.apk |
-| Website | https://mrboora04.github.io/ICE3/ |
+| Website | https://mrboora04.github.io/Plate/ |
 | Source code | https://github.com/mrboora04/ICE3 (public) |
 
 ## Why the app was flagged, and why it's safe (paste as the explanation)

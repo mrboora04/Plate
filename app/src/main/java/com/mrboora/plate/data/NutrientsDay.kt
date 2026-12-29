@@ -237,7 +237,8 @@ object NutrientsDay {
 
     /**
      * The best of [foods] (the person's own, with their usual amount) for [m]: the one that adds
-     * the most, fits [kcalLeft], and keeps salt, sugar and saturated fat under a day's worth.
+     * the most, fits [kcalLeft], and doesn't take salt, sugar or saturated fat over a day's worth.
+     * Once one is over, only foods that add to it are left out (nutrition's audit, Dec 28).
      * Skips anything in [skip] (logged in the last few hours). Null when none fits.
      */
     fun tip(
@@ -250,7 +251,12 @@ object NutrientsDay {
                 val adds = Micro.forAmount(f, amount)
                 val kcal = f.kcalFor(Portions.weight(f, amount))
                 if (kcal > kcalLeft) return@mapNotNull null
-                val pushes = LIMITS.any { l -> (t.totals[l.key] ?: 0f) + (adds[l.key] ?: 0f) > g.target(l) }
+                val pushes = LIMITS.any { l ->
+                    val soFar = t.totals[l.key] ?: 0f
+                    val more = adds[l.key]
+                    // Under 1% of a day is nothing: a banana's 1 mg of sodium. Not listed counts as some.
+                    if (more == null) soFar > g.target(l) else more >= g.target(l) * 0.01f && soFar + more > g.target(l)
+                }
                 if (pushes) return@mapNotNull null
                 val p = g.pct(m, adds[m.key] ?: 0f)
                 if (p < 5) null else Tip(f, amount, amountLabel(f, amount), p, m)

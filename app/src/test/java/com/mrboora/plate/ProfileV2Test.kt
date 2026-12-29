@@ -165,25 +165,26 @@ class ProfileV2Test {
     @Test fun selfiesPopup() { show(listOf(today - 9, today)); openRow("Selfies"); rule.onNodeWithText("Compare two days").assertExists(); save("profile_v2_selfies") }
     @Test fun foodsPopup() {
         show(listOf(today)); openRow("Your foods")
-        rule.onNodeWithText("+ Add one more country").performClick(); settle()
-        rule.onNodeWithText("United States").assertExists()
+        rule.onNodeWithText("+ United States").assertExists()
         save("profile_v2_foods_pick")
-        rule.onNodeWithText("India").performClick(); settle()
-        rule.onNodeWithText("+ Haryana").assertExists()
+        rule.onNodeWithText("+ India").performClick(); settle()
+        rule.onNodeWithText("+ Haryana foods").assertExists()
+        rule.onNodeWithContentDescription("Remove India").assertExists()
         save("profile_v2_foods")
     }
-    /** No country from the phone: Canada's foods are on, so Canada isn't offered as one more. */
+    /** No country from the phone: Canada comes as the added one, and there's no country of one's own to show. */
     @Test fun foodsPopupWithoutACountry() {
         show(listOf(today), home = ""); openRow("Your foods")
-        rule.onNodeWithText("+ Add one more country").performClick(); settle()
-        assertEquals(1, rule.onAllNodesWithText("Canada").fetchSemanticsNodes().size) // The row behind the pop-up.
+        rule.onNodeWithText("+ Canada").assertExists()
         save("profile_v2_foods_no_country")
     }
     @Test fun ringWhenGaining() { show(listOf(today - 9, today), goal = Goal.GAIN); rule.onNodeWithText("100%").assertExists(); save("profile_v2_gain") }
     @Test fun ringWhenStaying() { show(listOf(today - 9, today), goal = Goal.MAINTAIN); rule.onNodeWithText("9.5 kg above it now").assertExists(); save("profile_v2_maintain") }
     @Test fun goalReached() { show(listOf(today - 9, today), dark = false, now = 99.5f); rule.onNodeWithText("100%").assertExists(); save("profile_v2_reached") }
     @Test fun unitsPopup() { show(listOf(today)); openRow("Units"); rule.onNodeWithText("Body weight").assertExists(); save("profile_v2_units") }
-    @Test fun numbersPopup() { show(listOf(today)); openRow("BMI"); rule.onNodeWithText("Started at").assertExists(); save("profile_v2_numbers") }
+    /** The old address answered 404 once the repository was renamed (Profile audit, Dec 28). */
+    @Test fun sharedLinkIsTheLiveSite() = assertEquals("https://mrboora04.github.io/Plate/", com.mrboora.plate.ui.screens.SITE_URL)
+    @Test fun numbersPopup() { show(listOf(today)); openRow("BMI"); rule.onNodeWithText("Since then").assertExists(); rule.onNodeWithText("Weight now").assertDoesNotExist(); save("profile_v2_numbers") }
     @Test fun moreAsksBeforeErasing() {
         show(listOf(today)); openRow("Share, tidy up or erase"); save("profile_v2_more")
         rule.onNodeWithText("Erase all data").performClick(); settle()

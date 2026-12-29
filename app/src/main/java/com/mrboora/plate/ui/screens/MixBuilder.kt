@@ -64,7 +64,7 @@ import kotlin.math.roundToInt
 /** Grams for the text fields: no thousands separator, because the field reads "1,5" as 1.5. */
 /** [g] for reading only: 1,745. The fields keep plain digits. */
 private fun shown(v: Float) = if (v < 1000f) g(v) else "%,d".format(v.roundToInt())
-private fun g(v: Float) = if (v < 10f) "%.1f".format(java.util.Locale.ROOT, v) else "${v.roundToInt()}"
+private fun g(v: Float) = if (v < 10f && v > 0f) "%.1f".format(java.util.Locale.ROOT, v) else "${v.roundToInt()}"
 
 /** One editable ingredient row's state. */
 private class MixRow(val label: String, food: FoodItem, grams: String, val said: String = "", reasoned: Boolean = false) {
@@ -90,6 +90,12 @@ val LocalFruitsHad = androidx.compose.runtime.staticCompositionLocalOf<suspend (
 val LocalHomes = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }
 
 /** The soft muted gold of a fruit had before: an edge and a faint glow, no fill. */
+/** How often each food is in what the person saved ([Mix.uses]). */
+val LocalIngredientUse = androidx.compose.runtime.staticCompositionLocalOf<suspend () -> Map<String, Int>> { { emptyMap() } }
+
+/** Chips on show before "N more" (board MakeBar). */
+private const val FIRST_CHIPS = 8
+
 internal val HadGold = androidx.compose.ui.graphics.Color(0xFFC69A55)
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -134,6 +140,10 @@ fun ShakeBuilder(
     var name by remember { mutableStateOf("") }
     var nameEdited by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var allChips by remember { mutableStateOf(false) }
+    var showMath by remember { mutableStateOf(false) }
+    /** ✕ with picks in it asks first. */
+    var leaving by remember { mutableStateOf(false) }
 
     // Start from what was typed; otherwise the way most shakes start, with one banana.
     var started by remember { mutableStateOf(false) }
@@ -187,6 +197,26 @@ fun ShakeBuilder(
         onSave(made, count.toFloat())
         if (n > 1) onCooked(made, n, count.toFloat())
     }
+    // What the page opened with: leaving it as it was loses nothing, unless the person typed it.
+    fun signature() = listOf(rows.joinToString { "${it.label} ${it.grams}" }, base, baseMl, "$glasses $slices $ate", size.label, crust.label, cupSize, if (nameEdited) name else "")
+    var opened by remember { mutableStateOf<List<String>?>(null) }
+    LaunchedEffect(foods != null, rows.isNotEmpty()) {
+        // Opened from a draft the rows are already in; a plain shake gets its banana first.
+        if (opened == null && foods != null && (draft != null || rows.isNotEmpty())) opened = signature()
+    }
+    fun close() {
+        val said = typed && draft?.items?.isNotEmpty() == true
+        if (rows.isNotEmpty() && (said || opened != null && signature() != opened)) leaving = true else onDismiss()
+    }
+    if (leaving) Pop({ leaving = false }) {
+        Text("Leave this dish?", style = PosterType.section)
+        Text(
+            "You picked ${rows.size} thing${if (rows.size > 1) "s" else ""}. ${if (rows.size > 1) "They" else "It"} won't be saved.",
+            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),
+        )
+        Button({ leaving = false }, Modifier.fillMaxWidth().height(52.dp)) { Text("Keep making it") }
+        androidx.compose.material3.OutlinedButton({ leaving = false; onDismiss() }, Modifier.fillMaxWidth().padding(top = 10.dp).height(52.dp)) { Text("Leave") }
+    }
     // Lines under "How I read it", corrected by tapping.
     val readLabels = remember { androidx.compose.runtime.mutableStateListOf(*(draft?.items?.map { it.label } ?: emptyList()).toTypedArray()) }
     var fixing by remember { mutableStateOf<Int?>(null) }
@@ -219,10 +249,8 @@ fun ShakeBuilder(
     }
 
     val content = @Composable {
-        Column(
-            Modifier.fillMaxSize().background(c.ground).statusBarsPadding().navigationBarsPadding().imePadding()
-                .verticalScroll(rememberScrollState()).padding(16.dp),
-        ) {
+        Column(Modifier.fillMaxSize().background(c.ground).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Takes the first focus, so the page opens at its top and not down at the search field.
                 Column(Modifier.weight(1f).focusTarget()) {
@@ -233,7 +261,7 @@ fun ShakeBuilder(
                         style = MaterialTheme.typography.bodySmall, color = c.muted,
                     )
                 }
-                IconButton(onDismiss) { Icon(Icons.Rounded.Close, "Close") }
+                IconButton(::close) { Icon(Icons.Rounded.Close, "Close") }
             }
             Spacer(Modifier.height(12.dp))
             // How the typed text was read, step by step, so it can be checked.
@@ -345,12 +373,23 @@ fun ShakeBuilder(
                     Spacer(Modifier.height(10.dp))
                 }
                 val fruitsHad = LocalFruitsHad.current
-                val had = produceState(emptySet<String>()) { value = if (dishMode || tpl != null) emptySet() else fruitsHad() }.value
+                val ingredientUse = LocalIngredientUse.current
+                val use = produceState(emptyMap<String, Int>()) { value = ingredientUse() }.value
+                val homeDish = tpl?.id == com.mrboora.plate.data.Templates.DISH.id
+                val shakeHad = produceState(emptySet<String>()) { value = if (dishMode || tpl != null) emptySet() else fruitsHad() }.value
+                // A home-cooked dish's chips had before get the same gold edge as a shake's fruit.
+                val had = if (homeDish) tpl!!.chips.filter { (use[it.second] ?: 0) > 0 }.map { it.first }.toSet() else shakeHad
                 Eyebrow(if (dishMode) "Toppings" else if (tpl != null) "1 · What's in it" else "1 · Fruit and extras")
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (if (dishMode) Mix.TOPPINGS else tpl?.chips ?: fruitChips).forEach { (label, key) ->
-                        val food = foods[key] ?: return@forEach
+                    val chips = Mix.mostUsed(
+                        (if (dishMode) Mix.TOPPINGS else tpl?.chips ?: fruitChips).filter { it.second in foods }, use, had, dish = homeDish,
+                    )
+                    // The eight used most, and whatever is picked.
+                    val first = chips.take(FIRST_CHIPS)
+                    val shownChips = if (allChips) chips else first + chips.drop(FIRST_CHIPS).filter { (label, _) -> rows.any { it.label == label } }
+                    shownChips.forEach { (label, key) ->
+                        val food = foods.getValue(key)
                         val on = rows.any { it.label == label }
                         FilterChip(on, {
                             if (on) rows.removeAll { it.label == label }
@@ -377,6 +416,10 @@ fun ShakeBuilder(
                                 )
                             })
                     }
+                    if (chips.size > shownChips.size || allChips && chips.size > FIRST_CHIPS) androidx.compose.material3.AssistChip(
+                        { allChips = !allChips },
+                        { Text(if (allChips) "Fewer" else "${chips.size - shownChips.size} more", color = c.accent) },
+                    )
                 }
                 if (had.isNotEmpty()) Text(
                     "A gold edge means you have had it before.",
@@ -477,27 +520,10 @@ fun ShakeBuilder(
             }
             Spacer(Modifier.height(12.dp))
 
-            // 3. The math, shown.
+            // How much it makes; the sums wait behind "See the math".
             PlateCard(padding = 14.dp) {
-                Eyebrow("3 · The math")
+                Eyebrow(if (dishMode) "How much it makes" else "${if (tpl == null || tpl.hasBase) 3 else 2} · How much it makes")
                 Spacer(Modifier.height(6.dp))
-                val num = PosterType.number.copy(fontSize = 20.sp, lineHeight = 20.sp)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    parts.forEach { p ->
-                        MenuLine(
-                            // The chip's own name ("Sugar"), not Health Canada's ("Sweets, sugars, granulated").
-                            (if (p.food.name in Mix.CRUST_FOODS) "Pizza"
-                            else rows.firstOrNull { it.food === p.food }?.label ?: if (p.food === baseFood) base else p.food.name.substringBefore(',')) +
-                                " ${shown(p.grams)} g × ${p.food.kcal100.roundToInt()}/100 g",
-                            "%,d".format(p.kcal.roundToInt()), unit = "KCAL", nameStyle = MaterialTheme.typography.bodyMedium, numberStyle = num,
-                        )
-                    }
-                    MenuLine("Whole batch, ${shown(t.grams)} g", "%,d".format(t.kcal.roundToInt()), unit = "KCAL", numberStyle = num)
-                }
-                if (rows.any { it.food.name == Mix.MIXED_BERRIES }) {
-                    Text("Mixed berries = equal parts blueberry, raspberry and strawberry.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 6.dp))
-                }
-                Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (dishMode) {
                         Text("Cut into", style = MaterialTheme.typography.titleSmall)
@@ -508,44 +534,63 @@ fun ShakeBuilder(
                         (1..3).forEach { k -> FilterChip(glasses == k, { glasses = k }, label = { Text("$k ${if (k > 1) plural(one) else one}") }) }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                MenuLine("≈ One $one", "%,d".format((t.kcal / n).roundToInt()), unit = "KCAL", numberStyle = PosterType.number, numberColor = c.accent)
+                if (dishMode) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    Text("I ate", style = MaterialTheme.typography.titleSmall)
+                    Stepper(ate.coerceAtMost(slices), 1..slices) { ate = it }
+                    Text("slice${if (ate > 1) "s" else ""} of $slices", style = MaterialTheme.typography.titleSmall)
+                }
                 Text(
-                    "P ${(t.protein / n).roundToInt()} g · C ${(t.carbs / n).roundToInt()} g · F ${(t.fat / n).roundToInt()} g · ≈ homemade, no official label",
-                    style = MaterialTheme.typography.bodySmall, color = c.muted,
+                    "≈ One $one: P ${(t.protein / n).roundToInt()} g · C ${(t.carbs / n).roundToInt()} g · F ${(t.fat / n).roundToInt()} g · homemade, no official label",
+                    style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 10.dp),
                 )
+                TextButton({ showMath = !showMath }, contentPadding = PaddingValues(0.dp)) { Text(if (showMath) "Hide the math" else "See the math") }
+                if (showMath) {
+                    val num = PosterType.number.copy(fontSize = 20.sp, lineHeight = 20.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        parts.forEach { p ->
+                            MenuLine(
+                                // The chip's own name ("Sugar"), not Health Canada's ("Sweets, sugars, granulated").
+                                (if (p.food.name in Mix.CRUST_FOODS) "Pizza"
+                                else rows.firstOrNull { it.food === p.food }?.label ?: if (p.food === baseFood) base else p.food.name.substringBefore(',')) +
+                                    " ${shown(p.grams)} g × ${p.food.kcal100.roundToInt()}/100 g",
+                                "%,d".format(p.kcal.roundToInt()), unit = "KCAL", nameStyle = MaterialTheme.typography.bodyMedium, numberStyle = num,
+                            )
+                        }
+                        MenuLine("Whole batch, ${shown(t.grams)} g", "%,d".format(t.kcal.roundToInt()), unit = "KCAL", numberStyle = num)
+                    }
+                    if (rows.any { it.food.name == Mix.MIXED_BERRIES }) {
+                        Text("Mixed berries = equal parts blueberry, raspberry and strawberry.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 6.dp))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
             }
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 shownName, { name = it; nameEdited = true }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(12.dp))
-            if (dishMode) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                    Text("I ate", style = MaterialTheme.typography.titleSmall)
-                    Stepper(ate.coerceAtMost(slices), 1..slices) { ate = it }
-                    Text("slice${if (ate > 1) "s" else ""} of $slices", style = MaterialTheme.typography.titleSmall)
-                }
-            }
-            Button(
-                ::save,
-                enabled = canSave,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) {
-                Text(
-                    if (dishMode) "Save and add $ate slice${if (ate > 1) "s" else ""} · ≈ %,d kcal".format((t.kcal / n * ate).roundToInt())
-                    else "Save and add 1 $one · ≈ " + "%,d kcal".format((t.kcal / n).roundToInt()),
-                )
-            }
             Text(
                 "It's saved in your foods, so next time it's one tap. The grams are only for building it; you log it by the $one.",
                 style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 8.dp),
             )
             Spacer(Modifier.height(24.dp))
         }
+        // The calories and Save, always in reach (board MakeBar).
+        HorizontalDivider(color = c.line)
+        Row(
+            Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            val eaten = if (dishMode) ate.coerceAtMost(slices) else 1
+            Column {
+                Text("≈%,d KCAL".format((t.kcal / n * eaten).roundToInt()), style = PosterType.number.copy(fontSize = 26.sp, lineHeight = 28.sp))
+                Text("$eaten ${if (eaten > 1) plural(one) else one}, ${shown(t.grams / n * eaten)} g", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            Button(::save, enabled = canSave, modifier = Modifier.weight(1f).height(52.dp)) { Text(if (rows.isEmpty()) "Pick what's in it" else "Save and add") }
+        }
+        }
     }
     if (preview != null) content()
-    else com.mrboora.plate.ui.components.FullScreenDialog(onDismiss) { content() }
+    else com.mrboora.plate.ui.components.FullScreenDialog(::close) { content() }
 }
 
 /** − n + for small whole numbers. */

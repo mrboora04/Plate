@@ -111,6 +111,7 @@ import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.data.volumeNumber
 import com.mrboora.plate.data.volume
 import com.mrboora.plate.data.mlFrom
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -132,6 +133,9 @@ val LocalMilkKinds = androidx.compose.runtime.compositionLocalOf<(suspend (FoodI
 
 /** Keys of recently logged foods, for the "you had it last time" dot on beer rows. */
 val LocalRecentKeys = androidx.compose.runtime.compositionLocalOf<Set<String>> { emptySet() }
+
+/** The amount each food is offered at; null when nothing is known of what was had. */
+internal val LocalUsual = androidx.compose.runtime.compositionLocalOf<com.mrboora.plate.data.UsualAmount?> { null }
 
 val LocalHomemade = androidx.compose.runtime.compositionLocalOf<(suspend (FoodItem) -> com.mrboora.plate.data.HomemadeHelp)?> { null }
 
@@ -191,13 +195,22 @@ fun AddFoodScreen(
     onCreateFromLabel: ((FoodItem, String) -> Unit)? = null,
     /** The day's goals, for the bars on a home meal. */
     targets: com.mrboora.plate.data.Targets? = null,
+    /** Why [meal] was picked, and picking another: everything added here follows it (board MealTop). */
+    mealWhy: String = "",
+    onMeal: (Meal) -> Unit = {},
+    /** The amounts this person has had their foods in, for a meal. */
+    usualAmounts: (suspend (Meal) -> com.mrboora.plate.data.UsualAmount)? = null,
 ) {
+    val none = remember(meal) { com.mrboora.plate.data.UsualAmount(emptyList(), meal) }
+    val usual = produceState(none, meal) { value = usualAmounts?.invoke(meal) ?: none }.value
     androidx.compose.runtime.CompositionLocalProvider(
         LocalCountry provides country,
         LocalDayGoals provides targets,
         LocalIdeas provides ideaHooks,
         LocalAddFlow provides flow,
         LocalLastAmount provides lastAmount,
+        LocalUsual provides usual,
+        LocalTopMeal provides MealPick(meal, mealWhy, onMeal),
         LocalRebuild provides remember(searchIngredients, onCreate) { Rebuild(searchIngredients, onCreate) },
         LocalMilkKinds provides milkKinds,
         LocalLabelSave provides onCreateFromLabel,
@@ -319,9 +332,8 @@ private fun AddFoodBody(
     val flow = LocalAddFlow.current
     fun landed(since: Long) { if (flow != null) flow.landed(since) else onBack() }
     /** Added with + on this visit: food key to when. Those rows say "Added to lunch". */
-    val plussed = remember { androidx.compose.runtime.mutableStateMapOf<String, Long>() }
-    /** A meal picked on the amount screen; null uses the one that fits the time. */
-    var mealPicked by rememberSaveable { mutableStateOf<Meal?>(null) }
+    val plussed = remember { androidx.compose.runtime.mutableStateMapOf<String, Plussed>() }
+    val usual = LocalUsual.current
     /** Every own food, not just the usual few. */
     var showAll by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
@@ -389,34 +401,38 @@ private fun AddFoodBody(
     var pickedAmount by remember { mutableStateOf<Float?>(null) }
     var showBarcode by remember { mutableStateOf(false) }
     var showCreate by remember { mutableStateOf(false) }
-    /** "Type it instead": the label pop-up opens on its numbers, without the camera. */
-    var labelTyped by remember { mutableStateOf(false) }
-    // The barcode that wasn't found: Create opens the label form with it.
+    /** The packet camera and what follows it (board OneScan); null when closed. */
+    var packet by remember { mutableStateOf<PacketStart?>(null) }
+    var looking by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // The barcode that wasn't found: its label is saved with it.
     var unknownCode by remember { mutableStateOf<String?>(null) }
     var suggestion by remember { mutableStateOf<String?>(null) }
     var showRequest by remember { mutableStateOf(false) }
-    var scanMsg by remember { mutableStateOf<String?>(null) } // "loading" while looking up a scanned code
+    var scanMsg by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val takeDish = LocalTakeDish.current
-    fun lookupScanned(code: String) {
-        if (com.mrboora.plate.data.DishShare.isCode(code)) { scanMsg = null; takeDish(code); return }
-        scanMsg = "loading"
-        scope.launch {
+    /** [unknown]: the camera is still open, so it turns to the label; else it opens on it. */
+    fun lookupScanned(code: String, unknown: () -> Unit = { packet = PacketStart(CameraOn.LABEL) }) {
+        if (com.mrboora.plate.data.DishShare.isCode(code)) { packet = null; takeDish(code); return }
+        scanMsg = null; unknownCode = null
+        looking = scope.launch {
             lookupBarcode(code).fold(
                 onSuccess = { found ->
-                    if (found != null) { scanMsg = null; picked = found }
-                    else { unknownCode = code; scanMsg = notFound(code) }
+                    if (found != null) { packet = null; pickedFrom = null; picked = found }
+                    else { unknownCode = code; scanMsg = notFound(code); unknown() }
                 },
-                onFailure = { unknownCode = code; scanMsg = OFFLINE },
+                onFailure = { if (it is kotlinx.coroutines.CancellationException) throw it; packet = null; unknownCode = code; scanMsg = OFFLINE },
             )
+            looking = null
         }
     }
 
-    var showCamera by remember { mutableStateOf(false) }
-    fun scan() { showCamera = true }
-    // Backed out of the camera (often because it wouldn't read): offer typing next.
-    fun closedCamera() { showCamera = false; unknownCode = null; scanMsg = "Camera couldn't read it? Type the 12 or 13 digits printed under the bars." }
+    fun open(on: CameraOn) { scanMsg = null; unknownCode = null; packet = PacketStart(on) }
+    fun scan() = open(CameraOn.BARCODE)
+    fun label() = open(CameraOn.LABEL)
+    /** Closed on purpose: back to where it was. A new barcode keeps its card, so it isn't lost by a stray tap. */
+    fun closePacket() { looking?.cancel(); looking = null; packet = null }
 
     /** Google's scanner needs no camera permission, so it stands in when Plate's own camera can't open; after it, typing the number. */
     fun googleScan() {
@@ -431,9 +447,8 @@ private fun AddFoodBody(
             .enableAutoZoom()
             .build()
         com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(context, options).startScan()
-            .addOnSuccessListener { barcode -> barcode.rawValue?.let(::lookupScanned) }
+            .addOnSuccessListener { barcode -> barcode.rawValue?.let { lookupScanned(it) } }
             .addOnFailureListener { showBarcode = true }
-            .addOnCanceledListener { closedCamera() }
     }
 
     // Browsing: a shelf title ("Drinks", "Restaurants") and, for restaurants, a chain.
@@ -444,7 +459,7 @@ private fun AddFoodBody(
     val browsing = shelf != null
 
     // Leaving after + on some rows: Today shows them lit, the same as after an amount screen.
-    fun leave() { val since = plussed.values.minOrNull(); if (since != null) landed(since) else onBack() }
+    fun leave() { val since = plussed.values.minOfOrNull { it.since }; if (since != null) landed(since) else onBack() }
     BackHandler(enabled = !browsing && plussed.isNotEmpty()) { leave() }
     BackHandler(enabled = browsing) {
         if (chain != null) chain = null else shelf = null
@@ -480,6 +495,8 @@ private fun AddFoodBody(
     var forgets by remember { mutableStateOf(0) }
     /** What Annapurna read from the search, with India's foods on the phone. */
     var annapurna by remember { mutableStateOf<com.mrboora.plate.data.AnnapurnaFoods.Reading?>(null) }
+    /** The words she has answered, also when she had nothing to say. */
+    var herAnswerTo by remember { mutableStateOf<String?>(null) }
     /** "None of these": the ways to add it show under her foods. */
     var noneOfThese by remember { mutableStateOf(false) }
     /** Words whose remembered pick was just forgotten. */
@@ -493,9 +510,19 @@ private fun AddFoodBody(
         forgets++
     }
     // A pack that arrives while a word is typed is searched straight away.
-    LaunchedEffect(query, browsing, packs.foods, packs.canada, forgets) {
+    LaunchedEffect(query, browsing, packs.foods, packs.canada, packs.us, forgets) {
         if (browsing) return@LaunchedEffect
         delay(150)
+        // Her reading runs beside the searches, not after them (2.16.17 test: a long line took seconds).
+        suspend fun show(read: com.mrboora.plate.data.AnnapurnaFoods.Reading?) {
+            if (annapurna?.query != query) { noneOfThese = false; forgotten = null }
+            makeWith = if (read?.missing == true) homeDraft(query)?.items?.firstOrNull { it.said.isNotBlank() }?.said?.lowercase() else null
+            annapurna = read
+            herAnswerTo = query
+        }
+        val hers = async { com.mrboora.plate.data.AnnapurnaFoods.read(context, query, packs.foods, searchLocal) }
+        // Several foods in one line: only she reads those, so they don't wait for the searches.
+        launch { hers.await().takeIf { it.lines.size > 1 }?.let { show(it) } }
         mine = if (query.isBlank()) emptyList() else searchMine(query)
         local = searchLocal(query)
         // "peanut butter two spoon": search the food words too, not just the whole sentence.
@@ -519,6 +546,19 @@ private fun AddFoodBody(
         local = local.filter { it.key !in mineKeys }
         online = emptyList()
         onlineState = null
+        val read = hers.await()
+        // The everyday food with that very name, or milk outside India, stays first: "banana" is Banana.
+        val everyday = local.firstOrNull()?.takeIf { it.brand.isBlank() && it.origin != com.mrboora.plate.data.Sources.PACK }?.let {
+            com.mrboora.plate.data.Packs.plain(it.name) == com.mrboora.plate.data.Packs.plain(query) || com.mrboora.plate.data.MilkKinds.isMilk(it)
+        } == true
+        // Not found in the packs but found by normal search: the list below already has it. A dish the
+        // list has only a part of ("ghiya ke copte" found raw gourd) can still be made.
+        val listed = read.lines.size == 1 && local.isNotEmpty() && when (read.lines[0].kind) {
+            com.mrboora.plate.data.AnnapurnaFoods.Kind.OTHER, com.mrboora.plate.data.AnnapurnaFoods.Kind.REQUEST -> true
+            com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE -> isTemplate || com.mrboora.plate.data.Spelling.foundAll(query, local.map { "${it.brand} ${it.name}" })
+            else -> false
+        }
+        if (read.lines.size < 2) show(read.takeIf { it.lines.isNotEmpty() && !listed && !everyday })
         // A description of a homemade mix isn't a typo: don't "correct" it.
         // Not when a result already has the words, even typed a little wrong (2.16.8 test: "mong dal"
         // found Moong Dal and still asked "Did you mean long dal?").
@@ -529,24 +569,18 @@ private fun AddFoodBody(
             ?.takeUnless { query.trim().lowercase().startsWith(it.trim().lowercase()) }
             // Only a suggestion that finds something ("kachri chutney" offered "kashi chunky", which found nothing).
             ?.takeIf { searchLocal(it).isNotEmpty() || searchMine(it).isNotEmpty() } else null
-        if (annapurna?.query != query) { noneOfThese = false; forgotten = null }
-        val read = com.mrboora.plate.data.AnnapurnaFoods.read(context, query, packs.foods, searchLocal)
-        // The everyday food with that very name, or milk outside India, stays first: "banana" is Banana.
-        val everyday = local.firstOrNull()?.takeIf { it.brand.isBlank() && it.origin != com.mrboora.plate.data.Sources.PACK }?.let {
-            com.mrboora.plate.data.Packs.plain(it.name) == com.mrboora.plate.data.Packs.plain(query) || com.mrboora.plate.data.MilkKinds.isMilk(it)
-        } == true
-        // Not found in the packs but found by normal search: the list below already has it.
-        val listed = read.lines.size == 1 && local.isNotEmpty() && (read.missing || read.lines[0].kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.OTHER)
-        makeWith = if (read.missing) homeDraft(query)?.items?.firstOrNull { it.said.isNotBlank() }?.said?.lowercase() else null
-        annapurna = read.takeIf { it.lines.isNotEmpty() && !listed && !(everyday && it.lines.size == 1) }
     }
 
     // Read here and handed to the list: read only inside it, a reading that came last was sometimes
     // not drawn until the next letter (a test caught it one time in several).
     val readNow = annapurna
+    val indiaOn = remember(packs.foods) { com.mrboora.plate.data.AnnapurnaFoods.ready(packs.foods) }
+    // Until she has answered, no guess at what it could be and no "Not in Plate yet".
+    val waiting = indiaOn && query.isNotBlank() && herAnswerTo != query
 
     // Rows hold ::quickAdd, which can outlive the meal it was made with.
     val mealNow by androidx.compose.runtime.rememberUpdatedState(meal)
+    val usualNow by androidx.compose.runtime.rememberUpdatedState(usual)
     /** Logs the usual serving straight away: one item, or the food's serving size in grams. */
     fun quickAdd(food: FoodItem, amount: Float) {
         val since = System.currentTimeMillis()
@@ -554,12 +588,14 @@ private fun AddFoodBody(
         when {
             flow == null -> { onAdd(food, amount); onBack() }
             // Its ✓ again: take back the one just added.
-            before != null -> flow.takeBack(food, before)
-            else -> { flow.add(food, amount, mealNow); plussed[food.key] = since }
+            before != null -> flow.takeBack(food, before.since)
+            else -> { flow.add(food, amount, mealNow); plussed[food.key] = Plussed(since, mealNow, amount) }
         }
     }
-    /** Exactly what the row shows: a tablespoon of peanut butter, one roti, 100 g of cake. */
-    fun quickAdd(food: FoodItem) = quickAdd(food, Portions.usual(food).second)
+    /** Exactly what the row shows: your usual amount, else a tablespoon of peanut butter, one roti, 100 g of cake. */
+    fun quickAdd(food: FoodItem) = quickAdd(food, usualNow?.of(food)?.amount ?: Portions.usual(food).second)
+    /** Opens a food on the amount its row shows. */
+    fun openAt(food: FoodItem, from: String) { pickedFrom = from; pickedAmount = usualNow?.of(food)?.amount; picked = food }
 
     /** Opens a builder with its usual recipe ("chai", "roti"). */
     fun openBuilder(word: String) { scope.launch { chipDraft = parseMix(word); typedDraft = false; useDraft = true; showShake = true } }
@@ -580,7 +616,7 @@ private fun AddFoodBody(
     val annapurnaActions = AnnapurnaActions(
         onOpen = { line, row ->
             pickedFrom = if (line.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.SURE) null else ANN + line.typed
-            pickedAmount = row.amount.takeIf { row.food.origin == com.mrboora.plate.data.Sources.PACK && it != row.food.servingG }
+            pickedAmount = row.amount.takeIf { row.had || row.food.origin == com.mrboora.plate.data.Sources.PACK && it != row.food.servingG }
             picked = row.food
         },
         onPlus = { line, row ->
@@ -641,16 +677,16 @@ private fun AddFoodBody(
     CompositionLocalProvider(LocalShared provides SharedScopes(this@SharedTransitionLayout, this@AnimatedContent)) {
     if (open != null && !isBeerSheet(open) && (com.mrboora.plate.data.Packs.find(open.key) == null || com.mrboora.plate.data.MilkKinds.isMilk(open))) {
         FoodPage(
-            open, pickedFrom, onBack = { picked = null; pickedAmount = null; mealPicked = null },
+            open, pickedFrom, onBack = { picked = null; pickedAmount = null },
             // Only dishes have parts to change (Dec 10 words).
             onChange = if (com.mrboora.plate.data.YourWay.dishOf(open, dishes) != null) ({ changing = YourWayDraft.of(open, dishes) }) else null,
         ) {
-            CompositionLocalProvider(LocalMealPick provides if (flow == null) null else MealPick(mealPicked ?: meal, mealPicked != null) { mealPicked = it }) {
+            CompositionLocalProvider(LocalMealPick provides LocalTopMeal.current.takeIf { flow != null }) {
                 AmountSheet(open, initial = pickedAmount, onDismiss = { picked = null; pickedAmount = null }, foodTypes = foodTypes, inline = true, meal = meal) { chosen, grams ->
                     val since = System.currentTimeMillis()
                     if (flow != null) {
                         // The page stays up while Today slides in; a second tap must not add it twice.
-                        if (!leaving) { leaving = true; learnPicked(); flow.add(chosen, grams, mealPicked ?: meal); landed(since) }
+                        if (!leaving) { leaving = true; learnPicked(); flow.add(chosen, grams, meal); landed(since) }
                     } else {
                         learnPicked()
                         onAdd(chosen, grams)
@@ -680,6 +716,7 @@ private fun AddFoodBody(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
                     }
                 },
+                actions = { LocalTopMeal.current?.let { MealButton(it, Modifier.padding(end = 12.dp)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = c.ground),
             )
         },
@@ -701,7 +738,7 @@ private fun AddFoodBody(
                 }
             }
         }
-        CompositionLocalProvider(LocalAddedRows provides AddedRows(meal, plussed)) {
+        CompositionLocalProvider(LocalAddedRows provides plussed) {
         val ideas = rememberLoadedIdeas(meal)
         LazyColumn(
             Modifier.fillMaxSize().padding(pad).imePadding().nestedScroll(hideOnScroll),
@@ -729,7 +766,7 @@ private fun AddFoodBody(
 
             if (!browsing && packs.line != null) item(key = "packs") { PackLine(packs, pill = false, Modifier.padding(horizontal = 4.dp)) }
 
-            scanMsg?.let { msg ->
+            (scanMsg ?: "loading".takeIf { looking != null && packet == null })?.let { msg ->
                 item {
                     if (msg == "loading") {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -739,9 +776,9 @@ private fun AddFoodBody(
                         }
                     } else {
                         ScanFailedCard(
-                            msg, unknownCode,
-                            onLabel = { if (unknownCode == null) scanMsg = null; labelTyped = true; showCreate = true },
-                            onScan = { labelTyped = false; showCreate = true },
+                            msg, unknownCode.orEmpty(),
+                            onLabel = { packet = PacketStart(CameraOn.LABEL, typing = true) },
+                            onScan = { packet = PacketStart(CameraOn.LABEL) },
                             onNumber = { scanMsg = null; showBarcode = true },
                             onRequest = { scanMsg = null; showRequest = true },
                             onDismiss = { scanMsg = null; unknownCode = null },
@@ -757,7 +794,7 @@ private fun AddFoodBody(
                 if (s?.restaurants == true && chain == null) {
                     item {
                         Text(
-                            if (!packs.canada) "Restaurant menus are off. Turn on Canada under Your foods in Profile." else "Canadian menus come from each chain's official nutrition information. Estimated menus are for restaurants that publish none: numbers are estimated from the dish and serving size. US menus use USDA data for US recipes. Missing a place? Request it.",
+                            if (!packs.canada && !packs.us) "Restaurant menus are off. Add Canada or the United States under Your foods in Profile." else "Canadian menus come from each chain's official nutrition information. Estimated menus are for restaurants that publish none: numbers are estimated from the dish and serving size. US menus use USDA data for US recipes. Missing a place? Request it.",
                             style = MaterialTheme.typography.bodySmall, color = c.muted,
                         )
                     }
@@ -785,7 +822,7 @@ private fun AddFoodBody(
                 } else {
                     val shown = shelfItems.filter(::matches)
                     item { Eyebrow("${shown.size} items") }
-                    items(shown, key = { "s" + it.key }) { FoodRow(it, "s" + it.key, { pickedFrom = "s" + it.key; picked = it }, null, ::quickAdd) }
+                    items(shown, key = { "s" + it.key }) { FoodRow(it, "s" + it.key, { openAt(it, "s" + it.key) }, null, ::quickAdd) }
                 }
             } else if (query.isBlank()) {
                 // Board AddHome: your own foods in one list, then four plain tiles for everything else.
@@ -800,7 +837,7 @@ private fun AddFoodBody(
                             shown.forEachIndexed { i, r ->
                                 YoursRow(
                                     r, "r" + r.food.key,
-                                    onClick = { pickedFrom = "r" + r.food.key; pickedAmount = r.amount.takeIf { a -> !com.mrboora.plate.data.HomemadeAmount.isHomemade(r.food) && a != Portions.usual(r.food).second }; picked = r.food },
+                                    onClick = { pickedFrom = "r" + r.food.key; pickedAmount = r.amount.takeIf { a -> usual?.of(r.food) != null || !com.mrboora.plate.data.HomemadeAmount.isHomemade(r.food) && a != Portions.usual(r.food).second }; picked = r.food },
                                     onPlus = { quickAdd(r.food, r.amount) },
                                 )
                                 if (i < shown.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = c.line)
@@ -816,16 +853,16 @@ private fun AddFoodBody(
                     val names = produceState(emptyList<String>()) { value = restaurantChains().filter { it.canadian }.sortedByDescending { it.items }.take(2).map { it.name } }.value
                     Text("Add something new", style = MaterialTheme.typography.titleSmall, color = c.muted, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // India has no menus to look up, so eating out has its own way in (board EatOut).
-                        if (packs.foods.isNotEmpty()) Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-                            WayTile("I ate out", "Restaurant, dhaba, street food, sweets", Modifier.weight(1f)) { eatOut = true }
+                        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            WayTile("Make it yourself", "Homemade, chai, roti…", Modifier.weight(1f), R.drawable.way_home) { showMake = true }
+                            // India has no menus to look up, so there eating out is by dish, with the menus one tap further.
+                            WayTile(
+                                "Ate out", if (packs.foods.isNotEmpty()) "Restaurant, dhaba, sweets" else if (names.isEmpty()) "Menus by chain" else names.joinToString(", ") + "…",
+                                Modifier.weight(1f), R.drawable.way_restaurants,
+                            ) { if (packs.foods.isNotEmpty()) eatOut = true else { shelf = "Restaurants"; chain = null } }
                         }
                         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            WayTile("Make it yourself", "Homemade, chai, roti, shake…", Modifier.weight(1f), R.drawable.way_home) { showMake = true }
-                            WayTile("Restaurants", if (names.isEmpty()) "Menus by chain" else names.joinToString(", ") + "…", Modifier.weight(1f), R.drawable.way_restaurants) { shelf = "Restaurants"; chain = null }
-                        }
-                        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            WayTile("Scan a barcode", "Packaged food", Modifier.weight(1f), R.drawable.way_scan, ::scan)
+                            WayTile("Packaged food", "Barcode or label", Modifier.weight(1f), R.drawable.way_scan, ::scan)
                             WayTile("Browse foods", "Drinks, snacks, dishes…", Modifier.weight(1f), R.drawable.way_browse) { showGroups = true }
                         }
                     }
@@ -843,7 +880,7 @@ private fun AddFoodBody(
                 val queryWords = com.mrboora.plate.data.Spelling.words(query)
                 val menuHit = from != null || local.any {
                     it.brand.isNotBlank() && it.source == FoodItem.Source.BUILT_IN && queryWords.isNotEmpty() &&
-                        com.mrboora.plate.data.Spelling.words(it.brand).any { b -> b in queryWords } &&
+                        com.mrboora.plate.data.Spelling.namesChain(queryWords, it.brand) &&
                         com.mrboora.plate.data.MyFoods.score(query, it.name, it.brand) >= queryWords.size
                 }
                 val reading = read?.takeIf {
@@ -859,10 +896,10 @@ private fun AddFoodBody(
                 val (mineTop, mineAfter) = mine.partition { com.mrboora.plate.data.MyFoods.leads(query, it.name) || local.isEmpty() }
                 if (mineTop.isNotEmpty()) {
                     item { Eyebrow("Made by you", Modifier.padding(top = 4.dp)) }
-                    item(key = "mine") { MealCards(mineTop, onOpen = { pickedFrom = "m" + it.key; picked = it }, onQuickAdd = ::quickAdd) }
+                    item(key = "mine") { MealCards(mineTop, onOpen = { openAt(it, "m" + it.key) }, onQuickAdd = ::quickAdd) }
                 }
                 // Annapurna's reading (board Annapurna), unless a chain's item, a pizza or a shake was typed.
-                val hers = readNow?.takeIf { reading == null && !menuHit && !isPizza && !com.mrboora.plate.data.Mix.isShake(query) && !isPlateWord(query) }
+                val hers = readNow?.let { r -> if (usual == null) r else r.copy(lines = r.lines.map { l -> l.copy(rows = l.rows.map { it.at(usual) }) }) }?.takeIf { reading == null && !menuHit && !isPizza && !com.mrboora.plate.data.Mix.isShake(query) && !isPlateWord(query) }
                 if (hers != null) item(key = "annapurna") { AnnapurnaCard(hers, makeWith, forgotten, annapurnaActions) }
                 val onHerCard = hers?.lines.orEmpty().flatMap { l -> l.rows.map { it.food.key } }.toSet()
                 // Until "None of these", her question stands alone.
@@ -888,7 +925,7 @@ private fun AddFoodBody(
                     }
                 }
                 // A home-cooked dish or meal: tick what's in it (board ThreeWays).
-                val checklist = mixDraft?.takeIf { it.template?.nameFromParts == true && !menuHit && reading == null && hers == null }
+                val checklist = mixDraft?.takeIf { it.template?.nameFromParts == true && !waiting && !menuHit && reading == null && hers == null }
                 val plateWord = isPlateWord(query)
                 item {
                     // Typed what's in it: show how it was read and open the builder filled in.
@@ -896,7 +933,7 @@ private fun AddFoodBody(
                     DhabaRow(::openPlate)
                 } else if (checklist != null) {
                     HomemadeCard(checklist) { homeMeal = checklist }
-                } else if (mixDraft != null && !menuHit && reading == null && (hers == null ||
+                } else if (mixDraft != null && !waiting && !menuHit && reading == null && (hers == null ||
                     // She already lists the rotis and what's with them.
                     (mixDraft.template?.nameFromParts == false && mixDraft.template !== com.mrboora.plate.data.Templates.ROTI))) {
                     PlateCard(Modifier.padding(top = 12.dp).clickable { useDraft = true; showShake = true }, padding = 14.dp) {
@@ -946,7 +983,7 @@ private fun AddFoodBody(
                     // A regular and a zero cola can share a name and brand: calories keep row keys apart.
                     items(online, key = { "o" + it.key + "|" + it.kcal100 }) {
                         val k = "o" + it.key + "|" + it.kcal100
-                        FoodRow(it, k, { pickedFrom = k; picked = it }, null, ::quickAdd)
+                        FoodRow(it, k, { openAt(it, k) }, null, ::quickAdd)
                     }
                 }
                 item {
@@ -967,7 +1004,7 @@ private fun AddFoodBody(
                 if (asking && noneOfThese) item(key = "none") {
                     ThreeWaysCard(
                         title = if (hers?.lines?.single()?.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.LIKE) "Not in Plate yet" else "Not what you ate?",
-                        onHome = { buildHomemade(query) }, onLabel = ::scan, onRequest = { showRequest = true },
+                        onHome = { buildHomemade(query) }, onLabel = ::label, onRequest = { showRequest = true },
                     )
                 }
                 val others = local.filter { it.key !in onHerCard }
@@ -976,23 +1013,26 @@ private fun AddFoodBody(
                     com.mrboora.plate.data.Sources.otherCountryNote(others, country)?.let { note ->
                         item { PlateCard(padding = 12.dp) { Text(note, style = MaterialTheme.typography.bodySmall, color = c.muted) } }
                     }
-                    items(others, key = { "l" + it.key }) { FoodRow(it, "l" + it.key, { pickedFrom = "l" + it.key; picked = it }, forget, ::quickAdd) }
+                    items(others, key = { "l" + it.key }) { FoodRow(it, "l" + it.key, { openAt(it, "l" + it.key) }, forget, ::quickAdd) }
                 }
                 if (mineAfter.isNotEmpty()) {
                     item { Eyebrow("Made by you, with \u201c${query.trim()}\u201d in it", Modifier.padding(top = 8.dp)) }
-                    items(mineAfter, key = { "m" + it.key }) { FoodRow(it, "m" + it.key, { pickedFrom = "m" + it.key; picked = it }, null, ::quickAdd) }
+                    items(mineAfter, key = { "m" + it.key }) { FoodRow(it, "m" + it.key, { openAt(it, "m" + it.key) }, null, ::quickAdd) }
+                }
+                if (usual != null && (mine + others + online).any { usual.of(it) != null } || hers?.lines.orEmpty().any { l -> l.rows.any { it.had } }) item(key = "gold") {
+                    Text("A gold edge means you have had it before. + adds your usual amount.", Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
                 if (!asking) item {
                     // Nothing (or not the right thing) found: the three ways to add it (board ThreeWays).
                     val nothing = mine.isEmpty() && local.isEmpty() && online.isEmpty() && mixDraft == null && hers == null
                     Column {
-                        ThreeWaysCard(
+                        if (!(nothing && waiting)) ThreeWaysCard(
                             title = when { checklist != null || plateWord || hers?.missing == true -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
                             onHome = if (checklist != null || plateWord || hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE } == true) null else ({ buildHomemade(query) }),
-                            onLabel = ::scan,
+                            onLabel = ::label,
                             onRequest = if (hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.REQUEST } == true) null else ({ showRequest = true }),
                         )
-                        if (nothing && onlineState == null) SearchOnlineLink(::runOnline)
+                        if (nothing && !waiting && onlineState == null) SearchOnlineLink(::runOnline)
                     }
                 }
             }
@@ -1032,11 +1072,10 @@ private fun AddFoodBody(
             }
         }
     }
-    if (showCamera) BarcodeCamera(onClose = ::closedCamera, onNoCamera = { showCamera = false; googleScan() }) { code -> showCamera = false; lookupScanned(code) }
     if (showBarcode) {
         BarcodeDialog(lookupBarcode, onDismiss = { showBarcode = false }, onOffline = { code -> showBarcode = false; unknownCode = code; scanMsg = OFFLINE }, onMissing = { code ->
             // Same next step as a scan that found nothing: add it from the label, barcode kept.
-            showBarcode = false; unknownCode = code; scanMsg = notFound(code)
+            showBarcode = false; unknownCode = code; scanMsg = notFound(code); packet = PacketStart(CameraOn.LABEL)
         }) { found ->
             showBarcode = false
             pickedFrom = null; picked = found
@@ -1072,7 +1111,7 @@ private fun AddFoodBody(
         HomeMealScreen(
             query.trim(), d, meal, searchIngredients, onDismiss = { homeMeal = null; readyMeal = null },
             onSave = { food -> homeMeal = null; val since = System.currentTimeMillis(); onSaveMix(food, 1f); landed(since) },
-            onLabel = { homeMeal = null; scan() },
+            onLabel = { homeMeal = null; label() },
             onRequest = { homeMeal = null; showRequest = true },
             ready = readyMeal,
             // Dishes first, then ingredients; restaurant items have no weight to change.
@@ -1081,7 +1120,8 @@ private fun AddFoodBody(
             },
         )
     }
-    if (eatOut) EatOutSheet(packs.foods, meal, onDismiss = { eatOut = false }, onAskUs = { item, where -> onRequest("", item, "Ate out in India: $where") }) { food ->
+    if (eatOut) EatOutSheet(packs.foods, meal, onDismiss = { eatOut = false }, onAskUs = { item, where -> onRequest("", item, "Ate out in India: $where") },
+        onMenus = if (packs.canada || packs.us) ({ eatOut = false; shelf = "Restaurants"; chain = null }) else null) { food ->
         eatOut = false
         val since = System.currentTimeMillis()
         if (flow != null) flow.add(food, 1f, meal) else onAdd(food, 1f)
@@ -1100,34 +1140,41 @@ private fun AddFoodBody(
     }
     // A beer and a pack's food open the same sheet over the list instead of on the food page.
     picked?.takeIf { isBeerSheet(it) || (com.mrboora.plate.data.Packs.find(it.key) != null && !com.mrboora.plate.data.MilkKinds.isMilk(it)) }?.let { f ->
-        fun added(since: Long) { learnPicked(); picked = null; pickedAmount = null; mealPicked = null; landed(since) }
-        CompositionLocalProvider(LocalMealPick provides if (flow == null) null else MealPick(mealPicked ?: meal, mealPicked != null) { mealPicked = it }) {
+        fun added(since: Long) { learnPicked(); picked = null; pickedAmount = null; landed(since) }
+        CompositionLocalProvider(LocalMealPick provides LocalTopMeal.current.takeIf { flow != null }) {
             AmountSheet(
-                f, initial = pickedAmount, onDismiss = { picked = null; pickedAmount = null; mealPicked = null }, foodTypes = foodTypes, meal = meal,
+                f, initial = pickedAmount, onDismiss = { picked = null; pickedAmount = null }, foodTypes = foodTypes, meal = meal,
                 onConfirmWith = { plain, logged, amount ->
                     val since = System.currentTimeMillis()
-                    flow?.addWith?.invoke(plain, logged, amount, mealPicked ?: meal) ?: onAddWith(plain, logged, amount)
+                    flow?.addWith?.invoke(plain, logged, amount, meal) ?: onAddWith(plain, logged, amount)
                     added(since)
                 },
             ) { chosen, amount ->
                 val since = System.currentTimeMillis()
-                if (flow != null) flow.add(chosen, amount, mealPicked ?: meal) else onAdd(chosen, amount)
+                if (flow != null) flow.add(chosen, amount, meal) else onAdd(chosen, amount)
                 added(since)
             }
         }
     }
     val labelSave = LocalLabelSave.current
-    val code = unknownCode
-    if (showCreate && code != null && labelSave != null) {
-        // Closing it goes back to the card, so a barcode isn't lost by a stray tap.
-        LabelScanSheet(meal, labelTyped, onDismiss = { showCreate = false }) { food, amount ->
-            showCreate = false; scanMsg = null; unknownCode = null
-            val since = System.currentTimeMillis()
-            labelSave(food, code)
-            onAdd(food, amount)
-            landed(since)
+    packet?.let { start ->
+        val code = unknownCode
+        val listed = code?.let(com.mrboora.plate.data.OpenFoodFacts::listed)
+        // Each opening starts afresh.
+        androidx.compose.runtime.key(start) {
+            PacketScan(
+                start, meal, query.ifBlank { listed?.name.orEmpty() }, if (LocalCountry.current == "IN") "packet" else "pack", code, listed?.pack, looking != null,
+                onCode = ::lookupScanned, onNumber = { closePacket(); scanMsg = null; showBarcode = true }, onNoCamera = { closePacket(); googleScan() }, onDismiss = ::closePacket,
+            ) { food, amount ->
+                packet = null; scanMsg = null; unknownCode = null
+                val since = System.currentTimeMillis()
+                labelSave?.invoke(food, code.orEmpty())
+                onAdd(food, amount)
+                landed(since)
+            }
         }
-    } else if (showCreate) {
+    }
+    if (showCreate) {
         CreateFoodDialog(initialName = query, onDismiss = { showCreate = false }) { food ->
             showCreate = false
             onCreate(food)
@@ -1141,7 +1188,7 @@ private fun AddFoodBody(
 private fun YoursRow(row: com.mrboora.plate.data.Yours.Row, rowKey: String, onClick: () -> Unit, onPlus: () -> Unit) {
     val c = Plate.colors
     val food = row.food
-    val added = LocalAddedRows.current?.takeIf { food.key in it.since }
+    val added = LocalAddedRows.current?.get(food.key)
     Row(
         Modifier.travels("food-$rowKey").background(c.card).fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1150,14 +1197,14 @@ private fun YoursRow(row: com.mrboora.plate.data.Yours.Row, rowKey: String, onCl
             Text(com.mrboora.plate.data.MilkKinds.shortName(food), style = MaterialTheme.typography.titleMedium)
             Text(added?.let { "Added to ${it.meal.low}" } ?: row.sub, style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
-        Text("${if (food.isEstimate) "≈" else ""}${"%,d".format(food.kcalFor(Portions.weight(food, row.amount)).roundToInt())}", style = MaterialTheme.typography.titleMedium.merge(tab))
-        PlusOrDone(food.name, added != null, onPlus)
+        Text("${if (food.isEstimate) "≈" else ""}${"%,d".format(food.kcalFor(Portions.weight(food, added?.amount ?: row.amount)).roundToInt())}", style = MaterialTheme.typography.titleMedium.merge(tab))
+        PlusOrDone(food.name, added != null, onClick = onPlus)
     }
 }
 
-/** + that turns into a green ✓ once it's in the diary; tapping the ✓ takes it back. */
+/** + that turns into a green ✓ once it's in the diary; tapping the ✓ takes it back. [gold]: had before, and + adds the usual amount. */
 @Composable
-internal fun PlusOrDone(name: String, done: Boolean, onClick: () -> Unit) {
+internal fun PlusOrDone(name: String, done: Boolean, gold: Boolean = false, onClick: () -> Unit) {
     val c = Plate.colors
     // The button fades to green while the + turns away and the ✓ grows in. No bounce.
     val plain = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors()
@@ -1165,7 +1212,7 @@ internal fun PlusOrDone(name: String, done: Boolean, onClick: () -> Unit) {
     val ink by androidx.compose.animation.animateColorAsState(if (done) c.card else c.accent, tween(220), label = "ink")
     val turn by androidx.compose.animation.core.animateFloatAsState(if (done) 1f else 0f, tween(320), label = "tick")
     FilledTonalIconButton(
-        onClick, Modifier.size(48.dp),
+        onClick, Modifier.size(48.dp).then(if (gold && !done) Modifier.border(2.dp, HadGold, androidx.compose.foundation.shape.CircleShape) else Modifier),
         colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = fill, contentColor = ink),
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -1283,9 +1330,10 @@ private fun MealCards(foods: List<FoodItem>, onOpen: (FoodItem) -> Unit, onQuick
 @Composable
 private fun MealCard(food: FoodItem, modifier: Modifier, tall: androidx.compose.ui.unit.Dp, onClick: () -> Unit, onQuickAdd: () -> Unit) {
     val c = Plate.colors
-    val added = LocalAddedRows.current?.takeIf { food.key in it.since }
-    val (usualLabel, usualAmount) = remember(food) { Portions.usual(food) }
-    val grams = Portions.weight(food, usualAmount)
+    val added = LocalAddedRows.current?.get(food.key)
+    val had = LocalUsual.current?.of(food)
+    val (usualLabel, usualAmount) = if (had != null) com.mrboora.plate.data.Yours.say(food, had.amount) to had.amount else remember(food) { Portions.usual(food) }
+    val grams = Portions.weight(food, added?.amount ?: usualAmount)
     val goals = LocalDayGoals.current
     // The two macros that take the biggest share of the day's goal.
     val top = listOf(
@@ -1314,7 +1362,7 @@ private fun MealCard(food: FoodItem, modifier: Modifier, tall: androidx.compose.
                         }
                     }
                 }
-                PlusOrDone(food.name, added != null, onQuickAdd)
+                PlusOrDone(food.name, added != null, had != null, onQuickAdd)
             }
         }
     }
@@ -1330,36 +1378,39 @@ private const val ANN = "annapurna:"
 @Composable
 private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForget: ((FoodItem) -> Unit)?, onQuickAdd: ((FoodItem) -> Unit)? = null) {
     val c = Plate.colors
-    val added = LocalAddedRows.current?.takeIf { onQuickAdd != null && food.key in it.since }
+    val added = LocalAddedRows.current?.get(food.key)?.takeIf { onQuickAdd != null }
+    val usual = LocalUsual.current
+    // A row without + (a request's own food) only names it.
+    val had = if (onQuickAdd != null) usual?.of(food) else null
     PlateCard(Modifier.travels("food-$rowKey").clickable(onClick = onClick), padding = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 val approx = if (food.isEstimate) "≈" else ""
                 // Menu board: the name, dots, and the calories for the amount people usually have
                 // (a tablespoon of peanut butter, 5 cubes of paneer), not per 100 g.
-                val (usualLabel, usualAmount) = remember(food) { Portions.usual(food) }
+                val (usualLabel, usualAmount) = if (had != null) usual!!.say(food, had) to had.amount else remember(food) { Portions.usual(food) }
                 if (food.key in LocalRecentKeys.current && com.mrboora.plate.data.BeerList.abvOf(food) != null) {
                     Box(Modifier.padding(bottom = 4.dp).size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.accent))
                 }
                 MenuLine(
-                    food.name, "$approx${"%,d".format(food.kcalFor(Portions.weight(food, usualAmount)).roundToInt())}", unit = "KCAL",
+                    food.name, "$approx${"%,d".format(food.kcalFor(Portions.weight(food, added?.amount ?: usualAmount)).roundToInt())}", unit = "KCAL",
                     numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp), maxLines = 2,
                 )
                 val pack = food.origin == com.mrboora.plate.data.Sources.PACK
                 val parts = buildList {
                     // Beer brands: the strength, and a dot for the one you had last time (BrandSearch board).
                     com.mrboora.plate.data.BeerList.abvOf(food)?.let { add(com.mrboora.plate.data.BeerList.abvText(it)) }
-                    if (food.key in LocalRecentKeys.current && com.mrboora.plate.data.BeerList.abvOf(food) != null) add("you had it last time")
+                    if (food.key in LocalRecentKeys.current && com.mrboora.plate.data.BeerList.abvOf(food) != null && had == null) add("you had it last time")
                     add(usualLabel)
                     if (!pack && food.brand.isNotBlank() && !com.mrboora.plate.data.Sources.platesOwn(food)) add(com.mrboora.plate.data.CountedDish.brand(food.name, food.brand))
                     // The ≈ and the mark already say it's an estimate.
                     if (food.isEstimate && com.mrboora.plate.data.Sources.mark(food) == null) add("estimate")
                 }
                 // A pack's food: its name in Hindi, then the serving ("सरसों का साग, 1 bowl").
-                val local = if (pack) com.mrboora.plate.data.Packs.find(food.key)?.hindi?.takeIf { it.isNotBlank() }?.let { "$it, $usualLabel" } else null
+                val local = if (pack && had == null) com.mrboora.plate.data.Packs.find(food.key)?.hindi?.takeIf { it.isNotBlank() }?.let { "$it, $usualLabel" } else null
                 // The food's own words lead; who added its numbers is a small grey mark at the end (board WhoAdded).
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(added?.let { "Added to ${it.meal.low}" } ?: local ?: parts.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(added?.let { "Added to ${it.meal.low}" } ?: local ?: parts.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = if (had != null) 2 else 1, overflow = TextOverflow.Ellipsis)
                     com.mrboora.plate.data.Sources.mark(food)?.let { WhoAdded(food, it) }
                 }
                 // A tag only when something is different from normal.
@@ -1376,7 +1427,7 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                 IconButton({ onForget(food) }) { Icon(Icons.Rounded.Close, "Forget ${food.name}", tint = c.muted) }
             }
             if (onQuickAdd != null) {
-                PlusOrDone(food.name, added != null) { onQuickAdd(food) }
+                PlusOrDone(food.name, added != null, had != null) { onQuickAdd(food) }
             }
         }
     }

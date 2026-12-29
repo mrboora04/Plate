@@ -323,7 +323,7 @@ object Portions {
     private val MEASURES = setOf(
         "ml", "l", "cup", "cups", "tbsp", "tsp", "tablespoon", "teaspoon", "g", "kg", "oz", "bowl", "katori",
         "glass", "serving", "portion", "handful", "scoop", "can", "bottle", "container", "small container",
-        "packet", "package", "pouch", "food guide serving", "order", "plate",
+        "packet", "pack", "package", "pouch", "food guide serving", "order", "plate",
     )
 
     /**

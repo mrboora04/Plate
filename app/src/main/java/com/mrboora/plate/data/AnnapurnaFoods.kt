@@ -2,6 +2,7 @@ package com.mrboora.plate.data
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -10,8 +11,14 @@ import org.json.JSONObject
  * calories and servings all come from the food packs on this phone. Nothing typed leaves the phone.
  */
 object AnnapurnaFoods {
-    /** One food to add. [amount] is what + logs. [ask]: open the amount first (ghee with no amount). */
-    data class Row(val food: FoodItem, val amount: Float, val label: String, val ask: Boolean = false)
+    /**
+     * One food to add. [amount] is what + logs. [ask]: open the amount first (ghee with no amount).
+     * [typed]: the amount was typed. [had]: it's the amount this person usually has.
+     */
+    data class Row(val food: FoodItem, val amount: Float, val label: String, val ask: Boolean = false, val typed: Boolean = false, val had: Boolean = false) {
+        /** With no amount typed, a food had before is offered at its usual amount. */
+        fun at(usual: UsualAmount): Row = if (typed) this else usual.of(food)?.let { copy(amount = it.amount, label = usual.say(food, it), ask = false, had = true) } ?: this
+    }
 
     enum class Kind {
         /** One food fits. */ SURE,
@@ -55,6 +62,7 @@ object AnnapurnaFoods {
             fun pack(id: String) = ids[id] ?: m.nameOf(id)?.let { names[Packs.plain(it)] }
             // She keeps notes as she reads, so one line at a time: a fast typist's last one may still be running.
             val found = synchronized(m) {
+                ensureActive() // typed on while waiting: nobody needs this one any more
                 m.memory = object : Annapurna.Memory { override fun picks(typed: String) = before[typed].orEmpty() }
                 m.meal(query)
             }
@@ -72,7 +80,7 @@ object AnnapurnaFoods {
                 else -> Kind.SURE
             }
             if (kind != null) return@mapIndexed Line(f.typed, kind, if (kind == Kind.SURE || kind == Kind.LIKE) here.take(1) else here)
-            val rest = other(f.search).take(3).map { o -> Portions.usual(o).let { (label, amount) -> Row(o, amount, label) } }
+            val rest = whole(f.search, other).take(3).map { o -> Portions.usual(o).let { (label, amount) -> Row(o, amount, label) } }
             when {
                 rest.isNotEmpty() -> Line(f.typed, Kind.OTHER, rest)
                 f.build.isNotEmpty() -> Line(f.typed, Kind.MAKE, here)
@@ -82,9 +90,25 @@ object AnnapurnaFoods {
         return Reading(query, lines)
     }
 
+    /**
+     * Foods from [other] that match every word of [typed]: "ghiya ke copte" isn't raw gourd. Each word
+     * may be under another name in the list (ghiya is gourd), so a word counts when it finds the food too.
+     */
+    private suspend fun whole(typed: String, other: suspend (String) -> List<FoodItem>): List<FoodItem> {
+        val found = other(typed)
+        val words = Spelling.words(typed)
+        if (found.isEmpty() || words.size < 2) return found
+        val byWord = HashMap<String, Set<String>>()
+        return found.filter { f ->
+            Spelling.foundAll(typed, listOf("${f.brand} ${f.name}")) || words.all { w ->
+                Spelling.foundAll(w, listOf("${f.brand} ${f.name}")) || f.key in byWord.getOrPut(w) { other(w).mapTo(HashSet()) { it.key } }
+            }
+        }
+    }
+
     private fun row(p: PackFood, f: Annapurna.Found): Row {
         val n = servings(p.serving, p.servingG, f.count.takeIf { f.unit != null }, f.unit.orEmpty())
-        return Row(p.food, p.food.servingG * n, if (n == 1f) p.serving.ifBlank { p.food.servingLabel } else p.amountText(n), ask = f.unit == null && p.id in SPOONED)
+        return Row(p.food, p.food.servingG * n, if (n == 1f) p.serving.ifBlank { p.food.servingLabel } else p.amountText(n), ask = f.unit == null && p.id in SPOONED, typed = f.unit != null)
     }
 
     /** How much is anyone's guess, and it changes the number a lot (nutrition's rule, Dec 27). */

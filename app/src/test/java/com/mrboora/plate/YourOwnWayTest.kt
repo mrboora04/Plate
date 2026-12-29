@@ -130,8 +130,13 @@ class YourOwnWayTest {
 
     @Test fun askedOnceAndNoSwitchOnTheFood() {
         food()
-        shot("explain_ask")
+        // The food is there first, by name and share of the day; the question is a link under it.
+        gone("How should Plate explain food?")
+        rule.onAllNodesWithText("of a day's worth").onFirst().assertExists()
+        rule.onNodeWithText("Say it simpler, or in numbers").performScrollTo(); shot("explain_link")
+        tap("Say it simpler, or in numbers"); shot("explain_ask")
         tap("Keep it simple")
+        gone("Say it simpler, or in numbers")
         gone("How should Plate explain food?")
         rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple")
         // One way at a time: the other two are picked in Profile, not on the food.
@@ -144,14 +149,14 @@ class YourOwnWayTest {
         assertEquals(Explain.Level.NUMBERS, Explain.level.value)
     }
     @Test fun closingTheQuestionIsNotAnAnswer() {
-        food()
+        food(); rule.onNodeWithText("Say it simpler, or in numbers").performScrollTo(); tap("Say it simpler, or in numbers")
         val dismiss = androidx.compose.ui.semantics.SemanticsActions.Dismiss
         rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(dismiss)).onLast().performSemanticsAction(dismiss); settle()
         gone("How should Plate explain food?")
         assertEquals(null, Explain.level.value)
     }
     @Test fun explainDark() { Explain.level.value = Explain.Level.SIMPLE; food(true); rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple_dark") }
-    @Test fun explainAskDark() { food(true); shot("explain_ask_dark") }
+    @Test fun explainAskDark() { food(true); rule.onNodeWithText("Say it simpler, or in numbers").performScrollTo(); tap("Say it simpler, or in numbers"); shot("explain_ask_dark") }
     @Test fun explainLarge() {
         org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
         Explain.level.value = Explain.Level.SIMPLE; food(); rule.onNodeWithText("Vitamin B6").performScrollTo(); shot("explain_simple_large")

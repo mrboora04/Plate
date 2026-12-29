@@ -90,7 +90,7 @@ class DishPack(private val context: Context) {
          * Vitamins and minerals of the whole pot, from each ingredient's Health Canada food ([food] finds
          * it by the line's plate_food name). Same rule as [Mix.micros]: a nutrient counts only when the
          * lines that list it hold at least [Mix.KNOWN_SHARE] of the pot's calories (2.16.8 test: home
-         * recipes showed "no info").
+         * recipes showed "no info"). Vitamin C and folate are what's left after cooking ([CookingLoss]).
          */
         fun potMicros(food: (String) -> FoodItem?): Map<String, Float> {
             val known = lines.mapNotNull { l -> food(l.plateFood)?.takeIf { it.micros.isNotEmpty() && l.grams > 0f }?.let { l to it } }
@@ -99,7 +99,7 @@ class DishPack(private val context: Context) {
             return known.flatMap { it.second.micros.keys }.toSet().mapNotNull { k ->
                 val with = known.filter { k in it.second.micros }
                 if (with.sumOf { it.first.kcal.toDouble() }.toFloat() < Mix.KNOWN_SHARE * total) return@mapNotNull null
-                k to with.sumOf { (l, f) -> (f.micros.getValue(k) * l.grams / 100f).toDouble() }.toFloat()
+                k to with.sumOf { (l, f) -> (CookingLoss.cooked(Mix.Part(f, l.grams), way(this)).food.micros.getValue(k) * l.grams / 100f).toDouble() }.toFloat()
             }.toMap()
         }
 
@@ -128,6 +128,9 @@ class DishPack(private val context: Context) {
          */
         private val SEARCHED = setOf(91, 103, 99, 10, 22, 15, 9, 23)
         private val INCOMPLETE = setOf(45, 70, 32, 100, 75)
+        /** Tandoori chicken, aloo paratha, dosa and upma; the rest cook in their own gravy. */
+        private val DRY = setOf(103, 100, 75, 73)
+        private fun way(d: Dish) = if (d.id in DRY) CookingLoss.Way.DRY else CookingLoss.Way.GRAVY
         fun searched(d: Dish) = d.id in SEARCHED
         fun complete(d: Dish) = d.id !in INCOMPLETE
 

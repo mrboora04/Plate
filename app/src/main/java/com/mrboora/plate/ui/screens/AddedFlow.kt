@@ -1,6 +1,24 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import com.mrboora.plate.ui.components.raised
+import com.mrboora.plate.ui.theme.PosterType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -57,26 +75,20 @@ val LocalAddFlow = androidx.compose.runtime.compositionLocalOf<AddFlow?> { null 
 /** Set when Add food sits above the tab bar; told when a food's page wants the whole screen. */
 val LocalAddTabs = androidx.compose.runtime.compositionLocalOf<((Boolean) -> Unit)?> { null }
 
-/** Rows added with + on this visit, by food key: when, so ✓ can take exactly that one back. */
-internal class AddedRows(val meal: Meal, val since: Map<String, Long>)
-internal val LocalAddedRows = androidx.compose.runtime.compositionLocalOf<AddedRows?> { null }
+/** A row added with + on this visit: when, so ✓ can take exactly that one back, to which meal, and how much. */
+internal class Plussed(val since: Long, val meal: Meal, val amount: Float)
 
-/** The meal on the amount screen: worked out from the time, or picked. */
-internal class MealPick(val meal: Meal, val picked: Boolean, val onPick: (Meal) -> Unit)
+/** The rows added, by food key. Each keeps its meal and amount, also when the meal at the top is changed. */
+internal val LocalAddedRows = androidx.compose.runtime.compositionLocalOf<Map<String, Plussed>?> { null }
+
+/** The meal everything on Add food goes to, and why it's this one; the same on the amount screen. */
+internal class MealPick(val meal: Meal, val why: String, val onPick: (Meal) -> Unit)
 internal val LocalMealPick = androidx.compose.runtime.compositionLocalOf<MealPick?> { null }
+/** The same, for the button at the top of Add food. */
+internal val LocalTopMeal = androidx.compose.runtime.compositionLocalOf<MealPick?> { null }
 
 /** "lunch", "snacks". */
 internal val Meal.low get() = label.lowercase()
-
-/** Why this meal, said out loud. */
-fun whyMeal(picked: Boolean, hour: Int = java.time.LocalTime.now().hour): String = when {
-    picked -> "You picked this"
-    hour in 4..10 -> "Picked because it's morning"
-    hour in 11..15 -> "Picked because it's lunchtime"
-    hour == 16 -> "Picked because it's between lunch and dinner"
-    hour in 17..21 -> "Picked because it's evening"
-    else -> "Picked because it's late. Missed dinner? Change it"
-}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -98,14 +110,53 @@ internal fun MealRow(pick: MealPick, modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text("For ${pick.meal.label}", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    // Opened before the hour changed over, or for a set meal: the time isn't the reason.
-                    if (!pick.picked && pick.meal != Meal.forNow()) "Not right? Change it" else whyMeal(pick.picked),
-                    style = MaterialTheme.typography.bodySmall, color = c.muted)
+                if (pick.why.isNotBlank()) Text(pick.why, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
             TextButton({ open = !open }) { Text(if (open) "Done" else "Change") }
         }
         if (open) MealChips(pick.meal, { pick.onPick(it); open = false })
+    }
+}
+
+/** The meal, always on show at the top of Add food (board MealTop): a raised button and its pop-up. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MealButton(pick: MealPick, modifier: Modifier = Modifier) {
+    val c = Plate.colors
+    var open by remember { mutableStateOf(false) }
+    val touch = remember { MutableInteractionSource() }
+    Row(
+        modifier.raised(false, RoundedCornerShape(24.dp), touch)
+            .clickable(touch, LocalIndication.current, role = Role.Button) { open = true }
+            .clearAndSetSemantics { contentDescription = "Meal: ${pick.meal.label}. Change it"; role = Role.Button; onClick { open = true; true } }
+            .heightIn(min = 48.dp).padding(start = 18.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        com.mrboora.plate.ui.components.CappedText(1.3f) { Text(pick.meal.label, style = MaterialTheme.typography.titleMedium, maxLines = 1) }
+        Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(22.dp), tint = c.accent)
+    }
+    if (open) ModalBottomSheet({ open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
+            Text("WHICH MEAL IS IT?", style = PosterType.section)
+            if (pick.why.isNotBlank()) Text(pick.why, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
+            Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(Meal.BREAKFAST to Meal.LUNCH, Meal.SNACK to Meal.DINNER).forEach { (a, b) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf(a, b).forEach { m ->
+                            val on = m == pick.meal
+                            val shape = RoundedCornerShape(16.dp)
+                            Box(
+                                Modifier.weight(1f).clip(shape).background(if (on) MaterialTheme.colorScheme.secondaryContainer else c.card)
+                                    .border(if (on) 2.dp else 1.dp, if (on) c.ink else c.line, shape)
+                                    .selectable(on, role = Role.RadioButton) { open = false; if (!on) pick.onPick(m) }
+                                    .heightIn(min = 56.dp).padding(horizontal = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(m.label, style = MaterialTheme.typography.titleMedium, maxLines = 1) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.Profile
-import com.mrboora.plate.ui.components.Eyebrow
 import com.mrboora.plate.ui.components.MorphBlob
 import com.mrboora.plate.ui.theme.Plate
 
@@ -35,16 +34,13 @@ fun OnboardingScreen(onUnits: (com.mrboora.plate.data.Units.Prefs) -> Unit = {},
             Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 24.dp),
         ) {
-            Spacer(Modifier.height(48.dp))
-            Eyebrow("Plate · calorie tracker")
-            Spacer(Modifier.height(8.dp))
             Text("Care that keeps\nup with you", style = MaterialTheme.typography.displayMedium, modifier = Modifier.fillMaxWidth(0.85f))
             Spacer(Modifier.height(10.dp))
             Text(
-                "A few details and we'll work out a daily calorie and macro target. Everything stays on your phone.",
+                "No account. Your diary is kept on your phone.",
                 style = MaterialTheme.typography.bodyLarge, color = c.muted,
             )
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(20.dp))
             ProfileForm(initial = null, saveLabel = "Start tracking", onUnits = onUnits, onSave = onDone)
             Spacer(Modifier.height(24.dp))
         }

@@ -48,21 +48,36 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private val restaurants = RestaurantFoods(app)
 
     /** The person's country for food results, from the phone at first ([com.mrboora.plate.data.Country]). */
-    private val _country = MutableStateFlow(com.mrboora.plate.data.Country.get(app).also { restaurants.country = it })
+    private val _country = MutableStateFlow(com.mrboora.plate.data.Country.get(app))
     val country: StateFlow<String> = _country
     fun setCountry(code: String) {
         com.mrboora.plate.data.Country.set(getApplication(), code)
         _country.value = com.mrboora.plate.data.Country.get(getApplication())
-        restaurants.country = _country.value
-        com.mrboora.plate.data.Packs.load(getApplication())
+        _extraCountry.value = com.mrboora.plate.data.Country.extra(getApplication())
+        countriesChanged()
     }
 
     /** One more country the person's food comes from, if they added one. */
-    private val _extraCountry = MutableStateFlow(com.mrboora.plate.data.Country.extra(app))
+    private val _extraCountry = MutableStateFlow(run { com.mrboora.plate.data.Packs.tidy(app); com.mrboora.plate.data.Country.extra(app) })
     val extraCountry: StateFlow<String> = _extraCountry
+    /** Adding a country turns its menus or foods on, and removing it turns them off. */
     fun setExtraCountry(code: String) {
-        com.mrboora.plate.data.Country.setExtra(getApplication(), code)
-        _extraCountry.value = com.mrboora.plate.data.Country.extra(getApplication())
+        val app = getApplication<Application>()
+        val was = _extraCountry.value
+        com.mrboora.plate.data.Country.setExtra(app, code)
+        _extraCountry.value = com.mrboora.plate.data.Country.extra(app)
+        val india = com.mrboora.plate.data.Packs.INDIA
+        if (was == india && code != india) com.mrboora.plate.data.Packs.places.filter { it.country == india }.forEach { com.mrboora.plate.data.Packs.remove(app, it.id) }
+        if (code == india) addPlace(india)
+        countriesChanged()
+    }
+
+    /** Reads which menus are on again. With the US on and Canada off, its own menus come instead of the Canadian ones. */
+    private fun countriesChanged() {
+        com.mrboora.plate.data.Packs.load(getApplication())
+        val on = com.mrboora.plate.data.Packs.state.value
+        restaurants.noCanada = !on.canada && on.us
+        restaurants.country = if (restaurants.noCanada) com.mrboora.plate.data.Country.US else _country.value
     }
 
     // ---- Food packs: a place's own foods ([com.mrboora.plate.data.Packs]) ----
@@ -74,15 +89,14 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     fun placeAsked() { com.mrboora.plate.data.Packs.asked(getApplication()); _askPlace.value = false }
     fun addPlace(id: String) { _askPlace.value = false; com.mrboora.plate.data.Packs.add(getApplication(), id); syncPacks() }
     fun removePlace(id: String) = com.mrboora.plate.data.Packs.remove(getApplication(), id)
-    fun setCanada(on: Boolean) = com.mrboora.plate.data.Packs.setCanada(getApplication(), on)
 
     /** Gets missing or newer packs now; what can't be had yet is left to a job that waits for internet. */
     private fun syncPacks() = viewModelScope.launch {
         if (!com.mrboora.plate.data.Packs.sync(getApplication())) com.mrboora.plate.data.Packs.later(getApplication())
     }
 
-    /** Menus and beers from Canada and the US are hidden when "Canada" is off; home dishes and Plate's own list stay. */
-    private fun shown(food: FoodItem): Boolean = com.mrboora.plate.data.Packs.state.value.canada ||
+    /** Canada's menus need Canada, US ones the US (Canada also shows them as "US version"); home dishes and Plate's own list stay. */
+    private fun shown(food: FoodItem): Boolean = com.mrboora.plate.data.Packs.state.value.let { it.canada || it.us && com.mrboora.plate.data.Country.CA !in food.countries } ||
         food.brand == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES || com.mrboora.plate.data.Sources.platesOwn(food)
 
     /** A pack's food with something on it is logged as one row, and only the plain food is kept as yours. */
@@ -105,10 +119,19 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val freed = com.mrboora.plate.data.AppUpdates.cleanUpInstalled(getApplication())
         if (freed > 0) _notice.value = "Updated. Removed the old installer (%.0f MB freed)".format(freed / 1_048_576.0)
         viewModelScope.launch { _update.value = com.mrboora.plate.data.AppUpdates.check(getApplication()) }
-        com.mrboora.plate.data.Packs.load(getApplication())
+        countriesChanged()
         syncPacks()
         // Milk logged or saved before 2.16.10 has too much B12; rows already right are left alone.
-        viewModelScope.launch(Dispatchers.Default) { com.mrboora.plate.data.MilkB12.correct(dao) }
+        viewModelScope.launch(Dispatchers.Default) {
+            com.mrboora.plate.data.MilkB12.correct(dao)
+            // Then dishes built when an ingredient had no vitamins yet. Most phones have none, so the lists stay unread.
+            val blank = dao.allSaved().filter { it.custom && it.micros.isBlank() && it.recipe.isNotBlank() }
+            if (blank.isNotEmpty()) {
+                val known = mixIngredients()
+                blank.mapNotNull { s -> com.mrboora.plate.data.MicroFill.fromRecipe(s) { n -> known[n] ?: canadian.byName(n) ?: FoodCatalog.foods.firstOrNull { it.name == n } } }
+                    .forEach { dao.saveFood(it) }
+            }
+        }
         // Opening the app checks waiting requests too: Android may run the hourly check late.
         viewModelScope.launch {
             val app = getApplication<Application>()
@@ -191,7 +214,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun restaurantChains(): List<com.mrboora.plate.data.Chain> = withContext(Dispatchers.Default) {
-        restaurants.chains().filter { packs.value.canada || it.name == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES || it.name == com.mrboora.plate.data.Sources.PLATE_LIST }
+        restaurants.chains().filter { packs.value.canada || packs.value.us || it.name == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES || it.name == com.mrboora.plate.data.Sources.PLATE_LIST }
     }
 
     suspend fun restaurantMenu(chain: String): List<FoodItem> = withContext(Dispatchers.Default) { restaurants.menu(chain) }
@@ -608,7 +631,12 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** What's usually had about now, for the usual-time bubble ([com.mrboora.plate.data.UsualTime]). */
     suspend fun usualNow(now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()): List<com.mrboora.plate.data.UsualTime.Food> = withContext(Dispatchers.Default) {
         val today = now.toLocalDate().toEpochDay()
-        com.mrboora.plate.data.UsualTime.find(dao.entriesIn(today - com.mrboora.plate.data.UsualTime.BACK, today), now)
+        val saved = dao.allSaved()
+        val food = foodOfRow(saved.associateBy { it.key })
+        val hidden = avoided(saved)
+        com.mrboora.plate.data.UsualTime.find(
+            dao.entriesIn(today - com.mrboora.plate.data.UsualTime.BACK, today).filterNot { e -> food(e)?.let(hidden) ?: false }, now,
+        )
     }
 
     /** Logs a past food again today, as it was; [undo] takes that one back. */
@@ -649,7 +677,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         dao.saveFood(food.toSaved(custom = true))
     }
 
-    /** A food copied from a label, saved with its barcode so the next scan finds it. */
+    /** A food copied from a label, saved with its barcode, if it was scanned, so the next scan finds it. */
     fun createFromLabel(food: FoodItem, barcode: String) = viewModelScope.launch {
         dao.saveFood(food.toSaved(custom = true))
         com.mrboora.plate.data.Barcodes.remember(getApplication(), barcode, food.key)
@@ -708,6 +736,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun fruitsHad(): Set<String> = withContext(Dispatchers.Default) { com.mrboora.plate.data.Mix.fruitsHad(dao.allSaved().map { it.name }) }
 
+    /** For the builders' chips: the eight used most come first. */
+    suspend fun ingredientUse(): Map<String, Int> = withContext(Dispatchers.Default) { com.mrboora.plate.data.Mix.uses(dao.allSaved().map { it.name to it.recipe }) }
     suspend fun foodsLogged(): Set<String> = withContext(Dispatchers.Default) { dao.allSaved().map { it.name }.toSet() }
 
     fun forgetFood(food: FoodItem) = viewModelScope.launch { dao.deleteFood(food.key) }
@@ -815,7 +845,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun homemadeHelp(food: FoodItem, meal: com.mrboora.plate.data.Meal): com.mrboora.plate.data.HomemadeHelp = withContext(Dispatchers.Default) {
         val H = com.mrboora.plate.data.HomemadeAmount
         val t = today()
-        val last = dao.lastOf(food.name, food.brand)
+        val last = dao.lastOf(food.name, food.brand)?.takeIf { it.day >= t - com.mrboora.plate.data.UsualAmount.DAYS }
         val p = dao.profile().first()
         val counted = com.mrboora.plate.data.CountedDish.of(food) != null
         val (fits, left) = p?.let { prof ->
@@ -866,7 +896,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val t = today()
         val now = System.currentTimeMillis()
         val history = dao.entriesIn(t - I.HISTORY_DAYS, t)
-        val food = foodOfRow(dao.allSaved().associateBy { it.key })
+        val saved = dao.allSaved()
+        val food = foodOfRow(saved.associateBy { it.key })
         val prof = dao.profile().first()
         var budget: Float? = null
         var proteinLow = false
@@ -882,24 +913,24 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             proteinLow = targets.proteinG > 0 && targets.kcal > 0 && p / targets.proteinG < logged / targets.kcal - 0.1f
         }
         val pots = com.mrboora.plate.data.Leftovers.active(com.mrboora.plate.data.Leftovers.load(getApplication()), now)
-        val avoid = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
         I.rank(
             meal, history, com.mrboora.plate.data.Leftovers.asIdeaPots(pots),
-            homeDishes(com.mrboora.plate.data.DishPack::complete), food, budget, proteinLow, now, hidden = { hiddenByAvoid(it, avoid) },
+            homeDishes(com.mrboora.plate.data.DishPack::complete), food, budget, proteinLow, now, hidden = avoided(saved),
         )
     }
 
     /**
-     * Whether "Foods I don't eat" hides [f] (a food, or a home dish by any of its ingredients).
-     * Used by tips and by "Not sure what to make?", so an allergy can't be suggested anywhere.
+     * What "Foods I don't eat" hides, by what a food is made of. Used by every place that suggests a
+     * food, so an allergy can't be suggested anywhere. Search still finds everything.
      */
-    private fun hiddenByAvoid(f: FoodItem, avoid: List<com.mrboora.plate.data.FoodsIDontEat.Tag>): Boolean {
-        if (avoid.isEmpty()) return false
-        // A food pack doesn't say what its dishes are made of, so none is suggested to someone with an allergy.
-        if (com.mrboora.plate.data.Packs.places.any { it.name == f.brand }) return true
-        val lines = dishPack.all().firstOrNull { it.name == f.name }
-            ?.let { com.mrboora.plate.data.FoodsIDontEat.linesOf(it, canadian::groupOf) }.orEmpty()
-        return com.mrboora.plate.data.FoodsIDontEat.hidesFood(f.name, lines, canadian.groupOf(f.name), avoid)
+    private fun avoided(saved: List<com.mrboora.plate.data.SavedFood>): (FoodItem) -> Boolean {
+        val tags = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
+        if (tags.isEmpty()) return { false }
+        val recipes = saved.filter { it.recipe.isNotBlank() }.associateBy { it.key }
+        return com.mrboora.plate.data.FoodsIDontEat.Filter(
+            tags, canadian::groupOf, { name -> dishPack.all().firstOrNull { it.name == name } },
+            { com.mrboora.plate.data.Packs.state.value.foods }, { key -> recipes[key]?.let { com.mrboora.plate.data.Recipe.decode(it.recipe) } },
+        )::hides
     }
 
     /** A diary row's food: the saved food if there is one, else the row itself (per unit eaten). */
@@ -917,7 +948,10 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val I = com.mrboora.plate.data.MealIdeas
         val t = today()
         val real = I.realHistory(dao.entriesIn(t - I.HISTORY_DAYS, t))
-        val all = I.usualPlates(real, meal, food = foodOfRow(dao.allSaved().associateBy { it.key }))
+        val saved = dao.allSaved()
+        val hidden = avoided(saved)
+        val all = I.usualPlates(real, meal, food = foodOfRow(saved.associateBy { it.key }))
+            .filter { (parts, _) -> parts.none { hidden(it.food) } }
             .sortedWith(compareByDescending<Pair<List<com.mrboora.plate.data.MealIdeas.Part>, Int>> { it.second }.thenBy { I.nameOf(it.first) })
             .map { (parts, _) -> com.mrboora.plate.data.MealIdeas.Idea(I.nameOf(parts), com.mrboora.plate.data.MealIdeas.Kind.USUAL, parts, parts, false, "your usual") }
         com.mrboora.plate.data.Favourites.apply(meal, all, com.mrboora.plate.data.Favourites.load(getApplication()))
@@ -1008,9 +1042,10 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val now = System.currentTimeMillis()
         val day = today()
         val recent = dao.entriesIn(day - 1, day).filter { now - it.createdAt < 3 * 3_600_000L }.map { "${it.name.trim().lowercase()}|${it.brand.trim().lowercase()}" }.toSet()
-        val avoid = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
-        val foods = dao.allSaved().map { it.toItem() }.filter { it.micros.isNotEmpty() }
-            .filter { f -> !hiddenByAvoid(f, avoid) }
+        val saved = dao.allSaved()
+        val hidden = avoided(saved)
+        val foods = saved.map { it.toItem() }.filter { it.micros.isNotEmpty() }
+            .filter { f -> !hidden(f) }
             .map { f ->
             f to (dao.lastOf(f.name, f.brand)?.takeIf { it.grams > 0f }?.grams ?: com.mrboora.plate.data.Portions.usual(f).second)
         }
@@ -1032,10 +1067,14 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** Last night's dinner as it was logged, for "Leftovers from last night?"; empty if nothing was logged. */
     suspend fun lastNight(): List<com.mrboora.plate.data.MealIdeas.Part> = withContext(Dispatchers.Default) {
         val t = today()
-        val food = foodOfRow(dao.allSaved().associateBy { it.key })
+        val saved = dao.allSaved()
+        val food = foodOfRow(saved.associateBy { it.key })
+        val hidden = avoided(saved)
         val rows = dao.entriesIn(t - 1, t - 1).filter { it.meal == Meal.DINNER && it.unit != com.mrboora.plate.data.MissedDays.UNIT && it.grams > 0f }
         val I = com.mrboora.plate.data.MealIdeas
-        rows.mapNotNull { e -> food(e)?.let { com.mrboora.plate.data.MealIdeas.Part(it, I.weighed(e, it).grams) } }.takeIf { I.isDinner(it) }.orEmpty()
+        rows.mapNotNull { e -> food(e)?.let { com.mrboora.plate.data.MealIdeas.Part(it, I.weighed(e, it).grams) } }
+            // Part of a dinner isn't the dinner: one food you don't eat hides it all.
+            .takeIf { I.isDinner(it) && it.none { p -> hidden(p.food) } }.orEmpty()
     }
 
     /** "Clear leftovers": the pot is gone at once. */
@@ -1084,10 +1123,22 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    /** How much of [food] was logged last time, in the unit it's measured in now. */
+    /** The meal Add food opens on for the day on show, and why. */
+    suspend fun startMeal(): com.mrboora.plate.data.StartMeal.Start = withContext(Dispatchers.Default) {
+        val t = today(); val day = _day.value
+        val entries = dao.entriesIn(t - com.mrboora.plate.data.StartMeal.BACK, t) + if (day < t - com.mrboora.plate.data.StartMeal.BACK) dao.entriesIn(day, day) else emptyList()
+        com.mrboora.plate.data.StartMeal.of(entries, day, java.time.ZonedDateTime.now(), _country.value == "IN")
+    }
+
+    /** The amount each food you've had is offered at, for [meal]. */
+    suspend fun usualAmounts(meal: Meal): com.mrboora.plate.data.UsualAmount = withContext(Dispatchers.Default) {
+        val t = today()
+        com.mrboora.plate.data.UsualAmount(dao.entriesIn(t - com.mrboora.plate.data.UsualAmount.DAYS, t), meal)
+    }
+
+    /** How much of [food] was logged last time, in the unit it's measured in now. Too long ago is no longer "last time". */
     suspend fun lastAmount(food: FoodItem): Float? = withContext(Dispatchers.Default) {
-        val unit = if (food.perItem) "item" else if (com.mrboora.plate.data.Portions.isDrink(food)) "ml" else "g"
-        dao.lastOf(food.name, food.brand)?.takeIf { it.unit == unit }?.grams
+        dao.lastOf(food.name, food.brand)?.takeIf { it.unit == com.mrboora.plate.data.UsualAmount.unit(food) && it.day >= today() - com.mrboora.plate.data.UsualAmount.DAYS }?.grams
     }
 
     /** The milks to switch between on the amount screen: yours, most logged first, then Health Canada's, or in India the kinds sold there. */

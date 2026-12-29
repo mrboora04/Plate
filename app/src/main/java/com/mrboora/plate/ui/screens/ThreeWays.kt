@@ -31,7 +31,7 @@ import com.mrboora.plate.ui.theme.Plate
  */
 
 /** The barcode couldn't be looked up; the label form still works. */
-internal const val OFFLINE = "Can't look it up offline. You can still type the label."
+internal const val OFFLINE = "Can't look it up offline. You can still scan or type its label."
 
 /** A typed home meal: what it comes to, and a tap to its one screen. */
 @Composable
@@ -83,23 +83,20 @@ internal fun SearchOnlineLink(onClick: () -> Unit) {
     TextButton(onClick) { Text("Search packaged foods online") }
 }
 
-/** A scan that didn't end in a food: an unknown code, no internet, or a camera that couldn't read it. */
+/** A scan that didn't end in a food: an unknown code, or no internet to look it up. */
 @Composable
-internal fun ScanFailedCard(msg: String, code: String?, onLabel: () -> Unit, onScan: () -> Unit, onNumber: () -> Unit, onRequest: () -> Unit, onDismiss: () -> Unit) {
+internal fun ScanFailedCard(msg: String, code: String, onLabel: () -> Unit, onScan: () -> Unit, onNumber: () -> Unit, onRequest: () -> Unit, onDismiss: () -> Unit) {
     val c = Plate.colors
-    val unknown = code != null && msg != OFFLINE
+    val unknown = msg != OFFLINE
     Column {
-        DashedTitle(if (unknown) "New barcode" else "Couldn't read it")
-        Text(if (unknown) code!! else msg, style = MaterialTheme.typography.bodyMedium, color = c.muted)
+        DashedTitle(if (unknown) "New barcode" else "Couldn't look it up")
+        Text(if (unknown) code else msg, style = MaterialTheme.typography.bodyMedium, color = c.muted)
         if (unknown) Text("Take a photo of its label and Plate fills it in.", style = MaterialTheme.typography.bodyMedium, color = c.muted)
-        // A label can be kept only with its barcode (board LabelScan).
-        if (code != null) {
-            Button(onScan, Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 54.dp)) { Text("Scan the label") }
-            TextButton(onLabel, Modifier.align(Alignment.CenterHorizontally)) { Text("Type it instead") }
-        } else Button(onLabel, Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp)) { Text("Type its label") }
+        Button(onScan, Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 54.dp)) { Text("Scan the label") }
+        TextButton(onLabel, Modifier.align(Alignment.CenterHorizontally)) { Text("Type it instead") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onNumber) { Text(if (code == null) "Type the number" else "Fix the number") }
-            if (code != null) TextButton(onRequest) { Text("Ask us to add it") }
+            TextButton(onNumber) { Text("Fix the number") }
+            TextButton(onRequest) { Text("Ask us to add it") }
         }
         TextButton(onDismiss, Modifier.align(Alignment.CenterHorizontally)) { Text("Dismiss") }
     }

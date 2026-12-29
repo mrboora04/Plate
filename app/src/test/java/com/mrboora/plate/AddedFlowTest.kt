@@ -34,7 +34,6 @@ import com.mrboora.plate.ui.screens.AddFlow
 import com.mrboora.plate.ui.screens.AddFoodScreen
 import com.mrboora.plate.ui.screens.Landed
 import com.mrboora.plate.ui.screens.TodayScreen
-import com.mrboora.plate.ui.screens.whyMeal
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PlateTheme
 import org.junit.Assert.assertEquals
@@ -68,8 +67,11 @@ class AddedFlowTest {
     private val takenBack = ArrayList<String>()
     private var landings = 0
 
+    private val meal = mutableStateOf(Meal.LUNCH)
+    private val why = mutableStateOf("Picked because it's lunchtime.")
+
     @Composable private fun Screen() = AddFoodScreen(
-        Meal.LUNCH, "Today", emptyList(),
+        meal.value, "Today", emptyList(),
         { emptyList() }, { Result.success(emptyList()) }, { Result.success(null) }, { emptyList() }, { emptyList() }, { emptyList() },
         { null }, { _, _, _ -> }, {}, {}, { _, _ -> }, {},
         flow = AddFlow({ f, g, m -> added += Triple(f.name, g, m) }, { landings++ }, { f, _ -> takenBack += f.name }),
@@ -77,6 +79,7 @@ class AddedFlowTest {
             listOf(Yours.row(sabji, 2.7f), Yours.row(dal, 250f), Yours.row(milk, 250f)) +
                 listOf("Roti / chapati", "Banana", "Paneer", "Curd / dahi").map { Yours.row(plain(it)) }
         },
+        mealWhy = why.value, onMeal = { meal.value = it; why.value = "You picked this." },
         lastAmount = { if (it.name == "Moong Dal") 330f else null },
         milkKinds = { MilkKinds.of(it, listOf(milk), cnf::byName) },
     )
@@ -229,11 +232,4 @@ class AddedFlowTest {
     }
     @Test fun editSheetLight() = editSheet(false)
     @Test fun editSheetDark() = editSheet(true)
-
-    @Test fun theReasonFitsTheMealItPicked() {
-        (0..23).forEach { h ->
-            val word = when (Meal.forNow(h)) { Meal.BREAKFAST -> "morning"; Meal.LUNCH -> "lunchtime"; Meal.DINNER -> "evening"; Meal.SNACK -> if (h == 16) "between" else "late" }
-            assertTrue("$h", word in whyMeal(false, h))
-        }
-    }
 }

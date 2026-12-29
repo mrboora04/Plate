@@ -1,5 +1,8 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.data.Country
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -167,18 +170,70 @@ private fun PlaceChip(text: String, on: Boolean, role: Role = Role.Checkbox, onC
     ) { Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.SemiBold else null) }
 }
 
-/** Profile's "Your foods" pop-up: tap a place to add or remove its foods. */
+/**
+ * Profile's "Your foods" pop-up (board ProfileTidy): each country once, what's on for it, and the
+ * states under it. The person's own country has no switch; one they added can be removed.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun YourFoodsChoices(packs: Packs.State, onAdd: (String) -> Unit, onRemove: (String) -> Unit, onCanada: (Boolean) -> Unit, countries: Set<String> = Packs.places.map { it.country }.toSet()) {
-    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // A place shows with its country, or when it was already added.
-        Packs.places.filter { (it.country in countries && it.id in packs.offered) || it in packs.chosen }.forEach { p ->
-            val on = p in packs.chosen
-            PlaceChip("${if (on) "✓" else "+"} ${p.name}", on) { if (on) onRemove(p.id) else onAdd(p.id) }
+internal fun YourFoodsChoices(
+    packs: Packs.State,
+    own: String,
+    extra: String,
+    onExtra: (String) -> Unit,
+    onAdd: (String) -> Unit,
+    onRemove: (String) -> Unit,
+    phone: String = own,
+    onCountry: (String) -> Unit = {},
+) {
+    val c = Plate.colors
+    val countries = listOf(own, extra).filter { it in Country.ADDABLE }.distinct()
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
+        countries.forEach { code ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(Country.name(code), style = MaterialTheme.typography.titleLarge)
+                        val from = if (code == extra) "You added this. " else if (code == phone) "From your phone. " else ""
+                        val on = when (code) {
+                            Country.CA -> "Its menus and beers are on."
+                            Country.US -> "Its menus are on."
+                            // The country's foods, or a state's while the country's are still on the way.
+                            else -> when (Packs.places.filter { it.country == code }.sortedBy { it.id != code }.firstNotNullOfOrNull { p -> packs.status[p.id]?.takeIf { it != Packs.Status.OFF } }) {
+                                Packs.Status.READY -> "Its foods are on."
+                                Packs.Status.GETTING -> "Getting India foods…"
+                                Packs.Status.WAITING -> "India foods will arrive when you're online."
+                                else -> "Its foods are off."
+                            }
+                        }
+                        Text(from + on, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    }
+                    if (code == extra) FilledTonalButton({ onExtra("") }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Remove ${Country.name(code)}" }) { Text("Remove") }
+                }
+                // Own country chosen by hand, away from the phone's: a way back.
+                if (code == own && phone.isNotEmpty() && phone != own) TextButton({ onCountry(phone) }) { Text("Your phone says ${Country.name(phone)}. Use phone") }
+                val states = Packs.places.filter { it.country == code && it.id != code && (it.id in packs.offered || it in packs.chosen) }
+                if (states.isNotEmpty()) FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    states.forEach { p ->
+                        val on = p in packs.chosen
+                        val words = if (!on) "+ ${p.name} foods" else if (packs.status[p.id] == Packs.Status.WAITING) "✓ ${p.name}, when online" else "✓ ${p.name} foods"
+                        PlaceChip(words, on) { if (on) onRemove(p.id) else onAdd(p.id) }
+                    }
+                }
+            }
+            HorizontalDivider(color = c.line)
         }
-        PlaceChip("${if (packs.canada) "✓" else "+"} Canada", packs.canada) { onCanada(!packs.canada) }
+        if (extra.isEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                Text("Add one more country", style = MaterialTheme.typography.titleMedium)
+                FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Country.ADDABLE.filter { it != own }.sorted().forEach { code ->
+                        FilledTonalButton({ onExtra(code) }, Modifier.heightIn(min = 48.dp)) { Text("+ ${Country.name(code)}") }
+                    }
+                }
+            }
+            HorizontalDivider(color = c.line)
+        }
+        Text("Foods already in your diary stay.", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
     }
-    PackLine(packs, pill = false, Modifier.padding(top = 12.dp))
-    Text("Tap a place to add or remove it. Foods already in your diary stay.", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = Plate.colors.muted)
 }

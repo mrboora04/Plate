@@ -117,6 +117,11 @@ object OpenFoodFacts {
     }
 
     /** A scanned product is shown even when its numbers don't add up ([FoodItem.quality]), with a warning. */
+    /** A code it knows without the numbers: its name and pack size needn't be asked again on the label. */
+    data class Listed(val code: String, val name: String, val pack: LabelText.Pack?)
+    @Volatile private var listed: Listed? = null
+    fun listed(code: String): Listed? = listed?.takeIf { it.code == code.filter(Char::isDigit) }
+
     suspend fun barcode(code: String): FoodItem? = withContext(Dispatchers.IO) {
         val clean = code.filter { it.isDigit() }
         if (clean.isEmpty()) return@withContext null
@@ -125,7 +130,9 @@ object OpenFoodFacts {
         } catch (e: HttpException) {
             if (e.code == 404) return@withContext null else throw e
         }
-        if (json.optInt("status") != 1) null else json.optJSONObject("product")?.let(::parse)
+        if (json.optInt("status") != 1) null else json.optJSONObject("product")?.let { p ->
+            parse(p) ?: null.also { listed = Listed(clean, p.optString("product_name").trim(), LabelText.size(p.optString("quantity"))) }
+        }
     }
 
     private fun parseList(arr: JSONArray?): List<FoodItem> {

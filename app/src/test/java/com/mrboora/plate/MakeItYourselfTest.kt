@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -96,6 +98,43 @@ class MakeItYourselfTest {
         rule.onNodeWithText("Carrot").performScrollTo().performClick(); settle()
         assertEquals(1, count("Potato")); assertTrue(count("Carrot") > 1)
         shot("make_homemade_carrot")
+    }
+
+    private fun close() { rule.onNodeWithContentDescription("Close").performScrollTo().performClick(); settle() }
+
+    /** Board MakeBar: eight chips, the sums closed, Save always there, and ✕ asks before dropping picks. */
+    @Test fun saveStaysAndLeavingAsks() {
+        rule.setContent { AddFood() }
+        open("Homemade", "HOME-COOKED DISH")
+        rule.onNodeWithText("Pick what's in it").assertIsDisplayed()
+        assertEquals("behind \u201cmore\u201d", 0, count("Mustard greens"))
+        close(); assertEquals("nothing picked, nothing to ask", 0, count("HOME-COOKED DISH"))
+        open("Homemade", "HOME-COOKED DISH")
+        rule.onNodeWithText("Carrot").performScrollTo().performClick(); settle()
+        rule.onNodeWithText("Save and add").assertIsDisplayed()
+        assertEquals(0, count("Whole batch"))
+        rule.onNodeWithText("See the math").performScrollTo().performClick(); settle(); assertTrue(count("Whole batch") > 0)
+        shot("make_bar_math")
+        close(); assertTrue(count("Leave this dish?") > 0); shot("make_bar_leave")
+        rule.onNodeWithText("Keep making it").performClick(); settle(); assertTrue(count("HOME-COOKED DISH") > 0)
+        close(); rule.onNodeWithText("Leave").performClick(); settle(); assertEquals(0, count("HOME-COOKED DISH"))
+    }
+
+    /** A builder left as it opened has nothing the person picked. */
+    @Test fun anUntouchedBuilderJustCloses() {
+        rule.setContent { AddFood() }
+        open("Chai", "CHAI & COFFEE")
+        close(); assertEquals(0, count("Leave this dish?")); assertEquals(0, count("CHAI & COFFEE"))
+    }
+
+    @Test fun theMostUsedComeFirst() {
+        val chips = Templates.DISH.chips
+        assertEquals(listOf("Potato", "Onion", "Cauliflower", "Paneer", "Okra", "Tomato", "Carrot", "Oil"), Mix.mostUsed(chips, emptyMap(), dish = true).take(8).map { it.first })
+        val okra = chips.first { it.first == "Okra" }.second
+        val greens = chips.first { it.first == "Mustard greens" }.second
+        val dish = com.mrboora.plate.data.Recipe(listOf(com.mrboora.plate.data.Recipe.Ingredient(greens, 100f), com.mrboora.plate.data.Recipe.Ingredient(okra, 50f)), 1).encode()
+        val use = Mix.uses(listOf("Saag" to dish, greens to ""))
+        assertEquals(listOf("Mustard greens", "Okra", "Potato"), Mix.mostUsed(chips, use, dish = true).take(3).map { it.first })
     }
 
     @Test fun chaiFromItsPicture() {

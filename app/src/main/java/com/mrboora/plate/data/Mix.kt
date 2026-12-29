@@ -99,6 +99,22 @@ object Mix {
         }
     }.toSet()
 
+    /** A home-cooked dish's first chips before there's anything to go by (board MakeBar). */
+    private val DISH_FIRST = listOf("Potato", "Onion", "Cauliflower", "Paneer", "Okra", "Tomato", "Carrot", "Oil")
+
+    /**
+     * A builder's chips, the ones used most first: [use] counts each food the person has had, by name.
+     * Ties keep the usual order, so nothing moves until there's a reason.
+     */
+    fun mostUsed(chips: List<Pair<String, String>>, use: Map<String, Int>, had: Set<String> = emptySet(), dish: Boolean = false): List<Pair<String, String>> {
+        val usual = if (!dish) chips else chips.sortedBy { (label, _) -> DISH_FIRST.indexOf(label).let { if (it < 0) DISH_FIRST.size else it } }
+        return usual.sortedWith(compareByDescending<Pair<String, String>> { use[it.second] ?: 0 }.thenByDescending { it.first in had })
+    }
+
+    /** How often each food is in what the person saved: itself, and as an ingredient of their dishes. */
+    fun uses(saved: List<Pair<String, String>>): Map<String, Int> =
+        saved.flatMap { (name, recipe) -> (Recipe.decode(recipe)?.parts?.map { it.name }.orEmpty() + name).distinct() }.groupingBy { it }.eachCount()
+
     /** Grams in [ml] of a liquid base, from that food's own Health Canada density (milk: 257.8 g per 250 ml). */
     fun mlToGrams(food: FoodItem, ml: Float): Float = ml * Portions.density(food).first
 
