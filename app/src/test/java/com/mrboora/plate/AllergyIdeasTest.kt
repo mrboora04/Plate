@@ -82,7 +82,7 @@ class AllergyIdeasTest {
         val meat = groups.entries.first { (n, g) -> g == "13" && !n.contains("beef", true) && !n.contains("veal", true) }.key
         assertTrue(filter("no_beef").hides(made("Stew", meat)))
         // A pack food, or another dish you made, inside it.
-        assertTrue(filter("allergy_milk").hides(made("Plate", pack("dahi").name)))
+        assertTrue(filter("allergy_milk").hides(made("Plate", pack("dahi_plain").name)))
         assertFalse(filter("allergy_wheat").hides(made("Plate", pack("bajra_roti").name)))
         assertTrue(filter("allergy_milk") { if (it == sabji.key) sabji.recipe else null }.hides(made("Lunch", sabji.name)))
         // A diary row has only the name: the saved dish says what's in it.
@@ -101,9 +101,9 @@ class AllergyIdeasTest {
 
     @Test fun onlyTheIndianFoodsThatHaveItAreHidden() {
         val veg = filter("vegetarian")
-        listOf("arhar_dal", "gehu_roti", "dahi").forEach { assertFalse(it, veg.hides(pack(it))) }
+        listOf("arhar_dal", "gehu_roti", "dahi_plain").forEach { assertFalse(it, veg.hides(pack(it))) }
         assertTrue(veg.hides(india.first { it.food.name.contains("murgh", true) || it.english.contains("chicken", true) }.food))
-        assertTrue(filter("allergy_milk").hides(pack("dahi")))
+        assertTrue(filter("allergy_milk").hides(pack("dahi_plain")))
         assertTrue(filter("allergy_wheat").hides(pack("gehu_roti")))
         // Its marks say what's in it, not its name: this roti has no wheat.
         assertFalse(filter("allergy_wheat").hides(pack("bajra_roti")))
