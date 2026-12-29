@@ -98,6 +98,9 @@ object Spelling {
 
     private val soundCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
 
+    /** Whether [query] names the chain [brand]. "burger" alone is the food, not Burger King. */
+    fun namesChain(query: List<String>, brand: String): Boolean = words(brand).any { it != "burger" && it in query }
+
     /** Whether one of [names] has every word of [query], as typed or a little wrong (then no "Did you mean"). */
     fun foundAll(query: String, names: List<String>): Boolean {
         val terms = words(query)

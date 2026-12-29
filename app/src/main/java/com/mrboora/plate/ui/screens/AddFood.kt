@@ -111,6 +111,7 @@ import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.data.volumeNumber
 import com.mrboora.plate.data.volume
 import com.mrboora.plate.data.mlFrom
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -480,6 +481,8 @@ private fun AddFoodBody(
     var forgets by remember { mutableStateOf(0) }
     /** What Annapurna read from the search, with India's foods on the phone. */
     var annapurna by remember { mutableStateOf<com.mrboora.plate.data.AnnapurnaFoods.Reading?>(null) }
+    /** The words she has answered, also when she had nothing to say. */
+    var herAnswerTo by remember { mutableStateOf<String?>(null) }
     /** "None of these": the ways to add it show under her foods. */
     var noneOfThese by remember { mutableStateOf(false) }
     /** Words whose remembered pick was just forgotten. */
@@ -496,6 +499,16 @@ private fun AddFoodBody(
     LaunchedEffect(query, browsing, packs.foods, packs.canada, forgets) {
         if (browsing) return@LaunchedEffect
         delay(150)
+        // Her reading runs beside the searches, not after them (2.16.17 test: a long line took seconds).
+        suspend fun show(read: com.mrboora.plate.data.AnnapurnaFoods.Reading?) {
+            if (annapurna?.query != query) { noneOfThese = false; forgotten = null }
+            makeWith = if (read?.missing == true) homeDraft(query)?.items?.firstOrNull { it.said.isNotBlank() }?.said?.lowercase() else null
+            annapurna = read
+            herAnswerTo = query
+        }
+        val hers = async { com.mrboora.plate.data.AnnapurnaFoods.read(context, query, packs.foods, searchLocal) }
+        // Several foods in one line: only she reads those, so they don't wait for the searches.
+        launch { hers.await().takeIf { it.lines.size > 1 }?.let { show(it) } }
         mine = if (query.isBlank()) emptyList() else searchMine(query)
         local = searchLocal(query)
         // "peanut butter two spoon": search the food words too, not just the whole sentence.
@@ -519,6 +532,19 @@ private fun AddFoodBody(
         local = local.filter { it.key !in mineKeys }
         online = emptyList()
         onlineState = null
+        val read = hers.await()
+        // The everyday food with that very name, or milk outside India, stays first: "banana" is Banana.
+        val everyday = local.firstOrNull()?.takeIf { it.brand.isBlank() && it.origin != com.mrboora.plate.data.Sources.PACK }?.let {
+            com.mrboora.plate.data.Packs.plain(it.name) == com.mrboora.plate.data.Packs.plain(query) || com.mrboora.plate.data.MilkKinds.isMilk(it)
+        } == true
+        // Not found in the packs but found by normal search: the list below already has it. A dish the
+        // list has only a part of ("ghiya ke copte" found raw gourd) can still be made.
+        val listed = read.lines.size == 1 && local.isNotEmpty() && when (read.lines[0].kind) {
+            com.mrboora.plate.data.AnnapurnaFoods.Kind.OTHER, com.mrboora.plate.data.AnnapurnaFoods.Kind.REQUEST -> true
+            com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE -> isTemplate || com.mrboora.plate.data.Spelling.foundAll(query, local.map { "${it.brand} ${it.name}" })
+            else -> false
+        }
+        if (read.lines.size < 2) show(read.takeIf { it.lines.isNotEmpty() && !listed && !everyday })
         // A description of a homemade mix isn't a typo: don't "correct" it.
         // Not when a result already has the words, even typed a little wrong (2.16.8 test: "mong dal"
         // found Moong Dal and still asked "Did you mean long dal?").
@@ -529,21 +555,14 @@ private fun AddFoodBody(
             ?.takeUnless { query.trim().lowercase().startsWith(it.trim().lowercase()) }
             // Only a suggestion that finds something ("kachri chutney" offered "kashi chunky", which found nothing).
             ?.takeIf { searchLocal(it).isNotEmpty() || searchMine(it).isNotEmpty() } else null
-        if (annapurna?.query != query) { noneOfThese = false; forgotten = null }
-        val read = com.mrboora.plate.data.AnnapurnaFoods.read(context, query, packs.foods, searchLocal)
-        // The everyday food with that very name, or milk outside India, stays first: "banana" is Banana.
-        val everyday = local.firstOrNull()?.takeIf { it.brand.isBlank() && it.origin != com.mrboora.plate.data.Sources.PACK }?.let {
-            com.mrboora.plate.data.Packs.plain(it.name) == com.mrboora.plate.data.Packs.plain(query) || com.mrboora.plate.data.MilkKinds.isMilk(it)
-        } == true
-        // Not found in the packs but found by normal search: the list below already has it.
-        val listed = read.lines.size == 1 && local.isNotEmpty() && (read.missing || read.lines[0].kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.OTHER)
-        makeWith = if (read.missing) homeDraft(query)?.items?.firstOrNull { it.said.isNotBlank() }?.said?.lowercase() else null
-        annapurna = read.takeIf { it.lines.isNotEmpty() && !listed && !(everyday && it.lines.size == 1) }
     }
 
     // Read here and handed to the list: read only inside it, a reading that came last was sometimes
     // not drawn until the next letter (a test caught it one time in several).
     val readNow = annapurna
+    val indiaOn = remember(packs.foods) { com.mrboora.plate.data.AnnapurnaFoods.ready(packs.foods) }
+    // Until she has answered, no guess at what it could be and no "Not in Plate yet".
+    val waiting = indiaOn && query.isNotBlank() && herAnswerTo != query
 
     // Rows hold ::quickAdd, which can outlive the meal it was made with.
     val mealNow by androidx.compose.runtime.rememberUpdatedState(meal)
@@ -843,7 +862,7 @@ private fun AddFoodBody(
                 val queryWords = com.mrboora.plate.data.Spelling.words(query)
                 val menuHit = from != null || local.any {
                     it.brand.isNotBlank() && it.source == FoodItem.Source.BUILT_IN && queryWords.isNotEmpty() &&
-                        com.mrboora.plate.data.Spelling.words(it.brand).any { b -> b in queryWords } &&
+                        com.mrboora.plate.data.Spelling.namesChain(queryWords, it.brand) &&
                         com.mrboora.plate.data.MyFoods.score(query, it.name, it.brand) >= queryWords.size
                 }
                 val reading = read?.takeIf {
@@ -888,7 +907,7 @@ private fun AddFoodBody(
                     }
                 }
                 // A home-cooked dish or meal: tick what's in it (board ThreeWays).
-                val checklist = mixDraft?.takeIf { it.template?.nameFromParts == true && !menuHit && reading == null && hers == null }
+                val checklist = mixDraft?.takeIf { it.template?.nameFromParts == true && !waiting && !menuHit && reading == null && hers == null }
                 val plateWord = isPlateWord(query)
                 item {
                     // Typed what's in it: show how it was read and open the builder filled in.
@@ -896,7 +915,7 @@ private fun AddFoodBody(
                     DhabaRow(::openPlate)
                 } else if (checklist != null) {
                     HomemadeCard(checklist) { homeMeal = checklist }
-                } else if (mixDraft != null && !menuHit && reading == null && (hers == null ||
+                } else if (mixDraft != null && !waiting && !menuHit && reading == null && (hers == null ||
                     // She already lists the rotis and what's with them.
                     (mixDraft.template?.nameFromParts == false && mixDraft.template !== com.mrboora.plate.data.Templates.ROTI))) {
                     PlateCard(Modifier.padding(top = 12.dp).clickable { useDraft = true; showShake = true }, padding = 14.dp) {
@@ -986,13 +1005,13 @@ private fun AddFoodBody(
                     // Nothing (or not the right thing) found: the three ways to add it (board ThreeWays).
                     val nothing = mine.isEmpty() && local.isEmpty() && online.isEmpty() && mixDraft == null && hers == null
                     Column {
-                        ThreeWaysCard(
+                        if (!(nothing && waiting)) ThreeWaysCard(
                             title = when { checklist != null || plateWord || hers?.missing == true -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
                             onHome = if (checklist != null || plateWord || hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE } == true) null else ({ buildHomemade(query) }),
                             onLabel = ::scan,
                             onRequest = if (hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.REQUEST } == true) null else ({ showRequest = true }),
                         )
-                        if (nothing && onlineState == null) SearchOnlineLink(::runOnline)
+                        if (nothing && !waiting && onlineState == null) SearchOnlineLink(::runOnline)
                     }
                 }
             }
