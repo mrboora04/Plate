@@ -21,12 +21,12 @@
       "id": "IN",
       "name": "India",
       "country": "IN",
-      "version": 14,
+      "version": 15,
       "minApp": 90,
       "foodCount": 924,
       "foods": {
         "path": "india/all/foods.csv",
-        "sha256": "5b2aee5643bda23432175b45aab89f4546d975bf9741ccad139cc2a34970c03d"
+        "sha256": "5107965bc618b4c109866003d55b943e62496e0213557203a02961d9155cd1f6"
       },
       "names": {
         "path": "india/all/names.csv",

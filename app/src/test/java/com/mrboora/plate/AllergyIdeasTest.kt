@@ -1,6 +1,7 @@
 package com.mrboora.plate
 
 import com.mrboora.plate.data.CanadianFoods
+import com.mrboora.plate.data.CookingLoss
 import com.mrboora.plate.data.DishPack
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.FoodsIDontEat
@@ -119,18 +120,18 @@ class AllergyIdeasTest {
         assertTrue(filter("vegetarian", emptyList()).hides(dal.food))
         assertFalse(filter("vegetarian", listOf(dal.copy(has = emptySet()))).hides(dal.food))
         assertFalse(FoodsIDontEat.Filter(emptyList(), { null }).hides(dal.food))
-        assertEquals(null, india.first { it.id == "eromba" }.has)
+        // Often made with fish, though Plate's recipe isn't.
+        assertTrue(filter("allergy_fish").hides(pack("eromba")))
         assertEquals(emptySet<String>(), india.first { it.id == "kela" }.has)
     }
 
     @Test fun homeRecipesLoseVitaminsInCooking() {
         val foods = java.io.File("src/main/assets/cnf_foods.csv").readLines().mapNotNull { CanadianFoods.parseLine(it) }.associateBy { it.name }
-        val L = com.mrboora.plate.data.CookingLoss
-        fun kept(n: String) = L.kept(foods.getValue(n), L.Way.GRAVY)
-        assertEquals(L.Kept(0.70f, 0.65f), kept("Lentils, mature seeds, dry"))
-        assertEquals(L.Kept(0.70f, 0.50f), kept("Chickpeas (garbanzo beans, bengal gram), mature seeds, dry"))
-        assertEquals(L.Kept(0.85f, 0.85f), kept("Grains, rice, white, long-grain, regular, dry"))
-        assertEquals(L.Kept(1f, 1f), kept("Chickpeas (garbanzo beans, bengal gram), mature seeds, boiled"))
+                fun kept(n: String) = CookingLoss.kept(foods.getValue(n), CookingLoss.Way.GRAVY)
+        assertEquals(CookingLoss.Kept(0.70f, 0.65f), kept("Lentils, mature seeds, dry"))
+        assertEquals(CookingLoss.Kept(0.70f, 0.50f), kept("Chickpeas (garbanzo beans, bengal gram), mature seeds, dry"))
+        assertEquals(CookingLoss.Kept(0.85f, 0.85f), kept("Grains, rice, white, long-grain, regular, dry"))
+        assertEquals(CookingLoss.Kept(1f, 1f), kept("Chickpeas (garbanzo beans, bengal gram), mature seeds, boiled"))
         val d = dishes.first { it.name == "Moroccan harira" }
         val pot = d.potMicros { foods[it] }
         fun raw(k: String) = d.lines.sumOf { l -> ((foods[l.plateFood]?.micros?.get(k) ?: 0f) * l.grams / 100f).toDouble() }.toFloat()

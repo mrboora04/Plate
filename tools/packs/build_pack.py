@@ -38,6 +38,13 @@ OUT = ["id", "category", "kind", "add_to", "name", "hindi", "english", "serving"
 # What each food contains, for "Foods I don't eat" (nutrition's diet.py, from the recipes): tags joined by |,
 # "none", or blank when it can't be told, and then the app hides it from anyone with a filter on.
 HAS = pathlib.Path(__file__).with_name("has.csv")
+# Often made with fish or pork, though Plate's recipe isn't (nutrition, Dec 28). These win over has.csv,
+# so making that file again doesn't lose them.
+MAY_HAVE = {
+    "eromba": "allergy_fish|no_seafood|vegetarian", "chamthong": "allergy_fish|no_seafood|vegetarian",
+    "singju": "allergy_fish|allergy_peanut|no_seafood|vegetarian", "bai_mizo": "no_pork|vegetarian",
+    "jadoh": "allergy_mustard|no_pork|vegetarian", "galho": "allergy_mustard|no_pork|vegetarian",
+}
 # Cooking destroys part of these, and the recipes add up raw ingredients. Unknown is better than too
 # high, so cooked foods say "No info" until the cooking losses are worked out.
 COOKING_LOSS = {"vitC", "folate"}
@@ -223,7 +230,7 @@ def marks(PACK):
 
 
 def write(PACK, foods, names):
-    has = {r["id"]: r["has"] for r in rows(HAS)}
+    has = {r["id"]: r["has"] for r in rows(HAS)} | MAY_HAVE
     foods = [f | {"has": has.get(f["id"], ""), "credit": f.get("credit", "")} for f in foods]
     if unmarked := [f["id"] for f in foods if not f["has"]]:
         print("hidden from anyone with a filter on, not marked: " + ", ".join(unmarked))
