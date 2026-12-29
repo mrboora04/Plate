@@ -79,10 +79,10 @@ class WeekBurnTest {
         assertTrue(moved.fresh(today + 2)); assertTrue(moved.fresh(today + 4)); assertFalse(moved.fresh(today + 5))
         assertEquals(moved, W.follow(moved, 1.5f, true, today + 3, kcal))
         // Another activity in Edit profile, with steps not counting: not by itself.
-        assertFalse(W.follow(W.Seen(1.375f, false), 1.725f, false, today, kcal).fresh(today))
+        assertFalse(W.follow(WeekBurn.Seen(1.375f, false), 1.725f, false, today, kcal).fresh(today))
         // Enough days of steps at last, or the phone stopped sharing them: told.
-        assertTrue(W.follow(W.Seen(1.375f, false), 1.6f, true, today, kcal).fresh(today))
-        assertTrue(W.follow(W.Seen(1.6f, true), 1.375f, false, today, kcal).fresh(today))
+        assertTrue(W.follow(WeekBurn.Seen(1.375f, false), 1.6f, true, today, kcal).fresh(today))
+        assertTrue(W.follow(WeekBurn.Seen(1.6f, true), 1.375f, false, today, kcal).fresh(today))
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         listOf(first, moved, null).forEach { W.saveSeen(c, it); assertEquals(it, W.seen(c)) }
     }

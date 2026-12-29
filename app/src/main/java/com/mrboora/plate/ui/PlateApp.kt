@@ -519,7 +519,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val today = PlateViewModel.today()
         val moved = seen?.takeIf { setup.stepsOn && it.fresh(today) }
         val was = moved?.from?.let { com.mrboora.plate.data.Nutrition.targets(me, burnFactor, it).kcal }?.takeIf { it != aims.regular.kcal }
-        val state = W.DayState(setup, read, aims, me, today, offered?.let { W.offer(me, burnFactor, aims, it) }, was, dot = was != null && moved?.looked == false)
+        val state = com.mrboora.plate.data.WeekBurn.DayState(setup, read, aims, me, today, offered?.let { W.offer(me, burnFactor, aims, it) }, was, dot = was != null && moved?.looked == false)
         com.mrboora.plate.ui.screens.RegularDay(
             state,
             onIrregular = { on ->
