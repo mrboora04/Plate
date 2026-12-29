@@ -11,28 +11,28 @@ object Yours {
     /** One row: + adds exactly [amount] (g, ml or items), which is what [sub] says. */
     data class Row(val food: FoodItem, val amount: Float, val sub: String)
 
-    const val DAYS = 60L
+    const val DAYS = UsualAmount.DAYS
     /** Shown before "Show all your foods". */
     const val TOP = 5
 
     /** [saved] most recently used first; [history] is the diary of the last [DAYS] days. */
     fun rows(saved: List<FoodItem>, history: List<FoodEntry>, meal: Meal): List<Row> {
         val byKey = history.filter { it.unit != MissedDays.UNIT && it.grams > 0f }.groupBy { MicroFill.key(it) }
+        val usual = UsualAmount(history, meal)
         return saved.map { f ->
             val had = byKey[f.key].orEmpty().filter { (it.unit == "item") == f.perItem }
-            // The amount logged most often; on a tie, the latest.
-            val usual = had.groupBy { it.grams }.values.maxWithOrNull(compareBy({ it.size }, { l -> l.maxOf { it.createdAt } }))?.first()?.grams
             val score = 3 * had.count { it.meal == meal } + had.size
-            score to row(f, usual)
+            val at = usual.of(f)
+            score to row(f, at?.amount, at?.usual ?: true)
         }.sortedByDescending { it.first }.map { it.second }
     }
 
-    /** [usual] null: never logged in the window, so the food's own serving. */
-    fun row(food: FoodItem, usual: Float? = null): Row {
+    /** [usual] null: never logged in the window, so the food's own serving. Not [often]: only last time's amount. */
+    fun row(food: FoodItem, usual: Float? = null, often: Boolean = true): Row {
         val amount = usual ?: Portions.usual(food).second
         val said = say(food, amount)
         val sub = when {
-            isDish(food) -> "Your dish · " + (if (usual != null) "usually " else "") + said
+            isDish(food) -> "Your dish · " + (if (usual == null) "" else if (often) "usually " else "last time ") + said
             food.brand.isNotBlank() && !Sources.platesOwn(food) -> "$said · ${food.brand}"
             else -> said
         }

@@ -137,7 +137,7 @@ private fun Rows(rows: List<Pair<AnnapurnaFoods.Line, AnnapurnaFoods.Row>>, act:
 private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: AnnapurnaActions, below: (@Composable () -> Unit)? = null) {
     val c = Plate.colors
     val food = row.food
-    val added = LocalAddedRows.current?.takeIf { food.key in it.since }
+    val added = LocalAddedRows.current?.get(food.key)
     Row(
         Modifier.fillMaxWidth().clickable { act.onOpen(line, row) }.padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -151,7 +151,7 @@ private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: An
             val hindi = remember(food.key) { Packs.find(food.key)?.hindi.orEmpty() }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    added?.let { "Added to ${it.meal.low}" } ?: listOf(hindi, row.label).filter { it.isNotBlank() }.joinToString(", "),
+                    added?.let { "Added to ${it.low}" } ?: listOf(hindi.takeIf { !row.had }.orEmpty(), row.label).filter { it.isNotBlank() }.joinToString(", "),
                     Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall, color = c.muted,
                 )
                 // A licence that has to be named (paneer) stays one tap away, behind the same @ as on every row.
@@ -159,7 +159,7 @@ private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: An
             }
             below?.invoke()
         }
-        PlusOrDone(food.name, added != null) { act.onPlus(line, row) }
+        PlusOrDone(food.name, added != null, gold = row.had) { act.onPlus(line, row) }
     }
 }
 

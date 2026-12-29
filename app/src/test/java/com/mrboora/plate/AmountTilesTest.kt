@@ -75,8 +75,12 @@ class AmountTilesTest {
             log(sabji, Meal.LUNCH, 2.7f, 3), log(sabji, Meal.LUNCH, 2.7f, 4), log(sabji, Meal.LUNCH, 1f, 5))
         val lunch = Yours.rows(listOf(roti, sabji), history, Meal.LUNCH)
         assertEquals("Aloo sabji", lunch[0].food.name)
-        assertEquals(2.7f, lunch[0].amount)
-        assertEquals("Your dish · usually 540 g", lunch[0].sub)
+        // No amount three times yet: last time's (board MealTop).
+        assertEquals(1f, lunch[0].amount)
+        assertEquals("Your dish · last time 200 g", lunch[0].sub)
+        val again = Yours.rows(listOf(roti, sabji), history + log(sabji, Meal.LUNCH, 2.7f, 6) + log(sabji, Meal.LUNCH, 1f, 7), Meal.LUNCH)
+        assertEquals(2.7f, again[0].amount)
+        assertEquals("Your dish · usually 540 g", again[0].sub)
         assertEquals("Roti", Yours.rows(listOf(sabji, roti), history.take(2), Meal.BREAKFAST)[0].food.name)
     }
 }

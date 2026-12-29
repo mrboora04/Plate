@@ -11,8 +11,14 @@ import org.json.JSONObject
  * calories and servings all come from the food packs on this phone. Nothing typed leaves the phone.
  */
 object AnnapurnaFoods {
-    /** One food to add. [amount] is what + logs. [ask]: open the amount first (ghee with no amount). */
-    data class Row(val food: FoodItem, val amount: Float, val label: String, val ask: Boolean = false)
+    /**
+     * One food to add. [amount] is what + logs. [ask]: open the amount first (ghee with no amount).
+     * [typed]: the amount was typed. [had]: it's the amount this person usually has.
+     */
+    data class Row(val food: FoodItem, val amount: Float, val label: String, val ask: Boolean = false, val typed: Boolean = false, val had: Boolean = false) {
+        /** With no amount typed, a food had before is offered at its usual amount. */
+        fun at(usual: UsualAmount): Row = if (typed) this else usual.of(food)?.let { copy(amount = it.amount, label = usual.say(food, it), ask = false, had = true) } ?: this
+    }
 
     enum class Kind {
         /** One food fits. */ SURE,
@@ -102,7 +108,7 @@ object AnnapurnaFoods {
 
     private fun row(p: PackFood, f: Annapurna.Found): Row {
         val n = servings(p.serving, p.servingG, f.count.takeIf { f.unit != null }, f.unit.orEmpty())
-        return Row(p.food, p.food.servingG * n, if (n == 1f) p.serving.ifBlank { p.food.servingLabel } else p.amountText(n), ask = f.unit == null && p.id in SPOONED)
+        return Row(p.food, p.food.servingG * n, if (n == 1f) p.serving.ifBlank { p.food.servingLabel } else p.amountText(n), ask = f.unit == null && p.id in SPOONED, typed = f.unit != null)
     }
 
     /** How much is anyone's guess, and it changes the number a lot (nutrition's rule, Dec 27). */

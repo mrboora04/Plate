@@ -69,7 +69,7 @@ class AddOneTest {
             PlateTheme(dark = dark) {
                 Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
                     androidx.compose.runtime.CompositionLocalProvider(
-                        LocalMealPick provides MealPick(Meal.LUNCH, false) {},
+                        LocalMealPick provides MealPick(Meal.LUNCH, "Picked because it's lunchtime.") {},
                         LocalLastAmount provides { last },
                         LocalMilkKinds provides { f -> com.mrboora.plate.data.MilkKinds.of(f, emptyList(), cnf::byName) ?: families.of(f, cnf::byName) },
                     ) {

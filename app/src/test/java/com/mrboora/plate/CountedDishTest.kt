@@ -177,7 +177,7 @@ class CountedDishTest {
         rule.setContent {
             PlateTheme(dark = dark) {
                 Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
-                    androidx.compose.runtime.CompositionLocalProvider(LocalMealPick provides MealPick(Meal.DINNER, false) {}) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalMealPick provides MealPick(Meal.DINNER, "Picked because it's evening.") {}) {
                         AmountSheet(food, initial = initial, onDismiss = {}, homemade = { help }) { _, n -> logged = n }
                     }
                 }

@@ -845,7 +845,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun homemadeHelp(food: FoodItem, meal: com.mrboora.plate.data.Meal): com.mrboora.plate.data.HomemadeHelp = withContext(Dispatchers.Default) {
         val H = com.mrboora.plate.data.HomemadeAmount
         val t = today()
-        val last = dao.lastOf(food.name, food.brand)
+        val last = dao.lastOf(food.name, food.brand)?.takeIf { it.day >= t - com.mrboora.plate.data.UsualAmount.DAYS }
         val p = dao.profile().first()
         val counted = com.mrboora.plate.data.CountedDish.of(food) != null
         val (fits, left) = p?.let { prof ->
@@ -1123,10 +1123,22 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    /** How much of [food] was logged last time, in the unit it's measured in now. */
+    /** The meal Add food opens on for the day on show, and why. */
+    suspend fun startMeal(): com.mrboora.plate.data.StartMeal.Start = withContext(Dispatchers.Default) {
+        val t = today(); val day = _day.value
+        val entries = dao.entriesIn(t - com.mrboora.plate.data.StartMeal.BACK, t) + if (day < t - com.mrboora.plate.data.StartMeal.BACK) dao.entriesIn(day, day) else emptyList()
+        com.mrboora.plate.data.StartMeal.of(entries, day, java.time.ZonedDateTime.now(), _country.value == "IN")
+    }
+
+    /** The amount each food you've had is offered at, for [meal]. */
+    suspend fun usualAmounts(meal: Meal): com.mrboora.plate.data.UsualAmount = withContext(Dispatchers.Default) {
+        val t = today()
+        com.mrboora.plate.data.UsualAmount(dao.entriesIn(t - com.mrboora.plate.data.UsualAmount.DAYS, t), meal)
+    }
+
+    /** How much of [food] was logged last time, in the unit it's measured in now. Too long ago is no longer "last time". */
     suspend fun lastAmount(food: FoodItem): Float? = withContext(Dispatchers.Default) {
-        val unit = if (food.perItem) "item" else if (com.mrboora.plate.data.Portions.isDrink(food)) "ml" else "g"
-        dao.lastOf(food.name, food.brand)?.takeIf { it.unit == unit }?.grams
+        dao.lastOf(food.name, food.brand)?.takeIf { it.unit == com.mrboora.plate.data.UsualAmount.unit(food) && it.day >= today() - com.mrboora.plate.data.UsualAmount.DAYS }?.grams
     }
 
     /** The milks to switch between on the amount screen: yours, most logged first, then Health Canada's, or in India the kinds sold there. */

@@ -178,8 +178,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     var foodPage by remember { mutableStateOf(false) }
     /** Counts visits to Add food, so each one starts clean. */
     var addVisit by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
-    /** The meal Add food was opened for; null is the one that fits the time of day. */
+    /** The meal picked at the top of Add food, or set by an order; null is the one [StartMeal] picks. */
     var addMeal by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Meal?>(null) }
+    var addWhy by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var addOpened by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableLongStateOf(Long.MAX_VALUE) }
     /** Where Add food was opened from, for the back button. */
     var addFrom by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(TODAY) }
@@ -195,7 +196,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         if (editing) nav.popBackStack(HOME, false)
         scope.launch { if (still) pager.scrollToPage(tab) else pager.animateScrollToPage(tab, animationSpec = PAGE) }
     }
-    fun openAdd(meal: Meal) { if (at != ADD) addVisit++; addMeal = meal; go(ADD) }
+    fun openAdd(meal: Meal? = null, why: String = "") { if (at != ADD) addVisit++; addMeal = meal; addWhy = why; go(ADD) }
     val dragged by pager.interactionSource.collectIsDraggedAsState()
     val arrived by androidx.compose.runtime.rememberUpdatedState(::arrive)
     androidx.compose.runtime.LaunchedEffect(pager) {
@@ -366,7 +367,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 vm.addWater(b.ml)
                 snackbar.showSnackbar("Added ${b.ml} ml of water", withDismissAction = true)
             }
-            com.mrboora.plate.widget.Shortcuts.FOOD -> openAdd(Meal.forNow())
+            com.mrboora.plate.widget.Shortcuts.FOOD -> openAdd()
             com.mrboora.plate.widget.Shortcuts.SELFIE -> takers.takePhoto()
             com.mrboora.plate.widget.Shortcuts.WEIGHT -> {
                 openWeightLog = true
@@ -534,7 +535,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             onBuild = { name ->
                 vm.showDay(o.time().toLocalDate().toEpochDay())
                 orderSearch = name; orderBuild = true
-                openAdd(Meal.forNow(o.time().hour))
+                openAdd(com.mrboora.plate.data.StartMeal.clock(o.time().hour, country == "IN"), com.mrboora.plate.data.StartMeal.ORDER)
             },
             onAdd = vm::addOrder,
         )
@@ -610,7 +611,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 TodayScreen(
                     profile, dayTargets, day, entries, water, content,
                     onShiftDay = vm::shiftDay, onToday = vm::goToToday,
-                    onAdd = { openAdd(it) },
+                    onAdd = { openAdd() },
                     onDelete = { vm.deleteEntry(it) },
                     onPutBack = vm::putBack,
                     onWater = vm::addWater,
@@ -808,7 +809,10 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 )
             }
             ADD -> androidx.compose.runtime.key(addVisit) {
-                val meal = remember(addMeal) { addMeal ?: Meal.forNow() }
+                // Worked out when Add food opens, and kept: what's added meanwhile doesn't move it to another meal.
+                val start = androidx.compose.runtime.produceState<com.mrboora.plate.data.StartMeal.Start?>(null, addOpened, day, country) { value = vm.startMeal() }.value
+                    ?: remember { com.mrboora.plate.data.StartMeal.of(emptyList(), java.time.LocalDate.now().toEpochDay(), java.time.ZonedDateTime.now(), country == "IN") }
+                val meal = addMeal ?: start.meal
                 val asked = remember { orderSearch }
                 val build = remember { orderBuild }
                 androidx.compose.runtime.LaunchedEffect(Unit) { orderSearch = ""; orderBuild = false }
@@ -817,6 +821,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalAddTabs provides { open: Boolean -> foodPage = open }) {
                 AddFoodScreen(
                     meal = meal,
+                    mealWhy = if (addMeal != null) addWhy else start.why,
+                    onMeal = { addMeal = it; addWhy = com.mrboora.plate.data.StartMeal.PICKED },
+                    usualAmounts = vm::usualAmounts,
                     startQuery = asked,
                     startBuild = build,
                     dayText = dayLabel(day),

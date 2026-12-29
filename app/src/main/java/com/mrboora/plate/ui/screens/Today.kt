@@ -125,7 +125,7 @@ fun TodayScreen(
     contentPadding: PaddingValues,
     onShiftDay: (Long) -> Unit,
     onToday: () -> Unit,
-    onAdd: (Meal) -> Unit,
+    onAdd: () -> Unit,
     onDelete: (FoodEntry) -> Unit,
     onWater: (Int) -> Unit,
     banner: @Composable () -> Unit = {},
@@ -236,7 +236,7 @@ fun TodayScreen(
         item(key = "selfie") { selfie() }
         item(key = "meals") {
             val meals = @Composable {
-                MealsCard(entries, { onAdd(Meal.forNow()) }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed, pictures, day, onPutBack)
+                MealsCard(entries, { onAdd() }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed, pictures, day, onPutBack)
             }
             if (nutrientsTab == null) meals() else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 MealsOrNutrients(onNutrients, nutrientsLow, Modifier.padding(horizontal = 16.dp)) { onNutrients = it }

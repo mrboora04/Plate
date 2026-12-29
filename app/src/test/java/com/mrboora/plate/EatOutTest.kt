@@ -145,7 +145,7 @@ class EatOutTest {
     private fun flow(name: String, dark: Boolean) {
         open(dark)
         shot("eat_out_home$name")
-        rule.onNodeWithText("I ate out").performScrollTo().performClick()
+        rule.onNodeWithText("Ate out").performScrollTo().performClick()
         rule.waitForIdle()
         shot("eat_out_empty$name")
         rule.onNodeWithText("Butter naan").performScrollTo().performClick()
@@ -171,7 +171,7 @@ class EatOutTest {
 
     @Test fun searchAndTheMenusNumber() {
         open()
-        rule.onNodeWithText("I ate out").performScrollTo().performClick()
+        rule.onNodeWithText("Ate out").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithContentDescription("What did you have?").performTextReplacement("biryani")
         rule.waitForIdle()
@@ -199,6 +199,10 @@ class EatOutTest {
     @Test fun notShownWithoutIndiasFoods() {
         Packs.remove(app, "IN-HR"); Packs.remove(app, "IN")
         open()
-        assertTrue(rule.onAllNodesWithText("I ate out").fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithText("Ate out").performScrollTo().performClick()
+        rule.waitForIdle()
+        // Straight to the menus: there are no dishes to pick from.
+        assertTrue(rule.onAllNodesWithText("Where did you eat?").fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithText("RESTAURANTS").assertExists()
     }
 }
