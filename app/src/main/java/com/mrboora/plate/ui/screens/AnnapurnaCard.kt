@@ -143,7 +143,7 @@ private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: An
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            val kcal = food.kcalFor(Portions.weight(food, row.amount)).roundToInt()
+            val kcal = food.kcalFor(Portions.weight(food, added?.amount ?: row.amount)).roundToInt()
             MenuLine(
                 food.name, (if (food.isEstimate) "≈" else "") + "%,d".format(kcal), unit = "KCAL",
                 numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp), maxLines = 2,
@@ -151,7 +151,7 @@ private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: An
             val hindi = remember(food.key) { Packs.find(food.key)?.hindi.orEmpty() }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    added?.let { "Added to ${it.low}" } ?: listOf(hindi.takeIf { !row.had }.orEmpty(), row.label).filter { it.isNotBlank() }.joinToString(", "),
+                    added?.let { "Added to ${it.meal.low}" } ?: listOf(hindi.takeIf { !row.had }.orEmpty(), row.label).filter { it.isNotBlank() }.joinToString(", "),
                     Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall, color = c.muted,
                 )
                 // A licence that has to be named (paneer) stays one tap away, behind the same @ as on every row.

@@ -75,11 +75,11 @@ val LocalAddFlow = androidx.compose.runtime.compositionLocalOf<AddFlow?> { null 
 /** Set when Add food sits above the tab bar; told when a food's page wants the whole screen. */
 val LocalAddTabs = androidx.compose.runtime.compositionLocalOf<((Boolean) -> Unit)?> { null }
 
-/** A row added with + on this visit: when, so ✓ can take exactly that one back, and to which meal. */
-internal class Plussed(val since: Long, val meal: Meal)
+/** A row added with + on this visit: when, so ✓ can take exactly that one back, to which meal, and how much. */
+internal class Plussed(val since: Long, val meal: Meal, val amount: Float)
 
-/** The meal each row was added to, by food key. It stays, also when the meal at the top is changed. */
-internal val LocalAddedRows = androidx.compose.runtime.compositionLocalOf<Map<String, Meal>?> { null }
+/** The rows added, by food key. Each keeps its meal and amount, also when the meal at the top is changed. */
+internal val LocalAddedRows = androidx.compose.runtime.compositionLocalOf<Map<String, Plussed>?> { null }
 
 /** The meal everything on Add food goes to, and why it's this one; the same on the amount screen. */
 internal class MealPick(val meal: Meal, val why: String, val onPick: (Meal) -> Unit)

@@ -174,8 +174,8 @@ class MealTopTest {
         pick(Meal.LUNCH, Meal.DINNER, "meal_top_sheet")
         button(Meal.DINNER).assertExists()
         assertTrue(has("usual around dinner"))
-        // The row already added keeps its meal.
-        assertTrue(has("Added to lunch"))
+        // The row already added keeps its meal and its calories.
+        assertTrue(has("Added to lunch")); assertTrue(has("230"))
         rule.onNodeWithContentDescription("Add Aloo gobhi").performClick(); rule.waitForIdle()
         assertTrue(has("Added to dinner"))
         shot("meal_top_dinner")
@@ -184,11 +184,12 @@ class MealTopTest {
 
     @Test fun searchAddsYourUsualAndTheAmountPageAgrees() {
         open()
-        rule.onNode(hasSetTextAction()).performTextInput("rajma"); rule.waitForIdle()
+        rule.onNode(hasSetTextAction()).performTextInput("rajma"); rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
         assertTrue(has("Your usual at lunch · 1 bowl · 200 g"))
         assertTrue(has("A gold edge means"))
         shot("meal_top_search")
         pick(Meal.LUNCH, Meal.DINNER)
+        shot("meal_top_search_dinner")
         assertTrue(has("Your usual at dinner · ½ bowl · 100 g"))
         rule.onNodeWithText("Rajma").performClick(); rule.waitForIdle()
         shot("meal_top_amount")

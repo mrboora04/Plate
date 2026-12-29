@@ -586,7 +586,7 @@ private fun AddFoodBody(
             flow == null -> { onAdd(food, amount); onBack() }
             // Its ✓ again: take back the one just added.
             before != null -> flow.takeBack(food, before.since)
-            else -> { flow.add(food, amount, mealNow); plussed[food.key] = Plussed(since, mealNow) }
+            else -> { flow.add(food, amount, mealNow); plussed[food.key] = Plussed(since, mealNow, amount) }
         }
     }
     /** Exactly what the row shows: your usual amount, else a tablespoon of peanut butter, one roti, 100 g of cake. */
@@ -735,7 +735,7 @@ private fun AddFoodBody(
                 }
             }
         }
-        CompositionLocalProvider(LocalAddedRows provides plussed.mapValues { it.value.meal }) {
+        CompositionLocalProvider(LocalAddedRows provides plussed) {
         val ideas = rememberLoadedIdeas(meal)
         LazyColumn(
             Modifier.fillMaxSize().padding(pad).imePadding().nestedScroll(hideOnScroll),
@@ -1186,9 +1186,9 @@ private fun YoursRow(row: com.mrboora.plate.data.Yours.Row, rowKey: String, onCl
     ) {
         Column(Modifier.weight(1f)) {
             Text(com.mrboora.plate.data.MilkKinds.shortName(food), style = MaterialTheme.typography.titleMedium)
-            Text(added?.let { "Added to ${it.low}" } ?: row.sub, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            Text(added?.let { "Added to ${it.meal.low}" } ?: row.sub, style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
-        Text("${if (food.isEstimate) "≈" else ""}${"%,d".format(food.kcalFor(Portions.weight(food, row.amount)).roundToInt())}", style = MaterialTheme.typography.titleMedium.merge(tab))
+        Text("${if (food.isEstimate) "≈" else ""}${"%,d".format(food.kcalFor(Portions.weight(food, added?.amount ?: row.amount)).roundToInt())}", style = MaterialTheme.typography.titleMedium.merge(tab))
         PlusOrDone(food.name, added != null, onClick = onPlus)
     }
 }
@@ -1324,7 +1324,7 @@ private fun MealCard(food: FoodItem, modifier: Modifier, tall: androidx.compose.
     val added = LocalAddedRows.current?.get(food.key)
     val had = LocalUsual.current?.of(food)
     val (usualLabel, usualAmount) = if (had != null) com.mrboora.plate.data.Yours.say(food, had.amount) to had.amount else remember(food) { Portions.usual(food) }
-    val grams = Portions.weight(food, usualAmount)
+    val grams = Portions.weight(food, added?.amount ?: usualAmount)
     val goals = LocalDayGoals.current
     // The two macros that take the biggest share of the day's goal.
     val top = listOf(
@@ -1340,7 +1340,7 @@ private fun MealCard(food: FoodItem, modifier: Modifier, tall: androidx.compose.
                     Text("${if (food.isEstimate) "≈" else ""}${"%,d".format(food.kcalFor(grams).roundToInt())}", style = PosterType.number.copy(fontSize = 28.sp, lineHeight = 30.sp), modifier = Modifier.alignByBaseline())
                     Text(" kcal", style = MaterialTheme.typography.bodySmall, modifier = Modifier.alignByBaseline())
                 }
-                Text(added?.let { "Added to ${it.low}" } ?: usualLabel, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(added?.let { "Added to ${it.meal.low}" } ?: usualLabel, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1384,7 +1384,7 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                     Box(Modifier.padding(bottom = 4.dp).size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.accent))
                 }
                 MenuLine(
-                    food.name, "$approx${"%,d".format(food.kcalFor(Portions.weight(food, usualAmount)).roundToInt())}", unit = "KCAL",
+                    food.name, "$approx${"%,d".format(food.kcalFor(Portions.weight(food, added?.amount ?: usualAmount)).roundToInt())}", unit = "KCAL",
                     numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp), maxLines = 2,
                 )
                 val pack = food.origin == com.mrboora.plate.data.Sources.PACK
@@ -1401,7 +1401,7 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                 val local = if (pack && had == null) com.mrboora.plate.data.Packs.find(food.key)?.hindi?.takeIf { it.isNotBlank() }?.let { "$it, $usualLabel" } else null
                 // The food's own words lead; who added its numbers is a small grey mark at the end (board WhoAdded).
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(added?.let { "Added to ${it.low}" } ?: local ?: parts.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = if (had != null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                    Text(added?.let { "Added to ${it.meal.low}" } ?: local ?: parts.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = if (had != null) 2 else 1, overflow = TextOverflow.Ellipsis)
                     com.mrboora.plate.data.Sources.mark(food)?.let { WhoAdded(food, it) }
                 }
                 // A tag only when something is different from normal.
