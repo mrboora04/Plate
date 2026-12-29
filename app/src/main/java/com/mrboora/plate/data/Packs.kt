@@ -179,9 +179,16 @@ object Packs {
 
     fun asked(context: Context) = prefs(context).edit().putBoolean(ASKED, true).apply()
 
-    /** Adds a place. [sync] downloads it; the queued work does it later when the phone is offline. */
+    /**
+     * Adds a place. [sync] downloads it; the queued work does it later when the phone is offline.
+     * With none of its country's places on, it's a fresh start: the whole country comes along again,
+     * also when it was taken out before (2.16.17 test: Haryana came back alone, so Annapurna stayed silent).
+     */
     fun add(context: Context, id: String) {
-        prefs(context).edit().putStringSet(CHOSEN, chosen(context) + id).putStringSet(TAKEN_OUT, takenOut(context) - id).putBoolean(ASKED, true).apply()
+        val had = chosen(context)
+        val country = place(id).country
+        val back = if (had.none { place(it).country == country }) setOf(id, country) else setOf(id)
+        prefs(context).edit().putStringSet(CHOSEN, had + id).putStringSet(TAKEN_OUT, takenOut(context) - back).putBoolean(ASKED, true).apply()
         load(context)
     }
 

@@ -215,6 +215,15 @@ class PacksTest {
         assertEquals(35, Packs.state.value.foods.size)
     }
 
+    /** 2.16.17 test: both were taken out, then Haryana was added, and India's foods stayed away. */
+    @Test fun addingHaryanaAfreshBringsIndiaAgain() {
+        india()
+        Packs.remove(app, "IN"); Packs.remove(app, "IN-HR")
+        assertTrue(Packs.state.value.chosen.isEmpty())
+        Packs.add(app, "IN-HR"); assertTrue(runBlocking { Packs.sync(app) })
+        assertEquals(listOf("IN-HR", "IN"), Packs.state.value.chosen.map { it.id })
+    }
+
     @Test fun indiaAlone() {
         india("IN")
         assertEquals(listOf("India"), Packs.state.value.chosen.map { it.name })
