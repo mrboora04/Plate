@@ -1,11 +1,11 @@
 {
-  "versionCode": 90,
-  "versionName": "2.16.16",
+  "versionCode": 91,
+  "versionName": "2.16.17",
   "notes": [
-    "Irregular day: tap the chip under your goal, and the aim follows today's steps",
-    "Pizza is counted in slices, sandwiches and shakes in halves",
-    "Fixes: water goal, plain Banana first, and iron and fibre for paneer"
+    "Annapurna reads Indian food as you type it, even a whole meal on one line, and asks when a word means several foods",
+    "Your goal now slides slowly with your steps, with no sudden jumps",
+    "Fixes: \"Make it yourself\", home dishes in search, pizza slices, scrolling to the end, and vitamin numbers"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "a98cbe86591d6d43846d18178d13ce8b7393bcb46e959d5f52fd2b64bd848013"
+  "sha256": "fe55af89b28c224f15a4e6c784f225034c656b6d4d0981ce1c1ea0007e0a8ba7"
 }
