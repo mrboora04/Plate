@@ -220,6 +220,7 @@ class AnnapurnaTest {
         type("sushi"); waitFor("Plate has nothing close enough"); shot("ann_6_request")
         // Its pop-up is the old one; a blinking cursor in it never lets a test settle.
         rule.onNodeWithText("Request it").assertExists()
+        rule.onNodeWithText("Has a label").assertExists(); assertEquals("one way to ask is enough", 0, count("Restaurant or shop"))
     }
 
     @Test fun state7PickedBefore() {

@@ -40,14 +40,15 @@ internal fun HomemadeCard(draft: MixParser.Draft, onOpen: () -> Unit) {
     HomemadeTotals(mealTotals(mealRows(draft)), names, Modifier.padding(top = 12.dp), onOpen = onOpen)
 }
 
-/** The ways to add a food that isn't in the list. No [onHome] under a homemade card, which is that way already. */
+/** The ways to add a food that isn't in the list. No [onHome] under a homemade card, which is
+ * that way already; no [onRequest] under Annapurna's "Request it". */
 @Composable
-internal fun ThreeWaysCard(title: String?, onHome: (() -> Unit)?, onLabel: () -> Unit, onRequest: () -> Unit) {
+internal fun ThreeWaysCard(title: String?, onHome: (() -> Unit)?, onLabel: () -> Unit, onRequest: (() -> Unit)?) {
     Column {
         if (title != null) DashedTitle(title)
         if (onHome != null) Way("Made at home", onHome)
         Way("Has a label", onLabel)
-        Way("Restaurant or shop", onRequest, "Ask us to add it".takeIf { onHome != null })
+        if (onRequest != null) Way("Restaurant or shop", onRequest, "Ask us to add it".takeIf { onHome != null })
     }
 }
 

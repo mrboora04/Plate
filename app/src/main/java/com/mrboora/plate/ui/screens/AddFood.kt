@@ -989,7 +989,8 @@ private fun AddFoodBody(
                         ThreeWaysCard(
                             title = when { checklist != null || plateWord || hers?.missing == true -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
                             onHome = if (checklist != null || plateWord || hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE } == true) null else ({ buildHomemade(query) }),
-                            onLabel = ::scan, onRequest = { showRequest = true },
+                            onLabel = ::scan,
+                            onRequest = if (hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.REQUEST } == true) null else ({ showRequest = true }),
                         )
                         if (nothing && onlineState == null) SearchOnlineLink(::runOnline)
                     }
