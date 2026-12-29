@@ -13,14 +13,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.Activity
 import com.mrboora.plate.data.Explain
@@ -120,7 +119,16 @@ class UnderEighteenTest {
         assertTrue(has("LOGGED")); assertTrue(has("Tap a day to see its food")); assertTrue(has("3 foods")); assertFalse(has("Your log vs your scale"))
         shot("teen_progress")
     }
-    @Test fun progressWithNutrients() { progress(entries, slides = true, dark = true); noTarget(); assertFalse(has("Not at this rate")); shot("teen_progress_slides_dark") }
+    @Test fun progressWithNutrients() { progress(entries, slides = true, dark = true); noTarget(); assertFalse(has("Not at this rate")); assertTrue(has("What you ate, day by day")); shot("teen_progress_slides_dark") }
+    /** The strip above the month is as tall as on the Nutrients side, so the month doesn't jump (board TeenGaps). */
+    @Test fun theMonthsFoodWasGoodIn() {
+        progress(entries.map { it.copy(micros = "fibre=9;iron=3;folate=60;sodium=700") }, slides = true); noTarget()
+        assertTrue(has("Good in your food this month")); assertTrue(has("Fibre, Iron, Folate")); shot("teen_progress_slides")
+        val month = java.time.YearMonth.now().format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy"))
+        fun tops() = rule.onAllNodesWithText(month).fetchSemanticsNodes().map { it.positionInRoot.y }.distinct()
+        assertEquals(1, tops().size)
+        rule.onNodeWithText("Nutrients").performClick(); rule.waitForIdle(); shot("teen_progress_slides_nutrients")
+    }
     @Test fun progressBeforeAnyFood() { progress(emptyList(), slides = false); noTarget(); assertTrue(has("YOUR FOOD DIARY")); assertTrue(has("Your days will show up here as you log food.")); shot("teen_progress_empty") }
 
     @Test fun profileHasNoGoal() {
@@ -128,9 +136,9 @@ class UnderEighteenTest {
             ProfileScreen(teen, Nutrition.targets(teen), 54.2f, 53.8f, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {},
                 forecast = ForecastInput(emptyList(), 0, emptyList(), weights, today, { _, _, _ -> }, {}))
         }
-        listOf("Your goal", "Daily target", "See how", "kcal").forEach { assertFalse(it, has(it)) }
+        assertTrue(has("years")); assertTrue(has("Edit profile"))
+        listOf("Your goal", "Daily target", "See how", "kcal", "BMI", "and goals").forEach { assertFalse(it, has(it)) }
         shot("teen_profile")
-        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Edit profile and goals"))
     }
 
     @Test fun editingShowsNoTargetEither() {
@@ -140,6 +148,35 @@ class UnderEighteenTest {
         rule.onNodeWithText("Lose").assertIsNotEnabled()
         rule.onNodeWithText("Save changes").performScrollTo(); shot("teen_edit")
         assertEquals(null, saved)
+    }
+
+    /** No target appears by itself at 18: the goal is asked, like in setup (board TeenGaps). */
+    @Test fun turningEighteenAsksForAGoal() {
+        var saved: Profile? = null
+        show { Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) { ProfileForm(teen, "Save changes") { saved = it } } }
+        rule.onNodeWithText("Age").performScrollTo().performTextReplacement("1"); rule.waitForIdle()
+        assertFalse(has("Pick a goal")); assertFalse(has("Goal weight"))
+        rule.onNodeWithText("Age").performTextReplacement("18"); rule.waitForIdle()
+        assertTrue(has("You\u2019re 18, so Plate can plan with you now. Pick a goal."))
+        listOf("Lose", "Maintain", "Gain").forEach { rule.onNodeWithText(it).assertIsNotSelected() }
+        assertFalse(has("Your daily target")); assertFalse(has("No calorie target."))
+        rule.onNodeWithText("Save changes").performScrollTo().performClick(); rule.waitForIdle()
+        assertEquals(null, saved); assertTrue(has("Pick one"))
+        rule.onNodeWithText("Maintain").performScrollTo(); shot("teen_eighteen")
+        rule.onNodeWithText("Lose").performClick(); rule.waitForIdle()
+        assertTrue(has("Pace per week"))
+        rule.onNodeWithText("Goal weight (kg)").performScrollTo().performTextReplacement("52"); rule.waitForIdle()
+        assertTrue(has("Your daily target")); shot("teen_eighteen_lose")
+        rule.onNodeWithText("Maintain").performScrollTo().performClick(); rule.waitForIdle(); assertFalse(has("Goal weight"))
+        rule.onNodeWithText("Save changes").performScrollTo().performClick(); rule.waitForIdle()
+        assertEquals(teen.copy(age = 18, goal = Goal.MAINTAIN, goalWeightKg = 54.2f, paceKgPerWeek = 0f), saved)
+    }
+
+    @Test fun aMultivitaminIsNotFood() {
+        val day = NutrientsDay.days(meals) { mapOf("vitC" to 500f) }.values
+        assertFalse(Micro.VIT_C in NutrientsDay.goodInMonth(day, NutrientGoals.LABEL))
+        assertEquals(Micro.FIBRE, NutrientsDay.goodInMonth(day, NutrientGoals.LABEL).first())
+        assertEquals(emptyList<Micro>(), NutrientsDay.goodInMonth(emptyList(), NutrientGoals.LABEL))
     }
 
     @Test fun goodInAddsUpTheDay() {

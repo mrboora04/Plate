@@ -176,7 +176,8 @@ fun ProfileScreen(
             val stats = listOf(
                 num1(u.weightValue(currentKg)) to "${u.weight.label} now",
                 if (u.height == Units.Height.CM) "${profile.heightCm.roundToInt()}" to "cm" else u.height(profile.heightCm).replace(" ", "") to "tall",
-                "%.1f".format(Nutrition.bmi(currentKg, profile.heightCm)) to "BMI",
+                // The BMI ranges are for adults.
+                if (noTarget) "${profile.age}" to "years" else "%.1f".format(Nutrition.bmi(currentKg, profile.heightCm)) to "BMI",
                 if (litres) (((profile.waterGoalMl / 100f).roundToInt() / 10f).clean() to "L water") else (u.volumeNumber(profile.waterGoalMl) to "fl oz water"),
             )
             // Large text: two rows of two, so no number is cut.
@@ -228,7 +229,7 @@ fun ProfileScreen(
             Button(onEdit, side.fillMaxWidth().height(52.dp)) {
                 Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Edit profile and goals")
+                Text(if (noTarget) "Edit profile" else "Edit profile and goals")
             }
         }
 
@@ -277,7 +278,7 @@ fun ProfileScreen(
             }
             SheetLine("Age and sex", "${profile.age}, ${profile.sex.label.lowercase()}")
             Text(
-                "To change a number, use Edit profile and goals at the bottom of Profile.",
+                "To change a number, use ${if (noTarget) "Edit profile" else "Edit profile and goals"} at the bottom of Profile.",
                 Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted,
             )
         }

@@ -218,6 +218,20 @@ object NutrientsDay {
     fun days(entries: List<FoodEntry>, multi: (Long) -> Map<String, Float> = { emptyMap() }): Map<Long, DayInfo> =
         entries.groupBy { it.day }.mapValues { (d, rows) -> DayInfo(today(rows, multi(d)), rows.any { !counted(it) }) }
 
+    /**
+     * What a month's food was good in (under 18, board TeenGaps): up to three nutrients that gave the biggest
+     * share of a day on average. Only one that's known on at least half of
+     * the logged days is named, and a multivitamin isn't food.
+     */
+    fun goodInMonth(days: Collection<DayInfo>, g: NutrientGoals): List<Micro> {
+        val logged = days.filter { !it.estimated && it.today.foods > 0 }
+        return Micro.entries.filter { !it.limit && g.target(it) > 0f }.mapNotNull { m ->
+            val known = logged.filter { it.today.knownShare(m) >= MIN_NUTRIENT_KNOWN }
+            if (known.isEmpty() || known.size * 2 < logged.size) null
+            else m to known.sumOf { ((it.today.totals[m.key] ?: 0f) - (it.today.multi[m.key] ?: 0f)).toDouble() } / known.size / g.target(m) * 100
+        }.filter { it.second >= Explain.GOOD }.sortedByDescending { it.second }.take(3).map { it.first }
+    }
+
     /** The four on Progress, in the order they show. */
     val PROGRESS = listOf(Micro.VIT_D, Micro.CALCIUM, Micro.IRON, Micro.FIBRE)
 
