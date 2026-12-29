@@ -401,34 +401,38 @@ private fun AddFoodBody(
     var pickedAmount by remember { mutableStateOf<Float?>(null) }
     var showBarcode by remember { mutableStateOf(false) }
     var showCreate by remember { mutableStateOf(false) }
-    /** "Type it instead": the label pop-up opens on its numbers, without the camera. */
-    var labelTyped by remember { mutableStateOf(false) }
-    // The barcode that wasn't found: Create opens the label form with it.
+    /** The packet camera and what follows it (board OneScan); null when closed. */
+    var packet by remember { mutableStateOf<PacketStart?>(null) }
+    var looking by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // The barcode that wasn't found: its label is saved with it.
     var unknownCode by remember { mutableStateOf<String?>(null) }
     var suggestion by remember { mutableStateOf<String?>(null) }
     var showRequest by remember { mutableStateOf(false) }
-    var scanMsg by remember { mutableStateOf<String?>(null) } // "loading" while looking up a scanned code
+    var scanMsg by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val takeDish = LocalTakeDish.current
-    fun lookupScanned(code: String) {
-        if (com.mrboora.plate.data.DishShare.isCode(code)) { scanMsg = null; takeDish(code); return }
-        scanMsg = "loading"
-        scope.launch {
+    /** [unknown]: the camera is still open, so it turns to the label; else it opens on it. */
+    fun lookupScanned(code: String, unknown: () -> Unit = { packet = PacketStart(CameraOn.LABEL) }) {
+        if (com.mrboora.plate.data.DishShare.isCode(code)) { packet = null; takeDish(code); return }
+        scanMsg = null; unknownCode = null
+        looking = scope.launch {
             lookupBarcode(code).fold(
                 onSuccess = { found ->
-                    if (found != null) { scanMsg = null; picked = found }
-                    else { unknownCode = code; scanMsg = notFound(code) }
+                    if (found != null) { packet = null; pickedFrom = null; picked = found }
+                    else { unknownCode = code; scanMsg = notFound(code); unknown() }
                 },
-                onFailure = { unknownCode = code; scanMsg = OFFLINE },
+                onFailure = { if (it is kotlinx.coroutines.CancellationException) throw it; packet = null; unknownCode = code; scanMsg = OFFLINE },
             )
+            looking = null
         }
     }
 
-    var showCamera by remember { mutableStateOf(false) }
-    fun scan() { showCamera = true }
-    // Backed out of the camera (often because it wouldn't read): offer typing next.
-    fun closedCamera() { showCamera = false; unknownCode = null; scanMsg = "Camera couldn't read it? Type the 12 or 13 digits printed under the bars." }
+    fun open(on: CameraOn) { scanMsg = null; unknownCode = null; packet = PacketStart(on) }
+    fun scan() = open(CameraOn.BARCODE)
+    fun label() = open(CameraOn.LABEL)
+    /** Closed on purpose: back to where it was. A new barcode keeps its card, so it isn't lost by a stray tap. */
+    fun closePacket() { looking?.cancel(); looking = null; packet = null }
 
     /** Google's scanner needs no camera permission, so it stands in when Plate's own camera can't open; after it, typing the number. */
     fun googleScan() {
@@ -443,9 +447,8 @@ private fun AddFoodBody(
             .enableAutoZoom()
             .build()
         com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(context, options).startScan()
-            .addOnSuccessListener { barcode -> barcode.rawValue?.let(::lookupScanned) }
+            .addOnSuccessListener { barcode -> barcode.rawValue?.let { lookupScanned(it) } }
             .addOnFailureListener { showBarcode = true }
-            .addOnCanceledListener { closedCamera() }
     }
 
     // Browsing: a shelf title ("Drinks", "Restaurants") and, for restaurants, a chain.
@@ -763,7 +766,7 @@ private fun AddFoodBody(
 
             if (!browsing && packs.line != null) item(key = "packs") { PackLine(packs, pill = false, Modifier.padding(horizontal = 4.dp)) }
 
-            scanMsg?.let { msg ->
+            (scanMsg ?: "loading".takeIf { looking != null && packet == null })?.let { msg ->
                 item {
                     if (msg == "loading") {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -773,9 +776,9 @@ private fun AddFoodBody(
                         }
                     } else {
                         ScanFailedCard(
-                            msg, unknownCode,
-                            onLabel = { if (unknownCode == null) scanMsg = null; labelTyped = true; showCreate = true },
-                            onScan = { labelTyped = false; showCreate = true },
+                            msg, unknownCode.orEmpty(),
+                            onLabel = { packet = PacketStart(CameraOn.LABEL, typing = true) },
+                            onScan = { packet = PacketStart(CameraOn.LABEL) },
                             onNumber = { scanMsg = null; showBarcode = true },
                             onRequest = { scanMsg = null; showRequest = true },
                             onDismiss = { scanMsg = null; unknownCode = null },
@@ -1001,7 +1004,7 @@ private fun AddFoodBody(
                 if (asking && noneOfThese) item(key = "none") {
                     ThreeWaysCard(
                         title = if (hers?.lines?.single()?.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.LIKE) "Not in Plate yet" else "Not what you ate?",
-                        onHome = { buildHomemade(query) }, onLabel = ::scan, onRequest = { showRequest = true },
+                        onHome = { buildHomemade(query) }, onLabel = ::label, onRequest = { showRequest = true },
                     )
                 }
                 val others = local.filter { it.key !in onHerCard }
@@ -1026,7 +1029,7 @@ private fun AddFoodBody(
                         if (!(nothing && waiting)) ThreeWaysCard(
                             title = when { checklist != null || plateWord || hers?.missing == true -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
                             onHome = if (checklist != null || plateWord || hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE } == true) null else ({ buildHomemade(query) }),
-                            onLabel = ::scan,
+                            onLabel = ::label,
                             onRequest = if (hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.REQUEST } == true) null else ({ showRequest = true }),
                         )
                         if (nothing && !waiting && onlineState == null) SearchOnlineLink(::runOnline)
@@ -1069,11 +1072,10 @@ private fun AddFoodBody(
             }
         }
     }
-    if (showCamera) BarcodeCamera(onClose = ::closedCamera, onNoCamera = { showCamera = false; googleScan() }) { code -> showCamera = false; lookupScanned(code) }
     if (showBarcode) {
         BarcodeDialog(lookupBarcode, onDismiss = { showBarcode = false }, onOffline = { code -> showBarcode = false; unknownCode = code; scanMsg = OFFLINE }, onMissing = { code ->
             // Same next step as a scan that found nothing: add it from the label, barcode kept.
-            showBarcode = false; unknownCode = code; scanMsg = notFound(code)
+            showBarcode = false; unknownCode = code; scanMsg = notFound(code); packet = PacketStart(CameraOn.LABEL)
         }) { found ->
             showBarcode = false
             pickedFrom = null; picked = found
@@ -1109,7 +1111,7 @@ private fun AddFoodBody(
         HomeMealScreen(
             query.trim(), d, meal, searchIngredients, onDismiss = { homeMeal = null; readyMeal = null },
             onSave = { food -> homeMeal = null; val since = System.currentTimeMillis(); onSaveMix(food, 1f); landed(since) },
-            onLabel = { homeMeal = null; scan() },
+            onLabel = { homeMeal = null; label() },
             onRequest = { homeMeal = null; showRequest = true },
             ready = readyMeal,
             // Dishes first, then ingredients; restaurant items have no weight to change.
@@ -1155,17 +1157,24 @@ private fun AddFoodBody(
         }
     }
     val labelSave = LocalLabelSave.current
-    val code = unknownCode
-    if (showCreate && code != null && labelSave != null) {
-        // Closing it goes back to the card, so a barcode isn't lost by a stray tap.
-        LabelScanSheet(meal, labelTyped, onDismiss = { showCreate = false }) { food, amount ->
-            showCreate = false; scanMsg = null; unknownCode = null
-            val since = System.currentTimeMillis()
-            labelSave(food, code)
-            onAdd(food, amount)
-            landed(since)
+    packet?.let { start ->
+        val code = unknownCode
+        val listed = code?.let(com.mrboora.plate.data.OpenFoodFacts::listed)
+        // Each opening starts afresh.
+        androidx.compose.runtime.key(start) {
+            PacketScan(
+                start, meal, query.ifBlank { listed?.name.orEmpty() }, if (LocalCountry.current == "IN") "packet" else "pack", code, listed?.pack, looking != null,
+                onCode = ::lookupScanned, onNumber = { closePacket(); scanMsg = null; showBarcode = true }, onNoCamera = { closePacket(); googleScan() }, onDismiss = ::closePacket,
+            ) { food, amount ->
+                packet = null; scanMsg = null; unknownCode = null
+                val since = System.currentTimeMillis()
+                labelSave?.invoke(food, code.orEmpty())
+                onAdd(food, amount)
+                landed(since)
+            }
         }
-    } else if (showCreate) {
+    }
+    if (showCreate) {
         CreateFoodDialog(initialName = query, onDismiss = { showCreate = false }) { food ->
             showCreate = false
             onCreate(food)

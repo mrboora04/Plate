@@ -677,7 +677,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         dao.saveFood(food.toSaved(custom = true))
     }
 
-    /** A food copied from a label, saved with its barcode so the next scan finds it. */
+    /** A food copied from a label, saved with its barcode, if it was scanned, so the next scan finds it. */
     fun createFromLabel(food: FoodItem, barcode: String) = viewModelScope.launch {
         dao.saveFood(food.toSaved(custom = true))
         com.mrboora.plate.data.Barcodes.remember(getApplication(), barcode, food.key)

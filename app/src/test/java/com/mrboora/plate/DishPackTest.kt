@@ -41,7 +41,7 @@ class DishPackTest {
 class LabelFormTest {
     @Test
     fun ricePuddingLabel() {
-        val f = com.mrboora.plate.data.Barcodes.fromLabel("Rice pudding", "Hans Dairy", 125f, false, 190f, 8f, 30f, 4.5f, null)
+        val f = com.mrboora.plate.data.Barcodes.fromLabel("Rice pudding", "Hans Dairy", 125f, false, 190f, 8f, 30f, 4.5f)
         org.junit.Assert.assertEquals(152f, f.kcal100, 0.1f)
         org.junit.Assert.assertEquals(190f, f.kcalFor(125f), 0.1f)
         org.junit.Assert.assertTrue(f.micros.isEmpty())
