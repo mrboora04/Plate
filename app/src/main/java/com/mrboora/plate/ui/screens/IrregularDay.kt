@@ -183,7 +183,6 @@ private fun RegularPart(d: RegularDay, onDone: () -> Unit) {
     }
     HorizontalDivider(color = c.line)
     Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("Regular day", style = MaterialTheme.typography.bodySmall, color = c.muted)
         Text("${WeekBurn.num(s.offer?.kcal ?: s.aims.regular.kcal)} kcal", style = PosterType.number)
         Text(s.why, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
