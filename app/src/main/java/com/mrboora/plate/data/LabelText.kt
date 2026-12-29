@@ -123,7 +123,7 @@ object LabelText {
         val fat = grams(rows, FAT, NOT_FAT, col)
         val carbs = grams(rows, CARBS, null, col)
         val protein = grams(rows, PROTEIN, null, col)
-        val table = lines.filter { l -> plain(l.text).let { t -> listOf(PER, ENERGY, FAT, CARBS, PROTEIN).any { it.containsMatchIn(t) } || "nutrition" in t || "valeur" in t } }
+        val table = lines.filter { l -> plain(l.text).let { t -> listOf(PER, ENERGY, FAT, CARBS, PROTEIN, NAMES).any { it.containsMatchIn(t) } || "nutrition" in t || "valeur" in t } }
         val (f, c, p) = settle(kcal, fat, carbs, protein)
         val packs = rows.firstNotNullOfOrNull { r -> (COUNT_FIRST.find(r) ?: COUNT_LAST.find(r))?.let { number(it.groupValues[1]) } }?.takeIf { it > 0f }
         val pack = (rows.firstOrNull { DRAINED.containsMatchIn(it) && SIZE.containsMatchIn(it) } ?: rows.firstOrNull { NET.containsMatchIn(it) && SIZE.containsMatchIn(it) })

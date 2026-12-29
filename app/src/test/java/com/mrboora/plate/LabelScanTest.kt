@@ -178,13 +178,12 @@ class LabelScanTest {
     private val bhujia = lines("Nutritional Information per 100 g", "Energy | 560 kcal", "Protein | 16 g", "Carbohydrate | 40 g", "Of which sugars | 3 g", "Total Fat | 38 g", "Saturated fat | 10 g", "Sodium | 800 mg")
 
     private fun open(
-        photos: List<List<OrderShot.Line>?>, typing: Boolean = false, dark: Boolean = false, on: CameraOn = CameraOn.LABEL, name: String = "", word: String = "pack", pack: LabelText.Pack? = null, font: Float = 1f,
+        photos: List<List<OrderShot.Line>?>, typing: Boolean = false, dark: Boolean = false, on: CameraOn = CameraOn.LABEL, name: String = "", word: String = "pack", pack: LabelText.Pack? = null,
     ) {
         val still = StillCamera("8901234567894", photos.map { p -> p?.let { LabelPhoto(table(it), it) } }.toMutableList())
         rule.setContent {
             PlateTheme(dark = dark) {
-                val d = androidx.compose.ui.platform.LocalDensity.current
-                CompositionLocalProvider(LocalStillCamera provides still, androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, font)) {
+                CompositionLocalProvider(LocalStillCamera provides still) {
                     Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
                         if (!closed) PacketScan(PacketStart(on, typing), Meal.LUNCH, name, word, code.value, pack, false, { c, unknown -> code.value = c; unknown() }, {}, {}, { closed = true }) { f, amount -> added += f to amount }
                     }
@@ -211,7 +210,7 @@ class LabelScanTest {
         // Nothing is picked, and a serving the label doesn't weigh isn't offered.
         rule.onNodeWithText("Pick how much").assertIsNotEnabled()
         rule.onNodeWithText("1 serving").assertDoesNotExist()
-        rule.onNodeWithText("Also saved from the label: sugars 3 g, saturated fat 10 g, sodium 800 mg").performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Also saved from the label: sugars 3\u00a0g, saturated fat 10\u00a0g, sodium 800\u00a0mg").performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Clear one to leave it out.").performScrollTo()
         shot("packet_also")
         rule.onNodeWithText("Sugars").performTextReplacement(""); rule.waitForIdle()
@@ -360,7 +359,8 @@ class LabelScanTest {
     }
 
     @Test fun bigWordsFit() {
-        open(listOf(bhujia), font = 2f)
+        org.robolectric.RuntimeEnvironment.setFontScale(2f)
+        open(listOf(bhujia))
         shot("packet_label_huge")
         rule.onNodeWithText("Barcode").performClick(); rule.waitForIdle(); shot("packet_barcode_huge")
         rule.onNodeWithText("Label").performClick(); rule.waitForIdle(); snap()
