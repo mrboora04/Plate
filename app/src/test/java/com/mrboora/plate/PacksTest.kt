@@ -73,7 +73,8 @@ class PacksTest {
     @Before fun start() { Packs.fetch = ::served; Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.setCanada(app, true); Packs.seen() }
     @After fun stop() { Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.setCanada(app, true); Packs.seen(); Packs.fetch = realFetch }
 
-    private fun haryana() { Packs.add(app, "IN-HR"); assertTrue(runBlocking { Packs.sync(app) }) }
+    /** Haryana alone, with India taken out. */
+    private fun haryana() { Packs.add(app, "IN-HR"); Packs.remove(app, "IN"); assertTrue(runBlocking { Packs.sync(app) }) }
     /** As on a phone that never took India out: a state brings the whole country's foods. */
     private fun india(id: String = "IN-HR") {
         app.getSharedPreferences("plate_packs", Context.MODE_PRIVATE).edit().clear().commit()
@@ -103,7 +104,7 @@ class PacksTest {
     // ---- Download ----
 
     @Test fun aPlaceIsDownloadedOnceAndKept() {
-        Packs.add(app, "IN-HR")
+        Packs.add(app, "IN-HR"); Packs.remove(app, "IN")
         assertEquals("Getting Haryana foods…", Packs.state.value.line)
         assertTrue(runBlocking { Packs.sync(app) })
         assertEquals("Haryana foods are ready", Packs.state.value.line)

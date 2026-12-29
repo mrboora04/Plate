@@ -6,6 +6,7 @@ import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.MicroFill
 import com.mrboora.plate.data.Mix
+import com.mrboora.plate.data.toItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,6 +19,11 @@ class MicroFillTest {
     private fun row(f: FoodItem, amount: Float, unit: String = "g", micros: String = "") =
         FoodEntry(day = 1, meal = Meal.SNACK, name = f.name, brand = f.brand, grams = amount, kcal = f.kcalFor(if (unit == "item" && !f.perItem) amount * f.servingG else amount),
             protein = 0f, carbs = 0f, fat = 0f, unit = unit, micros = micros)
+
+    private fun saved(f: FoodItem) = com.mrboora.plate.data.SavedFood(
+        f.key, f.name, f.brand, f.kcal100, f.protein100, f.carbs100, f.fat100, f.servingG, f.source == FoodItem.Source.CUSTOM, 0L,
+        f.perItem, f.estimated, f.servingLabel, f.drink, com.mrboora.plate.data.Micro.encode(f.micros), f.recipe?.encode().orEmpty(),
+    )
 
     @Test fun everydayFoodsHaveTheirTwinsMicros() {
         assertTrue(banana.micros.isNotEmpty())
@@ -48,6 +54,37 @@ class MicroFillTest {
         // Too much of the dish unknown: the nutrient is left out rather than shown low.
         val heavy = Mix.build("Ghee rice", listOf(Mix.Part(rice, 100f), Mix.Part(ghee, 30f)), servings = 1)
         assertFalse("iron" in heavy.micros)
+    }
+
+    /** 2.16.17 test: 8 slices of a paneer pizza, and all 11 nutrients said "No info yet". */
+    @Test fun aPaneerPizzaKnowsItsVitamins() {
+        val paneer = FoodCatalog.foods.first { it.name == "Paneer" }
+        val base = FoodItem("Pizza, cheese", "", 261f, 11.9f, 33.1f, 9f, micros = mapOf("calcium" to 155f, "iron" to 1.991f, "vitB12" to 0.076f))
+        val now = Mix.build("Party cheese pizza with paneer", listOf(Mix.Part(base, 1745f), Mix.Part(paneer, 195f)), servings = 16, unit = "slice")
+        assertEquals((17.45f * 155f + 1.95f * 480f) / 16, now.micros.getValue("calcium"), 1f)
+        // Paneer's B12 was never measured and it's over a tenth of the pizza.
+        assertFalse("vitB12" in now.micros)
+        // One saved before: filled from its recipe, and the licence is named on it.
+        val old = saved(now.copy(micros = emptyMap()))
+        val foods = listOf(base, paneer).associateBy { it.name }
+        val fixed = MicroFill.fromRecipe(old, foods::get)!!
+        assertEquals(now.micros.getValue("calcium"), com.mrboora.plate.data.Micro.decode(fixed.micros).getValue("calcium"), 2f)
+        assertEquals(old.kcal100, fixed.kcal100)
+        assertTrue(com.mrboora.plate.data.Sources.credit(fixed.toItem()) != null)
+        // Nothing to add, or an ingredient nobody knows: left alone.
+        assertEquals(null, MicroFill.fromRecipe(fixed, foods::get))
+        assertEquals(null, MicroFill.fromRecipe(old) { null })
+    }
+
+    @Test fun everydayPaneerNamesItsLicence() {
+        val S = com.mrboora.plate.data.Sources
+        val paneer = FoodCatalog.foods.first { it.name == "Paneer" }
+        assertTrue(S.credit(paneer) != null)
+        val saved = saved(paneer).toItem()
+        assertTrue(S.credit(saved) != null)
+        assertEquals("@plate", S.mark(saved))
+        assertEquals("Plate's estimate", S.about(saved).first)
+        assertEquals(null, S.credit(banana))
     }
 
     @Test fun aCartonsMilkGetsTheVitaminsItsLabelLeavesOut() {

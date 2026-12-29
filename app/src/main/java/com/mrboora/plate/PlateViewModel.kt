@@ -108,7 +108,16 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         com.mrboora.plate.data.Packs.load(getApplication())
         syncPacks()
         // Milk logged or saved before 2.16.10 has too much B12; rows already right are left alone.
-        viewModelScope.launch(Dispatchers.Default) { com.mrboora.plate.data.MilkB12.correct(dao) }
+        viewModelScope.launch(Dispatchers.Default) {
+            com.mrboora.plate.data.MilkB12.correct(dao)
+            // Then dishes built when an ingredient had no vitamins yet. Most phones have none, so the lists stay unread.
+            val blank = dao.allSaved().filter { it.custom && it.micros.isBlank() && it.recipe.isNotBlank() }
+            if (blank.isNotEmpty()) {
+                val known = mixIngredients()
+                blank.mapNotNull { s -> com.mrboora.plate.data.MicroFill.fromRecipe(s) { n -> known[n] ?: canadian.byName(n) ?: FoodCatalog.foods.firstOrNull { it.name == n } } }
+                    .forEach { dao.saveFood(it) }
+            }
+        }
         // Opening the app checks waiting requests too: Android may run the hourly check late.
         viewModelScope.launch {
             val app = getApplication<Application>()

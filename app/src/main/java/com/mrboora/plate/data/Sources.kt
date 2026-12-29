@@ -62,6 +62,8 @@ object Sources {
         food.origin == MENU -> if (food.isEstimate) "estimate" else "menu"
         food.origin == PLATE -> "@plate"
         food.origin.isNotBlank() -> food.origin
+        // A saved copy forgets its source; paneer's licence line has to stay one tap away.
+        credit(food) != null -> "@plate"
         else -> null
     }
 
@@ -77,7 +79,7 @@ object Sources {
         food.brand == RestaurantFoods.BOWL_DISHES -> Triple("Plate's estimate", "Worked out from the usual recipe and a one-cup serving.", "It changes from home to home. Change the amount to match yours.")
         food.origin == MENU && food.isEstimate -> Triple("Estimated from the dish", "${food.brand} publishes no numbers, so Plate worked them out from the dish and its size.", "Treat it as a close guess.")
         food.origin == MENU -> Triple("${food.brand} menu", "From the restaurant's own nutrition page.", "Plate uses these numbers as they are.")
-        food.origin == PLATE -> Triple("Plate's estimate", "Worked out by Plate from similar foods.", "Treat it as a close guess.")
+        food.origin == PLATE || (food.origin.isBlank() && credit(food) != null) -> Triple("Plate's estimate", "Worked out by Plate from similar foods.", "Treat it as a close guess.")
         food.origin == "Open Food Facts" -> Triple("Open Food Facts", "Copied from the label by people using that site.", if (looksOff(food)) "These numbers don't add up. Check the label." else "Labels change, so check it against yours.")
         food.origin == HEALTH_CANADA -> Triple("Health Canada", "From the government food list that ships with Plate.", "Plate uses these numbers as they are.")
         food.origin == "USDA" -> Triple("USDA", "From the US government's food list.", if (looksOff(food)) "These numbers don't add up. Check the label." else "Plate uses these numbers as they are.")
@@ -89,12 +91,18 @@ object Sources {
 
     /** Paneer's iron, fibre and vitamins are from the UK's CoFID 2021, so paneer and every dish with it name the licence. */
     fun credit(food: FoodItem): Credit? = when {
-        food.origin == PACK && Packs.find(food.key)?.credit == "cofid" -> Credit(
+        (food.origin == PACK && Packs.find(food.key)?.credit == "cofid") || withPaneer(food) -> Credit(
             "Paneer's vitamin and mineral numbers use a UK government food table.",
             "Contains public sector information licensed under the Open Government Licence v3.0.",
             "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
         )
         else -> null
+    }
+
+    /** Plate's everyday paneer, or a dish built with it, showing its vitamins. */
+    private fun withPaneer(food: FoodItem): Boolean = food.micros.isNotEmpty() && food.origin != PACK && when (food.source) {
+        FoodItem.Source.CUSTOM -> food.recipe?.parts.orEmpty().any { it.name.contains("paneer", ignoreCase = true) }
+        else -> food.name == "Paneer" && food.brand.isBlank()
     }
 
     /** The source in one plain line. */

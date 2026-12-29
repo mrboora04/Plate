@@ -34,7 +34,9 @@ object FoodCatalog {
         hc("Tuna, canned in water", 116f, 25.5f, 0f, 0.8f, 85f, "1 can drained", "calcium=11;fibre=0;folate=4;iron=1.53;magnesium=27;potassium=237;satfat=0.23;sodium=50;sugars=0;vitA=0;vitB12=2.99;vitB6=0.35;vitC=0;vitD=1.21;vitE=0.33;zinc=0.77"), // Fish, tuna, light, canned in water, drained, unsalted
         hc("Beef, lean ground, cooked", 250f, 25.9f, 0f, 15.4f, 100f, "1 portion", "calcium=18;fibre=0;folate=9;iron=2.6;magnesium=21;potassium=318;satfat=5.895;sodium=72;sugars=0;vitA=3;vitB12=2.64;vitB6=0.382;vitC=0;vitD=0;vitE=0.12;vitK=1.2;zinc=6.31"), // Beef, ground, lean, broiled
         hc("Tofu, firm", 78f, 9f, 2.9f, 4.2f, 100f, "1/4 block", "calcium=140;fibre=0.9;folate=19;iron=1.61;magnesium=37;potassium=148;satfat=0.793;sodium=12;sugars=0.6;vitA=0;vitB12=0;vitB6=0.071;vitC=0.2;vitD=0;vitE=0.01;zinc=0.83"), // Tofu, regular, firm or extra firm (prepared with magnesium chloride and calcium sulphate or calcium chloride)
-        f("Paneer", 296, 18f, 6f, 22f, 50f, "5 cubes"),
+        // Vitamins and minerals: UK CoFID 2021, 12-495 (nutrition, Dec 28). The licence asks for a line: [Sources.credit].
+        // D, K, B6 and B12 weren't measured, so they stay unknown.
+        f("Paneer", 296, 18f, 6f, 22f, 50f, "5 cubes", "calcium=480;fibre=0;folate=25;iron=0;magnesium=23;potassium=69;satfat=14.4;sodium=24;sugars=0.9;vitA=254;vitC=0;vitE=0.41;zinc=3.2"),
         f("Dal (lentil curry)", 116, 7f, 15f, 3f, 200f, "1 bowl", "calcium=25.4;fibre=4.93;folate=118;iron=1.83;magnesium=34.8;potassium=307;satfat=1.28;sodium=236;vitB12=0;vitB6=0.106;vitC=4.11;vitD=0;zinc=0.824"),
         f("Chana masala", 140, 6f, 18f, 5f, 200f, "1 bowl", "calcium=34.6;fibre=3.3;folate=104;iron=1.99;magnesium=32;potassium=246;satfat=0.58;sodium=239;sugars=4;vitA=10.6;vitB12=0;vitB6=0.121;vitC=6.28;vitD=0;vitE=0.754;zinc=0.957"),
         f("Rajma (kidney bean curry)", 125, 6f, 16f, 4f, 200f, "1 bowl", "calcium=47.7;fibre=6.49;folate=51.4;iron=2.19;magnesium=34.4;potassium=341;satfat=0.377;sodium=238;vitA=10;vitB12=0;vitB6=0.107;vitC=6.28;vitD=0;vitE=0.505;zinc=0.615"),

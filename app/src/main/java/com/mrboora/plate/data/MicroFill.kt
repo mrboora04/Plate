@@ -29,6 +29,21 @@ object MicroFill {
         return item.copy(micros = twin.micros.mapValues { it.value * item.kcal100 / twin.kcal100 })
     }
 
+    /**
+     * A dish built before one of its ingredients had vitamins (2.16.17 test: a paneer pizza said "No info
+     * yet" for all 11) gets them from its own recipe, scaled to its own calories. Null when there's nothing to add.
+     */
+    fun fromRecipe(s: SavedFood, foods: (String) -> FoodItem?): SavedFood? {
+        if (!s.custom || s.micros.isNotBlank() || s.kcal100 <= 1f) return null
+        val recipe = Recipe.decode(s.recipe) ?: return null
+        val parts = recipe.parts.map { Mix.Part(foods(it.name) ?: return null, it.amount) }
+        val cooked = CookingLoss.ways(Templates.forText(s.name), parts.map { "" to it }, s.name)
+        val kcal = Mix.totals(cooked).kcal
+        if (kcal <= 1f) return null
+        val micros = Mix.micros(cooked).mapValues { it.value * s.kcal100 / kcal }
+        return if (micros.isEmpty()) null else s.copy(micros = Micro.encode(micros))
+    }
+
     private fun from(e: FoodEntry, f: FoodItem): FoodEntry? {
         if (f.micros.isEmpty()) return null
         val m = if (f.kcal100 > 1f && e.kcal > 0f) f.micros.mapValues { it.value * e.kcal / f.kcal100 }
