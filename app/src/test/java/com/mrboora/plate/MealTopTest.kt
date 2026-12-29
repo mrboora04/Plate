@@ -164,6 +164,8 @@ class MealTopTest {
         button(from).performClick(); rule.waitForIdle()
         rule.onNodeWithText(from.label).assertIsSelected()
         shot?.let(::shot)
+        assertTrue(!has("WHICH MEAL IS IT?"))
+        listOf("Breakfast", "Lunch", "Snacks", "Dinner").map { rule.onNodeWithText(it).fetchSemanticsNode().boundsInWindow.top }.let { assertEquals(it.sorted(), it) }
         rule.onNodeWithText(to.label).performClick(); rule.waitForIdle()
     }
 
@@ -180,6 +182,13 @@ class MealTopTest {
         assertTrue(has("Added to dinner"))
         shot("meal_top_dinner")
         assertEquals(listOf(Triple("Rajma", 200f, Meal.LUNCH), Triple("Aloo gobhi", 1f, Meal.DINNER)), added)
+    }
+
+    @Test fun theSameMealOnlyClosesTheMenu() {
+        open(); button(Meal.LUNCH).performClick(); rule.waitForIdle()
+        assertTrue(has("Picked because it's lunchtime.")); assertTrue(has("Snacks"))
+        rule.onNodeWithText("Lunch").performClick(); rule.waitForIdle()
+        assertTrue(!has("Snacks")); assertEquals("Picked because it's lunchtime.", why.value)
     }
 
     @Test fun searchAddsYourUsualAndTheAmountPageAgrees() {

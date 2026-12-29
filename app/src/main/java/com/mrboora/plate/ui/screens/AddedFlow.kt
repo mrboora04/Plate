@@ -1,38 +1,33 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import com.mrboora.plate.ui.components.raised
-import com.mrboora.plate.ui.theme.PosterType
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -50,11 +45,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.FoodEntry
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Meal
+import com.mrboora.plate.ui.components.raised
 import com.mrboora.plate.ui.theme.Plate
 
 /**
@@ -118,41 +125,45 @@ internal fun MealRow(pick: MealPick, modifier: Modifier = Modifier) {
     }
 }
 
-/** The meal, always on show at the top of Add food (board MealTop): a raised button and its pop-up. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The meal, always on show at the top of Add food (board MealTop): a raised button, and its menu right under it (board MealDrop). */
 @Composable
 internal fun MealButton(pick: MealPick, modifier: Modifier = Modifier) {
     val c = Plate.colors
     var open by remember { mutableStateOf(false) }
     val touch = remember { MutableInteractionSource() }
-    Row(
-        modifier.raised(false, RoundedCornerShape(24.dp), touch)
-            .clickable(touch, LocalIndication.current, role = Role.Button) { open = true }
-            .clearAndSetSemantics { contentDescription = "Meal: ${pick.meal.label}. Change it"; role = Role.Button; onClick { open = true; true } }
-            .heightIn(min = 48.dp).padding(start = 18.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        com.mrboora.plate.ui.components.CappedText(1.3f) { Text(pick.meal.label, style = MaterialTheme.typography.titleMedium, maxLines = 1) }
-        Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(22.dp), tint = c.accent)
-    }
-    if (open) ModalBottomSheet({ open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
-            Text("WHICH MEAL IS IT?", style = PosterType.section)
-            if (pick.why.isNotBlank()) Text(pick.why, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
-            Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(Meal.BREAKFAST to Meal.LUNCH, Meal.SNACK to Meal.DINNER).forEach { (a, b) ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf(a, b).forEach { m ->
-                            val on = m == pick.meal
-                            val shape = RoundedCornerShape(16.dp)
-                            Box(
-                                Modifier.weight(1f).clip(shape).background(if (on) MaterialTheme.colorScheme.secondaryContainer else c.card)
-                                    .border(if (on) 2.dp else 1.dp, if (on) c.ink else c.line, shape)
-                                    .selectable(on, role = Role.RadioButton) { open = false; if (!on) pick.onPick(m) }
-                                    .heightIn(min = 56.dp).padding(horizontal = 8.dp),
-                                contentAlignment = Alignment.Center,
-                            ) { Text(m.label, style = MaterialTheme.typography.titleMedium, maxLines = 1) }
-                        }
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, androidx.compose.animation.core.tween(180), label = "arrow")
+    // The box is what the menu hangs from.
+    Box(modifier) {
+        Row(
+            Modifier.raised(false, RoundedCornerShape(24.dp), touch)
+                .clickable(touch, LocalIndication.current, role = Role.Button) { open = true }
+                .clearAndSetSemantics { contentDescription = "Meal: ${pick.meal.label}. Change it"; role = Role.Button; onClick { open = true; true } }
+                .heightIn(min = 48.dp).padding(start = 18.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            com.mrboora.plate.ui.components.CappedText(1.3f) { Text(pick.meal.label, style = MaterialTheme.typography.titleMedium, maxLines = 1) }
+            Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(22.dp).graphicsLayer { rotationZ = turn }, tint = c.accent)
+        }
+        // On dark the menu is a step lighter than the cards under it, and the chosen meal a step darker.
+        val dark = c.card.luminance() < 0.5f
+        val wide = 214.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)
+        DropdownMenu(
+            open, { open = false }, Modifier.width(wide).semantics { paneTitle = "Which meal is it?" }, offset = DpOffset(0.dp, 6.dp),
+            shape = RoundedCornerShape(22.dp), containerColor = if (dark) c.track else c.card, tonalElevation = 0.dp, shadowElevation = 10.dp,
+            border = BorderStroke(1.dp, c.line),
+        ) {
+            if (pick.why.isNotBlank()) Text(pick.why, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            Column(Modifier.padding(horizontal = 6.dp).selectableGroup()) {
+                listOf(Meal.BREAKFAST, Meal.LUNCH, Meal.SNACK, Meal.DINNER).forEach { m ->
+                    val on = m == pick.meal
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (!on) Color.Transparent else if (dark) c.ground else c.track)
+                            .selectable(on, role = Role.RadioButton) { open = false; if (!on) pick.onPick(m) }
+                            .heightIn(min = 48.dp).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(m.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1)
+                        if (on) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = c.accent)
                     }
                 }
             }
