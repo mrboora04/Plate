@@ -184,10 +184,13 @@ class NutrientsDayTest {
     @Test fun daysMostlyUnknownAreNotCounted() {
         val log = listOf(
             e("Milk", "calcium=1400", kcal = 700f, d = day), e("Wrap", "", kcal = 300f, d = day),
-            e("Milk", "calcium=1400", kcal = 300f, d = day - 1), e("Wrap", "", kcal = 700f, d = day - 1),
+            e("Milk", "calcium=600", kcal = 300f, d = day - 1), e("Wrap", "", kcal = 700f, d = day - 1),
         )
         val r = NutrientsDay.range(log, day, 7)
         assertEquals(1, r.known[Micro.CALCIUM]); assertEquals(1, r.enough[Micro.CALCIUM])
+        // Known food that reaches the target by itself does count, whatever the wrap had.
+        val more = NutrientsDay.range(log + e("Milk", "calcium=1400", kcal = 100f, d = day - 1), day, 7)
+        assertEquals(2, more.known[Micro.CALCIUM]); assertEquals(2, more.enough[Micro.CALCIUM])
         NutrientsDay.days(log).let { d -> assertEquals(NutrientsDay.Mark.UNKNOWN, d.getValue(day - 1).mark(Micro.CALCIUM, com.mrboora.plate.data.NutrientGoals.LABEL)) }
     }
 
