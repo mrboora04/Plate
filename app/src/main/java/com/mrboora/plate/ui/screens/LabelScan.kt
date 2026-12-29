@@ -248,7 +248,7 @@ private fun CheckLabel(meal: Meal, start: String, word: String, barcode: Boolean
             Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { more = !more },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val list = read.filter { num(also[it.key].orEmpty()) != null }.joinToString(", ") { "${it.label.lowercase().replace("vitamin d", "vitamin D")} ${also[it.key]} ${it.unit}" }
+            val list = read.filter { num(also[it.key].orEmpty()) != null }.joinToString(", ") { "${it.label.lowercase().replace("vitamin d", "vitamin D")} ${also[it.key]}\u00a0${it.unit}" }
             Text("Also saved from the label: ${list.ifEmpty { "nothing" }}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Text(if (more) "Hide" else "See", Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, color = c.accent)
         }
@@ -270,7 +270,7 @@ private fun CheckLabel(meal: Meal, start: String, word: String, barcode: Boolean
     val choices = listOfNotNull(
         Triple(Had.WHOLE, "Whole $word", packN?.let { "${it.clean()} $unit" } ?: front).takeUnless { weightless },
         Triple(Had.HALF, "Half the $word", packN?.let { "${(it / 2).clean()} $unit" } ?: front).takeUnless { weightless },
-        Triple(Had.SERVING, "1 serving", own?.let { "${facts?.pieces?.takeIf { _ -> own == facts.own }?.let { n -> "$n, " }.orEmpty()}${it.clean()} $unit, from the label" } ?: "The label gives no weight").takeIf { own != null || g == null },
+        Triple(Had.SERVING, "1 serving", own?.let { "${facts?.pieces?.takeIf { _ -> own == facts.own }?.let { n -> "$n, " }.orEmpty()}${it.clean()} $unit, from the label" } ?: if (photo == null) "From the label" else "The label gives no weight").takeIf { own != null || g == null },
         Triple(Had.GRAMS, "Enter ${if (ml) "ml" else "grams"}", if (ml) "If you measured it" else "If you weighed it").takeUnless { weightless },
     )
     Column(Modifier.padding(top = 8.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
