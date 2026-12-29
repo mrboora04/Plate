@@ -538,9 +538,12 @@ private fun AddFoodBody(
         // Not found in the packs but found by normal search: the list below already has it.
         val listed = read.lines.size == 1 && local.isNotEmpty() && (read.missing || read.lines[0].kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.OTHER)
         makeWith = if (read.missing) homeDraft(query)?.items?.firstOrNull { it.said.isNotBlank() }?.said?.lowercase() else null
-        com.mrboora.plate.data.AnnapurnaFoods.trace += "$query everyday=$everyday listed=$listed foods=${packs.foods.size} local=${local.take(2).map { it.name + it.origin + it.brand }} read=${read.lines.map { l -> l.kind.name + l.rows.map { it.food.name } }}"
         annapurna = read.takeIf { it.lines.isNotEmpty() && !listed && !(everyday && it.lines.size == 1) }
     }
+
+    // Read here and handed to the list: read only inside it, a reading that came last was sometimes
+    // not drawn until the next letter (a test caught it one time in several).
+    val readNow = annapurna
 
     // Rows hold ::quickAdd, which can outlive the meal it was made with.
     val mealNow by androidx.compose.runtime.rememberUpdatedState(meal)
@@ -859,9 +862,7 @@ private fun AddFoodBody(
                     item(key = "mine") { MealCards(mineTop, onOpen = { pickedFrom = "m" + it.key; picked = it }, onQuickAdd = ::quickAdd) }
                 }
                 // Annapurna's reading (board Annapurna), unless a chain's item, a pizza or a shake was typed.
-                val hers = annapurna?.takeIf { reading == null && !menuHit && !isPizza && !com.mrboora.plate.data.Mix.isShake(query) && !isPlateWord(query) }
-                com.mrboora.plate.data.AnnapurnaFoods.trace += "list drawn for $query with ${annapurna?.query}"
-                if (hers == null && annapurna != null) com.mrboora.plate.data.AnnapurnaFoods.trace += "hidden reading=$reading menuHit=$menuHit pizza=$isPizza plate=${isPlateWord(query)}"
+                val hers = readNow?.takeIf { reading == null && !menuHit && !isPizza && !com.mrboora.plate.data.Mix.isShake(query) && !isPlateWord(query) }
                 if (hers != null) item(key = "annapurna") { AnnapurnaCard(hers, makeWith, forgotten, annapurnaActions) }
                 val onHerCard = hers?.lines.orEmpty().flatMap { l -> l.rows.map { it.food.key } }.toSet()
                 // Until "None of these", her question stands alone.

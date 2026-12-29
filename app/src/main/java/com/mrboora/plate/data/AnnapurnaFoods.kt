@@ -29,7 +29,6 @@ object AnnapurnaFoods {
         val missing: Boolean get() = lines.any { it.kind == Kind.MAKE || it.kind == Kind.REQUEST }
     }
 
-    internal val trace = java.util.concurrent.CopyOnWriteArrayList<String>()
     @Volatile private var model: Annapurna? = null
     private fun model(context: Context): Annapurna = model ?: synchronized(this) {
         model ?: Annapurna { f -> context.assets.open("annapurna/$f").bufferedReader().use { it.readText() } }.also { model = it }
