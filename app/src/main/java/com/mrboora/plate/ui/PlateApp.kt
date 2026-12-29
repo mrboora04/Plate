@@ -765,7 +765,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onCountry = vm::setCountry,
                     phoneCountry = remember { com.mrboora.plate.data.Country.detect(context) },
                     extraCountry = com.mrboora.plate.ui.screens.LocalExtraCountry.current, onExtraCountry = vm::setExtraCountry,
-                    packs = packs, onAddPlace = vm::addPlace, onRemovePlace = vm::removePlace, onCanada = vm::setCanada,
+                    packs = packs, onAddPlace = vm::addPlace, onRemovePlace = vm::removePlace,
                     requests = requests, requestFood = vm::requestFood, onLogRequest = { r, f -> vm.logRequest(r, f) }, onCheckRequests = { vm.checkRequests() }, onDeleteRequest = vm::deleteRequest, onResendRequest = { r -> resending = r.id; sendRequest(r.restaurant, r.item, r.details) },
                     burnFactor = burnFactor, onUndoBurn = vm::clearBurnFactor,
                     avoid = if (com.mrboora.plate.data.Premium.on.value) nutrientSettings.avoid else null, onAvoid = vm::setAvoid,

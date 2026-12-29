@@ -496,7 +496,7 @@ private fun AddFoodBody(
         forgets++
     }
     // A pack that arrives while a word is typed is searched straight away.
-    LaunchedEffect(query, browsing, packs.foods, packs.canada, forgets) {
+    LaunchedEffect(query, browsing, packs.foods, packs.canada, packs.us, forgets) {
         if (browsing) return@LaunchedEffect
         delay(150)
         // Her reading runs beside the searches, not after them (2.16.17 test: a long line took seconds).
@@ -776,7 +776,7 @@ private fun AddFoodBody(
                 if (s?.restaurants == true && chain == null) {
                     item {
                         Text(
-                            if (!packs.canada) "Restaurant menus are off. Turn on Canada under Your foods in Profile." else "Canadian menus come from each chain's official nutrition information. Estimated menus are for restaurants that publish none: numbers are estimated from the dish and serving size. US menus use USDA data for US recipes. Missing a place? Request it.",
+                            if (!packs.canada && !packs.us) "Restaurant menus are off. Add Canada or the United States under Your foods in Profile." else "Canadian menus come from each chain's official nutrition information. Estimated menus are for restaurants that publish none: numbers are estimated from the dish and serving size. US menus use USDA data for US recipes. Missing a place? Request it.",
                             style = MaterialTheme.typography.bodySmall, color = c.muted,
                         )
                     }

@@ -58,7 +58,7 @@ class AnnapurnaTest {
     }
     private fun clear() {
         listOf("plate_annapurna", "plate_packs").forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit() }
-        Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.setCanada(app, true); Packs.seen()
+        Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.seen()
     }
     @Before fun start() {
         clear()

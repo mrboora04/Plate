@@ -38,13 +38,17 @@ internal val PREMIUM = listOf(
     PremiumFeature("Nutrients", "Vitamins, minerals, fibre, salt and sugar, against your own daily targets.", "Shows what your usual food is short on."),
     PremiumFeature("Vitamins, said your way", "What's good in a food, in plain words, by name, or in full numbers.", "You don't need to know nutrition to use it."),
     PremiumFeature("Your log vs your scale", "Every week or two, see if what you logged matches your weigh-ins. Missed days show as \u2248 estimates.", "So you can see if your log matches your weight."),
-    PremiumFeature("Irregular day", "One switch for a day with more work or walking than usual. Your aim follows that day's steps, until midnight.", "Moved more than usual? Turn on Irregular day and your aim goes up."),
+    PremiumFeature("Irregular day", "One switch for a day with more work or walking than usual. Your aim follows that day's steps, until midnight. Needs access to your steps.", "Moved more than usual? Turn on Irregular day and your aim goes up."),
+    PremiumFeature("Your day line", "Your day on one line at the top of Today, with dish pictures and ideas at your usual times.", "See when you ate at a glance."),
+    PremiumFeature("Your favourites", "The plates you make most, first on Add food.", "Your usual meal in one tap."),
+    PremiumFeature("Foods I don't eat", "Meal ideas and tips skip what you don't eat.", "No ideas you can't use."),
     PremiumFeature("Not sure what to make?", "Ideas from your leftovers and the plates you usually make.", "Fewer \u201cwhat's for dinner\u201d moments."),
     PremiumFeature("Beer by brand", "Find your beer by name and %, with its real can and bottle sizes.", "No guessing the size."),
     PremiumFeature("Home dishes", "Regional dishes, estimated from usual home recipes.", "Your food, not a close match."),
     PremiumFeature("Scan a label", "Point the camera at a nutrition label and check what it read.", "No typing the numbers."),
     PremiumFeature("Log a delivery order", "Share a screenshot of your order and pick what you ate.", "The whole meal in one go."),
     PremiumFeature("Share a dish", "Send a dish you made to someone, with its recipe and numbers.", "One of you builds it, both of you log it."),
+    PremiumFeature("Fill in an old dish", "Open a dish you saved before and add what's in it.", "Old dishes can show vitamins too."),
 )
 
 /** "What's in Premium" (board PremiumInfo): opened from Profile and from every locked card. No price, no buy button. */
@@ -61,7 +65,9 @@ fun PremiumInfo(onDismiss: () -> Unit) = FullScreenDialog(onDismiss) {
                 Text("What's in Premium", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 Text("Extra tools for when you want more than calories.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 6.dp))
                 Note("Free stays free: calories, protein, carbs, fat, water, your foods and Progress.")
-                PREMIUM.forEachIndexed { i, f ->
+                // Beer by brand is Canadian cans and bottles, so India doesn't list it (board PremiumList).
+                val india = com.mrboora.plate.data.Country.get(androidx.compose.ui.platform.LocalContext.current) == "IN"
+                PREMIUM.filterNot { india && it.name == "Beer by brand" }.forEachIndexed { i, f ->
                     if (i > 0) HorizontalDivider(color = c.line)
                     Column(Modifier.padding(vertical = 12.dp).semantics(mergeDescendants = true) {}) {
                         Text(f.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

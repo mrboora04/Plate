@@ -237,7 +237,9 @@ internal fun OpenRow(label: String, value: String = "", last: Boolean = false, l
             Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = labelColor)
+            // The name keeps to one line and the value takes the rest; large text shares the row.
+            val one = androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.25f && value.isNotEmpty()
+            Text(label, if (one) Modifier else Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = labelColor)
             if (value.isNotEmpty()) Text(
                 value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = c.muted,
                 textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,

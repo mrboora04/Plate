@@ -70,8 +70,8 @@ class PacksTest {
     private fun served(path: String): ByteArray =
         if (path == "manifest.json") manifest.replace(Regex("\"minApp\": \\d+"), "\"minApp\": 1").toByteArray() else fromRepo(path)
 
-    @Before fun start() { Packs.fetch = ::served; Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.setCanada(app, true); Packs.seen() }
-    @After fun stop() { Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.setCanada(app, true); Packs.seen(); Packs.fetch = realFetch }
+    @Before fun start() { Packs.fetch = ::served; Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); com.mrboora.plate.data.Country.set(app, "CA"); com.mrboora.plate.data.Country.setExtra(app, ""); Packs.load(app); Packs.seen() }
+    @After fun stop() { Packs.remove(app, "IN-HR"); Packs.remove(app, "IN"); Packs.seen(); Packs.fetch = realFetch }
 
     /** Haryana alone, with India taken out. */
     private fun haryana() { Packs.add(app, "IN-HR"); Packs.remove(app, "IN"); assertTrue(runBlocking { Packs.sync(app) }) }
@@ -156,7 +156,7 @@ class PacksTest {
         haryana()
         Packs.remove(app, "IN-HR")
         assertTrue(names("saag").isEmpty())
-        assertEquals("Canada", Packs.state.value.summary)
+        assertEquals("Canada", Packs.state.value.summary("CA", ""))
     }
 
     @Test fun indiaIsAskedOnce() {
@@ -445,24 +445,40 @@ class PacksTest {
                 PackLine(packs, pill = true)
                 // Profile's row and its pop-up.
                 var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-                OpenRow("Your foods", packs.summary) { open = true }
+                OpenRow("Your foods", packs.summary("CA", "IN")) { open = true }
                 if (open) ProfileSheet("Your foods", { open = false }) {
-                    YourFoodsChoices(packs, { Packs.add(app, it) }, { Packs.remove(app, it) }, { Packs.setCanada(app, it) })
+                    YourFoodsChoices(packs, "CA", "IN", {}, { Packs.add(app, it) }, { Packs.remove(app, it) })
                 }
             }
         }
-        rule.onNodeWithText("Canada").assertExists()
+        rule.onNodeWithText("Canada, India").assertExists()
         rule.onNodeWithText("Your foods").performClick()
-        waitFor("+ Haryana")
-        rule.onNodeWithText("+ Haryana").performScrollTo().performClick()
-        waitFor("✓ Haryana")
-        rule.onNodeWithText("✓ Canada").performScrollTo().performClick()
-        waitFor("+ Canada")
+        waitFor("+ Haryana foods")
+        rule.onNodeWithText("Its menus and beers are on.", substring = true).assertExists()
+        rule.onNodeWithText("+ Haryana foods").performScrollTo().performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("✓ Haryana", substring = true).fetchSemanticsNodes().isNotEmpty() }
         shot("packs_places$name")
         rule.onNodeWithContentDescription("Close").performScrollTo().performClick()
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("✓ Haryana").fetchSemanticsNodes().isEmpty() }
-        rule.onNodeWithText("Haryana").assertExists()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("✓ Haryana", substring = true).fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithText("Canada, India (Haryana)").assertExists()
         rule.onNodeWithText("Common", substring = true).assertDoesNotExist()
+    }
+    /** The old "Canada" switch turns into countries once, keeping what was on. */
+    @Test fun theOldSwitchBecomesCountries() {
+        val Country = com.mrboora.plate.data.Country
+        fun fresh() { app.getSharedPreferences("plate_packs", Context.MODE_PRIVATE).edit().clear().commit(); Country.setExtra(app, "") }
+        // Haryana on, India never added: India comes as the added country.
+        fresh(); Packs.add(app, "IN-HR"); Country.setExtra(app, ""); Packs.tidy(app)
+        assertEquals("IN", Country.extra(app))
+        // India added with its foods off: turned on.
+        fresh(); Country.setExtra(app, "IN"); Packs.tidy(app); Packs.load(app)
+        assertTrue(Packs.state.value.chosen.any { it.id == "IN" })
+        assertEquals("Canada, India", Packs.state.value.summary("CA", "IN"))
+        // A phone from somewhere else had Canada's foods: still has them, once.
+        fresh(); Packs.remove(app, "IN"); Country.set(app, "GB"); Packs.tidy(app); Packs.load(app)
+        assertEquals("CA", Country.extra(app)); assertTrue(Packs.state.value.canada)
+        Country.setExtra(app, ""); Packs.tidy(app); Packs.load(app)
+        assertFalse(Packs.state.value.canada)
     }
     @Test fun places() = places(false, "")
     @Test fun placesDark() = places(true, "_dark")

@@ -48,6 +48,10 @@ class RestaurantFoods(private val context: Context) {
     @Volatile var country: String = ""
         set(value) { if (field != value) { field = value; foods = null; byKey = null } }
 
+    /** Canada isn't one of the person's countries: leave its menus out altogether. */
+    @Volatile var noCanada: Boolean = false
+        set(value) { if (field != value) { field = value; foods = null; byKey = null } }
+
     private fun read(name: String, parse: (String) -> FoodItem?): List<FoodItem> =
         context.assets.open(name).bufferedReader().useLines { lines -> lines.mapNotNull(parse).toList() }
 
@@ -58,7 +62,7 @@ class RestaurantFoods(private val context: Context) {
                 downloaded.bufferedReader().useLines { l -> l.mapNotNull(::parseCanadianLine).toList() }
             }.getOrNull()?.takeIf { it.size >= 1000 } else null) ?: read("canada_restaurants.csv", ::parseCanadianLine)
             val us = read("restaurants.csv", ::parseLine)
-            pick(canada, us, country)
+            pick(canada, us, country).filter { !noCanada || Country.CA !in it.first.countries }
         }.also { foods = it }
     }
 

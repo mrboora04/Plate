@@ -48,21 +48,36 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private val restaurants = RestaurantFoods(app)
 
     /** The person's country for food results, from the phone at first ([com.mrboora.plate.data.Country]). */
-    private val _country = MutableStateFlow(com.mrboora.plate.data.Country.get(app).also { restaurants.country = it })
+    private val _country = MutableStateFlow(com.mrboora.plate.data.Country.get(app))
     val country: StateFlow<String> = _country
     fun setCountry(code: String) {
         com.mrboora.plate.data.Country.set(getApplication(), code)
         _country.value = com.mrboora.plate.data.Country.get(getApplication())
-        restaurants.country = _country.value
-        com.mrboora.plate.data.Packs.load(getApplication())
+        _extraCountry.value = com.mrboora.plate.data.Country.extra(getApplication())
+        countriesChanged()
     }
 
     /** One more country the person's food comes from, if they added one. */
-    private val _extraCountry = MutableStateFlow(com.mrboora.plate.data.Country.extra(app))
+    private val _extraCountry = MutableStateFlow(run { com.mrboora.plate.data.Packs.tidy(app); com.mrboora.plate.data.Country.extra(app) })
     val extraCountry: StateFlow<String> = _extraCountry
+    /** Adding a country turns its menus or foods on, and removing it turns them off. */
     fun setExtraCountry(code: String) {
-        com.mrboora.plate.data.Country.setExtra(getApplication(), code)
-        _extraCountry.value = com.mrboora.plate.data.Country.extra(getApplication())
+        val app = getApplication<Application>()
+        val was = _extraCountry.value
+        com.mrboora.plate.data.Country.setExtra(app, code)
+        _extraCountry.value = com.mrboora.plate.data.Country.extra(app)
+        val india = com.mrboora.plate.data.Packs.INDIA
+        if (was == india && code != india) com.mrboora.plate.data.Packs.places.filter { it.country == india }.forEach { com.mrboora.plate.data.Packs.remove(app, it.id) }
+        if (code == india) addPlace(india)
+        countriesChanged()
+    }
+
+    /** Reads which menus are on again. With the US on and Canada off, its own menus come instead of the Canadian ones. */
+    private fun countriesChanged() {
+        com.mrboora.plate.data.Packs.load(getApplication())
+        val on = com.mrboora.plate.data.Packs.state.value
+        restaurants.noCanada = !on.canada && on.us
+        restaurants.country = if (restaurants.noCanada) com.mrboora.plate.data.Country.US else _country.value
     }
 
     // ---- Food packs: a place's own foods ([com.mrboora.plate.data.Packs]) ----
@@ -74,15 +89,14 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     fun placeAsked() { com.mrboora.plate.data.Packs.asked(getApplication()); _askPlace.value = false }
     fun addPlace(id: String) { _askPlace.value = false; com.mrboora.plate.data.Packs.add(getApplication(), id); syncPacks() }
     fun removePlace(id: String) = com.mrboora.plate.data.Packs.remove(getApplication(), id)
-    fun setCanada(on: Boolean) = com.mrboora.plate.data.Packs.setCanada(getApplication(), on)
 
     /** Gets missing or newer packs now; what can't be had yet is left to a job that waits for internet. */
     private fun syncPacks() = viewModelScope.launch {
         if (!com.mrboora.plate.data.Packs.sync(getApplication())) com.mrboora.plate.data.Packs.later(getApplication())
     }
 
-    /** Menus and beers from Canada and the US are hidden when "Canada" is off; home dishes and Plate's own list stay. */
-    private fun shown(food: FoodItem): Boolean = com.mrboora.plate.data.Packs.state.value.canada ||
+    /** Canada's menus need Canada, US ones the US (Canada also shows them as "US version"); home dishes and Plate's own list stay. */
+    private fun shown(food: FoodItem): Boolean = com.mrboora.plate.data.Packs.state.value.let { it.canada || it.us && com.mrboora.plate.data.Country.CA !in food.countries } ||
         food.brand == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES || com.mrboora.plate.data.Sources.platesOwn(food)
 
     /** A pack's food with something on it is logged as one row, and only the plain food is kept as yours. */
@@ -105,7 +119,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val freed = com.mrboora.plate.data.AppUpdates.cleanUpInstalled(getApplication())
         if (freed > 0) _notice.value = "Updated. Removed the old installer (%.0f MB freed)".format(freed / 1_048_576.0)
         viewModelScope.launch { _update.value = com.mrboora.plate.data.AppUpdates.check(getApplication()) }
-        com.mrboora.plate.data.Packs.load(getApplication())
+        countriesChanged()
         syncPacks()
         // Milk logged or saved before 2.16.10 has too much B12; rows already right are left alone.
         viewModelScope.launch(Dispatchers.Default) {
@@ -200,7 +214,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun restaurantChains(): List<com.mrboora.plate.data.Chain> = withContext(Dispatchers.Default) {
-        restaurants.chains().filter { packs.value.canada || it.name == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES || it.name == com.mrboora.plate.data.Sources.PLATE_LIST }
+        restaurants.chains().filter { packs.value.canada || packs.value.us || it.name == com.mrboora.plate.data.RestaurantFoods.BOWL_DISHES || it.name == com.mrboora.plate.data.Sources.PLATE_LIST }
     }
 
     suspend fun restaurantMenu(chain: String): List<FoodItem> = withContext(Dispatchers.Default) { restaurants.menu(chain) }

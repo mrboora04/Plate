@@ -104,8 +104,10 @@ object Packs {
         val foods: List<PackFood> = emptyList(),
         /** Arrived since the app was opened: say so once. */
         val arrived: Set<String> = emptySet(),
-        /** Canadian and US menus and beers. */
+        /** Canadian menus and beers: Canada is one of the person's countries. */
         val canada: Boolean = true,
+        /** US menus: the United States is one of them. */
+        val us: Boolean = false,
         /** Places the last manifest had something for: a pack that isn't out yet isn't offered. */
         val offered: Set<String> = setOf("IN-HR"),
     ) {
@@ -117,8 +119,11 @@ object Packs {
             if (status[it.id] == Status.GETTING) "Getting ${it.name} foods…" else "${it.name} foods will arrive when you're online."
         } ?: places.firstOrNull { it.id in arrived }?.let { "${it.name} foods are ready" }
 
-        /** "Haryana, Canada". The common foods are always there, so they aren't listed (Dec 22 test). */
-        val summary: String get() = (chosen.map { it.name } + listOfNotNull("Canada".takeIf { canada })).joinToString(", ").ifEmpty { "No places added" }
+        /** Profile's row: "Canada, India (Haryana)", the person's countries and the states added under them. */
+        fun summary(own: String, extra: String): String = listOf(own, extra).filter { it in Country.ADDABLE }.distinct().joinToString(", ") { code ->
+            val states = chosen.filter { it.country == code && it.id != code }.joinToString(", ") { it.name }
+            Country.name(code) + if (states.isEmpty()) "" else " ($states)"
+        }.ifEmpty { "No places added" }
     }
 
     private val _state = MutableStateFlow(State())
@@ -127,7 +132,9 @@ object Packs {
     private const val PREFS = "plate_packs"
     private const val CHOSEN = "chosen"
     private const val ASKED = "asked"
+    /** The old "Canada" switch, read once by [tidy]. */
     private const val CANADA = "canada"
+    private const val TIDIED = "tidied"
     private const val OFFERED = "offered"
     /** Taken out by hand, so a state doesn't bring it back. */
     private const val TAKEN_OUT = "taken_out"
@@ -152,11 +159,11 @@ object Packs {
         val chosen = chosen(context)
         val on = places.map { it.id }.filter { it in chosen }
         val foods = on.associateWith { read(context, it) }
-        val canada = prefs(context).let { p -> if (p.contains(CANADA)) p.getBoolean(CANADA, true) else Country.get(context) != "IN" }
+        val countries = setOf(Country.get(context), Country.extra(context))
         _state.update { was ->
             State(
                 on.associateWith { if (foods[it] != null) Status.READY else if (online(context)) Status.GETTING else Status.WAITING },
-                onlyOnce(on.map { foods[it].orEmpty() }), was.arrived.intersect(on.toSet()), canada, offered(context),
+                onlyOnce(on.map { foods[it].orEmpty() }), was.arrived.intersect(on.toSet()), Country.CA in countries, Country.US in countries, offered(context),
             )
         }
     }
@@ -199,9 +206,23 @@ object Packs {
         load(context)
     }
 
-    fun setCanada(context: Context, on: Boolean) {
-        prefs(context).edit().putBoolean(CANADA, on).apply()
-        _state.update { it.copy(canada = on) }
+    /**
+     * Once, when countries replaced the "Canada" switch (board ProfileTidy): what was on stays on as
+     * a country. A state's foods bring India, a phone from somewhere else gets Canada as before, and
+     * India added with its foods off has them turned on.
+     */
+    fun tidy(context: Context) {
+        val p = prefs(context)
+        if (p.getBoolean(TIDIED, false)) return
+        p.edit().putBoolean(TIDIED, true).apply()
+        val own = Country.get(context)
+        fun has(code: String) = code == own || code == Country.extra(context)
+        val chosen = chosen(context)
+        if (chosen.isNotEmpty() && !has(INDIA) && Country.extra(context).isEmpty()) Country.setExtra(context, INDIA)
+        val canadaWasOn = if (p.contains(CANADA)) p.getBoolean(CANADA, true) else own !in Country.ADDABLE
+        if (canadaWasOn && !has(Country.CA) && Country.extra(context).isEmpty()) Country.setExtra(context, Country.CA)
+        // In India the first open asks first; its answer brings the foods.
+        if (has(INDIA) && INDIA !in chosen && (own != INDIA || p.getBoolean(ASKED, false))) add(context, INDIA)
     }
 
     fun seen() = _state.update { it.copy(arrived = emptySet()) }
