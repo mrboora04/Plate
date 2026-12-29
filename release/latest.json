@@ -1,11 +1,11 @@
 {
-  "versionCode": 91,
-  "versionName": "2.16.17",
+  "versionCode": 92,
+  "versionName": "2.16.18",
   "notes": [
-    "Annapurna reads Indian food as you type it, even a whole meal on one line, and asks when a word means several foods",
-    "Your goal now slides slowly with your steps, with no sudden jumps",
-    "Fixes: \"Make it yourself\", home dishes in search, pizza slices, scrolling to the end, and vitamin numbers"
+    "One camera for barcodes and labels. It saves the label as printed and asks one thing: how much did you eat?",
+    "Add food picks the meal and says why, and offers the amount you usually have",
+    "Calmer builders, a tidier Profile, and an easier start for new people"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "fe55af89b28c224f15a4e6c784f225034c656b6d4d0981ce1c1ea0007e0a8ba7"
+  "sha256": "f9cf73494995074b0cdcae3a9b25f9b18ff2edd07e96c96c17878feeb5cfb726"
 }
