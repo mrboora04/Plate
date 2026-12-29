@@ -1,0 +1,38 @@
+{
+ "made": "2026-12-27",
+ "foods": 925,
+ "names": 3480,
+ "examples": 3183,
+ "clues": [
+  "typed words found",
+  "worst typed word",
+  "name words found",
+  "shared letter groups",
+  "spelling",
+  "sound",
+  "same sound",
+  "typed words found, strict",
+  "name words found, strict",
+  "typed words found in all its names",
+  "worst typed word in all its names"
+ ],
+ "weights": [
+  -1.0774606161477538,
+  -1.536055687487708,
+  -0.07842631751944348,
+  2.638523523155039,
+  2.0419398086633582,
+  -0.03967935175244247,
+  1.4528874820182318,
+  0.15135323556759353,
+  2.7679972497031744,
+  8.933402046040992,
+  -0.06959147498075002
+ ],
+ "base": -7.276667264313055,
+ "trust_weights": [
+  0.5982702472104071,
+  1.0973528665157235
+ ],
+ "trust_base": -3.5906155737486087
+}

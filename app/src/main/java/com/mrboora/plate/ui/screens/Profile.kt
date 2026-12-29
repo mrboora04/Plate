@@ -396,7 +396,7 @@ private fun TargetBody(profile: Profile, targets: Targets, burnFactor: Float, on
     }
     val adj = targets.kcal - targets.tdee
     SheetLine(
-        if (profile.goal == Goal.MAINTAIN) "No adjustment" else "${profile.goal.label} ${num2(u.weightRaw(profile.paceKgPerWeek))} ${u.weight.label} a week",
+        if (Nutrition.atLowest(profile, targets)) "%,d is the lowest Plate will set.".format(Nutrition.lowest(profile)) else if (profile.goal == Goal.MAINTAIN) "No adjustment" else "${profile.goal.label} ${num2(u.weightRaw(profile.paceKgPerWeek))} ${u.weight.label} a week",
         (if (adj > 0) "+" else if (adj < 0) "−" else "") + "%,d kcal".format(abs(adj)),
     )
     SheetLine("Your target", "%,d kcal".format(targets.kcal), c.accent)
@@ -711,7 +711,7 @@ private fun RequestsList(
                             )
                             if (r.logged) Text("Logged. You can log it again any time.", style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
-                        r.done -> Text("It's made in Plate's Homemade builder: in Add food, type “${r.label}”.", style = MaterialTheme.typography.bodyMedium)
+                        r.done -> Text("You can make it yourself: in Add food, type “${r.label}”.", style = MaterialTheme.typography.bodyMedium)
                         r.trackable && checkedNow -> Text("Checked just now, still waiting. Plate keeps checking every hour and tells you when it's in.", style = MaterialTheme.typography.bodyMedium)
                         r.trackable -> Text(
                             "Not in Plate yet. Plate checks every hour" +

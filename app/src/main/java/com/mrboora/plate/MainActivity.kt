@@ -25,6 +25,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Turning the phone or going dark redraws the screen in place (see configChanges in the manifest),
+     * so a half-made dish or a half-typed form stays. Only the clock and icon colours need setting again.
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         takeUpdateRequest(intent)

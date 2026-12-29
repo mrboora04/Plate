@@ -233,7 +233,7 @@ internal fun HomemadeTotals(t: Mix.Totals, names: String?, modifier: Modifier = 
         fun macro(name: String, grams: Float, goal: Int?, colour: Color, modifier: Modifier) = Column(modifier) {
             Row {
                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
-                Text("${grams.roundToInt()} g", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text("${"%,d".format(grams.roundToInt())} g", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             }
             Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.track)) {
                 if (goal != null && goal > 0) Box(Modifier.fillMaxWidth((grams / goal).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colour))
@@ -285,7 +285,8 @@ internal fun HomeMealScreen(
         val used = rows.filter { it.grams > 0f }
         if (ready != null) PlateHad.add(context, used.map { it.label })
         val name = if (ready != null) named.trim().ifBlank { ready.name } else MixNames.home(draft, used.map { it.label to it.said })
-        onSave(Mix.build(name, used.map { Mix.Part(it.food, it.grams) }, 1, unit = draft.template?.unit ?: "plate"))
+        val eaten = com.mrboora.plate.data.CookingLoss.ways(if (ready != null) null else draft.template, used.map { it.label to Mix.Part(it.food, it.grams) }, draft.word.orEmpty())
+        onSave(Mix.build(name, eaten, 1, unit = draft.template?.unit ?: "plate"))
     }
 
     val label: @Composable () -> Unit = {

@@ -17,6 +17,10 @@ on:
       - ".github/workflows/release.yml"
       - ".github/scripts/**"
   workflow_dispatch:
+    inputs:
+      tests:
+        description: "Only these tests, for a quick check while fixing (class names, spaces between). Never for a new version."
+        default: ""
 
 permissions:
   contents: write
@@ -41,13 +45,18 @@ jobs:
 
       - name: Is this a new version?
         id: v
+        env:
+          ONLY: ${{ inputs.tests }}
         run: |
           code=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
           name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           published=$(python3 -c "import json; print(json.load(open('release/latest.json'))['versionCode'])")
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          if [ "$code" -gt "$published" ]; then
+          if [ -n "$ONLY" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "Only a few tests: no release."
+          elif [ "$code" -gt "$published" ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"
             echo "Releasing Plate $name (versionCode $code; published is $published)."
           else
@@ -66,7 +75,11 @@ jobs:
           PY
 
       - name: Unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+        env:
+          ONLY: ${{ inputs.tests }}
+        run: |
+          only=(); for t in $ONLY; do only+=(--tests "$t"); done
+          ./gradlew --no-daemon testDebugUnitTest "${only[@]}"
 
       - name: Keep review screenshots on a work branch (hand-runs off main only)
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' }}

@@ -46,12 +46,21 @@ object NutrientsDay {
         val known: Set<String> = totals.keys, val kcalKnown: Float = 0f, val kcal: Float = 0f, val meals: Int = 0,
         /** kcal of today's foods that have a number for each nutrient. */
         val kcalWith: Map<String, Float> = emptyMap(),
+        /** What a multivitamin added. */
+        val multi: Map<String, Float> = emptyMap(),
+        /** Nutrients a food has a number for; the rest of [known] come only from the multivitamin. */
+        val fromFood: Set<String> = known,
     ) {
-        /** Share of today's kcal from foods with a number for [m] (a multivitamin counts as known). */
+        /** The multivitamin has it and no food today has a number for it: what the food gave is unknown. */
+        fun onlyMulti(m: Micro): Boolean = m.key in known && m.key !in fromFood
+        /** The multivitamin alone reaches the target, whatever the food gave. */
+        fun multiEnough(m: Micro, g: NutrientGoals): Boolean = !m.limit && (multi[m.key] ?: 0f) >= g.target(m)
+
+        /** Share of today's kcal from foods with a number for [m]; a multivitamin says nothing about the food. */
         fun knownShare(m: Micro): Float = when {
-            m.key !in known -> 0f
+            m.key !in fromFood -> 0f
             kcal <= 0f -> 1f
-            else -> ((kcalWith[m.key] ?: 0f) / kcal).let { if (it == 0f) 1f else it }
+            else -> (kcalWith[m.key] ?: 0f) / kcal
         }
         /** Share of today's kcal from foods with info; 1 when nothing has kcal. */
         val knownShare: Float get() = if (kcal <= 0f) (if (foods == 0) 0f else withInfo.toFloat() / foods) else kcalKnown / kcal
@@ -68,6 +77,7 @@ object NutrientsDay {
             totals, info.size, rows.size, none.map { it.name }.distinct(), known,
             info.sumOf { it.kcal.toDouble() }.toFloat(), rows.sumOf { it.kcal.toDouble() }.toFloat(), rows.map { it.meal }.distinct().size,
             Micro.entries.associate { m -> m.key to info.filter { m.key in it.microsMap }.sumOf { it.kcal.toDouble() }.toFloat() },
+            if (rows.isNotEmpty()) multi else emptyMap(), maps.flatMap { it.keys }.toSet(),
         )
     }
 
@@ -142,7 +152,7 @@ object NutrientsDay {
     fun value(m: Micro, t: Today, g: NutrientGoals = NutrientGoals.LABEL): String {
         if (m.key !in t.known) return NO_INFO
         val amount = t.totals[m.key] ?: 0f
-        val words = share(m, g.pct(m, amount), g)
+        val words = share(m, g.pct(m, amount), g) + if (t.onlyMulti(m)) " from your multivitamin, food not known" else ""
         return if (g.upper(m)?.let { amount > it } == true) "$words · above the upper limit" else words
     }
     const val NO_INFO = "No info"
@@ -152,7 +162,7 @@ object NutrientsDay {
 
     /** The one to reach with the least so far today; null when no food today has any info. */
     fun least(t: Today, g: NutrientGoals = NutrientGoals.LABEL): Micro? =
-        if (t.withInfo == 0) null else NEEDS.filter { it.key in t.known }.minByOrNull { (t.totals[it.key] ?: 0f) / g.target(it) }
+        if (t.withInfo == 0) null else NEEDS.filter { it.key in t.fromFood }.minByOrNull { (t.totals[it.key] ?: 0f) / g.target(it) }
 
     /** Salt, sugar or saturated fat near a day's worth (about 80% or more). */
     fun nearLimits(t: Today, g: NutrientGoals = NutrientGoals.LABEL): List<Pair<Micro, Int>> =
@@ -167,6 +177,7 @@ object NutrientsDay {
     /**
      * Over [days] days ending [today]: a day counts when it has logged food and no estimate.
      * Enough = at least the person's target; over = more than a day's worth (limits).
+     * A nutrient's days are only those where [DayInfo.mark] can tell, as in the day-by-day view.
      * [multi]: what a multivitamin adds on each day.
      */
     fun range(
@@ -176,27 +187,30 @@ object NutrientsDay {
         val byDay = entries.filter { it.day in (today - days + 1)..today }.groupBy { it.day }
         val estimated = byDay.count { (_, r) -> r.any { !counted(it) } }
         val real = byDay.filterValues { r -> r.isNotEmpty() && r.all(::counted) }
-        val totals = real.map { (d, r) ->
-            val maps = r.map { it.microsMap }.filter { it.isNotEmpty() }
-            Micro.sum(maps + listOf(multi(d)).filter { it.isNotEmpty() })
-        }
-        val enough = NEEDS.associateWith { m -> totals.count { (it[m.key] ?: 0f) >= g.target(m) } }
-        val over = LIMITS.associateWith { m -> totals.count { (it[m.key] ?: 0f) > g.target(m) } }
-        val known = (NEEDS + LIMITS).associateWith { m -> totals.count { m.key in it } }
+        val infos = real.map { (d, r) -> DayInfo(today(r, multi(d)), false) }
+        fun told(m: Micro) = infos.filter { it.mark(m, g) in TOLD }
+        val enough = NEEDS.associateWith { m -> told(m).count { it.mark(m, g) == Mark.ENOUGH } }
+        val over = LIMITS.associateWith { m -> told(m).count { (it.today.totals[m.key] ?: 0f) > g.target(m) } }
+        val known = (NEEDS + LIMITS).associateWith { m -> told(m).size }
         return Range(real.size, estimated, enough, over, known)
     }
 
     /** How one day went for one nutrient, for Progress's nutrient calendar and week. */
     enum class Mark { NOT_LOGGED, ESTIMATED, UNKNOWN, ENOUGH, UNDER }
 
+    private val TOLD = setOf(Mark.ENOUGH, Mark.UNDER)
+
     /** One logged day's nutrients. */
     data class DayInfo(val today: Today, val estimated: Boolean) {
-        /** Coloured only when at least 60% of that day's food has a number for [m]. */
+        /**
+         * Under is only said when at least 60% of that day's food has a number for [m]. What is known
+         * reaching the target is enough, or over a limit, whatever the rest held (nutrition, Dec 28).
+         */
         fun mark(m: Micro, g: NutrientGoals): Mark = when {
             estimated -> Mark.ESTIMATED
             today.foods == 0 -> Mark.NOT_LOGGED
+            today.multiEnough(m, g) || (today.totals[m.key] ?: 0f) >= g.target(m) -> Mark.ENOUGH
             today.knownShare(m) < MIN_NUTRIENT_KNOWN -> Mark.UNKNOWN
-            (today.totals[m.key] ?: 0f) >= g.target(m) -> Mark.ENOUGH
             else -> Mark.UNDER
         }
     }

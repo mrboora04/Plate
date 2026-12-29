@@ -146,10 +146,13 @@ class NutrientsDayTest {
         val D = NutrientsDay
         val g = com.mrboora.plate.data.NutrientGoals.LABEL
         val days = D.days(listOf(
-            e("Dal", "iron=20", d = day), e("Dal", "iron=2", d = day - 1), e("Dal", "iron=20", kcal = 100f, d = day - 2), e("Wrap", "", kcal = 900f, d = day - 2),
+            e("Dal", "iron=20", d = day), e("Dal", "iron=2", d = day - 1), e("Dal", "iron=5", kcal = 100f, d = day - 2), e("Wrap", "", kcal = 900f, d = day - 2),
             e("Dal", "iron=20", d = day - 3).copy(unit = com.mrboora.plate.data.MissedDays.UNIT),
         ))
         assertEquals(listOf(NutrientsDay.Mark.ENOUGH, NutrientsDay.Mark.UNDER, NutrientsDay.Mark.UNKNOWN, NutrientsDay.Mark.ESTIMATED), (0L..3L).map { days[day - it]!!.mark(Micro.IRON, g) })
+        // The little that is known is already over the salt limit: over, whatever the wrap had.
+        val salty = D.days(listOf(e("Pickle", "sodium=4000", kcal = 100f), e("Wrap", "", kcal = 900f)))
+        assertEquals(NutrientsDay.Mark.ENOUGH, salty.values.single().mark(Micro.SODIUM, g))
     }
 
     @Test fun foodsIDontEat() {
@@ -175,5 +178,28 @@ class NutrientsDayTest {
         val tie = NutrientsDay.today(listOf(e("Rice", "fibre=0;vitB12=0;calcium=0")))
         assertEquals(listOf(Micro.VIT_B12, Micro.FIBRE, Micro.CALCIUM), NutrientsDay.lowest(tie, g, veg = true))
         assertNull(NutrientsDay.topLimit(NutrientsDay.today(listOf(e("Rice", "sodium=100"))), g))
+    }
+
+    /** A day counts for a nutrient when 60% of its food has a number, as in the day-by-day view (nutrition's audit, Dec 28). */
+    @Test fun daysMostlyUnknownAreNotCounted() {
+        val log = listOf(
+            e("Milk", "calcium=1400", kcal = 700f, d = day), e("Wrap", "", kcal = 300f, d = day),
+            e("Milk", "calcium=1400", kcal = 300f, d = day - 1), e("Wrap", "", kcal = 700f, d = day - 1),
+        )
+        val r = NutrientsDay.range(log, day, 7)
+        assertEquals(1, r.known[Micro.CALCIUM]); assertEquals(1, r.enough[Micro.CALCIUM])
+        NutrientsDay.days(log).let { d -> assertEquals(NutrientsDay.Mark.UNKNOWN, d.getValue(day - 1).mark(Micro.CALCIUM, com.mrboora.plate.data.NutrientGoals.LABEL)) }
+    }
+
+    /** Only the multivitamin has vitamin D: the food's part is unknown, not covered. */
+    @Test fun aMultivitaminSaysNothingAboutTheFood() {
+        val g = com.mrboora.plate.data.NutrientGoals.LABEL
+        val t = NutrientsDay.today(listOf(e("Dal", "iron=3")), mapOf("vitD" to 10f))
+        assertEquals(0f, t.knownShare(Micro.VIT_D), 0f)
+        assertEquals("about 50% of a day's worth from your multivitamin, food not known", NutrientsDay.value(Micro.VIT_D, t, g))
+        assertTrue(Micro.VIT_D !in NutrientsDay.lowest(t, g, false))
+        assertEquals(NutrientsDay.Mark.UNKNOWN, NutrientsDay.DayInfo(t, false).mark(Micro.VIT_D, g))
+        // Enough by itself is enough, whatever the food gave.
+        assertEquals(NutrientsDay.Mark.ENOUGH, NutrientsDay.DayInfo(NutrientsDay.today(listOf(e("Dal", "iron=3")), mapOf("vitD" to 25f)), false).mark(Micro.VIT_D, g))
     }
 }

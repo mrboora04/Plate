@@ -116,6 +116,12 @@ object BodyCheck {
         workoutsByDay: Map<Long, Int>,
         today: Long,
         window: Int = WINDOW_DAYS,
+        /**
+         * The activity level behind a day's aim and what an irregular day added. The factor is then measured
+         * against what the aim is made of, so it isn't counted twice on top of the level (nutrition, Dec 28).
+         * Null: resting × 1.2 plus logged workouts.
+         */
+        aimOf: ((Long) -> Pair<Float, Float>)? = null,
     ): Result {
         val from = today - window
         val recentWeights = weights.filter { it.day in from until today + 1 }.sortedBy { it.day }
@@ -148,9 +154,12 @@ object BodyCheck {
         val intake = logged.map { it.kcal }.average().toFloat()
         val workouts = logged.sumOf { workoutsByDay[it.day] ?: 0 }.toFloat() / logged.size
         val realBurn = intake - trend * Forecast.KCAL_PER_KG / 7f
-        val formulaBurn = Forecast.dailyLife(p, avgKg) + workouts
-        // Workouts are logged separately, so the factor applies to everyday burn only.
-        val factor = (realBurn - workouts) / Forecast.dailyLife(p, avgKg)
+        // The aim never adds logged workouts, so with [aimOf] they aren't taken out either.
+        val aims = aimOf?.let { of -> logged.map { of(it.day) } }
+        val extra = aims?.map { it.second }?.average()?.toFloat() ?: workouts
+        val everyday = if (aims == null) Forecast.dailyLife(p, avgKg) else Nutrition.bmr(p.sex, avgKg, p.heightCm, p.age) * aims.map { it.first }.average().toFloat()
+        val formulaBurn = everyday + extra
+        val factor = (realBurn - extra) / everyday
         val base = Result(
             Outcome.WITHIN_ERROR, realBurn = realBurn, formulaBurn = formulaBurn, factor = factor,
             loggedDays = logged.size, weighIns = weighIns, intake = intake, kgPerWeek = trend,

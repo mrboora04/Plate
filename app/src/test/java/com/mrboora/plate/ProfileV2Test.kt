@@ -78,9 +78,9 @@ class ProfileV2Test {
     }
 
     private var unlocks = 0
-    private fun show(days: List<Long>, dark: Boolean = true, goal: Goal = Goal.LOSE, home: String = "CA", now: Float = 109.5f) {
+    private fun show(days: List<Long>, dark: Boolean = true, goal: Goal = Goal.LOSE, home: String = "CA", now: Float = 109.5f, kg: Float = 110f) {
         days.forEachIndexed { i, d -> selfie(d, if (i == 0) 0xFFB7A3D9.toInt() else 0xFFF3C6B4.toInt()) }
-        val p = profile.copy(goal = goal)
+        val p = profile.copy(goal = goal, weightKg = kg)
         rule.setContent {
             var unlocked by androidx.compose.runtime.remember { mutableStateOf(false) }
             var extra by androidx.compose.runtime.remember { mutableStateOf("") }
@@ -156,6 +156,12 @@ class ProfileV2Test {
     }
 
     @Test fun targetPopup() { show(listOf(today)); openRow("Daily target"); rule.onNodeWithText("Your target").assertExists(); save("profile_v2_target") }
+    /** 70 kg and 1 kg a week would ask for less than Plate gives, so the line says that, not the pace. */
+    @Test fun targetPopupAtTheLowest() {
+        show(listOf(today), kg = 70f); openRow("Daily target")
+        rule.onNodeWithText("1,500 is the lowest Plate will set.").assertExists()
+        save("profile_v2_target_lowest")
+    }
     @Test fun selfiesPopup() { show(listOf(today - 9, today)); openRow("Selfies"); rule.onNodeWithText("Compare two days").assertExists(); save("profile_v2_selfies") }
     @Test fun foodsPopup() {
         show(listOf(today)); openRow("Your foods")

@@ -1,0 +1,3490 @@
+food_id,name,lang
+arhar_dal,Arhar dal,en
+arhar_dal,अरहर दाल,hi
+arhar_dal,Yellow dal,en
+avial,Avial,en
+avial,अवियल,hi
+avial,Avial curry,en
+appam,Appam,en
+appam,अप्पम,hi
+appam,Rice batter pancakes,en
+anda_curry,Anda curry,en
+anda_curry,अंडा करी,hi
+anda_curry,Egg curry,en
+anda_biryani,Anda biryani,en
+anda_biryani,अंडा बिरयानी,hi
+anda_biryani,Egg biryani,en
+aloo_posto,Aloo posto,en
+aloo_posto,आलू पोस्तो,hi
+aloo_posto,Potato posto,en
+aloo_capsicum,Aloo capsicum,en
+aloo_capsicum,आलू कैप्सिकम,hi
+aloo_capsicum,Potato capsicum,en
+akki_roti,Akki roti,en
+akki_roti,अक्की रोटी,hi
+akki_roti,Rice flour flatbread,en
+anda_paratha,Anda paratha,en
+anda_paratha,अंडा परांठा,hi
+anda_paratha,Egg paratha,en
+ajwain_paratha,Ajwain paratha,en
+ajwain_paratha,अजवाइन परांठा,hi
+ajwain_paratha,Carom seed paratha,en
+anda_dosa,Anda dosa,en
+anda_dosa,अंडा डोसा,hi
+anda_dosa,Egg dosa,en
+aloo_sabudana_pakoda,Aloo sabudana pakoda,en
+aloo_sabudana_pakoda,आलू साबूदाना पकौड़ा,hi
+aloo_sabudana_pakoda,Potato and sago fritters,en
+aloo_sandwich,Aloo sandwich,en
+aloo_sandwich,आलू सैंडविच,hi
+aloo_sandwich,Potato sandwich,en
+anda_bhurji,Anda bhurji,en
+anda_bhurji,अंडा भुर्जी,hi
+anda_bhurji,Egg bhurji,en
+anda_masala,Anda masala,en
+anda_masala,अंडा मसाला,hi
+anda_masala,Spiced eggs,en
+ariselu,Ariselu,en
+ariselu,अरिसेलु,hi
+ariselu,Rice flour sweet fritter,en
+aloo_tikki_chaat,Aloo tikki chaat,en
+aloo_tikki_chaat,आलू टिक्की चाट,hi
+aloo_tikki_chaat,Potato patty chaat,en
+ada_dosa,Ada dosa,en
+ada_dosa,अडा डोसा,hi
+amritsari_kulcha,Amritsari kulcha,en
+amritsari_kulcha,अमृतसरी कुलचा,hi
+aamras,Aamras,en
+aamras,आमरस,hi
+aamras,Mango pulp,en
+adrak_achar,Adrak achar,en
+adrak_achar,अदरक अचार,hi
+adrak_achar,Ginger pickle,en
+anar_juice,Anar juice,en
+anar_juice,अनार जूस,hi
+anar_juice,Pomegranate juice,en
+anda_ubla,Ubla anda,en
+anda_ubla,उबला अंडा,hi
+anda_ubla,Boiled egg,en
+anda_fry,Anda fry,en
+anda_fry,अंडा फ्राई,hi
+anda_fry,Fried egg,en
+aloo_soya,Aloo soya,en
+aloo_soya,आलू सोया,hi
+aloo_soya,Potato and soy curry,en
+aloo_tamatar,Aloo tamatar,en
+aloo_tamatar,आलू टमाटर,hi
+aloo_tamatar,Potato with tomato,en
+aloo_chana,Aloo chana,en
+aloo_chana,आलू चना,hi
+aloo_chana,Potato and chickpea curry,en
+aloo_mushroom,Aloo mushroom,en
+aloo_mushroom,आलू मशरूम,hi
+aloo_mushroom,Potato and mushroom fry,en
+aloo_paneer,Aloo paneer,en
+aloo_paneer,आलू पनीर,hi
+aloo_paneer,Potato with cottage cheese,en
+aloo_bhindi,Aloo bhindi,en
+aloo_bhindi,आलू भिंडी,hi
+aloo_bhindi,Potato and okra fry,en
+anjeer_roll,Anjeer roll,en
+anjeer_roll,अंजीर रोल,hi
+anjeer_roll,Fig roll,en
+aam_shake,Aam shake,en
+aam_shake,आम शेक,hi
+aam_shake,Mango shake,en
+aloo_keema,Aloo keema,en
+aloo_keema,आलू कीमा,hi
+aloo_keema,Potato and soy mince,en
+anda_curry_chawal,Anda curry chawal,en
+anda_curry_chawal,अंडा करी चावल,hi
+anda_curry_chawal,Egg curry with rice,en
+anda_keema,Anda keema,en
+anda_keema,अंडा कीमा,hi
+anda_keema,Egg keema,en
+aloo_bonda,Aloo bonda,en
+aloo_bonda,आलू बोंडा,hi
+aloo_bonda,Potato bonda,en
+aloo_wedges,Aloo wedges,en
+aloo_wedges,आलू वेजेज़,hi
+aloo_wedges,Potato wedges,en
+aloo_cutlet,Aloo cutlet,en
+aloo_cutlet,आलू कटलेट,hi
+aloo_cutlet,Potato cutlet,en
+anda_cutlet,Anda cutlet,en
+anda_cutlet,अंडा कटलेट,hi
+anda_cutlet,Egg cutlet,en
+anda_noodles,Anda noodles,en
+anda_noodles,अंडा नूडल्स,hi
+anda_noodles,Egg noodles,en
+anda_fried_rice,Anda fried rice,en
+anda_fried_rice,अंडा फ्राइड राइस,hi
+anda_fried_rice,Egg fried rice,en
+aloo_bukhara,Aloo bukhara,en
+aloo_bukhara,आलू बुखारा,hi
+aloo_bukhara,Plum,en
+amrood,Amrood,en
+amrood,अमरूद,hi
+amrood,Guava,en
+aloo_salad,Aloo salad,en
+aloo_salad,आलू सलाद,hi
+aloo_salad,Potato salad,en
+anda_salad,Anda salad,en
+anda_salad,अंडा सलाद,hi
+anda_salad,Egg salad,en
+aadu,Aadu,en
+aadu,आड़ू,hi
+aadu,Peach,en
+aloo_bathua,Aloo bathua,en
+aloo_bathua,आलू बथुआ,hi
+aloo_bathua,Potato with lambsquarters greens,en
+aloo_arbi,Aloo arbi,en
+aloo_arbi,आलू अरबी,hi
+aloo_arbi,Potato and taro fry,en
+aloo_paratha_plate,Aloo paratha plate,en
+aloo_paratha_plate,आलू परांठा प्लेट,hi
+aloo_paratha_plate,Potato paratha plate,en
+aloo_shalgam,Aloo shalgam,en
+aloo_shalgam,आलू शलजम,hi
+aloo_shalgam,Potato and turnip fry,en
+aloo_sem,Aloo sem,en
+aloo_sem,आलू सेम,hi
+aloo_sem,Potato and hyacinth beans,en
+aloo_chaulai,Aloo chaulai,en
+aloo_chaulai,आलू चौलाई,hi
+aloo_chaulai,Potato and amaranth leaves fry,en
+aloo_burger,Aloo burger,en
+aloo_burger,आलू बर्गर,hi
+aloo_burger,Veg burger,en
+anda_roll,Anda roll,en
+anda_roll,अंडा रोल,hi
+anda_roll,Egg roll,en
+anda_burger,Anda burger,en
+anda_burger,अंडा बर्गर,hi
+anda_burger,Egg burger,en
+atta_biscuit,Atta biscuit,en
+atta_biscuit,आटा बिस्कुट,hi
+atta_biscuit,Whole wheat biscuit,en
+aloo_bhujia,Aloo bhujia,en
+aloo_bhujia,आलू भुजिया,hi
+aloo_bhujia,Potato bhujia,en
+arhar_dal_fry,Arhar dal fry,en
+arhar_dal_fry,अरहर दाल फ्राई,hi
+arhar_dal_fry,Fried pigeon pea lentils,en
+aloo_gobhi_matar_mix,Aloo gobhi matar mix,en
+aloo_gobhi_matar_mix,आलू गोभी मटर मिक्स,hi
+aloo_gobhi_matar_mix,Potato cauliflower and pea fry,en
+aloo_pakoda,Aloo pakoda,en
+aloo_pakoda,आलू बज्जी,hi
+aloo_pakoda,Potato fritters,en
+aloo_pyaaz_paratha,Aloo pyaaz paratha,en
+aloo_pyaaz_paratha,आलू प्याज़ परांठा,hi
+aloo_pyaaz_paratha,Potato and onion paratha,en
+aloo_halwa,Aloo halwa,en
+aloo_halwa,आलू हलवा,hi
+aloo_halwa,Potato halwa,en
+ananas_juice,Ananas juice,en
+ananas_juice,अनानास जूस,hi
+ananas_juice,Pineapple juice,en
+anjeer_shake,Anjeer shake,en
+anjeer_shake,अंजीर शेक,hi
+anjeer_shake,Fig shake,en
+angoor_juice,Angoor juice,en
+angoor_juice,अंगूर जूस,hi
+angoor_juice,Grape juice,en
+amrood_juice,Amrood juice,en
+amrood_juice,अमरूद जूस,hi
+amrood_juice,Guava juice,en
+ananas_shake,Ananas shake,en
+ananas_shake,अनानास शेक,hi
+ananas_shake,Pineapple milkshake,en
+anda_chaat,Anda chaat,en
+anda_chaat,अंडा चाट,hi
+anda_chaat,Egg chaat,en
+aloo_raita,Aloo raita,en
+aloo_raita,आलू रायता,hi
+aloo_raita,Potato yogurt dip,en
+ananas_raita,Ananas raita,en
+ananas_raita,अनानास रायता,hi
+ananas_raita,Pineapple yogurt dip,en
+angoor_raita,Angoor raita,en
+angoor_raita,अंगूर रायता,hi
+angoor_raita,Grape raita,en
+aloo_soup,Aloo soup,en
+aloo_soup,आलू सूप,hi
+aloo_soup,Potato soup,en
+aam_raita,Aam raita,en
+aam_raita,आम रायता,hi
+aam_raita,Mango yogurt dip,en
+anda_poha,Anda poha,en
+anda_poha,अंडा पोहा,hi
+anda_poha,Egg poha,en
+aloo_cheela,Aloo cheela,en
+aloo_cheela,आलू चीला,hi
+aloo_cheela,Potato cheela,en
+aloo_poha,Aloo poha,en
+aloo_poha,आलू पोहा,hi
+aloo_poha,Potato flattened rice,en
+anda_cheela,Anda cheela,en
+anda_cheela,अंडा चीला,hi
+anda_cheela,Egg pancake,en
+assamese_thali,Assamese thali,en
+assamese_thali,असमिया थाली,hi
+andhra_thali,Andhra thali,en
+andhra_thali,आंध्रा थाली,hi
+anda_thali,Anda thali,en
+anda_thali,अंडा थाली,hi
+anda_thali,Egg thali,en
+anda_plain,Anda,en
+anda_plain,अंडा,hi
+anda_plain,Egg,en
+aloo_pitika,Aloo pitika,en
+aloo_pitika,Assamese mashed potato,en
+amrakhand,Amrakhand,en
+amrakhand,Mango shrikhand,en
+ambal,Ambal,en
+ambal,Jammu sweet sour pumpkin,en
+adadiya,Adadiya,en
+adadiya,Urad dal sweet,en
+ari_pathiri,Ari pathiri,en
+ari_pathiri,Rice pathiri,en
+bhindi_masala,Bhindi masala,en
+bhindi_masala,भिंडी मसाला,hi
+bhindi_masala,Okra masala,en
+bisi_bele_bath,Bisi bele bath,en
+bisi_bele_bath,बिसी बेले भात,hi
+bisi_bele_bath,Hot lentil rice,en
+bhains_ka_doodh,Bhains ka doodh,en
+bhains_ka_doodh,भैंस का दूध,hi
+bhains_ka_doodh,Amul Buffalo Milk,en
+baghara_baingan,Baghara baingan,en
+baghara_baingan,बघारा बैंगन,hi
+baghara_baingan,Baghara brinjal,en
+batata_vada,Batata vada,en
+batata_vada,बटाटा वड़ा,hi
+batata_vada,Potato vada,en
+balushahi,Balushahi,en
+balushahi,बालूशाही,hi
+balushahi,Balushahi sweet,en
+bhatura,Bhatura,en
+bhatura,भटूरा,hi
+bhatura,Fried leavened bread,en
+butter_chicken,Butter chicken,en
+butter_chicken,बटर चिकन,hi
+basundi,Basundi,en
+basundi,बासुंदी,hi
+basundi,Sweet reduced milk,en
+boondi_raita,Boondi raita,en
+boondi_raita,बूंदी रायता,hi
+bhutta_chaat,Bhutta chaat,en
+bhutta_chaat,भुट्टा चाट,hi
+bhutta_chaat,Corn chaat,en
+beans_poriyal,Beans poriyal,en
+beans_poriyal,बीन्स पोरियल,hi
+boondi_ladoo,Boondi ladoo,en
+boondi_ladoo,बूंदी लड्डू,hi
+boondi_ladoo,Sweet gram flour pearl balls,en
+bread_roll,Bread roll,en
+bread_roll,ब्रेड रोल,hi
+bread_roll,Potato bread roll,en
+bharli_vangi,Bharli vangi,en
+bharli_vangi,भरली वांगी,hi
+bharli_vangi,Stuffed eggplant curry,en
+beans_matar,Beans matar,en
+beans_matar,बीन्स मटर,hi
+beans_matar,Green beans and peas,en
+besan_barfi,Besan barfi,en
+besan_barfi,बेसन बर्फी,hi
+besan_barfi,Gram flour barfi,en
+bread_pakoda_chaat,Bread pakoda chaat,en
+bread_pakoda_chaat,ब्रेड पकौड़ा चाट,hi
+bread_pakoda_chaat,Bread fritter chaat,en
+badam_shake,Badam shake,en
+badam_shake,बादाम शेक,hi
+badam_shake,Almond shake,en
+badam_katli,Badam katli,en
+badam_katli,बादाम कतली,hi
+badam_katli,Almond fudge,en
+butter_chicken_naan,Butter chicken naan,en
+butter_chicken_naan,बटर चिकन नान,hi
+butter_chicken_naan,Butter chicken with naan,en
+besan_paratha,Besan paratha,en
+besan_paratha,बेसन परांठा,hi
+besan_paratha,Chickpea flour paratha,en
+bhutta_salad,Bhutta salad,en
+bhutta_salad,भुट्टा सलाद,hi
+bhutta_salad,Corn salad,en
+beans_gajar,Beans gajar,en
+beans_gajar,बीन्स गाजर,hi
+beans_gajar,Green beans and carrot fry,en
+burger_bun,Burger bun,en
+burger_bun,बर्गर बन,hi
+brown_bread,Brown bread,en
+brown_bread,ब्राउन ब्रेड,hi
+brownie,Brownie,en
+brownie,ब्राउनी,hi
+besan_sev,Besan sev,en
+besan_sev,बेसन सेव,hi
+besan_sev,Chickpea flour sev,en
+beans_tamatar,Beans tamatar,en
+beans_tamatar,बीन्स टमाटर,hi
+beans_tamatar,Green beans and tomato curry,en
+bhindi_chawal,Bhindi chawal,en
+bhindi_chawal,भिंडी चावल,hi
+bhindi_chawal,Okra rice,en
+baingan_pakoda,Baingan pakoda,en
+baingan_pakoda,बैंगन पकौड़ा,hi
+baingan_pakoda,Eggplant fritters,en
+bhindi_pakoda,Bhindi pakoda,en
+bhindi_pakoda,भिंडी पकौड़ा,hi
+bhindi_pakoda,Okra fritters,en
+besan_ladoo_plate,Besan ladoo plate,en
+besan_ladoo_plate,बेसन लड्डू प्लेट,hi
+besan_ladoo_plate,Chickpea flour ladoo,en
+besan_halwa,Besan halwa,en
+besan_halwa,बेसन हलवा,hi
+besan_halwa,Chickpea flour halwa,en
+badam_ladoo,Badam ladoo,en
+badam_ladoo,बादाम लड्डू,hi
+badam_ladoo,Almond ladoo,en
+badam_halwa,Badam halwa,en
+badam_halwa,बादाम हलवा,hi
+badam_halwa,Almond halwa,en
+bhel_plate,Bhel plate,en
+bhel_plate,भेल प्लेट,hi
+bhel_plate,Bhel chaat,en
+bhutta_soup,Bhutta soup,en
+bhutta_soup,भुट्टा सूप,hi
+bhutta_soup,Corn soup,en
+bhutta_raita,Bhutta raita,en
+bhutta_raita,भुट्टा रायता,hi
+bhutta_raita,Corn yogurt raita,en
+bhindi_raita,Bhindi raita,en
+bhindi_raita,भिंडी रायता,hi
+bhindi_raita,Okra yogurt raita,en
+beans_soup,Beans soup,en
+beans_soup,बीन्स सूप,hi
+beans_soup,Bean soup,en
+bread_upma,Bread upma,en
+bread_upma,ब्रेड उपमा,hi
+bhutta_cheela,Bhutta cheela,en
+bhutta_cheela,भुट्टा चीला,hi
+bhutta_cheela,Corn pancake,en
+bengali_thali,Bengali thali,en
+bengali_thali,बंगाली थाली,hi
+bihari_thali,Bihari thali,en
+bihari_thali,बिहारी थाली,hi
+begun_bhaja,Begun bhaja,en
+begun_bhaja,Fried brinjal slices,en
+bhakri_gujarati,Gujarati bhakri,en
+bhakri_gujarati,Thick wheat bhakri,en
+bajra_rotla,Bajra rotla,en
+bajra_rotla,Pearl millet rotla,en
+bhinda_bataka,Bhinda bataka,en
+bhinda_bataka,Okra potato shaak,en
+bafauri,Bafauri,en
+bafauri,Steamed chana dal cakes,en
+bendakaya_pulusu,Bendakaya pulusu,en
+bendakaya_pulusu,Okra tamarind curry,en
+babru,Babru,en
+babru,Himachali urad puri,en
+bai_mizo,Bai mizo,en
+bai_mizo,Mizo vegetable stew,en
+chana_dal,Chana dal,en
+chana_dal,चना दाल,hi
+chicken_curry,Chicken curry,en
+chicken_curry,चिकन करी,hi
+chicken_curry,Chicken masala curry,en
+chicken_tikka,Chicken tikka,en
+chicken_tikka,चिकन टिक्का,hi
+chicken_biryani,Chicken biryani,en
+chicken_biryani,चिकन बिरयानी,hi
+chicken_biryani,Chicken biriyani,en
+chilli_paneer,Chilli paneer,en
+chilli_paneer,चिली पनीर,hi
+chilli_paneer,Chilli cottage cheese,en
+cholar_dal,Cholar dal,en
+cholar_dal,छोलार दाल,hi
+chana_chaat,Chana chaat,en
+chana_chaat,चना चाट,hi
+chana_chaat,Chana chat,en
+cold_coffee,Cold coffee,en
+cold_coffee,कोल्ड कॉफ़ी,hi
+cold_coffee,Iced coffee,en
+chakli,Chakli,en
+chakli,चकली,hi
+chakli,Spiral rice snack,en
+chukandar_halwa,Chukandar halwa,en
+chukandar_halwa,चुकंदर हलवा,hi
+chukandar_halwa,Beetroot halwa,en
+chicken_korma,Chicken korma,en
+chicken_korma,चिकन कोरमा,hi
+chicken_65,Chicken 65,en
+chicken_65,चिकन 65,hi
+chicken_65,Spicy fried chicken,en
+chilli_chicken,Chilli chicken,en
+chilli_chicken,चिली चिकन,hi
+chicken_do_pyaza,Chicken do pyaza,en
+chicken_do_pyaza,चिकन दो प्याज़ा,hi
+chicken_do_pyaza,Chicken with double onions,en
+chole_kulche,Chole kulche,en
+chole_kulche,छोले कुलचे,hi
+chole_kulche,Chickpeas with kulcha,en
+chicken_soup,Chicken soup,en
+chicken_soup,चिकन सूप,hi
+chana_masala,Chana masala,en
+chana_masala,चना मसाला,hi
+chana_masala,Chickpea masala,en
+chiku_shake,Chiku shake,en
+chiku_shake,चीकू शेक,hi
+chiku_shake,Sapota milkshake,en
+cham_cham,Cham cham,en
+cham_cham,चम चम,hi
+cham_cham,Cham cham sweet,en
+chicken_curry_chawal,Chicken curry chawal,en
+chicken_curry_chawal,चिकन करी चावल,hi
+chicken_curry_chawal,Chicken curry with rice,en
+chicken_momos,Chicken momos,en
+chicken_momos,चिकन मोमोज़,hi
+chicken_pakoda,Chicken pakoda,en
+chicken_pakoda,चिकन पकौड़ा,hi
+chicken_pakoda,Chicken fritters,en
+chicken_kebab,Chicken kebab,en
+chicken_kebab,चिकन कबाब,hi
+corn_cutlet,Corn cutlet,en
+corn_cutlet,कॉर्न कटलेट,hi
+chicken_cutlet,Chicken cutlet,en
+chicken_cutlet,चिकन कटलेट,hi
+chicken_fried_rice,Chicken fried rice,en
+chicken_fried_rice,चिकन फ्राइड राइस,hi
+cheese_paratha,Cheese paratha,en
+cheese_paratha,चीज़ परांठा,hi
+chilli_chicken_rice,Chilli chicken rice,en
+chilli_chicken_rice,चिली चिकन राइस,hi
+chilli_chicken_rice,Chilli chicken with rice,en
+chicken_noodles,Chicken noodles,en
+chicken_noodles,चिकन नूडल्स,hi
+chilli_paneer_rice,Chilli paneer rice,en
+chilli_paneer_rice,चिली पनीर राइस,hi
+chilli_paneer_rice,Chilli cottage cheese with rice,en
+cheeni_paratha,Cheeni paratha,en
+cheeni_paratha,चीनी परांठा,hi
+cheeni_paratha,Sugar paratha,en
+chukandar_salad,Chukandar salad,en
+chukandar_salad,चुकंदर सलाद,hi
+chukandar_salad,Beetroot salad,en
+chicken_salad,Chicken salad,en
+chicken_salad,चिकन सलाद,hi
+custard_fruit,Custard fruit,en
+custard_fruit,कस्टर्ड फ्रूट,hi
+custard_fruit,Fruit custard,en
+chana_salad,Chana salad,en
+chana_salad,चना सलाद,hi
+chana_salad,Chickpea salad,en
+chana_gobhi,Chana gobhi,en
+chana_gobhi,चना गोभी,hi
+chana_gobhi,Chickpeas and cauliflower,en
+chicken_wrap,Chicken wrap,en
+chicken_wrap,चिकन रैप,hi
+chicken_wrap,Chicken roll,en
+chicken_pizza,Chicken pizza,en
+chicken_pizza,चिकन पिज़्ज़ा,hi
+chicken_pasta,Chicken pasta,en
+chicken_pasta,चिकन पास्ता,hi
+cheese_pizza,Cheese pizza,en
+cheese_pizza,चीज़ पिज़्ज़ा,hi
+chicken_burger,Chicken burger,en
+chicken_burger,चिकन बर्गर,hi
+chocolate_cake,Chocolate cake,en
+chocolate_cake,चॉकलेट केक,hi
+cheese_toast,Cheese toast,en
+cheese_toast,चीज़ टोस्ट,hi
+chivda,Chivda,en
+chivda,चिवड़ा,hi
+chivda,Flattened rice snack mix,en
+cornflakes_doodh,Cornflakes doodh,en
+cornflakes_doodh,कॉर्नफ्लेक्स दूध,hi
+cornflakes_doodh,Cornflakes with milk,en
+chana_dal_fry,Chana dal fry,en
+chana_dal_fry,चना दाल फ्राई,hi
+chana_dal_fry,Fried split chickpea lentils,en
+chana_tamatar,Chana tamatar,en
+chana_tamatar,चना टमाटर,hi
+chana_tamatar,Chickpeas with tomato,en
+chana_dal_paratha,Chana dal paratha,en
+chana_dal_paratha,चना दाल परांठा,hi
+chana_dal_paratha,Split chickpea paratha,en
+chana_chawal,Chana chawal,en
+chana_chawal,चना चावल,hi
+chana_chawal,Chickpea rice,en
+chana_pakoda,Chana pakoda,en
+chana_pakoda,चना पकौड़ा,hi
+chana_pakoda,Chickpea pakoda,en
+chana_dal_ladoo,Chana dal ladoo,en
+chana_dal_ladoo,चना दाल लड्डू,hi
+chana_dal_ladoo,Split chickpea ladoo,en
+chukandar_juice,Chukandar juice,en
+chukandar_juice,चुकंदर जूस,hi
+chukandar_juice,Beetroot juice,en
+coffee_shake,Coffee shake,en
+coffee_shake,कॉफ़ी शेक,hi
+coffee_shake,Coffee milkshake,en
+chocolate_shake,Chocolate shake,en
+chocolate_shake,चॉकलेट शेक,hi
+chocolate_shake,Chocolate milkshake,en
+chicken_chaat,Chicken chaat,en
+chicken_chaat,चिकन चाट,hi
+chukandar_raita,Chukandar raita,en
+chukandar_raita,चुकंदर रायता,hi
+chukandar_raita,Beetroot raita,en
+chana_soup,Chana soup,en
+chana_soup,चना सूप,hi
+chana_soup,Chickpea soup,en
+chicken_poha,Chicken poha,en
+chicken_poha,चिकन पोहा,hi
+chicken_poha,Chicken flattened rice,en
+chicken_thali,Chicken thali,en
+chicken_thali,चिकन थाली,hi
+chicken_plain,Chicken kaccha,en
+chicken_plain,चिकन कच्चा,hi
+chicken_plain,Raw chicken,en
+chhena_poda,Chhena poda,en
+chhena_poda,Baked chhena cake,en
+chingri_malaikari,Chingri malaikari,en
+chingri_malaikari,Prawn malaikari,en
+chhanar_dalna,Chhanar dalna,en
+chhanar_dalna,Bengali paneer curry,en
+chakuli_pitha,Chakuli pitha,en
+chakuli_pitha,Odisha rice pancake,en
+chettinad_chicken,Chettinad chicken,en
+chettinad_chicken,Chettinad chicken curry,en
+chekkalu,Chekkalu,en
+chekkalu,Rice crackers,en
+chicken_varuval,Chicken varuval,en
+chicken_varuval,Tamil dry chicken fry,en
+chamthong,Chamthong,en
+chamthong,Manipuri vegetable stew,en
+chemmeen_curry,Chemmeen curry,en
+chemmeen_curry,Kerala prawn curry,en
+chhena_jhili,Chhena jhili,en
+chhena_jhili,Fried chhena sweet,en
+dal_makhani,Dal makhani,en
+dal_makhani,दाल मखनी,hi
+dal_tadka,Dal tadka,en
+dal_tadka,दाल तड़का,hi
+dal_baati,Dal baati,en
+dal_baati,दाल बाटी,hi
+dhokla,Dhokla,en
+dhokla,ढोकला,hi
+dhokla,Gujarati dhokla,en
+dahi_chawal,Dahi chawal,en
+dahi_chawal,दही चावल,hi
+dahi_chawal,Curd rice,en
+dal_panchmel,Dal panchmel,en
+dal_panchmel,दाल पंचमेल,hi
+dum_aloo,Dum aloo,en
+dum_aloo,दम आलू,hi
+dum_aloo,Dum potato,en
+doodh_double_toned,Double toned doodh,en
+doodh_double_toned,डबल टोंड दूध,hi
+doodh_double_toned,Amul Slim N Trim,en
+doodh_toned,Toned doodh,en
+doodh_toned,टोंड दूध,hi
+doodh_toned,Toned milk,en
+doodh_full_cream,Full cream doodh,en
+doodh_full_cream,फुल क्रीम दूध,hi
+doodh_full_cream,Amul Gold,en
+doodh_skimmed,Skimmed doodh,en
+doodh_skimmed,स्किम्ड दूध,hi
+doodh_skimmed,Amul Saathi,en
+doodh_standardised,Standardised doodh,en
+doodh_standardised,स्टैंडर्डाइज्ड दूध,hi
+doodh_standardised,Amul Shakti,en
+dal_dhokli,Dal dhokli,en
+dal_dhokli,दाल ढोकली,hi
+dabeli,Dabeli,en
+dabeli,दाबेली,hi
+dal_fry,Dal fry,en
+dal_fry,दाल फ्राई,hi
+dalma,Dalma,en
+dalma,दालमा,hi
+dalma,Lentils with vegetables,en
+doodh_barfi,Doodh barfi,en
+doodh_barfi,दूध बर्फी,hi
+doodh_barfi,Milk barfi,en
+dal_paratha,Dal paratha,en
+dal_paratha,दाल परांठा,hi
+dal_paratha,Lentil paratha,en
+dahi_puri,Dahi puri,en
+dahi_puri,दही पूरी,hi
+dahi_puri,Crisp shells with yogurt,en
+dal_baati_churma,Dal baati churma,en
+dal_baati_churma,दाल बाटी चूरमा,hi
+dal_baati_churma,Lentils with baked wheat balls,en
+dahi_plain,Dahi,en
+dahi_plain,दही,hi
+dahi_plain,Plain dahi,en
+dal_shorba,Dal shorba,en
+dal_shorba,दाल शोरबा,hi
+dal_shorba,Lentil soup,en
+dahi_aloo,Dahi aloo,en
+dahi_aloo,दही आलू,hi
+dahi_aloo,Potato in yogurt curry,en
+dal_khichdi,Dal khichdi,en
+dal_khichdi,दाल खिचड़ी,hi
+dal_khichdi,Lentil khichdi,en
+dry_fruit_ladoo,Dry fruit ladoo,en
+dry_fruit_ladoo,ड्राई फ्रूट लड्डू,hi
+dry_fruit_ladoo,Dried fruit ladoo,en
+double_ka_meetha,Double ka meetha,en
+double_ka_meetha,डबल का मीठा,hi
+double_ka_meetha,Bread pudding,en
+dal_makhani_naan,Dal makhani naan,en
+dal_makhani_naan,दाल मखनी नान,hi
+dal_makhani_naan,Black lentils with naan,en
+dal_chawal,Dal chawal,en
+dal_chawal,दाल चावल,hi
+dal_chawal,Lentils and rice,en
+dahi_kebab,Dahi kebab,en
+dahi_kebab,दही कबाब,hi
+dahi_kebab,Yogurt kebab,en
+doodh_chai,Doodh chai,en
+doodh_chai,दूध चाय,hi
+doodh_chai,Milk tea,en
+dal_tadka_chawal,Dal tadka chawal,en
+dal_tadka_chawal,दाल तड़का चावल,hi
+dal_tadka_chawal,Tempered lentils and rice,en
+dal_kaddu,Dal kaddu,en
+dal_kaddu,दाल कद्दू,hi
+dal_kaddu,Lentils with pumpkin,en
+dal_baingan,Dal baingan,en
+dal_baingan,दाल बैंगन,hi
+dal_baingan,Lentils with eggplant,en
+dal_mushroom,Dal mushroom,en
+dal_mushroom,दाल मशरूम,hi
+dal_mushroom,Lentils with mushroom,en
+dal_chicken,Dal chicken,en
+dal_chicken,दाल चिकन,hi
+dal_chicken,Lentils with chicken,en
+dal_paneer,Dal paneer,en
+dal_paneer,दाल पनीर,hi
+dal_paneer,Lentils with cottage cheese,en
+dal_anda,Dal anda,en
+dal_anda,दाल अंडा,hi
+dal_anda,Lentils with egg,en
+dahi_vada_plate,Dahi vada plate,en
+dahi_vada_plate,दही वड़ा प्लेट,hi
+dahi_vada_plate,Lentil dumplings in yogurt,en
+dal_gobhi,Dal gobhi,en
+dal_gobhi,दाल गोभी,hi
+dal_gobhi,Lentils and cauliflower,en
+dal_bukhara,Dal bukhara,en
+dal_bukhara,दाल बुखारा,hi
+dal_bukhara,Black lentils in cream,en
+dal_beans,Dal beans,en
+dal_beans,दाल बीन्स,hi
+dal_beans,Lentils with beans,en
+dal_aloo,Dal aloo,en
+dal_aloo,दाल आलू,hi
+dal_aloo,Lentils with potato,en
+dal_bhindi,Dal bhindi,en
+dal_bhindi,दाल भिंडी,hi
+dal_bhindi,Lentils with okra,en
+dhuli_moong_dal,Dhuli moong dal,en
+dhuli_moong_dal,धुली मूंग दाल,hi
+dhuli_moong_dal,Split green gram dal,en
+dal_tamatar,Dal tamatar,en
+dal_tamatar,दाल टमाटर,hi
+dal_tamatar,Tomato lentils,en
+dhuli_urad_dal,Dhuli urad dal,en
+dhuli_urad_dal,धुली उड़द दाल,hi
+dhuli_urad_dal,Split black gram lentils,en
+dal_lasan,Dal lasan,en
+dal_lasan,दाल लहसुन,hi
+dal_lasan,Garlic lentils,en
+dal_gajar,Dal gajar,en
+dal_gajar,दाल गाजर,hi
+dal_gajar,Lentils with carrot,en
+dal_matar,Dal matar,en
+dal_matar,दाल मटर,hi
+dal_matar,Lentils and peas,en
+doodh_halwa,Doodh halwa,en
+doodh_halwa,दूध हलवा,hi
+doodh_halwa,Milk halwa,en
+dahi_bhalla_plate,Dahi bhalla plate,en
+dahi_bhalla_plate,दही भल्ला प्लेट,hi
+dahi_bhalla_plate,Lentil dumplings in yogurt plate,en
+doodh_dalia_plate,Doodh dalia plate,en
+doodh_dalia_plate,दूध दलिया प्लेट,hi
+doodh_dalia_plate,Milk broken wheat porridge plate,en
+dalia_upma,Dalia upma,en
+dalia_upma,दलिया उपमा,hi
+dalia_upma,Broken wheat upma,en
+doodh_plain,Doodh,en
+doodh_plain,दूध,hi
+doodh_plain,Milk,en
+dimor_jhol,Dimor jhol,en
+dimor_jhol,Assamese egg curry,en
+doi_machh,Doi machh,en
+doi_machh,Curd fish curry,en
+dhokar_dalna,Dhokar dalna,en
+dhokar_dalna,Dhokar dalna curry,en
+dubki_kadhi,Dubki kadhi,en
+dubki_kadhi,Urad dumpling kadhi,en
+doodh_pak,Doodh pak,en
+doodh_pak,Gujarati rice pudding,en
+dahi_baigana,Dahi baigana,en
+dahi_baigana,Brinjal in curd,en
+dibba_rotti,Dibba rotti,en
+dibba_rotti,Thick Andhra dosa,en
+erissery,Erissery,en
+erissery,एरिसेरी,hi
+erissery,Pumpkin and bean curry,en
+energy_ladoo,Energy ladoo,en
+energy_ladoo,एनर्जी लड्डू,hi
+energy_ladoo,Energy sweet balls,en
+eromba,Eromba,en
+eromba,Manipuri mashed vegetables,en
+filter_coffee,Filter coffee,en
+filter_coffee,फ़िल्टर कॉफ़ी,hi
+fafda,Fafda,en
+fafda,फाफड़ा,hi
+fafda,Chickpea flour strips,en
+falooda,Falooda,en
+falooda,फ़ालूदा,hi
+fried_veg_momos,Fried veg momos,en
+fried_veg_momos,फ्राइड वेज मोमोज़,hi
+fried_veg_momos,Fried vegetable momos,en
+french_fries,French fries,en
+french_fries,फ्रेंच फ्राइज़,hi
+fruit_salad,Fruit salad,en
+fruit_salad,फ्रूट सलाद,hi
+fruit_cream,Fruit cream,en
+fruit_cream,फ्रूट क्रीम,hi
+fruit_cream,Fruit with cream,en
+frankie_veg,Veg frankie,en
+frankie_veg,वेज फ्रैंकी,hi
+frankie_veg,Vegetable wrap,en
+frankie_paneer,Paneer frankie,en
+frankie_paneer,पनीर फ्रैंकी,hi
+frankie_paneer,Paneer frankie wrap,en
+frankie_chicken,Chicken frankie,en
+frankie_chicken,चिकन फ्रैंकी,hi
+frankie_chicken,Chicken frankie wrap,en
+family_thali,Family thali,en
+family_thali,फ़ैमिली थाली,hi
+fara,Fara,en
+fara,Steamed rice dumplings,en
+fish_moilee,Fish moilee,en
+fish_moilee,Kerala fish moilee,en
+gai_ka_doodh,Gai ka doodh,en
+gai_ka_doodh,गाय का दूध,hi
+gai_ka_doodh,Amul Cow Milk,en
+gujiya,Gujiya,en
+gujiya,गुझिया,hi
+gujiya,Sweet stuffed pastry,en
+gobhi_manchurian,Gobhi manchurian,en
+gobhi_manchurian,गोभी मंचूरियन,hi
+gobhi_manchurian,Cauliflower manchurian,en
+garlic_naan,Garlic naan,en
+garlic_naan,गार्लिक नान,hi
+garlic_naan,Garlic nan,en
+gobhi_aloo_matar,Gobhi aloo matar,en
+gobhi_aloo_matar,गोभी आलू मटर,hi
+gobhi_aloo_matar,Cauliflower potato and pea fry,en
+gujarati_dal,Gujarati dal,en
+gujarati_dal,गुजराती दाल,hi
+gujarati_dal,Gujarati lentils,en
+gathiya,Gathiya,en
+gathiya,गाठिया,hi
+gathiya,Chickpea flour snack sticks,en
+grilled_sandwich,Grilled sandwich,en
+grilled_sandwich,ग्रिल्ड सैंडविच,hi
+gujarati_kadhi,Gujarati kadhi,en
+gujarati_kadhi,गुजराती कढ़ी,hi
+gujarati_kadhi,Gujarati yogurt curry,en
+gobhi_tamatar,Gobhi tamatar,en
+gobhi_tamatar,गोभी टमाटर,hi
+gobhi_tamatar,Cauliflower and tomato fry,en
+gajar_pak,Gajar pak,en
+gajar_pak,गाजर पाक,hi
+gajar_pak,Carrot fudge,en
+gobhi_keema,Gobhi keema,en
+gobhi_keema,गोभी कीमा,hi
+gobhi_keema,Minced cauliflower,en
+green_tea,Green tea,en
+green_tea,ग्रीन टी,hi
+gajar_salad,Gajar salad,en
+gajar_salad,गाजर सलाद,hi
+gajar_salad,Carrot salad,en
+gobhi_palak,Gobhi palak,en
+gobhi_palak,गोभी पालक,hi
+gobhi_palak,Cauliflower and spinach fry,en
+garlic_bread,Garlic bread,en
+garlic_bread,गार्लिक ब्रेड,hi
+gobhi_beans,Gobhi beans,en
+gobhi_beans,गोभी बीन्स,hi
+gobhi_beans,Cauliflower and beans,en
+gobhi_gajar,Gobhi gajar,en
+gobhi_gajar,गोभी गाजर,hi
+gobhi_gajar,Cauliflower and carrot fry,en
+gobhi_chawal,Gobhi chawal,en
+gobhi_chawal,गोभी चावल,hi
+gobhi_chawal,Cauliflower rice,en
+gobhi_pyaaz_paratha,Gobhi pyaaz paratha,en
+gobhi_pyaaz_paratha,गोभी प्याज़ परांठा,hi
+gobhi_pyaaz_paratha,Cauliflower and onion paratha,en
+gajar_ladoo,Gajar ladoo,en
+gajar_ladoo,गाजर लड्डू,hi
+gajar_ladoo,Carrot ladoo,en
+gajar_juice,Gajar juice,en
+gajar_juice,गाजर जूस,hi
+gajar_juice,Carrot juice,en
+golgappe_plate,Golgappe plate,en
+golgappe_plate,गोलगप्पे प्लेट,hi
+golgappe_plate,Golgappa chaat plate,en
+gobhi_soup,Gobhi soup,en
+gobhi_soup,गोभी सूप,hi
+gobhi_soup,Cauliflower soup,en
+gajar_soup,Gajar soup,en
+gajar_soup,गाजर सूप,hi
+gajar_soup,Carrot soup,en
+gajar_raita,Gajar raita,en
+gajar_raita,गाजर रायता,hi
+gajar_raita,Carrot yogurt dip,en
+gobhi_cheela,Gobhi cheela,en
+gobhi_cheela,गोभी चीला,hi
+gobhi_cheela,Cauliflower pancake,en
+goan_thali,Goan thali,en
+goan_thali,गोअन थाली,hi
+gujarati_thali,Gujarati thali,en
+gujarati_thali,गुजराती थाली,hi
+ghugni,Ghugni,en
+ghugni,Yellow peas curry,en
+gongura_pappu,Gongura pappu,en
+gongura_pappu,Sorrel dal,en
+ghee_roast_chicken,Ghee roast chicken,en
+ghee_roast_chicken,Mangalorean ghee roast,en
+gushtaba,Gushtaba,en
+gushtaba,Mutton meatballs in yogurt,en
+galho,Galho,en
+galho,Naga chicken rice porridge,en
+gur,Gur,en
+gur,Jaggery,en
+handvo,Handvo,en
+handvo,हांडवो,hi
+handvo,Handvo cake,en
+hakka_noodles,Hakka noodles,en
+hakka_noodles,हक्का नूडल्स,hi
+hakka_noodles,Hakka noodle,en
+handi_paneer,Handi paneer,en
+handi_paneer,हांडी पनीर,hi
+handi_paneer,Cottage cheese in cream,en
+hara_bhara_kebab,Hara bhara kebab,en
+hara_bhara_kebab,हरा भरा कबाब,hi
+hara_bhara_kebab,Spinach and pea kebab,en
+haryanvi_thali,Haryanvi thali,en
+haryanvi_thali,हरियाणवी थाली,hi
+haak_saag,Haak saag,en
+haak_saag,Kashmiri greens,en
+idli,Idli,en
+idli,इडली,hi
+imarti,Imarti,en
+imarti,इमरती,hi
+imarti,Flower shaped syrup sweet,en
+imli_chawal,Imli chawal,en
+imli_chawal,इमली चावल,hi
+imli_chawal,Tamarind rice,en
+idiyappam,Idiyappam,en
+idiyappam,इडियप्पम,hi
+idiyappam,String hoppers,en
+imli_sharbat,Imli sharbat,en
+imli_sharbat,इमली शरबत,hi
+imli_sharbat,Tamarind drink,en
+idli_sambar,Idli sambar,en
+idli_sambar,इडली सांभर,hi
+idli_sambar,Idli with sambar,en
+ice_cream_chocolate,Chocolate ice cream,en
+ice_cream_chocolate,चॉकलेट आइसक्रीम,hi
+ice_cream_vanilla,Vanilla ice cream,en
+ice_cream_vanilla,वनीला आइसक्रीम,hi
+idli_upma,Idli upma,en
+idli_upma,इडली उपमा,hi
+jeera_aloo,Jeera aloo,en
+jeera_aloo,जीरा आलू,hi
+jeera_aloo,Cumin aloo,en
+jaljeera,Jaljeera,en
+jaljeera,जलजीरा,hi
+jaljeera,Jaljeera drink,en
+jhinga_curry,Jhinga curry,en
+jhinga_curry,झींगा करी,hi
+jhinga_curry,Prawn curry,en
+jowar_sangati,Jowar sangati,en
+jowar_sangati,ज्वार संगटी,hi
+jowar_sangati,Sorghum sangati,en
+jhinga_fry,Jhinga fry,en
+jhinga_fry,झींगा फ्राई,hi
+jhinga_fry,Prawn fry,en
+jhinga_biryani,Jhinga biryani,en
+jhinga_biryani,झींगा बिरयानी,hi
+jhinga_biryani,Prawn biryani,en
+jowar_paratha,Jowar paratha,en
+jowar_paratha,ज्वार परांठा,hi
+jowar_paratha,Sorghum paratha,en
+jelly_custard,Jelly custard,en
+jelly_custard,जेली कस्टर्ड,hi
+jain_thali,Jain thali,en
+jain_thali,जैन थाली,hi
+jhinga_plain,Jhinga kaccha,en
+jhinga_plain,झींगा कच्चा,hi
+jhinga_plain,Raw prawns,en
+jadoh,Jadoh,en
+jadoh,Khasi chicken rice,en
+jungli_maas,Jungli maas,en
+jungli_maas,Rajasthani mutton fry,en
+kadhai_paneer,Kadhai paneer,en
+kadhai_paneer,कढ़ाई पनीर,hi
+kadhai_paneer,Kadhai panir,en
+khandvi,Khandvi,en
+khandvi,खंडवी,hi
+khandvi,Chickpea flour rolls,en
+kulfi,Kulfi,en
+kulfi,कुल्फ़ी,hi
+kulfi,Kulfi ice cream,en
+kalakand,Kalakand,en
+kalakand,कलाकंद,hi
+kalakand,Milk cake,en
+kadhi_plain,Kadhi,en
+kadhi_plain,कढ़ी,hi
+kadhi_plain,Plain kadhi,en
+kaju_katli,Kaju katli,en
+kaju_katli,काजू कतली,hi
+keema_matar,Keema matar,en
+keema_matar,कीमा मटर,hi
+keema_matar,Keema peas,en
+kaccha_kela_sabji,Kaccha kela sabji,en
+kaccha_kela_sabji,कच्चा केला सब्ज़ी,hi
+kaccha_kela_sabji,Raw banana fry,en
+kesar_doodh,Kesar doodh,en
+kesar_doodh,केसर दूध,hi
+kesar_doodh,Saffron milk,en
+kheera_raita,Kheera raita,en
+kheera_raita,खीरा रायता,hi
+kheera_raita,Cucumber raita,en
+khakhra,Khakhra,en
+khakhra,खाखरा,hi
+kuttu_cheela,Kuttu cheela,en
+kuttu_cheela,कुट्टू चीला,hi
+kuttu_cheela,Buckwheat pancake,en
+khara_bath,Khara bath,en
+khara_bath,खारा भात,hi
+khara_bath,Spiced semolina upma,en
+kesari_bath,Kesari bath,en
+kesari_bath,केसरी भात,hi
+kesari_bath,Saffron semolina sweet,en
+kothimbir_vadi,Kothimbir vadi,en
+kothimbir_vadi,कोथिंबीर वडी,hi
+kothimbir_vadi,Coriander fritters,en
+kalan,Kalan,en
+kalan,कालन्,hi
+kheera_pachadi,Kheera pachadi,en
+kheera_pachadi,खीरा पचड़ी,hi
+kheera_pachadi,Cucumber yogurt pachadi,en
+kootu,Kootu,en
+kootu,कूटु,hi
+kootu,Vegetable and lentil curry,en
+khichu,Khichu,en
+khichu,खीचू,hi
+khichu,Steamed rice flour dough,en
+kadhai_veg,Kadhai veg,en
+kadhai_veg,कढ़ाई वेज,hi
+kadhai_veg,Wok-fried mixed vegetables,en
+kela_shake,Kela shake,en
+kela_shake,केला शेक,hi
+kela_shake,Banana shake,en
+kulfi_falooda,Kulfi falooda,en
+kulfi_falooda,कुल्फ़ी फ़ालूदा,hi
+kaju_roll,Kaju roll,en
+kaju_roll,काजू रोल,hi
+kaju_roll,Cashew roll sweet,en
+kadhi_chawal,Kadhi chawal,en
+kadhi_chawal,कढ़ी चावल,hi
+kadhi_chawal,Yogurt curry and rice,en
+kali_coffee,Kali coffee,en
+kali_coffee,काली कॉफ़ी,hi
+kali_coffee,Black coffee,en
+kali_chai,Kali chai,en
+kali_chai,काली चाय,hi
+kali_chai,Black tea,en
+khichdi_kadhi,Khichdi kadhi,en
+khichdi_kadhi,खिचड़ी कढ़ी,hi
+khichdi_kadhi,Khichdi with yogurt curry,en
+kiwi,Kiwi,en
+kiwi,कीवी,hi
+kesar_pista_ice_cream,Kesar pista ice cream,en
+kesar_pista_ice_cream,केसर पिस्ता आइसक्रीम,hi
+kesar_pista_ice_cream,Saffron pistachio ice cream,en
+kachumber_salad,Kachumber salad,en
+kachumber_salad,कचुंबर सलाद,hi
+kachumber_salad,Chopped cucumber tomato salad,en
+kathi_roll_veg,Kathi roll veg,en
+kathi_roll_veg,काठी रोल वेज,hi
+kathi_roll_veg,Vegetable kathi roll,en
+kela_halwa,Kela halwa,en
+kela_halwa,केला हलवा,hi
+kela_halwa,Banana halwa,en
+kaju_ladoo,Kaju ladoo,en
+kaju_ladoo,काजू लड्डू,hi
+kaju_ladoo,Cashew ladoo,en
+kaddu_halwa,Kaddu halwa,en
+kaddu_halwa,कद्दू हलवा,hi
+kaddu_halwa,Pumpkin halwa,en
+kaju_halwa,Kaju halwa,en
+kaju_halwa,काजू हलवा,hi
+kaju_halwa,Cashew pudding,en
+kheera_juice,Kheera juice,en
+kheera_juice,खीरा जूस,hi
+kheera_juice,Cucumber juice,en
+kesar_shake,Kesar shake,en
+kesar_shake,केसर शेक,hi
+kesar_shake,Saffron milkshake,en
+kaju_shake,Kaju shake,en
+kaju_shake,काजू शेक,hi
+kaju_shake,Cashew shake,en
+kitkat_shake,KitKat shake,en
+kitkat_shake,किटकैट शेक,hi
+kitkat_shake,KitKat milkshake,en
+khajur_shake,Khajur shake,en
+khajur_shake,खजूर शेक,hi
+khajur_shake,Date shake,en
+kela_juice,Kela juice,en
+kela_juice,केला जूस,hi
+kela_juice,Banana juice,en
+kachori_plate,Kachori plate,en
+kachori_plate,कचौड़ी प्लेट,hi
+kachori_plate,Kachori chaat plate,en
+kaddu_soup,Kaddu soup,en
+kaddu_soup,कद्दू सूप,hi
+kaddu_soup,Pumpkin soup,en
+kashmiri_thali,Kashmiri thali,en
+kashmiri_thali,कश्मीरी थाली,hi
+kerala_thali,Kerala thali,en
+kerala_thali,केरल थाली,hi
+kosha_mangsho,Kosha mangsho,en
+kosha_mangsho,Bengali mutton curry,en
+kanika,Kanika,en
+kanika,Odisha sweet rice,en
+kakara_pitha,Kakara pitha,en
+kakara_pitha,Semolina coconut fritter,en
+kerala_chicken_stew,Kerala chicken stew,en
+kerala_chicken_stew,Nadn chicken stew,en
+kappa_biriyani,Kappa biriyani,en
+kappa_biriyani,Tapioca chicken biriyani,en
+khar,Khar,en
+khar,Assamese khar,en
+kulcha,Kulcha,en
+kulcha,Plain kulcha,en
+litti_chokha,Litti chokha,en
+litti_chokha,लिट्टी चोखा,hi
+lauki_muthia,Lauki muthia,en
+lauki_muthia,लौकी मुठिया,hi
+lauki_muthia,Bottle gourd dumplings,en
+lauki_chana_dal,Lauki chana dal,en
+lauki_chana_dal,लौकी चना दाल,hi
+lauki_chana_dal,Bottle gourd chana dal,en
+luchi,Luchi,en
+luchi,लूची,hi
+luchi,Deep-fried white flour bread,en
+laccha_paratha,Laccha paratha,en
+laccha_paratha,लच्छा परांठा,hi
+laccha_paratha,Multi-layered paratha,en
+lauki_thepla,Lauki thepla,en
+lauki_thepla,लौकी थेपला,hi
+lauki_thepla,Bottle gourd flatbread,en
+laal_maas,Laal maas,en
+laal_maas,लाल मांस,hi
+laal_maas,Red goat curry,en
+lasan_achar,Lasan achar,en
+lasan_achar,लहसुन अचार,hi
+lasan_achar,Garlic pickle,en
+lasan_chawal,Lasan chawal,en
+lasan_chawal,लहसुन चावल,hi
+lasan_chawal,Garlic rice,en
+lobhiya_aloo,Lobhiya aloo,en
+lobhiya_aloo,लोभिया आलू,hi
+lobhiya_aloo,Black-eyed peas with potato,en
+lobhiya_tamatar,Lobhiya tamatar,en
+lobhiya_tamatar,लोभिया टमाटर,hi
+lobhiya_tamatar,Black-eyed peas with tomato,en
+lauki_juice,Lauki juice,en
+lauki_juice,लौकी जूस,hi
+lauki_juice,Bottle gourd juice,en
+lobhiya_chaat,Lobhiya chaat,en
+lobhiya_chaat,लोभिया चाट,hi
+lobhiya_chaat,Black-eyed pea chaat,en
+lauki_raita,Lauki raita,en
+lauki_raita,लौकी रायता,hi
+lauki_raita,Bottle gourd yogurt dip,en
+lauki_soup,Lauki soup,en
+lauki_soup,लौकी सूप,hi
+lauki_soup,Bottle gourd soup,en
+labra,Labra,en
+labra,Bengali mixed vegetables,en
+locho,Locho,en
+locho,Steamed gram snack,en
+lilva_kachori,Lilva kachori,en
+lilva_kachori,Green peas kachori,en
+lapsi,Lapsi,en
+lapsi,Cracked wheat halwa,en
+lai_xaak,Lai xaak,en
+lai_xaak,Assamese mustard greens,en
+masoor_dal,Masoor dal,en
+masoor_dal,मसूर दाल,hi
+matar_dal,Matar dal,en
+matar_dal,मटर दाल,hi
+matar_dal,Peas dal,en
+masala_dosa,Masala dosa,en
+masala_dosa,मसाला डोसा,hi
+mix_veg,Mix veg,en
+mix_veg,मिक्स वेज,hi
+mix_veg,Mixed veg sabji,en
+matar_paneer,Matar paneer,en
+matar_paneer,मटर पनीर,hi
+matar_paneer,Matar cottage cheese,en
+misal_pav,Misal pav,en
+misal_pav,मिसल पाव,hi
+mushroom_masala,Mushroom masala,en
+mushroom_masala,मशरूम मसाला,hi
+mushroom_masala,Mushroom curry,en
+motichoor_ladoo,Motichoor ladoo,en
+motichoor_ladoo,मोतीचूर लड्डू,hi
+motichoor_ladoo,Motichoor laddoo,en
+masala_omelette,Masala omelette,en
+masala_omelette,मसाला ऑमलेट,hi
+masala_omelette,Masala omelet,en
+masala_vada,Masala vada,en
+masala_vada,मसाला वड़ा,hi
+masala_vada,Spiced lentil fritters,en
+modak,Modak,en
+modak,मोदक,hi
+modak,Sweet steamed dumplings,en
+malai_kofta,Malai kofta,en
+malai_kofta,मलाई कोफ़्ता,hi
+malai_kofta,Malai kofta curry,en
+medu_vada,Medu vada,en
+medu_vada,मेदु वड़ा,hi
+murukku,Murukku,en
+murukku,मुरुक्कू,hi
+murukku,Crunchy rice snack,en
+mysore_pak,Mysore pak,en
+mysore_pak,मैसूर पाक,hi
+mysore_pak,Mysore pak sweet,en
+mysore_masala_dosa,Mysore masala dosa,en
+mysore_masala_dosa,मैसूर मसाला डोसा,hi
+machhli_fry,Machhli fry,en
+machhli_fry,मछली फ्राई,hi
+machhli_fry,Fish fry,en
+mushroom_biryani,Mushroom biryani,en
+mushroom_biryani,मशरूम बिरयानी,hi
+moong_khichdi,Moong khichdi,en
+moong_khichdi,मूंग खिचड़ी,hi
+moong_khichdi,Mung bean khichdi,en
+machhli_curry,Machhli curry,en
+machhli_curry,मछली करी,hi
+machhli_curry,Fish curry,en
+mirchi_bajji,Mirchi bajji,en
+mirchi_bajji,मिर्ची बज्जी,hi
+mirchi_bajji,Fried chili fritters,en
+mysore_bonda,Mysore bonda,en
+mysore_bonda,मैसूर बोंडा,hi
+mix_veg_pakoda,Mix veg pakoda,en
+mix_veg_pakoda,मिक्स वेज पकौड़ा,hi
+mix_veg_pakoda,Mixed vegetable fritters,en
+moongfali_chikki,Moongfali chikki,en
+moongfali_chikki,मूंगफली चिक्की,hi
+moongfali_chikki,Peanut chikki,en
+mishti_doi,Mishti doi,en
+mishti_doi,मिष्टी दोई,hi
+mishti_doi,Sweet yogurt,en
+mirchi_bada,Mirchi bada,en
+mirchi_bada,मिर्ची बड़ा,hi
+mirchi_bada,Stuffed chilli fritter,en
+mushroom_soup,Mushroom soup,en
+mushroom_soup,मशरूम सूप,hi
+mix_achar,Mix achar,en
+mix_achar,मिक्स अचार,hi
+mix_achar,Mixed pickle,en
+masala_chaas,Masala chaas,en
+masala_chaas,मसाला छाछ,hi
+masala_chaas,Spiced chaas buttermilk,en
+malai,Malai,en
+malai,मलाई,hi
+malai,Fresh cream,en
+moongfali_chutney,Moongfali chutney,en
+moongfali_chutney,मूंगफली चटनी,hi
+moongfali_chutney,Peanut chutney,en
+mushroom_palak,Mushroom palak,en
+mushroom_palak,मशरूम पालक,hi
+mushroom_palak,Mushroom with spinach,en
+moong_cheela_paneer,Moong cheela paneer,en
+moong_cheela_paneer,मूंग चीला पनीर,hi
+moong_cheela_paneer,Mung bean pancake with cottage cheese,en
+malpua_rabri,Malpua rabri,en
+malpua_rabri,मालपुआ रबड़ी,hi
+malpua_rabri,Sweet pancakes with thickened milk,en
+moong_dal_vada,Moong dal vada,en
+moong_dal_vada,मूंग दाल वड़ा,hi
+moong_dal_vada,Mung bean vada fritters,en
+mutton_biryani,Mutton biryani,en
+mutton_biryani,मटन बिरयानी,hi
+mutton_biryani,Goat biryani,en
+machhli_biryani,Machhli biryani,en
+machhli_biryani,मछली बिरयानी,hi
+machhli_biryani,Fish biryani,en
+mutton_keema,Mutton keema,en
+mutton_keema,मटन कीमा,hi
+mutton_keema,Mutton keema curry,en
+mutton_curry,Mutton curry,en
+mutton_curry,मटन करी,hi
+mutton_curry,Goat curry,en
+machhli_chawal,Machhli chawal,en
+machhli_chawal,मछली चावल,hi
+machhli_chawal,Fish curry with rice,en
+mutton_kebab,Mutton kebab,en
+mutton_kebab,मटन कबाब,hi
+mutton_kebab,Goat kebab,en
+machhli_cutlet,Machhli cutlet,en
+machhli_cutlet,मछली कटलेट,hi
+machhli_cutlet,Fish cutlet,en
+masala_noodles,Masala noodles,en
+masala_noodles,मसाला नूडल्स,hi
+masala_noodles,Spiced noodles,en
+mushroom_fried_rice,Mushroom fried rice,en
+mushroom_fried_rice,मशरूम फ्राइड राइस,hi
+makki_paratha,Makki paratha,en
+makki_paratha,मक्की परांठा,hi
+makki_paratha,Cornmeal paratha,en
+mango_ice_cream,Mango ice cream,en
+mango_ice_cream,मैंगो आइसक्रीम,hi
+mushroom_gobhi,Mushroom gobhi,en
+mushroom_gobhi,मशरूम गोभी,hi
+mushroom_gobhi,Mushroom and cauliflower fry,en
+moong_dal_fry,Moong dal fry,en
+moong_dal_fry,मूंग दाल फ्राई,hi
+moong_dal_fry,Fried green gram dal,en
+masoor_dal_fry,Masoor dal fry,en
+masoor_dal_fry,मसूर दाल फ्राई,hi
+masoor_dal_fry,Fried red lentils,en
+muesli_doodh,Muesli doodh,en
+muesli_doodh,म्यूसली दूध,hi
+muesli_doodh,Muesli with milk,en
+masala_moongfali,Masala moongfali,en
+masala_moongfali,मसाला मूंगफली,hi
+masala_moongfali,Spiced peanuts,en
+mushroom_tamatar,Mushroom tamatar,en
+mushroom_tamatar,मशरूम टमाटर,hi
+mushroom_tamatar,Mushroom with tomato,en
+matar_tamatar,Matar tamatar,en
+matar_tamatar,मटर टमाटर,hi
+matar_tamatar,Peas and tomato curry,en
+mix_veg_dal,Mix veg dal,en
+mix_veg_dal,मिक्स वेज दाल,hi
+mix_veg_dal,Mixed vegetable lentils,en
+mix_dal_sabji,Mix dal sabji,en
+mix_dal_sabji,मिक्स दाल सब्ज़ी,hi
+mix_dal_sabji,Mixed lentil vegetable curry,en
+matar_paratha,Matar paratha,en
+matar_paratha,मटर परांठा,hi
+matar_paratha,Green pea paratha,en
+matar_chawal,Matar chawal,en
+matar_chawal,मटर चावल,hi
+matar_chawal,Pea rice,en
+mushroom_paratha,Mushroom paratha,en
+mushroom_paratha,मशरूम परांठा,hi
+mushroom_pakoda,Mushroom pakoda,en
+mushroom_pakoda,मशरूम पकौड़ा,hi
+mushroom_pakoda,Mushroom fritters,en
+matar_pakoda,Matar pakoda,en
+matar_pakoda,मटर पकौड़ा,hi
+matar_pakoda,Pea fritters,en
+mushroom_chawal,Mushroom chawal,en
+mushroom_chawal,मशरूम चावल,hi
+mushroom_chawal,Mushroom rice,en
+mooli_pyaaz_paratha,Mooli pyaaz paratha,en
+mooli_pyaaz_paratha,मूली प्याज़ परांठा,hi
+mooli_pyaaz_paratha,Radish and onion paratha,en
+moongfali_ladoo,Moongfali ladoo,en
+moongfali_ladoo,मूंगफली लड्डू,hi
+moongfali_ladoo,Peanut sweet balls,en
+moong_halwa_plate,Moong halwa plate,en
+moong_halwa_plate,मूंग हलवा प्लेट,hi
+moong_halwa_plate,Mung bean halwa,en
+moong_dal_ladoo,Moong dal ladoo,en
+moong_dal_ladoo,मूंग दाल लड्डू,hi
+moong_dal_ladoo,Green gram ladoo,en
+misal_plate,Misal plate,en
+misal_plate,मिसल प्लेट,hi
+misal_plate,Misal chaat,en
+moong_chaat,Moong chaat,en
+moong_chaat,मूंग चाट,hi
+moong_chaat,Green gram chaat,en
+matar_soup,Matar soup,en
+matar_soup,मटर सूप,hi
+matar_soup,Pea soup,en
+matar_raita,Matar raita,en
+matar_raita,मटर रायता,hi
+matar_raita,Pea yogurt,en
+moong_soup,Moong soup,en
+moong_soup,मूंग सूप,hi
+moong_soup,Mung bean soup,en
+mix_veg_raita,Mix veg raita,en
+mix_veg_raita,मिक्स वेज रायता,hi
+mix_veg_raita,Mixed vegetable yogurt,en
+matar_poha,Matar poha,en
+matar_poha,मटर पोहा,hi
+matar_poha,Peas poha,en
+matar_cheela,Matar cheela,en
+matar_cheela,मटर चीला,hi
+matar_cheela,Pea pancake,en
+mini_thali,Mini thali,en
+mini_thali,मिनी थाली,hi
+maharashtrian_thali,Maharashtrian thali,en
+maharashtrian_thali,महाराष्ट्रीयन थाली,hi
+machhli_thali,Machhli thali,en
+machhli_thali,मछली थाली,hi
+machhli_thali,Fish thali,en
+mutton_thali,Mutton thali,en
+mutton_thali,मटन थाली,hi
+mutton_thali,Goat thali,en
+mutton_plain,Mutton kaccha,en
+mutton_plain,मटन कच्चा,hi
+mutton_plain,Plain goat meat,en
+machhli_plain,Machhli kacchi,en
+machhli_plain,मछली कच्ची,hi
+machhli_plain,Raw fish,en
+machher_jhol,Machher jhol,en
+machher_jhol,Bengali fish curry,en
+masor_tenga,Masor tenga,en
+masor_tenga,Assamese sour fish curry,en
+muri_ghonto,Muri ghonto,en
+muri_ghonto,Fish head rice,en
+murgir_jhol,Murgir jhol,en
+murgir_jhol,Assamese chicken curry,en
+mohanthal,Mohanthal,en
+mohanthal,Besan fudge,en
+machha_besara,Machha besara,en
+machha_besara,Odisha mustard fish,en
+manda_pitha,Manda pitha,en
+manda_pitha,Steamed rice dumpling,en
+madra,Madra,en
+madra,Himachali chickpea curd curry,en
+meen_kuzhambu,Meen kuzhambu,en
+meen_kuzhambu,Tamil fish curry,en
+mor_kuzhambu,Mor kuzhambu,en
+mor_kuzhambu,Buttermilk kuzhambu,en
+murgh_musallam,Murgh musallam,en
+murgh_musallam,Whole chicken curry,en
+meen_pollichathu,Meen pollichathu,en
+meen_pollichathu,Banana leaf fish,en
+mambazha_pulissery,Mambazha pulissery,en
+mambazha_pulissery,Mango curd curry,en
+maggi,Maggi,en
+maggi,Maggi noodles,en
+nimbu_chawal,Nimbu chawal,en
+nimbu_chawal,नींबू चावल,hi
+nimbu_chawal,Lemon rice,en
+nariyal_chutney,Nariyal chutney,en
+nariyal_chutney,नारियल चटनी,hi
+nariyal_chutney,Coconut chutney,en
+nariyal_chawal,Nariyal chawal,en
+nariyal_chawal,नारियल चावल,hi
+nariyal_chawal,Coconut rice,en
+neer_dosa,Neer dosa,en
+neer_dosa,नीर डोसा,hi
+naan,Naan,en
+naan,नान,hi
+naan,Nan,en
+navratan_korma,Navratan korma,en
+navratan_korma,नवरतन कोरमा,hi
+neer_mor,Neer mor,en
+neer_mor,नीर मोर,hi
+neer_mor,South Indian spiced buttermilk,en
+namak_mirch_paratha,Namak mirch paratha,en
+namak_mirch_paratha,नमक मिर्च परांठा,hi
+namak_mirch_paratha,Salt and chili paratha,en
+nariyal_barfi,Nariyal barfi,en
+nariyal_barfi,नारियल बर्फी,hi
+nariyal_barfi,Coconut barfi,en
+nimbu_pani,Nimbu pani,en
+nimbu_pani,नींबू पानी,hi
+nimbu_pani,Lemon water,en
+nashpati,Nashpati,en
+nashpati,नाशपाती,hi
+nashpati,Pear,en
+namkeen_mixture,Namkeen mixture,en
+namkeen_mixture,नमकीन मिक्सचर,hi
+namkeen_mixture,Salty snack mix,en
+nariyal_halwa,Nariyal halwa,en
+nariyal_halwa,नारियल हलवा,hi
+nariyal_halwa,Coconut pudding,en
+namkeen_dalia_plate,Namkeen dalia plate,en
+namkeen_dalia_plate,नमकीन दलिया प्लेट,hi
+namkeen_dalia_plate,Salty broken wheat plate,en
+olan,Olan,en
+olan,ओलन,hi
+olan,Pumpkin and beans in coconut milk,en
+oats_upma,Oats upma,en
+oats_upma,ओट्स उपमा,hi
+oats_cheela,Oats cheela,en
+oats_cheela,ओट्स चीला,hi
+oats_cheela,Oat pancake,en
+oats_khichdi,Oats khichdi,en
+oats_khichdi,ओट्स खिचड़ी,hi
+oreo_shake,Oreo shake,en
+oreo_shake,ओरियो शेक,hi
+oreo_shake,Oreo milkshake,en
+odisha_thali,Odisha thali,en
+odisha_thali,ओडिशा थाली,hi
+pav_bhaji,Pav bhaji,en
+pav_bhaji,पाव भाजी,hi
+pav_bhaji,Mumbai pav bhaji,en
+pongal,Pongal,en
+pongal,पोंगल,hi
+pongal,Rice and mung bean porridge,en
+pesarattu,Pesarattu,en
+pesarattu,पेसरट्टू,hi
+pesarattu,Moong dosa,en
+palak_paneer,Palak paneer,en
+palak_paneer,पालक पनीर,hi
+palak_paneer,Palak cottage cheese,en
+paneer_tikka,Paneer tikka,en
+paneer_tikka,पनीर टिक्का,hi
+paneer_tikka,Cottage cheese tikka,en
+paneer_butter_masala,Paneer butter masala,en
+paneer_butter_masala,पनीर बटर मसाला,hi
+paneer_butter_masala,Cottage cheese butter masala,en
+patta_gobhi_thoran,Patta gobhi thoran,en
+patta_gobhi_thoran,पत्ता गोभी थोरन,hi
+patta_gobhi_thoran,Cabbage thoran,en
+paneer_paratha,Paneer paratha,en
+paneer_paratha,पनीर परांठा,hi
+paneer_paratha,Panir paratha,en
+paneer_bhurji,Paneer bhurji,en
+paneer_bhurji,पनीर भुर्जी,hi
+paneer_bhurji,Cottage cheese bhurji,en
+puttu,Puttu,en
+puttu,पुट्टु,hi
+puttu,Steamed rice flour cake,en
+phirni,Phirni,en
+phirni,फ़िरनी,hi
+phirni,Ground rice pudding,en
+puran_poli,Puran poli,en
+puran_poli,पूरन पोली,hi
+pyaaz_raita,Pyaaz raita,en
+pyaaz_raita,प्याज़ रायता,hi
+pyaaz_raita,Onion raita,en
+patta_gobhi_matar,Patta gobhi matar,en
+patta_gobhi_matar,पत्ता गोभी मटर,hi
+patta_gobhi_matar,Cabbage and pea fry,en
+palak_dal,Palak dal,en
+palak_dal,पालक दाल,hi
+palak_dal,Spinach lentils,en
+peda,Peda,en
+peda,पेड़ा,hi
+peda,Milk peda sweet,en
+paneer_dosa,Paneer dosa,en
+paneer_dosa,पनीर डोसा,hi
+paneer_dosa,Cottage cheese dosa,en
+petha,Petha,en
+petha,पेठा,hi
+petha,Ash gourd candy,en
+pyaaz_dosa,Pyaaz dosa,en
+pyaaz_dosa,प्याज़ डोसा,hi
+pyaaz_dosa,Onion dosa,en
+paneer_sandwich,Paneer sandwich,en
+paneer_sandwich,पनीर सैंडविच,hi
+paneer_sandwich,Cottage cheese sandwich,en
+paneer_biryani,Paneer biryani,en
+paneer_biryani,पनीर बिरयानी,hi
+paneer_biryani,Cottage cheese biryani,en
+paneer_pakoda,Paneer pakoda,en
+paneer_pakoda,पनीर पकौड़ा,hi
+paneer_pakoda,Paneer fritters,en
+pyaaz_kachori,Pyaaz kachori,en
+pyaaz_kachori,प्याज़ कचौड़ी,hi
+pyaaz_kachori,Onion kachori,en
+panakam,Panakam,en
+panakam,पानकम,hi
+panakam,Jaggery lemon drink,en
+paniyaram,Paniyaram,en
+paniyaram,पनियारम,hi
+paniyaram,Rice batter dumplings,en
+punugulu,Punugulu,en
+punugulu,पुनुगुलु,hi
+punugulu,Fried batter balls,en
+pakhala,Pakhala,en
+pakhala,पखाला,hi
+pakhala,Fermented rice in water,en
+pal_payasam,Pal payasam,en
+pal_payasam,पाल पायसम,hi
+pal_payasam,Milk rice pudding,en
+pinni,Pinni,en
+pinni,पिन्नी,hi
+pinni,Whole wheat pinni sweet,en
+pitla,Pitla,en
+pitla,पिठला,hi
+pitla,Chickpea flour curry,en
+paneer_plain,Paneer,en
+paneer_plain,पनीर,hi
+paneer_plain,Cottage cheese,en
+palak_soup,Palak soup,en
+palak_soup,पालक सूप,hi
+palak_soup,Spinach soup,en
+pudina_chaas,Pudina chaas,en
+pudina_chaas,पुदीना छाछ,hi
+pudina_chaas,Mint buttermilk,en
+palak_matar,Palak matar,en
+palak_matar,पालक मटर,hi
+palak_matar,Spinach and peas curry,en
+paneer_jalfrezi,Paneer jalfrezi,en
+paneer_jalfrezi,पनीर जलफ़्रेज़ी,hi
+paneer_jalfrezi,Cottage cheese jalfrezi,en
+palak_chana,Palak chana,en
+palak_chana,पालक चना,hi
+palak_chana,Spinach and chickpea curry,en
+paneer_korma,Paneer korma,en
+paneer_korma,पनीर कोरमा,hi
+paneer_korma,Cottage cheese korma,en
+paneer_do_pyaza,Paneer do pyaza,en
+paneer_do_pyaza,पनीर दो प्याज़ा,hi
+paneer_do_pyaza,Cottage cheese with onion curry,en
+patta_gobhi_aloo,Patta gobhi aloo,en
+patta_gobhi_aloo,पत्ता गोभी आलू,hi
+patta_gobhi_aloo,Cabbage and potato fry,en
+paneer_momos,Paneer momos,en
+paneer_momos,पनीर मोमोज़,hi
+paneer_momos,Cottage cheese momos,en
+poori_sabji,Poori sabji,en
+poori_sabji,पूरी सब्ज़ी,hi
+poori_sabji,Fried bread with vegetable curry,en
+paneer_kebab,Paneer kebab,en
+paneer_kebab,पनीर कबाब,hi
+paneer_cutlet,Paneer cutlet,en
+paneer_cutlet,पनीर कटलेट,hi
+popcorn,Popcorn,en
+popcorn,पॉपकॉर्न,hi
+pyaaz_bajji,Pyaaz bajji,en
+pyaaz_bajji,प्याज़ बज्जी,hi
+pyaaz_bajji,Onion bajji,en
+paratha_dahi,Paratha dahi,en
+paratha_dahi,परांठा दही,hi
+paratha_dahi,Paratha with yogurt,en
+pyaaz_chawal,Pyaaz chawal,en
+pyaaz_chawal,प्याज़ चावल,hi
+pyaaz_chawal,Onion rice,en
+paneer_fried_rice,Paneer fried rice,en
+paneer_fried_rice,पनीर फ्राइड राइस,hi
+paneer_fried_rice,Cottage cheese fried rice,en
+paneer_noodles,Paneer noodles,en
+paneer_noodles,पनीर नूडल्स,hi
+paneer_noodles,Cottage cheese noodles,en
+paneer_salad,Paneer salad,en
+paneer_salad,पनीर सलाद,hi
+paneer_salad,Cottage cheese salad,en
+pasta_salad,Pasta salad,en
+pasta_salad,पास्ता सलाद,hi
+paneer_pasta,Paneer pasta,en
+paneer_pasta,पनीर पास्ता,hi
+paneer_pasta,Cottage cheese pasta,en
+paneer_burger,Paneer burger,en
+paneer_burger,पनीर बर्गर,hi
+paneer_burger,Cottage cheese burger,en
+pav,Pav,en
+pav,पाव,hi
+pav,Pav bread roll,en
+paneer_wrap,Paneer wrap,en
+paneer_wrap,पनीर रैप,hi
+paneer_wrap,Paneer roll,en
+paneer_pizza,Paneer pizza,en
+paneer_pizza,पनीर पिज़्ज़ा,hi
+paneer_pizza,Cottage cheese pizza,en
+pancake,Pancake,en
+pancake,पैनकेक,hi
+peanut_butter_toast,Peanut butter toast,en
+peanut_butter_toast,पीनट बटर टोस्ट,hi
+protein_shake,Protein shake,en
+protein_shake,प्रोटीन शेक,hi
+palak_beans,Palak beans,en
+palak_beans,पालक बीन्स,hi
+palak_beans,Spinach and green beans,en
+panchratna_dal,Panchratna dal,en
+panchratna_dal,पंचरत्न दाल,hi
+panchratna_dal,Five lentil dal,en
+palak_tamatar,Palak tamatar,en
+palak_tamatar,पालक टमाटर,hi
+palak_tamatar,Spinach and tomato,en
+paneer_chawal,Paneer chawal,en
+paneer_chawal,पनीर चावल,hi
+paneer_chawal,Cottage cheese rice,en
+palak_pyaaz_paratha,Palak pyaaz paratha,en
+palak_pyaaz_paratha,पालक प्याज़ परांठा,hi
+palak_pyaaz_paratha,Spinach and onion paratha,en
+palak_chawal,Palak chawal,en
+palak_chawal,पालक चावल,hi
+palak_chawal,Spinach rice,en
+papita_halwa,Papita halwa,en
+papita_halwa,पपीता हलवा,hi
+papita_halwa,Papaya pudding,en
+papita_shake,Papita shake,en
+papita_shake,पपीता शेक,hi
+papita_shake,Papaya milkshake,en
+pista_shake,Pista shake,en
+pista_shake,पिस्ता शेक,hi
+pista_shake,Pistachio milkshake,en
+papita_juice,Papita juice,en
+papita_juice,पपीता जूस,hi
+papita_juice,Papaya juice,en
+palak_juice,Palak juice,en
+palak_juice,पालक जूस,hi
+palak_juice,Spinach juice,en
+paneer_chaat,Paneer chaat,en
+paneer_chaat,पनीर चाट,hi
+paneer_chaat,Cottage cheese chaat,en
+palak_raita,Palak raita,en
+palak_raita,पालक रायता,hi
+palak_raita,Spinach yogurt raita,en
+palak_cheela,Palak cheela,en
+palak_cheela,पालक चीला,hi
+palak_cheela,Spinach chickpea flour pancake,en
+poha_plate,Poha plate,en
+poha_plate,पोहा प्लेट,hi
+poha_plate,Flattened rice plate,en
+paneer_poha,Paneer poha,en
+paneer_poha,पनीर पोहा,hi
+paneer_poha,Cottage cheese flattened rice,en
+paneer_cheela,Paneer cheela,en
+paneer_cheela,पनीर चीला,hi
+paneer_cheela,Cottage cheese pancake,en
+punjabi_thali,Punjabi thali,en
+punjabi_thali,पंजाबी थाली,hi
+paneer_thali,Paneer thali,en
+paneer_thali,पनीर थाली,hi
+paneer_thali,Cottage cheese thali,en
+patishapta,Patishapta,en
+patishapta,Bengali coconut crepe,en
+poda_pitha,Poda pitha,en
+poda_pitha,Burnt rice cake,en
+poondu_kuzhambu,Poondu kuzhambu,en
+poondu_kuzhambu,Garlic tamarind curry,en
+parippu_pradhaman,Parippu pradhaman,en
+parippu_pradhaman,Moong dal payasam,en
+pappu_charu,Pappu charu,en
+pappu_charu,Andhra dal rasam,en
+pazham_pori,Pazham pori,en
+pazham_pori,Banana fritters,en
+parippu_curry,Parippu curry,en
+parippu_curry,Kerala moong dal curry,en
+pyaaz,Pyaaz,en
+pyaaz,प्याज़,hi
+pyaaz,Onion,en
+qubani_ka_meetha,Qubani ka meetha,en
+qubani_ka_meetha,कुबानी का मीठा,hi
+qubani_ka_meetha,Apricot dessert,en
+rasam,Rasam,en
+rasam,रसम,hi
+rasam,Tamarind pepper soup,en
+rava_idli,Rava idli,en
+rava_idli,रवा इडली,hi
+rava_dosa,Rava dosa,en
+rava_dosa,रवा डोसा,hi
+rasgulla,Rasgulla,en
+rasgulla,रसगुल्ला,hi
+rasgulla,Bengali rasgulla,en
+rabri_meethi,Meethi rabri,en
+rabri_meethi,मीठी रबड़ी,hi
+rabri_meethi,Rabrimeethi,en
+ragda_pattice,Ragda pattice,en
+ragda_pattice,रगड़ा पैटिस,hi
+rumali_roti,Rumali roti,en
+rumali_roti,रुमाली रोटी,hi
+rumali_roti,Thin handkerchief roti,en
+rava_ladoo,Rava ladoo,en
+rava_ladoo,रवा लड्डू,hi
+rava_ladoo,Semolina sweet balls,en
+rasam_chawal,Rasam chawal,en
+rasam_chawal,रसम चावल,hi
+rasam_chawal,Rasam rice,en
+raj_kachori,Raj kachori,en
+raj_kachori,राज कचौड़ी,hi
+raj_kachori,Large stuffed kachori chaat,en
+ragi_sangati,Ragi sangati,en
+ragi_sangati,रागी संगटी,hi
+ragi_sangati,Finger millet balls,en
+rajma_masala,Rajma masala,en
+rajma_masala,राजमा मसाला,hi
+rajma_masala,Spiced kidney bean curry,en
+rose_milk,Rose milk,en
+rose_milk,रोज़ मिल्क,hi
+rajma_aloo,Rajma aloo,en
+rajma_aloo,राजमा आलू,hi
+rajma_aloo,Kidney beans with potato,en
+red_sauce_pasta,Red sauce pasta,en
+red_sauce_pasta,रेड सॉस पास्ता,hi
+red_sauce_pasta,Pasta in tomato sauce,en
+roasted_chana,Roasted chana,en
+roasted_chana,रोस्टेड चना,hi
+roasted_chana,Roasted gram,en
+ragda_chaat,Ragda chaat,en
+ragda_chaat,रगड़ा चाट,hi
+ragda_chaat,White pea chaat,en
+rajma_chaat,Rajma chaat,en
+rajma_chaat,राजमा चाट,hi
+rajma_chaat,Kidney bean chaat,en
+rajma_soup,Rajma soup,en
+rajma_soup,राजमा सूप,hi
+rajma_soup,Kidney bean soup,en
+rava_upma_plate,Rava upma plate,en
+rava_upma_plate,रवा उपमा प्लेट,hi
+rava_upma_plate,Rava semolina upma plate,en
+rajasthani_thali,Rajasthani thali,en
+rajasthani_thali,राजस्थानी थाली,hi
+radhaballabhi,Radhaballabhi,en
+radhaballabhi,Urad dal puri,en
+ringna_bataka,Ringna bataka,en
+ringna_bataka,Brinjal potato shaak,en
+ragi_rotti,Ragi rotti,en
+ragi_rotti,Finger millet rotti,en
+rogan_josh,Rogan josh,en
+rogan_josh,Kashmiri mutton curry,en
+sada_dosa,Sada dosa,en
+sada_dosa,सादा डोसा,hi
+sada_dosa,Plain dosa,en
+soya_sabji,Soya sabji,en
+soya_sabji,सोया सब्ज़ी,hi
+soya_sabji,Soya chunks sabji,en
+sambar,Sambar,en
+sambar,सांभर,hi
+sambar,Lentil vegetable sambar,en
+sattu_paratha,Sattu paratha,en
+sattu_paratha,सत्तू परांठा,hi
+shahi_paneer,Shahi paneer,en
+shahi_paneer,शाही पनीर,hi
+shahi_paneer,Shahi cottage cheese,en
+shrikhand,Shrikhand,en
+shrikhand,श्रीखंड,hi
+shrikhand,Sweet strained yogurt,en
+samosa_chaat,Samosa chaat,en
+samosa_chaat,समोसा चाट,hi
+sev_puri,Sev puri,en
+sev_puri,सेव पूरी,hi
+sev_puri,Crispy snack with sev,en
+suran_sabji,Suran sabji,en
+suran_sabji,सूरन सब्ज़ी,hi
+suran_sabji,Yam fry,en
+set_dosa,Set dosa,en
+set_dosa,सेट डोसा,hi
+set_dosa,Soft dosa,en
+soan_papdi,Soan papdi,en
+soan_papdi,सोन पापड़ी,hi
+soan_papdi,Flaky sweet,en
+singhara_cheela,Singhara cheela,en
+singhara_cheela,सिंघाड़ा चीला,hi
+singhara_cheela,Water chestnut flour cheela,en
+soya_biryani,Soya biryani,en
+soya_biryani,सोया बिरयानी,hi
+sabudana_thalipeeth,Sabudana thalipeeth,en
+sabudana_thalipeeth,साबूदाना थालीपीठ,hi
+sabudana_thalipeeth,Sago flatbread,en
+soya_chaap,Soya chaap,en
+soya_chaap,सोया चाप,hi
+soya_chaap,Soy chaap curry,en
+sambar_chawal,Sambar chawal,en
+sambar_chawal,सांभर चावल,hi
+sambar_chawal,Sambar rice,en
+sabudana_bonda,Sabudana bonda,en
+sabudana_bonda,साबूदाना बोंडा,hi
+sabudana_bonda,Sago fritters,en
+sev_khamani,Sev khamani,en
+sev_khamani,सेव खमणी,hi
+sev_khamani,Crumbled steamed chickpea cake with sev,en
+sandesh,Sandesh,en
+sandesh,संदेश,hi
+santra_juice,Santra juice,en
+santra_juice,संतरा जूस,hi
+santra_juice,Orange juice,en
+shahad,Shahad,en
+shahad,शहद,hi
+shahad,Honey,en
+soya_chunks,Soya chunks,en
+soya_chunks,सोया चंक्स,hi
+soya_chunks,Soya nuggets,en
+south_indian_thali,South Indian thali,en
+south_indian_thali,साउथ इंडियन थाली,hi
+sabudana_cheela,Sabudana cheela,en
+sabudana_cheela,साबूदाना चीला,hi
+sabudana_cheela,Sago pancake,en
+sitaphal_shake,Sitaphal shake,en
+sitaphal_shake,सीताफल शेक,hi
+sitaphal_shake,Custard apple milkshake,en
+shahi_tukda,Shahi tukda,en
+shahi_tukda,शाही टुकड़ा,hi
+shahi_tukda,Fried bread in sweet milk,en
+soya_keema,Soya keema,en
+soya_keema,सोया कीमा,hi
+soya_keema,Minced soy curry,en
+soya_kebab,Soya kebab,en
+soya_kebab,सोया कबाब,hi
+soya_kebab,Soy kebab,en
+sabudana_cutlet,Sabudana cutlet,en
+sabudana_cutlet,साबूदाना कटलेट,hi
+sabudana_cutlet,Sago cutlet,en
+schezwan_rice,Schezwan rice,en
+schezwan_rice,शेज़वान राइस,hi
+schezwan_noodles,Schezwan noodles,en
+schezwan_noodles,शेज़वान नूडल्स,hi
+sprout_salad,Sprout salad,en
+sprout_salad,स्प्राउट सलाद,hi
+strawberry,Strawberry,en
+strawberry,स्ट्रॉबेरी,hi
+sambar_vada,Sambar vada,en
+sambar_vada,सांभर वड़ा,hi
+sambar_vada,Lentil fritters in sambar,en
+sattu_drink,Sattu drink,en
+sattu_drink,सत्तू ड्रिंक,hi
+sattu_drink,Roasted gram flour drink,en
+sabut_masoor_dal,Sabut masoor dal,en
+sabut_masoor_dal,साबुत मसूर दाल,hi
+sabut_masoor_dal,Whole red lentils,en
+soya_chawal,Soya chawal,en
+soya_chawal,सोया चावल,hi
+soya_chawal,Soy rice,en
+soya_paratha,Soya paratha,en
+soya_paratha,सोया परांठा,hi
+soya_paratha,Soy paratha,en
+soya_pakoda,Soya pakoda,en
+soya_pakoda,सोया पकौड़ा,hi
+soya_pakoda,Soy fritters,en
+seb_halwa,Seb halwa,en
+seb_halwa,सेब हलवा,hi
+seb_halwa,Apple halwa,en
+shakarkandi_halwa,Shakarkandi halwa,en
+shakarkandi_halwa,शकरकंदी हलवा,hi
+shakarkandi_halwa,Sweet potato halwa,en
+seb_juice,Seb juice,en
+seb_juice,सेब जूस,hi
+seb_juice,Apple juice,en
+strawberry_shake,Strawberry shake,en
+strawberry_shake,स्ट्रॉबेरी शेक,hi
+strawberry_shake,Strawberry milkshake,en
+seb_shake,Seb shake,en
+seb_shake,सेब शेक,hi
+seb_shake,Apple shake,en
+soya_chaat,Soya chaat,en
+soya_chaat,सोया चाट,hi
+soya_chaat,Soy chaat,en
+samosa_plate,Samosa plate,en
+samosa_plate,समोसा प्लेट,hi
+shakarkandi_chaat,Shakarkandi chaat,en
+shakarkandi_chaat,शकरकंदी चाट,hi
+shakarkandi_chaat,Sweet potato chaat,en
+sev_bhel,Sev bhel,en
+sev_bhel,सेव भेल,hi
+sev_bhel,Puffed rice snack with sev,en
+seb_raita,Seb raita,en
+seb_raita,सेब रायता,hi
+seb_raita,Apple yogurt raita,en
+soya_soup,Soya soup,en
+soya_soup,सोया सूप,hi
+soya_soup,Soy soup,en
+soya_cheela,Soya cheela,en
+soya_cheela,सोया चीला,hi
+soya_cheela,Soy flour pancake,en
+suji_upma_plate,Suji upma plate,en
+suji_upma_plate,सूजी उपमा प्लेट,hi
+suji_upma_plate,Semolina upma plate,en
+sabudana_upma,Sabudana upma,en
+sabudana_upma,साबूदाना उपमा,hi
+sabudana_upma,Sago upma,en
+soya_thali,Soya thali,en
+soya_thali,सोया थाली,hi
+soya_thali,Soy thali,en
+satvik_thali,Satvik thali,en
+satvik_thali,सात्विक थाली,hi
+santula,Santula,en
+santula,Odisha mixed vegetable stew,en
+singju,Singju,en
+singju,Manipuri cabbage salad,en
+shorshe_machh,Shorshe machh,en
+shorshe_machh,Mustard fish curry,en
+shukto,Shukto,en
+shukto,Bengali shukto,en
+sukhdi,Sukhdi,en
+sukhdi,Wheat flour fudge,en
+siddu,Siddu,en
+siddu,Himachali steamed bread,en
+sev_tameta,Sev tameta,en
+sev_tameta,Sev tomato sabzi,en
+semiya_payasam,Semiya payasam,en
+semiya_payasam,Vermicelli payasam,en
+sakkarai_pongal,Sakkarai pongal,en
+sakkarai_pongal,Sweet pongal,en
+sarva_pindi,Sarva pindi,en
+sarva_pindi,Telangana rice flour pancake,en
+sundal,Sundal,en
+sundal,Chickpea sundal,en
+sakinalu,Sakinalu,en
+sakinalu,Rice sesame rings,en
+sepu_vadi,Sepu vadi,en
+sepu_vadi,Urad dumplings in curd,en
+safed_maas,Safed maas,en
+safed_maas,White mutton curry,en
+sha_phaley_veg,Veg sha phaley,en
+sha_phaley_veg,Tibetan vegetable pie,en
+sel_roti,Sel roti,en
+sel_roti,Nepali rice ring bread,en
+tamatar_chawal,Tamatar chawal,en
+tamatar_chawal,टमाटर चावल,hi
+tamatar_chawal,Tomato rice,en
+tandoori_roti,Tandoori roti,en
+tandoori_roti,तंदूरी रोटी,hi
+tandoori_roti,Tandoori chapati,en
+thandai,Thandai,en
+thandai,ठंडाई,hi
+thandai,Spiced milk drink,en
+thalipeeth,Thalipeeth,en
+thalipeeth,थालीपीठ,hi
+thalipeeth,Mixed grain flatbread,en
+tehri,Tehri,en
+tehri,तहरी,hi
+tehri,Vegetable rice,en
+til_gajak,Til gajak,en
+til_gajak,तिल गजक,hi
+til_gajak,Sesame gajak,en
+tamatar_pappu,Tamatar pappu,en
+tamatar_pappu,टमाटर पप्पू,hi
+tamatar_pappu,Tomato pappu,en
+tamatar_soup,Tamatar soup,en
+tamatar_soup,टमाटर सूप,hi
+tamatar_soup,Tomato soup,en
+til_chutney,Til chutney,en
+til_chutney,तिल चटनी,hi
+til_chutney,Sesame chutney,en
+tarbooz_juice,Tarbooz juice,en
+tarbooz_juice,तरबूज़ जूस,hi
+tarbooz_juice,Watermelon juice,en
+tawa_pulao,Tawa pulao,en
+tawa_pulao,तवा पुलाव,hi
+trail_mix,Trail mix,en
+trail_mix,ट्रेल मिक्स,hi
+trail_mix,Dry fruit mix,en
+toast_makhan,Toast makhan,en
+toast_makhan,टोस्ट मक्खन,hi
+toast_makhan,Buttered toast,en
+tamatar_juice,Tamatar juice,en
+tamatar_juice,टमाटर जूस,hi
+tamatar_juice,Tomato juice,en
+tamil_thali,Tamil thali,en
+tamil_thali,तमिल थाली,hi
+thukpa,Thukpa,en
+thukpa,Chicken thukpa,en
+uttapam,Uttapam,en
+uttapam,उत्तपम,hi
+uttapam,Onion uttapam,en
+upma,Upma,en
+upma,उपमा,hi
+upma,Semolina upma,en
+undhiyu,Undhiyu,en
+undhiyu,उंधियू,hi
+undhiyu,Mixed vegetable undhiyu,en
+urad_papad,Urad papad,en
+urad_papad,उड़द पापड़,hi
+urad_papad,Black gram papad,en
+urad_dal_vada,Urad dal vada,en
+urad_dal_vada,उड़द दाल वड़ा,hi
+urad_dal_vada,Black gram fritters,en
+urad_dal_fry,Urad dal fry,en
+urad_dal_fry,उड़द दाल फ्राई,hi
+urad_dal_fry,Black gram lentil fry,en
+unniyappam,Unniyappam,en
+unniyappam,Rice banana fritters,en
+ulli_theeyal,Ulli theeyal,en
+ulli_theeyal,Shallot coconut curry,en
+vada_pav,Vada pav,en
+vada_pav,वड़ा पाव,hi
+veg_biryani,Veg biryani,en
+veg_biryani,वेज बिरयानी,hi
+veg_biryani,Vegetable biryani,en
+veg_fried_rice,Veg fried rice,en
+veg_fried_rice,वेज फ्राइड राइस,hi
+veg_fried_rice,Vegetable fried rice,en
+veg_jalfrezi,Veg jalfrezi,en
+veg_jalfrezi,वेज जलफ़्रेज़ी,hi
+veg_jalfrezi,Veg jalfrazi,en
+veg_kolhapuri,Veg kolhapuri,en
+veg_kolhapuri,वेज कोल्हापुरी,hi
+veg_kolhapuri,Spicy mixed vegetables,en
+veg_sandwich,Veg sandwich,en
+veg_sandwich,वेज सैंडविच,hi
+veg_sandwich,Vegetable sandwich,en
+veg_soup,Veg soup,en
+veg_soup,वेज सूप,hi
+veg_soup,Vegetable soup,en
+veg_pulao,Veg pulao,en
+veg_pulao,वेज पुलाव,hi
+veg_pulao,Vegetable pulao,en
+veg_handi,Veg handi,en
+veg_handi,वेज हांडी,hi
+veg_handi,Mixed vegetables in cream,en
+veg_thali,Veg thali,en
+veg_thali,वेज थाली,hi
+veg_thali,Vegetarian thali,en
+veg_momos,Veg momos,en
+veg_momos,वेज मोमोज़,hi
+veg_momos,Vegetable momos,en
+vada_sambar,Vada sambar,en
+vada_sambar,वड़ा सांभर,hi
+vada_sambar,Vada with sambar,en
+veg_cutlet,Veg cutlet,en
+veg_cutlet,वेज कटलेट,hi
+veg_cutlet,Vegetable cutlet,en
+veg_manchurian_rice,Veg manchurian rice,en
+veg_manchurian_rice,वेज मंचूरियन राइस,hi
+veg_manchurian_rice,Vegetable Manchurian rice,en
+veg_wrap,Veg wrap,en
+veg_wrap,वेज रैप,hi
+veg_wrap,Veg roll,en
+veg_pizza,Veg pizza,en
+veg_pizza,वेज पिज़्ज़ा,hi
+veg_pizza,Vegetable pizza,en
+vanilla_cake,Vanilla cake,en
+vanilla_cake,वनीला केक,hi
+vermicelli_upma,Vermicelli upma,en
+vermicelli_upma,वर्मिसेली उपमा,hi
+vrat_thali,Vrat thali,en
+vrat_thali,व्रत थाली,hi
+vrat_thali,Fasting thali,en
+valor_papdi_shaak,Valor papdi shaak,en
+valor_papdi_shaak,Flat beans shaak,en
+vatha_kuzhambu,Vatha kuzhambu,en
+vatha_kuzhambu,Tamarind kuzhambu,en
+vangi_bath,Vangi bath,en
+vangi_bath,Brinjal rice,en
+vazhakkai_poriyal,Vazhakkai poriyal,en
+vazhakkai_poriyal,Raw banana poriyal,en
+white_sauce_pasta,White sauce pasta,en
+white_sauce_pasta,व्हाइट सॉस पास्ता,hi
+waffle,Waffle,en
+waffle,वॉफ़ल,hi
+yakhni,Yakhni,en
+yakhni,Yogurt mutton curry,en
+zunka,Zunka,en
+zunka,झुणका,hi
+zunka,Chickpea flour onion fry,en
+angoor,Angoor,en
+angoor,अंगूर,hi
+angoor,Grapes,en
+aloo_ubla,Ubla aloo,en
+aloo_ubla,उबला आलू,hi
+aloo_ubla,Boiled potato,en
+ananas,Ananas,en
+ananas,अनानास,hi
+ananas,Pineapple,en
+aam,Aam,en
+aam,आम,hi
+aam,Mango,en
+anar,Anar,en
+anar,अनार,hi
+anar,Pomegranate,en
+akhrot,Akhrot,en
+akhrot,अखरोट,hi
+akhrot,Walnut,en
+bread_slice,Bread slice,en
+bread_slice,ब्रेड स्लाइस,hi
+bread_slice,White bread,en
+badam,Badam,en
+badam,बादाम,hi
+badam,Almonds,en
+cheeni,Cheeni,en
+cheeni,चीनी,hi
+cheeni,Sugar,en
+cheese_slice,Cheese slice,en
+cheese_slice,चीज़ स्लाइस,hi
+gajar,Gajar,en
+gajar,गाजर,hi
+gajar,Carrot,en
+ghee,Ghee,en
+ghee,घी,hi
+ghee,Clarified butter,en
+kela,Kela,en
+kela,केला,hi
+kela,Banana,en
+kheera,Kheera,en
+kheera,खीरा,hi
+kheera,Cucumber,en
+kishmish,Kishmish,en
+kishmish,किशमिश,hi
+kishmish,Raisins,en
+kaju,Kaju,en
+kaju,काजू,hi
+kaju,Cashew,en
+khajur,Khajur,en
+khajur,खजूर,hi
+khajur,Dates,en
+makhan,Makhan,en
+makhan,सफ़ेद मक्खन,hi
+makhan,White butter,en
+moongfali,Moongfali,en
+moongfali,मूंगफली,hi
+moongfali,Peanuts,en
+oats,Oats,en
+oats,ओट्स,hi
+oats,Oatmeal,en
+peanut_butter,Peanut butter,en
+peanut_butter,पीनट बटर,hi
+papita,Papita,en
+papita,पपीता,hi
+papita,Papaya,en
+santra,Santra,en
+santra,संतरा,hi
+santra,Orange,en
+seb,Seb,en
+seb,सेब,hi
+seb,Apple,en
+tarbooz,Tarbooz,en
+tarbooz,तरबूज़,hi
+tarbooz,Watermelon,en
+ubla_chawal,Ubla chawal,en
+ubla_chawal,उबला चावल,hi
+ubla_chawal,Cooked rice,en
+aloo_beans_sabji,Aloo beans ki sabji,en
+aloo_beans_sabji,आलू बीन्स की सब्ज़ी,hi
+aloo_beans_sabji,French beans potato sabji,en
+aloo_chaat,Aloo chaat,en
+aloo_chaat,आलू चाट,hi
+aloo_chaat,Potato chaat,en
+aloo_tikki,Aloo tikki,en
+aloo_tikki,आलू टिक्की,hi
+aloo_tikki,Potato tikki,en
+atta_ladoo,Atta ladoo,en
+atta_ladoo,आटा लड्डू,hi
+atta_ladoo,Atta laddoo,en
+ankurit_moong_chaat,Ankurit moong chaat,en
+ankurit_moong_chaat,अंकुरित मूंग चाट,hi
+ankurit_moong_chaat,Sprouted moong chaat,en
+atta_halwa,Atta halwa,en
+atta_halwa,कड़ाह,hi
+atta_halwa,Wheat flour halwa,en
+aloo_matar,Aloo matar,en
+aloo_matar,आलू मटर,hi
+aloo_matar,Potato peas sabji,en
+arbi_sabji,Arbi ki sabji,en
+arbi_sabji,अरबी की सब्ज़ी,hi
+arbi_sabji,Taro sabji,en
+aloo_pulao,Aloo pulao,en
+aloo_pulao,आलू पुलाव,hi
+aloo_pulao,Potato pulao,en
+aloo_gajar_sabji,Aloo gajar ki sabji,en
+aloo_gajar_sabji,आलू गाजर की सब्ज़ी,hi
+aloo_gajar_sabji,Potato and carrot fry,en
+aam_lassi,Aam lassi,en
+aam_lassi,आम लस्सी,hi
+aam_lassi,Mango lassi,en
+bhuni_moongfali,Bhuni moongfali,en
+bhuni_moongfali,भुनी मूंगफली,hi
+bhuni_moongfali,Roasted peanuts,en
+bathua_paratha,Bathua paratha,en
+bathua_paratha,बथुआ परांठा,hi
+bathua_paratha,Bathua greens paratha,en
+bathua_aloo,Bathua aloo,en
+bathua_aloo,बथुआ आलू,hi
+bathua_aloo,Bathua greens with potato,en
+badam_doodh,Badam doodh,en
+badam_doodh,बादाम दूध,hi
+badam_doodh,Badam milk,en
+bhutta_ubla,Ubla bhutta,en
+bhutta_ubla,उबला भुट्टा,hi
+bhutta_ubla,Boiled corn,en
+besan_cheela,Besan cheela,en
+besan_cheela,बेसन चीला,hi
+besan_cheela,Chickpea flour pancake,en
+baingan_aloo,Baingan aloo,en
+baingan_aloo,बैंगन आलू,hi
+baingan_aloo,Brinjal aloo,en
+bhuna_chana,Bhuna chana,en
+bhuna_chana,भुना चना,hi
+bhuna_chana,Bhuna chana (roasted chana),en
+bread_pakoda,Bread pakoda,en
+bread_pakoda,ब्रेड पकौड़ा,hi
+bread_pakoda,Bread fritters,en
+chole,Chole,en
+chole,छोले,hi
+chole,Chickpea curry,en
+chaulai_sabji,Chaulai ki sabji,en
+chaulai_sabji,चौलाई की सब्ज़ी,hi
+chaulai_sabji,Amaranth leaves sabji,en
+chukandar_sabji,Chukandar ki sabji,en
+chukandar_sabji,चुकंदर की सब्ज़ी,hi
+chukandar_sabji,Beetroot sabji,en
+chole_bhature,Chole bhature,en
+chole_bhature,छोले भटूरे,hi
+chole_chawal,Chole chawal,en
+chole_chawal,छोले चावल,hi
+chole_chawal,Chickpea curry with rice,en
+fruit_chaat,Fruit chaat,en
+fruit_chaat,फ्रूट चाट,hi
+fruit_chaat,Fruit chat,en
+gobhi_paratha,Gobhi paratha,en
+gobhi_paratha,गोभी परांठा,hi
+gobhi_paratha,Cauliflower paratha,en
+gehun_poori,Poori,en
+gehun_poori,पूरी,hi
+gehun_poori,Gehunpoori,en
+gobhi_matar,Gobhi matar,en
+gobhi_matar,गोभी मटर,hi
+gobhi_matar,Cauliflower peas sabji,en
+gajar_achar,Gajar ka achar,en
+gajar_achar,गाजर का अचार,hi
+gajar_achar,Carrot pickle,en
+gobhi_pakoda,Gobhi pakoda,en
+gobhi_pakoda,गोभी पकौड़ा,hi
+gobhi_pakoda,Cauliflower pakoda,en
+gatte_ki_sabji,Gatte ki sabji,en
+gatte_ki_sabji,गट्टे की सब्ज़ी,hi
+gatte_ki_sabji,Gram flour dumpling curry,en
+gajar_matar,Gajar matar,en
+gajar_matar,गाजर मटर,hi
+gajar_matar,Carrot peas sabji,en
+gulab_jamun,Gulab jamun,en
+gulab_jamun,गुलाब जामुन,hi
+gulab_jamun,Gulab jamoon,en
+hari_chutney,Hari chutney,en
+hari_chutney,हरी चटनी,hi
+hari_chutney,Coriander mint chutney,en
+haldi_doodh,Haldi doodh,en
+haldi_doodh,हल्दी दूध,hi
+haldi_doodh,Turmeric milk,en
+hari_mirch_achar,Hari mirch ka achar,en
+hari_mirch_achar,हरी मिर्च का अचार,hi
+hari_mirch_achar,Green chilli pickle,en
+imli_chutney,Imli chutney,en
+imli_chutney,इमली चटनी,hi
+imli_chutney,Tamarind chutney,en
+jowar_raab,Jowar raab,en
+jowar_raab,ज्वार राब,hi
+jowar_raab,Sorghum raab,en
+jeera_chawal,Jeera chawal,en
+jeera_chawal,जीरा चावल,hi
+jeera_chawal,Jeera rice,en
+jowar_khichdi,Jowar khichdi,en
+jowar_khichdi,ज्वार खिचड़ी,hi
+jowar_khichdi,Sorghum khichdi,en
+jowar_roti,Jowar ki roti,en
+jowar_roti,ज्वार की रोटी,hi
+jowar_roti,Sorghum roti,en
+jalebi,Jalebi,en
+jalebi,जलेबी,hi
+jalebi,Jalebi sweet,en
+jeera_chaach,Jeera chaach,en
+jeera_chaach,जीरा छाछ,hi
+jeera_chaach,Cumin buttermilk,en
+kaddu_sabji,Kaddu ki sabji,en
+kaddu_sabji,कद्दू की सब्ज़ी,hi
+kaddu_sabji,Pumpkin sabji,en
+kuttu_roti,Kuttu ki roti,en
+kuttu_roti,कुट्टू की रोटी,hi
+kuttu_roti,Buckwheat roti,en
+kala_chana_sabji,Kala chana,en
+kala_chana_sabji,काला चना,hi
+kala_chana_sabji,Black chickpea curry,en
+kuttu_pakoda,Kuttu pakoda,en
+kuttu_pakoda,कुट्टू पकौड़ा,hi
+kuttu_pakoda,Buckwheat pakoda,en
+khajur_ladoo,Khajur ladoo,en
+khajur_ladoo,खजूर लड्डू,hi
+khajur_ladoo,Date ladoo,en
+kala_chana_chaat,Kala chana chaat,en
+kala_chana_chaat,काला चना चाट,hi
+kala_chana_chaat,Kala chana chat,en
+lobhiya_sabji,Lobhiya,en
+lobhiya_sabji,लोबिया,hi
+lobhiya_sabji,Black-eyed peas curry,en
+lasan_chutney,Lasan chutney,en
+lasan_chutney,लसन चटनी,hi
+lasan_chutney,Garlic chutney,en
+lauki_moong_dal,Lauki moong dal,en
+lauki_moong_dal,लौकी मूंग दाल,hi
+lauki_moong_dal,Bottle gourd moong dal,en
+lauki_halwa,Lauki halwa,en
+lauki_halwa,लौकी हलवा,hi
+lauki_halwa,Bottle gourd halwa,en
+makki_roti,Makki ki roti,en
+makki_roti,मक्की की रोटी,hi
+makki_roti,Corn roti,en
+moong_dal_cheela,Moong dal cheela,en
+moong_dal_cheela,मूंग दाल चीला,hi
+moong_dal_cheela,Mung bean pancake,en
+mushroom_matar,Mushroom matar,en
+mushroom_matar,मशरूम मटर,hi
+mushroom_matar,Mushroom peas sabji,en
+moong_dal_pakoda,Moong dal pakoda,en
+moong_dal_pakoda,मूंग दाल पकौड़ा,hi
+moong_dal_pakoda,Mung bean pakoda fritters,en
+mooli_paratha,Mooli paratha,en
+mooli_paratha,मूली परांठा,hi
+mooli_paratha,Radish paratha,en
+mathri,Mathri,en
+mathri,मठरी,hi
+mathri,Flaky fried crackers,en
+matar_pulao,Matar pulao,en
+matar_pulao,मटर पुलाव,hi
+matar_pulao,Peas pulao,en
+mooli_sabji,Mooli ki sabji,en
+mooli_sabji,मूली की सब्ज़ी,hi
+mooli_sabji,Radish fry,en
+mirchi_pakoda,Mirchi pakoda,en
+mirchi_pakoda,मिर्ची पकौड़ा,hi
+mirchi_pakoda,Chilli pakoda,en
+moong_dal_halwa,Moong dal halwa,en
+moong_dal_halwa,मूंग दाल हलवा,hi
+moong_dal_halwa,Moong dal halva,en
+mooli_achar,Mooli ka achar,en
+mooli_achar,मूली का अचार,hi
+mooli_achar,Daikon pickle,en
+moong_dal_kachori,Moong dal kachori,en
+moong_dal_kachori,मूंग दाल कचौरी,hi
+moong_dal_kachori,Mung dal kachori,en
+masala_chai,Masala chai,en
+masala_chai,मसाला चाय,hi
+masala_chai,Cutting chai,en
+nariyal_ladoo,Nariyal ladoo,en
+nariyal_ladoo,नारियल लड्डू,hi
+nariyal_ladoo,Coconut ladoo,en
+nimbu_shikanji,Nimbu shikanji,en
+nimbu_shikanji,नींबू शिकंजी,hi
+nimbu_shikanji,Lemonade,en
+namak_pare,Namak pare,en
+namak_pare,नमक पारे,hi
+namkeen_chawal,Namkeen chawal,en
+namkeen_chawal,नमकीन चावल,hi
+namkeen_chawal,Savoury rice,en
+namkeen_lassi,Namkeen lassi,en
+namkeen_lassi,नमकीन लस्सी,hi
+namkeen_lassi,Salted lassi,en
+palak_aloo,Palak aloo,en
+palak_aloo,पालक आलू,hi
+palak_aloo,Spinach potato sabji,en
+palak_paratha,Palak paratha,en
+palak_paratha,पालक परांठा,hi
+palak_paratha,Spinach paratha,en
+palak_pakoda,Palak pakoda,en
+palak_pakoda,पालक पकौड़ा,hi
+palak_pakoda,Spinach pakoda,en
+pyaaz_paratha,Pyaaz paratha,en
+pyaaz_paratha,प्याज़ परांठा,hi
+pyaaz_paratha,Onion paratha,en
+pyaaz_pakoda,Pyaaz pakoda,en
+pyaaz_pakoda,प्याज़ पकौड़ा,hi
+pyaaz_pakoda,Onion pakoda,en
+patta_gobhi_sabji,Patta gobhi ki sabji,en
+patta_gobhi_sabji,पत्ता गोभी की सब्ज़ी,hi
+patta_gobhi_sabji,Cabbage sabji,en
+palak_moong_dal,Palak moong dal,en
+palak_moong_dal,पालक मूंग दाल,hi
+palak_moong_dal,Palak mung dal,en
+pudina_chutney,Pudina chutney,en
+pudina_chutney,पुदीना चटनी,hi
+pudina_chutney,Mint chutney,en
+papdi_chaat,Papdi chaat,en
+papdi_chaat,पापड़ी चाट,hi
+papdi_chaat,Papdi chat,en
+rajma,Rajma,en
+rajma,राजमा,hi
+rajma,Rajma curry,en
+rajma_chawal,Rajma chawal,en
+rajma_chawal,राजमा चावल,hi
+rajma_chawal,Kidney beans and rice,en
+sabut_urad_dal,Sabut urad dal,en
+sabut_urad_dal,साबुत उड़द दाल,hi
+sabut_urad_dal,Black gram dal,en
+sabudana_vada,Sabudana vada,en
+sabudana_vada,साबूदाना वड़ा,hi
+sabudana_vada,Tapioca fritters,en
+shalgam_sabji,Shalgam ki sabji,en
+shalgam_sabji,शलजम की सब्ज़ी,hi
+shalgam_sabji,Turnip sabji,en
+shimla_mirch_aloo,Shimla mirch aloo,en
+shimla_mirch_aloo,शिमला मिर्च आलू,hi
+shimla_mirch_aloo,Capsicum potato sabji,en
+sirka_pyaaz,Sirka pyaaz,en
+sirka_pyaaz,सिरका प्याज़,hi
+sirka_pyaaz,Pickled onion,en
+suji_halwa,Suji halwa,en
+suji_halwa,सूजी हलवा,hi
+suji_halwa,Semolina halwa,en
+shakkar_pare,Shakkar pare,en
+shakkar_pare,शक्कर पारे,hi
+sattu_sharbat,Sattu sharbat,en
+sattu_sharbat,सत्तू शरबत,hi
+suji_ladoo,Suji ladoo,en
+suji_ladoo,सूजी लड्डू,hi
+suji_ladoo,Suji laddoo,en
+sabudana_khichdi,Sabudana khichdi,en
+sabudana_khichdi,साबूदाना खिचड़ी,hi
+sabudana_khichdi,Sago khichdi,en
+sem_phali_aloo,Sem phali aloo,en
+sem_phali_aloo,सेम फली आलू,hi
+sem_phali_aloo,Sem phali potato,en
+samosa_aloo,Aloo samosa,en
+samosa_aloo,आलू समोसा,hi
+samosa_aloo,Potato samosa,en
+suji_cheela,Suji cheela,en
+suji_cheela,सूजी चीला,hi
+suji_cheela,Semolina cheela,en
+sev_namkeen,Sev namkeen,en
+sev_namkeen,सेव नमकीन,hi
+til_ladoo,Til ladoo,en
+til_ladoo,तिल लड्डू,hi
+til_ladoo,Sesame ladoo,en
+ubli_shakarkandi,Ubali shakarkandi,en
+ubli_shakarkandi,उबली शकरकंदी,hi
+ubli_shakarkandi,Boiled sweet potato,en
+gehu_roti,Gehu ki roti,en
+gehu_roti,गेहूं की रोटी,hi
+gehu_roti,"Wheat roti, plain",en
+bajra_roti,Bajre ki roti,en
+bajra_roti,बाजरे की रोटी,hi
+bajra_roti,Pearl millet roti,en
+missi_roti,Missi roti,en
+missi_roti,मिस्सी रोटी,hi
+missi_roti,Gram flour and wheat roti,en
+aloo_paratha,Aloo paratha,en
+aloo_paratha,आलू का परांठा,hi
+aloo_paratha,Potato-stuffed paratha,en
+bajra_khichdi,Bajre ki khichdi,en
+bajra_khichdi,बाजरे की खिचड़ी,hi
+bajra_khichdi,Millet and moong khichdi,en
+dalia_namkeen,Namkeen dalia,en
+dalia_namkeen,नमकीन दलिया,hi
+dalia_namkeen,Savoury cracked wheat,en
+dalia_meetha,Doodh dalia,en
+dalia_meetha,दूध का दलिया,hi
+dalia_meetha,Sweet cracked wheat in milk,en
+meethe_chawal,Meethe chawal,en
+meethe_chawal,मीठे चावल,hi
+meethe_chawal,Sweet rice,en
+kadhi,Kadhi pakora,en
+kadhi,कढ़ी पकौड़ा,hi
+kadhi,Yogurt and gram flour curry with fritters,en
+mix_dal,Mix dal,en
+mix_dal,मिक्स दाल,hi
+mix_dal,Mixed lentils,en
+moong_dal,Moong dal,en
+moong_dal,मूंग की दाल,hi
+moong_dal,Moong lentils,en
+sarson_saag,Sarson ka saag,en
+sarson_saag,सरसों का साग,hi
+sarson_saag,"Mustard, spinach and bathua greens",en
+aloo_sabji,Aloo ki sabji,en
+aloo_sabji,आलू की सब्ज़ी,hi
+aloo_sabji,Potato curry,en
+ghiya,Ghiye ki sabji,en
+ghiya,घीये की सब्ज़ी,hi
+ghiya,Bottle gourd curry,en
+tori,Tori ki sabji,en
+tori,तोरी की सब्ज़ी,hi
+tori,Ridge/sponge gourd curry,en
+bhindi,Bhindi ki sabji,en
+bhindi,भिंडी की सब्ज़ी,hi
+bhindi,Okra fry,en
+aloo_gobhi,Aloo gobhi,en
+aloo_gobhi,आलू गोभी,hi
+aloo_gobhi,Potato and cauliflower,en
+baingan_bharta,Baingan ka bharta,en
+baingan_bharta,बैंगन का भरता,hi
+baingan_bharta,Mashed roasted eggplant,en
+karela,Karele ki sabji,en
+karela,करेले की सब्ज़ी,hi
+karela,Bitter gourd fry,en
+bathua_raita,Bathue ka raita,en
+bathua_raita,बथुए का रायता,hi
+bathua_raita,Bathua (lambsquarters) in yogurt,en
+tamatar_chutney,Tamatar ki chutney,en
+tamatar_chutney,टमाटर की चटनी,hi
+tamatar_chutney,Tomato chutney,en
+dahi_vada,Dahi vada,en
+dahi_vada,दही वड़ा,hi
+dahi_vada,Lentil fritters in yogurt,en
+golgappa,Golgappe,en
+golgappa,गोलगप्पे,hi
+golgappa,Crisp shells with potato and spiced water,en
+lassi,Meethi lassi,en
+lassi,मीठी लस्सी,hi
+lassi,Sweet lassi,en
+chaach,Chaach,en
+chaach,छाछ,hi
+chaach,Salted thin buttermilk,en
+raabdi,Raabdi,en
+raabdi,राबड़ी,hi
+raabdi,Bajra and buttermilk drink,en
+kheer,Kheer,en
+kheer,खीर,hi
+kheer,Rice pudding,en
+churma,Churma,en
+churma,चूरमा,hi
+churma,Crushed wheat roti with ghee and sugar,en
+gajar_halwa,Gajar ka halwa,en
+gajar_halwa,गाजर का हलवा,hi
+gajar_halwa,Carrot halwa,en
+besan_ladoo,Besan ka ladoo,en
+besan_ladoo,बेसन का लड्डू,hi
+besan_ladoo,Gram flour ladoo,en
+alsi_pinni,Alsi ki pinni,en
+alsi_pinni,अलसी की पिन्नी,hi
+alsi_pinni,Flax seed ladoo,en
+malpua,Malpua,en
+malpua,मालपुआ,hi
+malpua,Sweet fried pancake,en
+moong_khichdi,Khichdi,en
+moong_khichdi,खिचड़ी,hi
+moong_khichdi,Rice and moong khichdi,en
+bhains_doodh,Bhains ka doodh,en
+bhains_doodh,भैंस का दूध,hi
+bhains_doodh,Buffalo milk,en
+ghee,"Ghee, added on roti or dal",en
+arhar_dal,Tuvar dal,en
+arhar_dal,Toor dal,en
+arhar_dal,arhar daal,en
+avial,aviyal,en
+appam,aappam,en
+appam,vellayappam,en
+anda_curry,anda masala curry,en
+anda_curry,Ande ki sabji,en
+anda_biryani,anda biriani,en
+anda_biryani,anda biriyani,en
+anda_biryani,muttai biryani,en
+aloo_posto,alu posto,en
+aloo_posto,aloo postho,en
+aloo_capsicum,alu capsicum,en
+akki_roti,akki rotti,en
+anda_dosa,muttai dosai,en
+anda_bhurji,muttai podimas,en
+ariselu,Adhirasam,en
+anda_fry,tala anda,en
+aloo_chana,Aloo chole,en
+amrood,amrud,en
+amrood,koyya,en
+aloo_pakoda,Aloo bajji,en
+aloo_pakoda,आलू पकौड़ा,hi
+aloo_pitika,alu pitika,en
+amrakhand,amrakhand sweet,en
+ambal,khatta meetha kaddu,en
+adadiya,adadiya pak,en
+ari_pathiri,pathiri,en
+bhindi_masala,bhendi masala,en
+bhindi_masala,bendakaya masala,en
+bisi_bele_bath,bisi bele bhaat,en
+bhains_ka_doodh,Buffalo milk,en
+baghara_baingan,bagara baingan,en
+baghara_baingan,gutti vankaya,en
+batata_vada,Aloo bonda (batata vada),en
+batata_vada,batata ambode,en
+batata_vada,batata vadai,en
+batata_vada,batata garelu,en
+balushahi,balushai,en
+balushahi,badusha,en
+bhatura,bhature,en
+butter_chicken,Murgh makhani,en
+butter_chicken,butter murgh,en
+butter_chicken,chicken makhani,en
+basundi,basundhi,en
+boondi_raita,boondi rayta,en
+boondi_raita,bundi raita,en
+bhutta_chaat,bhutta chat,en
+bhutta_chaat,makka chaat,en
+beans_poriyal,beans palya,en
+beans_poriyal,bean poriyal,en
+begun_bhaja,begun bhaji,en
+bhakri_gujarati,bhakri,en
+bajra_rotla,bajri no rotlo,en
+bhinda_bataka,bhinda bateta,en
+bafauri,baphouri,en
+bendakaya_pulusu,bendakaya pulusu curry,en
+babru,babroo,en
+bai_mizo,mizo bai,en
+chana_dal,chana daal,en
+chicken_curry,Murgh curry,en
+chicken_tikka,murgh tikka,en
+chicken_biryani,murgh biryani,en
+chicken_biryani,chicken biriani,en
+chilli_paneer,chilli panir,en
+cholar_dal,cholar daal,en
+cholar_dal,chholar dal,en
+chana_chaat,chole chaat,en
+cold_coffee,cold kaapi,en
+chhena_poda,chena poda,en
+chingri_malaikari,chingri malai curry,en
+chhanar_dalna,chanar dalna,en
+chakuli_pitha,chakuli,en
+chettinad_chicken,chettinadu kozhi,en
+chekkalu,chekkalu crackers,en
+chicken_varuval,kozhi varuval,en
+chamthong,chamthong stew,en
+chemmeen_curry,chemmeen,en
+chhena_jhili,chena jhili,en
+dal_makhani,daal makhani,en
+dal_makhani,makhani dal,en
+dal_makhani,maa ki dal,en
+dal_tadka,Tadka dal,en
+dal_tadka,daal tadka,en
+dal_baati,daal baati,en
+dhokla,Khaman,en
+dhokla,Khaman dhokla,en
+dahi_chawal,dahi sadam,en
+dahi_chawal,dahi bhat,en
+dahi_chawal,dahi bhaat,en
+dahi_chawal,thayir sadam,en
+dal_panchmel,Panchmel dal,en
+dal_panchmel,daal panchmel,en
+dum_aloo,dum alu,en
+doodh_double_toned,Double toned milk,en
+doodh_toned,Amul Taaza,en
+doodh_full_cream,Full cream milk,en
+doodh_skimmed,Skimmed milk,en
+doodh_standardised,Standardised milk,en
+dal_dhokli,daal dhokli,en
+dabeli,Kutchi dabeli,en
+dabeli,dabeli pav,en
+dal_fry,daal fry,en
+dalma,dalema,en
+dahi_plain,Curd,en
+dahi_plain,Yogurt,en
+dimor_jhol,konir jhol,en
+doi_machh,doi mach,en
+dhokar_dalna,dhoka dalna,en
+dubki_kadhi,dubki,en
+doodh_pak,dudhpak,en
+dahi_baigana,dahi baingan,en
+dibba_rotti,dibba roti,en
+eromba,iromba,en
+filter_coffee,degree coffee,en
+filter_coffee,filter kaapi,en
+filter_coffee,kaapi,en
+fara,phara,en
+fish_moilee,meen moilee,en
+gai_ka_doodh,Cow milk,en
+gujiya,Karanji,en
+gujiya,ghughra,en
+gujiya,gujia,en
+gobhi_manchurian,Gobi manchurian,en
+garlic_naan,Lasan naan,en
+garlic_naan,lasooni naan,en
+ghugni,ghughni,en
+gongura_pappu,gongura dal,en
+gongura_pappu,andhra gongura pappu,en
+ghee_roast_chicken,chicken ghee roast,en
+gushtaba,gushtaba curry,en
+galho,galho rice,en
+gur,gud,en
+handvo,handwa,en
+hakka_noodles,Chowmein,en
+hakka_noodles,Veg hakka noodles,en
+haak_saag,haakh,en
+idli,idly,en
+imarti,Amitti,en
+imarti,jahangir,en
+imli_chawal,Pulihora,en
+imli_chawal,imli bhat,en
+imli_chawal,imli bhaat,en
+imli_chawal,puliyodarai,en
+jeera_aloo,zeera aloo,en
+jeera_aloo,jeera alu,en
+jeera_aloo,jeera potato,en
+jhinga_curry,eral curry,en
+jadoh,jadoh rice,en
+jungli_maas,junglee maas,en
+kadhai_paneer,Karahi paneer,en
+kadhai_paneer,kadhai cottage cheese,en
+khandvi,suralichi vadi,en
+kulfi,Matka kulfi,en
+kulfi,malai kulfi,en
+kadhi_plain,kadi,en
+kadhi_plain,kadhiplain,en
+kaju_katli,Kaju barfi,en
+kaju_katli,kaju katri,en
+keema_matar,kheema matar,en
+keema_matar,keema mattar,en
+kosha_mangsho,kosha mangso,en
+kanika,kanika rice,en
+kakara_pitha,kakara,en
+kerala_chicken_stew,chicken stew,en
+kappa_biriyani,kappa biryani,en
+khar,khar curry,en
+kulcha,kulche,en
+litti_chokha,litti,en
+lauki_muthia,Doodhi muthia,en
+lauki_muthia,dudhi muthia,en
+lauki_muthia,ghiya muthia,en
+lauki_muthia,lauki muthiya,en
+lauki_chana_dal,ghiya chana dal,en
+lauki_chana_dal,dudhi chana dal,en
+lauki_chana_dal,lauki chana daal,en
+luchi,loochi,en
+laccha_paratha,Lachha paratha,en
+laccha_paratha,laccha parantha,en
+laccha_paratha,laccha porota,en
+lauki_thepla,Doodhi thepla,en
+labra,labra torkari,en
+locho,surti locho,en
+lilva_kachori,tuver lilva kachori,en
+lapsi,kansar,en
+lai_xaak,lai saag,en
+masoor_dal,Lal masoor dal,en
+masoor_dal,masoor daal,en
+masoor_dal,masoor paruppu,en
+matar_dal,matar daal,en
+matar_dal,mattar dal,en
+masala_dosa,masala dose,en
+masala_dosa,masala dosai,en
+mix_veg,mixed veg,en
+mix_veg,mix vegetable,en
+mix_veg,mixed vegetable curry,en
+matar_paneer,mattar paneer,en
+matar_paneer,matar panir,en
+matar_paneer,peas paneer,en
+misal_pav,misal pao pav,en
+misal_pav,misal pao,en
+mushroom_masala,khumb masala,en
+motichoor_ladoo,motichoor laddu,en
+masala_omelette,anda omelette,en
+masala_vada,Chana dal vada,en
+masala_vada,masala vadai,en
+masala_vada,masala garelu,en
+masala_vada,masala ambode,en
+modak,Ukdiche modak,en
+modak,kadubu,en
+modak,kozhukattai,en
+malai_kofta,malai koftha,en
+medu_vada,medu vadai,en
+medu_vada,medu garelu,en
+medu_vada,medu ambode,en
+mysore_masala_dosa,mysore masala dosai,en
+machhli_curry,meen curry,en
+mirchi_bajji,milagai bajji,en
+malai,Malai plain,en
+moongfali_chutney,kadalai chutney,en
+mutton_keema,keema masala,en
+machher_jhol,macher jhol,en
+masor_tenga,masor tenga curry,en
+muri_ghonto,muri ghanta,en
+murgir_jhol,murgi jhol,en
+mohanthal,mohan thaal,en
+machha_besara,macha besara,en
+manda_pitha,manda,en
+madra,chana madra,en
+meen_kuzhambu,meen kulambu,en
+mor_kuzhambu,more kuzhambu,en
+murgh_musallam,murg musallam,en
+meen_pollichathu,fish pollichathu,en
+mambazha_pulissery,manga pulissery,en
+maggi,maggi masala noodles,en
+nimbu_chawal,nimbu bhat,en
+nimbu_chawal,nimbu bhaat,en
+nimbu_chawal,nimbu sadam,en
+nimbu_chawal,elumichai sadam,en
+nariyal_chutney,thengai chutney,en
+nariyal_chawal,nariyal bhat,en
+nariyal_chawal,nariyal sadam,en
+nariyal_chawal,nariyal bhaat,en
+nariyal_chawal,thengai sadam,en
+neer_dosa,neer dosai,en
+neer_dosa,neer dose,en
+naan,naan roti,en
+naan,nan bread,en
+navratan_korma,navratan kurma,en
+navratan_korma,navratna korma,en
+pav_bhaji,pao bhaji,en
+pav_bhaji,bhaji pav,en
+pongal,Ven pongal,en
+pongal,khara pongal,en
+pesarattu,Moong dal dosa,en
+pesarattu,pesara dosa,en
+palak_paneer,palak panir,en
+palak_paneer,spinach paneer,en
+palak_paneer,keerai paneer,en
+paneer_tikka,panir tikka,en
+paneer_butter_masala,panir butter masala,en
+paneer_butter_masala,paneer makhani,en
+paneer_butter_masala,butter paneer,en
+patta_gobhi_thoran,patta gobhi poriyal,en
+patta_gobhi_thoran,patta cauliflower thoran,en
+patta_gobhi_thoran,patta gobi thoran,en
+paneer_paratha,paneer porota,en
+paneer_paratha,paneer parantha,en
+paneer_paratha,cottage cheese paratha,en
+paneer_paratha,paneer ka paratha,en
+paneer_bhurji,panir bhurji,en
+puttu,pittu,en
+phirni,firni,en
+puran_poli,holige poli,en
+puran_poli,bobbatlu,en
+puran_poli,holige,en
+paniyaram,Kuzhi paniyaram,en
+pinni,Atta pinni,en
+pav,ladi pav,en
+poha_plate,Kanda poha,en
+poha_plate,Poha,en
+patishapta,patisapta,en
+poda_pitha,poda pitha cake,en
+poondu_kuzhambu,garlic kuzhambu,en
+parippu_pradhaman,parippu payasam,en
+pappu_charu,pappu chaaru,en
+pazham_pori,ethakka appam,en
+parippu_curry,parippu,en
+pyaaz,payaj,en
+pyaaz,pyaz,en
+pyaaz,kanda,en
+pyaaz,penyaj,en
+pyaaz,eerulli,en
+pyaaz,ullipaya,en
+pyaaz,vengayam,en
+pyaaz,dungli,en
+rasam,Tamatar rasam,en
+rasam,saaru,en
+rasam,charu,en
+rava_idli,rave idli,en
+rava_idli,rava idly,en
+rava_dosa,rava dosai,en
+rava_dosa,rava dose,en
+rasgulla,Rosogolla,en
+rasgulla,roshogolla,en
+rasgulla,rasagulla,en
+rabri_meethi,Rabri,en
+rabri_meethi,meethi rabdi,en
+ragda_pattice,ragda patties,en
+ragda_pattice,ragda patties pattice,en
+rasam_chawal,rasam sadam,en
+ragi_sangati,Ragi kali,en
+roasted_chana,pottukadalai,en
+roasted_chana,roasted chickpeas,en
+roasted_chana,putnalu,en
+radhaballabhi,radhaballabhi puri,en
+ringna_bataka,ringan bateta,en
+ragi_rotti,ragi roti,en
+ragi_rotti,kezhvaragu rotti,en
+rogan_josh,rogan josh curry,en
+sada_dosa,sada dosai,en
+sada_dosa,sada dose,en
+sada_dosa,dosai,en
+sada_dosa,Dosa,en
+soya_sabji,Nutri sabji,en
+soya_sabji,soya bhaji,en
+soya_sabji,soya sabzi,en
+soya_sabji,Soyabean ki sabji,en
+sambar,Sambhar,en
+sambar,saambar,en
+sattu_paratha,sattu parantha,en
+sattu_paratha,sattu porota,en
+shahi_paneer,shahi panir,en
+shrikhand,shikhand,en
+suran_sabji,Jimikand sabji,en
+set_dosa,set dosai,en
+sambar_chawal,sambar sadam,en
+shahad,Shahad plain,en
+soya_chunks,soy chunks,en
+soya_chunks,soya badi,en
+soya_chunks,soya bean chunks,en
+sprout_salad,Ankurit salad,en
+santula,santula tarkari,en
+singju,singju salad,en
+shorshe_machh,sorshe mach,en
+shukto,sukto,en
+sukhdi,gol papdi,en
+sukhdi,Gul papdi,en
+siddu,sidu,en
+sev_tameta,sev tamatar,en
+semiya_payasam,semiya payasam sweet,en
+sakkarai_pongal,sarkarai pongal,en
+sarva_pindi,sarva pindi pancake,en
+sundal,kondakadalai sundal,en
+sakinalu,sakinalu rings,en
+sepu_vadi,sepu badi,en
+safed_maas,safed mans,en
+sel_roti,sel roti bread,en
+tamatar_chawal,tamatar bhaat,en
+tamatar_chawal,tamatar sadam,en
+tamatar_chawal,tamatar bhat,en
+tamatar_chawal,thakkali sadam,en
+tandoori_roti,tandoori poli,en
+tandoori_roti,tandoori rotli,en
+tandoori_roti,tandoori ruti,en
+thukpa,Himalayan noodle soup,en
+uttapam,uttappa,en
+uttapam,oothappam,en
+uttapam,uthappam,en
+upma,Suji upma,en
+upma,Rava upma,en
+upma,uppuma,en
+upma,uppit,en
+urad_papad,Papad,en
+unniyappam,unni appam,en
+ulli_theeyal,theeyal,en
+vada_pav,vada pao,en
+vada_pav,ambode pav,en
+vada_pav,garelu pav,en
+vada_pav,vadai pav,en
+vada_pav,batata vada pav,en
+veg_biryani,Sabji biryani,en
+veg_biryani,veg biriyani,en
+veg_biryani,veg biriani,en
+veg_jalfrezi,vegetable jalfrezi,en
+veg_handi,Veg diwani handi,en
+vermicelli_upma,semiyya upma,en
+valor_papdi_shaak,valor papdi,en
+vatha_kuzhambu,vathal kuzhambu,en
+vangi_bath,vangi bhaat,en
+vazhakkai_poriyal,vazhakai poriyal,en
+yakhni,mutton yakhni,en
+angoor,thiratchai,en
+aam,manga,en
+anar,mathulai,en
+bread_slice,sandwich bread,en
+bread_slice,Bread,en
+ghee,nei,en
+kela,vaazhaipazham,en
+kheera,vellarikkai,en
+makhan,Safed makhan,en
+makhan,मक्खन,hi
+makhan,Butter,en
+makhan,vennai,en
+papita,pappali,en
+tarbooz,tharbuj,en
+ubla_chawal,White rice,en
+ubla_chawal,Boiled rice,en
+ubla_chawal,Plain rice,en
+ubla_chawal,Steamed rice,en
+ubla_chawal,Chawal,en
+ubla_chawal,Rice,en
+aloo_beans_sabji,Beans aloo,en
+aloo_beans_sabji,aloo beans ki bhaji,en
+aloo_beans_sabji,aloo beans ki sabzi,en
+aloo_chaat,Aloo ki chaat,en
+aloo_chaat,alu chaat,en
+aloo_chaat,aloo chat,en
+aloo_tikki,Aloo ki tikki,en
+aloo_tikki,alu tikki,en
+atta_ladoo,Atte ke ladoo,en
+atta_ladoo,Atta pinni ladoo,en
+atta_ladoo,atta laddu,en
+ankurit_moong_chaat,Ankurit moong,en
+ankurit_moong_chaat,ankurit moong chat,en
+ankurit_moong_chaat,ankurit mung chaat,en
+atta_halwa,आटा हलवा,hi
+atta_halwa,Kadah,en
+atta_halwa,Atta ka halwa,en
+aloo_matar,Aloo matar ki sabji,en
+aloo_matar,aloo mattar,en
+aloo_matar,alu matar,en
+arbi_sabji,Arbi sabji,en
+arbi_sabji,Arbi masala,en
+arbi_sabji,arbi ki sabzi,en
+aloo_pulao,Aloo chawal,en
+aloo_pulao,alu pulao,en
+aloo_gajar_sabji,Gajar aloo,en
+aloo_gajar_sabji,aloo gajar ki shaak,en
+aloo_gajar_sabji,aloo gajar ki sabzi,en
+aloo_gajar_sabji,aloo gajar ki bhaji,en
+aam_lassi,aam chaas,en
+aam_lassi,aam moru,en
+aam_lassi,aam majjiga,en
+bhuni_moongfali,verkadalai,en
+bhuni_moongfali,bhuna mungfali,en
+bathua_paratha,Bathue ka paratha,en
+bathua_paratha,bathua parantha,en
+bathua_paratha,bathua porota,en
+bathua_paratha,bathua saag paratha,en
+bathua_aloo,Bathua ki sabji,en
+bathua_aloo,Bathue ki sabji,en
+bathua_aloo,bathua saag aloo,en
+bathua_aloo,bathua alu,en
+badam_doodh,Badam wala doodh,en
+badam_doodh,almond milk,en
+bhutta_ubla,Challi,en
+bhutta_ubla,Bhutta,en
+bhutta_ubla,Makki ka bhutta,en
+besan_cheela,Besan ka cheela,en
+besan_cheela,Besan chilla,en
+besan_cheela,besan puda,en
+besan_cheela,gram flour cheela,en
+baingan_aloo,Baingan aloo ki sabji,en
+baingan_aloo,Aloo baingan,en
+baingan_aloo,baingan alu,en
+bhuna_chana,Bhune chane,en
+bread_pakoda,Bread pakora,en
+bread_pakoda,bread bajji,en
+bread_pakoda,bread bhajiya,en
+bread_pakoda,bread pakodi,en
+chole,Chole (chana masala),en
+chole,Chole ki sabji,en
+chole,chhole,en
+chole,Chickpeas,en
+chaulai_sabji,Chaulai sabji,en
+chaulai_sabji,chaulai ki sabzi,en
+chaulai_sabji,chaulai ki bhaji,en
+chukandar_sabji,chukandar ki sabzi,en
+chukandar_sabji,chukandar ki shaak,en
+chukandar_sabji,chukandar ki bhaji,en
+chole_bhature,Chhole bhature,en
+chole_bhature,chole bhatura,en
+chole_chawal,Chhole chawal,en
+chole_chawal,chole bhat,en
+chole_chawal,chole sadam,en
+chole_chawal,chole bhaat,en
+fruit_chaat,Phalon ki chaat,en
+gobhi_paratha,Gobhi wala paratha,en
+gobhi_paratha,Gobhi ka paratha,en
+gobhi_paratha,gobhi parantha,en
+gehun_poori,Puri,en
+gehun_poori,Gehun ki poori,en
+gehun_poori,Atta poori,en
+gobhi_matar,Gobhi matar ki sabji,en
+gobhi_matar,gobhi mattar,en
+gobhi_matar,gobi matar,en
+gajar_achar,Gajar achar,en
+gobhi_pakoda,Gobhi ke pakode,en
+gobhi_pakoda,gobhi bajji,en
+gobhi_pakoda,gobhi bhajiya,en
+gatte_ki_sabji,Besan gatte,en
+gatte_ki_sabji,gatte ki shaak,en
+gatte_ki_sabji,gatte ki bhaji,en
+gatte_ki_sabji,gatte ki sabzi,en
+gajar_matar,Gajar matar ki sabji,en
+gajar_matar,gajar mattar,en
+gajar_matar,carrot matar,en
+gulab_jamun,kala jamun,en
+hari_chutney,Dhaniya ki chutney,en
+hari_chutney,Dhaniya pudina chutney,en
+haldi_doodh,Haldi wala doodh,en
+hari_mirch_achar,Mirch ka achar,en
+imli_chutney,Imli ki chutney,en
+imli_chutney,Meethi chutney,en
+jowar_raab,Jwar raabdi,en
+jowar_raab,Jowar ki raab,en
+jeera_chawal,jeera bhaat,en
+jeera_chawal,jeera sadam,en
+jeera_chawal,jeera bhat,en
+jowar_khichdi,Jowar ki khichdi,en
+jowar_khichdi,jowar khichuri,en
+jowar_khichdi,jowar khichri,en
+jowar_roti,Jwar di roti,en
+jowar_roti,Jowar roti,en
+jowar_roti,jowar bhakri,en
+jalebi,jilebi,en
+jalebi,jilapi,en
+jeera_chaach,Jeera chhaachh,en
+jeera_chaach,jeera majjiga,en
+jeera_chaach,jeera chaas,en
+jeera_chaach,jeera taak,en
+kaddu_sabji,Kaddu sabji,en
+kaddu_sabji,Petha ki sabji,en
+kaddu_sabji,kaddu ki sabzi,en
+kuttu_roti,Kuttu roti,en
+kuttu_roti,kuttu ki rotli,en
+kuttu_roti,kuttu ki poli,en
+kala_chana_sabji,Kala chana sabji,en
+kala_chana_sabji,Kale chane ki sabji,en
+kala_chana_sabji,Black chana,en
+kuttu_pakoda,Kuttu ke pakode,en
+kuttu_pakoda,kuttu bajji,en
+kuttu_pakoda,kuttu bhajiya,en
+kuttu_pakoda,kuttu pakodi,en
+khajur_ladoo,Khajur ke ladoo,en
+khajur_ladoo,khajur laddu,en
+khajur_ladoo,khajur laddoo,en
+lobhiya_sabji,Lobia,en
+lobhiya_sabji,Rongi,en
+lobhiya_sabji,lobhiyasabji,en
+lasan_chutney,Lehsun ki chutney,en
+lauki_moong_dal,Ghiya moong dal,en
+lauki_moong_dal,Lauki dal,en
+lauki_moong_dal,dudhi moong dal,en
+lauki_halwa,Ghiya halwa,en
+lauki_halwa,lauki sheera,en
+lauki_halwa,dudhi halwa,en
+makki_roti,Makki di roti,en
+makki_roti,Makki roti,en
+moong_dal_cheela,Moong dal chilla,en
+moong_dal_cheela,Moong cheela,en
+moong_dal_cheela,mung dal cheela,en
+mushroom_matar,Matar mushroom,en
+mushroom_matar,Khumb matar,en
+mushroom_matar,mushroom mattar,en
+moong_dal_pakoda,Moong dal ke pakode,en
+moong_dal_pakoda,Ram ladoo,en
+moong_dal_pakoda,moong dal bajji,en
+moong_dal_pakoda,moong dal bhajiya,en
+mooli_paratha,Mooli ka paratha,en
+mooli_paratha,Mooli wala paratha,en
+mooli_paratha,mooli parantha,en
+mathri,Namkeen mathri,en
+mathri,Mathi,en
+matar_pulao,Matar pulao (matar chawal),en
+matar_pulao,mattar pulao,en
+mooli_sabji,Mooli sabji,en
+mooli_sabji,Mooli bhujia,en
+mooli_sabji,mooli ki sabzi,en
+mooli_sabji,mooli ki bhaji,en
+mirchi_pakoda,Mirchi pakoda (mirchi bada),en
+mirchi_pakoda,Mirchi ke pakode,en
+mirchi_pakoda,mirchi bhajiya,en
+moong_dal_halwa,moong dal sheera,en
+moong_dal_halwa,moong daal halwa,en
+moong_dal_halwa,mung dal halwa,en
+mooli_achar,Mooli achar,en
+moong_dal_kachori,Khasta kachori,en
+moong_dal_kachori,moong daal kachori,en
+moong_dal_kachori,moong dal kachodi,en
+masala_chai,Adrak chai,en
+masala_chai,Chai,en
+masala_chai,masala cha,en
+masala_chai,Tea,en
+nariyal_ladoo,Nariyal ke ladoo,en
+nariyal_ladoo,nariyal laddoo,en
+nariyal_ladoo,nariyal laddu,en
+nimbu_shikanji,Shikanji,en
+nimbu_shikanji,Nimbu shikanji (nimbu pani),en
+nimbu_shikanji,neembu shikanji,en
+namak_pare,Namkeen pare,en
+namak_pare,Namak para,en
+namkeen_chawal,Pyaaz tamatar chawal,en
+namkeen_chawal,namkeen bhat,en
+namkeen_chawal,namkeen bhaat,en
+namkeen_chawal,namkeen sadam,en
+namkeen_lassi,namkeen majjiga,en
+namkeen_lassi,namkeen moru,en
+namkeen_lassi,namkeen chaas,en
+palak_aloo,Aloo palak,en
+palak_aloo,Palak aloo ki sabji,en
+palak_aloo,spinach aloo,en
+palak_paratha,Palak ka paratha,en
+palak_paratha,palak parantha,en
+palak_paratha,palak porota,en
+palak_pakoda,Palak ke pakode,en
+palak_pakoda,palak bajji,en
+palak_pakoda,palak bhajiya,en
+pyaaz_paratha,Pyaaz ka paratha,en
+pyaaz_paratha,pyaaz porota,en
+pyaaz_paratha,pyaaz parantha,en
+pyaaz_pakoda,Pyaaz pakora,en
+pyaaz_pakoda,Pyaaz ke pakode,en
+pyaaz_pakoda,pyaaz bhajiya,en
+patta_gobhi_sabji,Band gobhi ki sabji,en
+patta_gobhi_sabji,patta gobhi ki bhaji,en
+patta_gobhi_sabji,patta gobhi ki sabzi,en
+palak_moong_dal,palak moong daal,en
+palak_moong_dal,spinach moong dal,en
+pudina_chutney,Pudine ki chutney,en
+papdi_chaat,Papri chaat,en
+rajma,Rajmah,en
+rajma,Kidney bean curry,en
+rajma_chawal,rajma sadam,en
+rajma_chawal,rajma bhat,en
+rajma_chawal,rajmah chawal,en
+rajma_chawal,rajma bhaat,en
+sabut_urad_dal,Urad dal,en
+sabut_urad_dal,Kali dal,en
+sabut_urad_dal,sabut urad daal,en
+sabudana_vada,Sabudana ke vade,en
+sabudana_vada,sabudana vadai,en
+sabudana_vada,sabudana ambode,en
+sabudana_vada,sabudana garelu,en
+shalgam_sabji,Shalgam sabji,en
+shalgam_sabji,shalgam ki sabzi,en
+shalgam_sabji,shalgam ki bhaji,en
+shimla_mirch_aloo,Aloo shimla mirch,en
+shimla_mirch_aloo,shimla mirch potato,en
+shimla_mirch_aloo,shimla mirch alu,en
+sirka_pyaaz,Sirke wala pyaaz,en
+suji_halwa,Suji ka seera,en
+suji_halwa,Suji ka halwa,en
+suji_halwa,rava halwa,en
+shakkar_pare,Meethe pare,en
+shakkar_pare,Shakkar para,en
+sattu_sharbat,Sattu ka sharbat,en
+sattu_sharbat,Meetha sattu,en
+suji_ladoo,Suji ke ladoo,en
+suji_ladoo,sooji ladoo,en
+suji_ladoo,suji laddu,en
+sabudana_khichdi,Sabudana ki khichdi,en
+sabudana_khichdi,sabudana khichuri,en
+sabudana_khichdi,sabudana khichri,en
+sem_phali_aloo,Sem phali ki sabji,en
+sem_phali_aloo,Sem ki sabji,en
+sem_phali_aloo,sem phali alu,en
+samosa_aloo,Samosa,en
+samosa_aloo,aloo singara,en
+samosa_aloo,alu samosa,en
+samosa_aloo,punjabi samosa,en
+suji_cheela,Suji ka cheela,en
+suji_cheela,Rava cheela,en
+suji_cheela,sooji cheela,en
+suji_cheela,suji chilla,en
+sev_namkeen,Namkeen sev,en
+sev_namkeen,Sev namkeen (besan sev),en
+til_ladoo,Til ke ladoo,en
+til_ladoo,til laddu,en
+til_ladoo,til laddoo,en
+ubli_shakarkandi,Ubli shakarkandi (chaat),en
+ubli_shakarkandi,ublishakarkandi,en
+gehu_roti,roti,en
+gehu_roti,chapati,en
+gehu_roti,rotti,en
+gehu_roti,fulka,en
+bajra_roti,bajra roti,en
+bajra_roti,sajje rotti,en
+missi_roti,besan masala roti,en
+missi_roti,besan ki roti,en
+aloo_paratha,aloo parantha,en
+aloo_paratha,alu paratha,en
+aloo_paratha,aloo ka parontha,en
+bajra_khichdi,bajra khichri,en
+bajra_khichdi,bajre ki khichri,en
+bajra_khichdi,khichdo,en
+dalia_namkeen,daliya,en
+dalia_namkeen,dalia,en
+dalia_meetha,meetha dalia,en
+dalia_meetha,daliya,en
+kadhi,kadhi,en
+kadhi,kadhi pakoda,en
+kadhi,karhi,en
+mix_dal,mixed dal,en
+mix_dal,daal,en
+moong_dal,mung dal,en
+moong_dal,moong daal,en
+moong_dal,pesara pappu,en
+moong_dal,cherupayar,en
+sarson_saag,hara saag,en
+sarson_saag,saag,en
+sarson_saag,sarson da saag,en
+bathua_raita,bathua raita,en
+bathua_raita,bathue ka rayta,en
+bathua_raita,bathuwa raita,en
+aloo_sabji,alu sabzi,en
+aloo_sabji,aloo sabzi,en
+aloo_sabji,batata bhaji,en
+aloo_sabji,aloo curry,en
+ghiya,lauki,en
+ghiya,ghiya,en
+ghiya,doodhi,en
+ghiya,dudhi,en
+ghiya,sorakaya,en
+ghiya,lau,en
+tori,turai,en
+tori,tori,en
+tori,torai,en
+tori,beerakaya,en
+tori,jhinge,en
+bhindi,okra,en
+bhindi,ladyfinger,en
+bhindi,bhendi,en
+bhindi,bendakaya,en
+bhindi,vendakkai,en
+bhindi,bhindi,en
+aloo_gobhi,aloo gobi,en
+aloo_gobhi,alu gobi,en
+baingan_bharta,bharta,en
+baingan_bharta,bharit,en
+baingan_bharta,brinjal bharta,en
+baingan_bharta,begun bharta,en
+karela,karela,en
+karela,kakarakaya,en
+karela,pavakkai,en
+karela,bitter melon,en
+tamatar_chutney,tamatar chatni,en
+lassi,lassi,en
+chaach,chhaachh,en
+chaach,mattha,en
+chaach,chaas,en
+chaach,majjiga,en
+chaach,moru,en
+chaach,lassi,en
+raabdi,rabdi,en
+raabdi,raabri,en
+raabdi,rabadi,en
+raabdi,bajre ki rabdi,en
+raabdi,ghat ki rabdi,en
+kheer,payasam,en
+kheer,payesh,en
+churma,choorma,en
+gajar_halwa,gajrela,en
+gajar_halwa,gajar halwa,en
+besan_ladoo,laddu,en
+besan_ladoo,laddoo,en
+besan_ladoo,besan laddu,en
+alsi_pinni,alsi laddu,en
+meethe_chawal,zarda,en
+meethe_chawal,mithe chawal,en
+dahi_vada,dahi bhalla,en
+dahi_vada,dahi bhalle,en
+dahi_vada,dahi bara,en
+dahi_vada,perugu vada,en
+dahi_vada,thayir vadai,en
+malpua,malpuda,en
+malpua,amalu,en
+malpua,pua,en
+golgappa,golgappa,en
+golgappa,pani puri,en
+golgappa,pani ke batashe,en
+golgappa,patashe,en
+golgappa,puchka,en
+golgappa,phuchka,en
+golgappa,gup chup,en
+golgappa,phulki,en
+chaach,buttermilk,en
+gehu_roti,phulka,en
+gehu_roti,फुल्का,hi
+gehu_roti,Puffed whole wheat flatbread,en
+kheer,chawal ki kheer,en
+kheer,चावल की खीर,hi
+ghee,desi ghee,en
+ghee,ghi,en
+bajra_roti,bajra rotla,en
+moong_khichdi,khichri,en
+moong_khichdi,khichuri,en
+dalia_meetha,lapsi,en
+mix_dal,panchmel dal,en
+mix_dal,pancharatna dal,en
+alsi_pinni,pinni,en
+golgappa,panipuri,en
+bhains_doodh,bhains ka dudh,en
+bhains_doodh,doodh,en
+bhains_doodh,dudh,en
+bhindi,भिंडी,hi
+karela,करेला,hi
+tori,तोरी,hi
+jowar_raab,jowarraab,en
+kala_chana_sabji,kalachanasabji,en
+namak_pare,namakpare,en
+besan_cheela,besancheela,en
+bhuni_moongfali,bhunimoongfali,en
+aloo_tikki,alootikki,en
+fruit_chaat,fruitchaat,en
+matar_pulao,matarpulao,en
+badam_doodh,badamdoodh,en
+haldi_doodh,haldidoodh,en
+sattu_sharbat,sattusharbat,en
+shakkar_pare,shakkarpare,en
+kala_chana_chaat,kalachanachaat,en
+aloo_pulao,aloopulao,en
+bhuna_chana,bhunachana,en
+gulab_jamun,gulabjamun,en
+chole_bhature,cholebhature,en
+litti_chokha,littichokha,en
+sev_namkeen,sevnamkeen,en
+dal_baati,dalbaati,en
+arhar_dal,arhardal,en
+dal_tadka,daltadka,en
+papdi_chaat,papdichaat,en
+masala_dosa,masaladosa,en
+matar_dal,matardal,en
+masoor_dal,masoordal,en
+dal_makhani,dalmakhani,en
+sada_dosa,sadadosa,en
+chana_dal,chanadal,en
+sattu_paratha,sattuparatha,en
+pav_bhaji,pavbhaji,en
+hakka_noodles,hakkanoodles,en
+dal_panchmel,dalpanchmel,en
+dum_aloo,dumaloo,en
+filter_coffee,filtercoffee,en
+bhindi_masala,bhindimasala,en
+palak_paneer,palakpaneer,en
+kadhai_paneer,kadhaipaneer,en
+anda_curry,andacurry,en
+paneer_bhurji,paneerbhurji,en
+mix_veg,mixveg,en
+paneer_butter_masala,paneerbuttermasala,en
+veg_fried_rice,vegfriedrice,en
+rava_idli,ravaidli,en
+shahi_paneer,shahipaneer,en
+paneer_tikka,paneertikka,en
+chicken_curry,chickencurry,en
+misal_pav,misalpav,en
+rava_dosa,ravadosa,en
+neer_dosa,neerdosa,en
+kaju_katli,kajukatli,en
+dal_dhokli,daldhokli,en
+masala_omelette,masalaomelette,en
+motichoor_ladoo,motichoorladoo,en
+ragda_pattice,ragdapattice,en
+mushroom_masala,mushroommasala,en
+baghara_baingan,bagharabaingan,en
+gobhi_manchurian,gobhimanchurian,en
+chicken_tikka,chickentikka,en
+anda_biryani,andabiryani,en
+chicken_biryani,chickenbiryani,en
+medu_vada,meduvada,en
+butter_chicken,butterchicken,en
+keema_matar,keemamatar,en
+chilli_paneer,chillipaneer,en
+garlic_naan,garlicnaan,en
+malai_kofta,malaikofta,en
+laccha_paratha,lacchaparatha,en
+beans_poriyal,beansporiyal,en
+puran_poli,puranpoli,en
+dal_fry,dalfry,en
+aloo_capsicum,aloocapsicum,en
+chana_chaat,chanachaat,en
+cholar_dal,cholardal,en
+boondi_raita,boondiraita,en
+bhutta_chaat,bhuttachaat,en
+aloo_posto,alooposto,en
+navratan_korma,navratankorma,en
+cold_coffee,coldcoffee,en
+veg_jalfrezi,vegjalfrezi,en
+bhindi,lady finger,en
+mushroom_masala,putka sabji,en
+mushroom_masala,rugda sabji,en
+mutton_curry,khatta meat,en
+palak_dal,saibhaji,en
+palak_dal,sai bhaji,en
+pyaaz_paratha,koki,en
+dal_khichdi,arisi paruppu sadam,en
+dal_khichdi,arisiyum paruppum sadham,en
+moong_khichdi,pacha payaru sadam,en
+moong_dal,pachai payiru kuzhambu,en
+soya_sabji,meal maker curry,en
+patta_gobhi_sabji,badhakopir dalna,en
+machhli_curry,tel jhal,en
+mix_dal,tidali,en
+mutton_kebab,galouti kebab,en
+mutton_kebab,dora kebab,en
+dahi_aloo,matha ke aloo,en
+kadhi,phulki kadhi,en
+moong_dal_kachori,urad dal kachori,en
+dal_baati,dal bafla,en
+akki_roti,angakar roti,en
+akki_roti,panpurwa roti,en
+akki_roti,panpurva roti,en
+kaddu_sabji,khatta kaddu,en
+jeera_aloo,aloo ke gutke,en
+mix_veg,seyal bhaji,en
+pyaaz_chawal,bhuga chawal,en
+bread_upma,seyal bread,en
+chicken_varuval,chicken chukka,en
+aloo_sabji,batate gojju,en
+rasam,tomato charu,en
+tamatar_chutney,tomato pachadi,en
+palak_dal,palak pappu,en
+aloo_sabji,aloo besni,en
+veg_pulao,navratan pulao,en
+gehu_roti,Phulka,en
+gehu_roti,Phulke,en
+french_fries,Fries,en
+vada_pav,Bada pav,en
+kali_chai,Chai bina doodh,en
+kali_chai,Bina doodh ki chai,en
+moong_khichdi,Moong dal khichdi,en
+gehu_roti,ghee roti,en
+gehu_roti,chupdi roti,en
+gehu_roti,phulke,en
+makhan,tindi ghee,en

@@ -19,6 +19,8 @@ import org.junit.Test
 import java.time.LocalDate
 
 /** Regular day / Irregular day (premium, Dec 27): one regular aim, and today's steps on top when the day is irregular. */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class WeekBurnTest {
     private val date = LocalDate.of(2026, 12, 14)
     private val today = date.toEpochDay()
@@ -32,16 +34,43 @@ class WeekBurnTest {
     @Test fun nothingChangesUntilTheyAnswer() {
         assertEquals(light, WeekBurn.regularFactor(Setup(), light, null), 0f)
         assertEquals(light, WeekBurn.regularFactor(Setup(), light, 12_000), 0f)
-        assertEquals(1.6f, WeekBurn.regularFactor(Setup(level = 1.6f), light, 12_000), 0f)
         assertEquals(Nutrition.targets(me), WeekBurn.aims(me, 1f, Setup(), null, today).today)
     }
 
-    @Test fun stepsPickTheOneLevel() {
-        assertEquals(Level.SITTING, Level.fromSteps(4_999)); assertEquals(Level.ON_FEET, Level.fromSteps(5_000))
-        assertEquals(Level.ACTIVE, Level.fromSteps(7_500)); assertEquals(Level.VERY, Level.fromSteps(10_001))
-        assertEquals(1.6f, WeekBurn.regularFactor(Setup(1.2f, true), light, 8_000), 0f)
-        // Not enough days yet: the answer counts.
-        assertEquals(1.2f, WeekBurn.regularFactor(Setup(1.2f, true), light, null), 0f)
+    /** Switching steps on with none found moved the goal date by eight days (2.16.16 test). */
+    @Test fun stepsWithNoneFoundSayNothingNew() {
+        assertFalse(WeekBurn.told(Setup(), 8_000)); assertFalse(WeekBurn.told(Setup(stepsOn = true), null))
+        assertTrue(WeekBurn.told(Setup(stepsOn = true), 8_000))
+    }
+
+    @Test fun theLevelSlidesWithSteps() {
+        assertEquals(1.2f, WeekBurn.factorFor(1_000), 0f); assertEquals(1.4f, WeekBurn.factorFor(6_250), 0.001f)
+        assertEquals(1.5f, WeekBurn.factorFor(7_500), 0.001f); assertEquals(1.8f, WeekBurn.factorFor(20_000), 0f)
+        // 100 more steps is a small step, not a jump.
+        assertEquals(0.008f, WeekBurn.factorFor(7_550) - WeekBurn.factorFor(7_450), 0.001f)
+        assertEquals(1.54f, WeekBurn.regularFactor(Setup(stepsOn = true), light, 8_000), 0.001f)
+        // Not enough days yet: the profile counts.
+        assertEquals(light, WeekBurn.regularFactor(Setup(stepsOn = true), light, null), 0f)
+    }
+
+    @Test fun oneLongWalkDoesNotMoveTheUsual() {
+        val days = (1..28).associate { date.minusDays(it.toLong()) to if (it == 1) 40_000L else 7_000L }
+        assertEquals(7_000, WeekBurn.usual(days, date))
+    }
+
+    /** The goal showed one number and then another while the steps were being read (audit, Dec 28). */
+    @Test fun beforeStepsAreReadTheirLastLevelStands() {
+        val s = Setup(stepsOn = true)
+        assertEquals(Nutrition.targets(me, 1f, 1.6f), WeekBurn.aims(me, 1f, s, null, today, held = 1.6f).regular)
+        assertEquals(Nutrition.targets(me, 1f, light), WeekBurn.aims(me, 1f, s, read(0, null), today, held = 1.6f).regular)
+        assertEquals(Nutrition.targets(me), WeekBurn.aims(me, 1f, Setup(), null, today, held = 1.6f).regular)
+    }
+
+    @Test fun aDaysAimIsKept() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val days = mapOf(today to WeekBurn.DayAim(2_250, 150, 250, 70, 1.6f, 120), today - 1 to WeekBurn.DayAim(1_850, 140, 180, 58, 1.4f, 0))
+        WeekBurn.saveDayAims(c, days)
+        assertEquals(days, WeekBurn.dayAims(c))
     }
 
     @Test fun usualIsEveryDayWithStepsOfTheLast28() {
@@ -122,5 +151,9 @@ class WeekBurnTest {
         assertEquals(Nutrition.bmr(p.sex, 80f, p.heightCm, p.age) * 1.4f, week.burn, 0.5f)
         assertTrue(week.in12Weeks < Forecast.today(p, 80f, 2200f, 0f, today).in12Weeks)
         assertEquals(Forecast.settlingKgAt(p, 2200f, 1.4f), week.settlesKg, 0.01f)
+        // Nutrition's example (Dec 28): eating the aim moves toward the goal, at about the pace asked for.
+        val man = Profile(name = "", sex = Sex.MALE, age = 30, heightCm = 175f, weightKg = 80f, goalWeightKg = 75f, activity = Activity.MODERATE, goal = Goal.LOSE, paceKgPerWeek = 0.5f)
+        val aim = Nutrition.targets(man).kcal
+        assertEquals(-0.5f, Forecast.week(man, 80f, aim.toFloat(), today) { man.activity.factor }.kgPerWeek, 0.05f)
     }
 }

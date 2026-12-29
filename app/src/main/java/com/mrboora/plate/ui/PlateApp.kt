@@ -70,10 +70,22 @@ private const val PROGRESS = 2
 private const val PROFILE = 3
 private const val HOME = "home"
 
-private val PAGE = androidx.compose.animation.core.tween<Float>(320, easing = com.mrboora.plate.ui.components.TabBar.EASE)
+internal val PAGE = androidx.compose.animation.core.tween<Float>(320, easing = com.mrboora.plate.ui.components.TabBar.EASE)
 
 /** A card that swipes sideways keeps its own drag at its last slide: the page doesn't change under it. */
-private val KeepSideways = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+/**
+ * A list that reaches its top or bottom hands what's left of the fling to the pager, and only stretches
+ * once the pager is done with it. The page slide is timed, so even from nothing to nothing it held the
+ * stretch back for its whole 320 ms, which looked like a jerk. A pager already on its page answers at once.
+ */
+internal fun stillWhenSettled(pager: androidx.compose.foundation.pager.PagerState, slide: androidx.compose.foundation.gestures.TargetedFlingBehavior) =
+    object : androidx.compose.foundation.gestures.TargetedFlingBehavior {
+        override suspend fun androidx.compose.foundation.gestures.ScrollScope.performFling(initialVelocity: Float, onRemainingDistanceUpdated: (Float) -> Unit): Float =
+            if (initialVelocity == 0f && kotlin.math.abs(pager.currentPageOffsetFraction) < 0.001f) 0f
+            else with(slide) { performFling(initialVelocity, onRemainingDistanceUpdated) }
+    }
+
+internal val KeepSideways = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
     override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource) =
         androidx.compose.ui.geometry.Offset(available.x, 0f)
     override suspend fun onPostFling(consumed: androidx.compose.ui.unit.Velocity, available: androidx.compose.ui.unit.Velocity) =
@@ -305,11 +317,25 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) { vm.lockSelfies(); comparing = false }
             // Today's steps have moved on, or were turned off in Health Connect meanwhile.
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) vm.refreshSteps()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) { vm.checkDay(); vm.refreshSteps() }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    // Left open over midnight: the phone's own minute tick moves Plate to the new day.
+    androidx.compose.runtime.DisposableEffect(context) {
+        val clock = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, i: android.content.Intent?) = vm.checkDay()
+        }
+        val changes = android.content.IntentFilter(android.content.Intent.ACTION_TIME_TICK).apply {
+            addAction(android.content.Intent.ACTION_TIME_CHANGED)
+            addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        androidx.core.content.ContextCompat.registerReceiver(context, clock, changes, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(clock) }
+    }
+    // Read here so everything that asks for today's date is drawn again when it moves.
+    vm.todayDay.collectAsStateWithLifecycle().value
     val revealSelfies = com.mrboora.plate.ui.components.rememberSelfieUnlock(selfieLock) { vm.unlockSelfies() }
     var compareAfterUnlock by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(selfiesShown, compareAfterUnlock) {
@@ -370,6 +396,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     val order by vm.order.collectAsStateWithLifecycle()
     /** An ordered food Plate has no menu numbers for, searched for on Add food. */
     var orderSearch by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var orderBuild by remember { androidx.compose.runtime.mutableStateOf(false) }
 
     // ---- Food requests. Plate can't see whether the email was sent, so it asks when you come back,
     // and only then saves the request (Profile's "Waiting") and offers a heads-up when it's in.
@@ -435,7 +462,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val weekSetup by vm.weekBurn.collectAsStateWithLifecycle()
         val stepsRead by vm.steps.collectAsStateWithLifecycle()
         val premiumOn = com.mrboora.plate.data.Premium.on.value
-        val levelFor = remember(weekSetup, stepsRead?.usual, profile, premiumOn) { vm.forecastLevels() }
+        val applied by vm.burnFactor.collectAsStateWithLifecycle()
+        val levelFor = remember(weekSetup, stepsRead == null, stepsRead?.usual, profile, premiumOn, applied) { vm.forecastLevels() }
         com.mrboora.plate.ui.screens.ForecastInput(
             todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
             onAddWorkout = vm::addWorkout, onDeleteWorkout = vm::deleteWorkout,
@@ -456,6 +484,10 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             vm.waitForSteps()
             runCatching { context.startActivity(androidx.health.connect.client.HealthConnectClient.getHealthConnectManageDataIntent(context)) }
         }
+        fun openAccess() {
+            vm.waitForSteps()
+            H.accessPages(context).firstOrNull { page -> runCatching { context.startActivity(page) }.isSuccess }
+        }
         fun getHealth() {
             runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.google.android.apps.healthdata"))) }
         }
@@ -473,7 +505,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 when {
                     H.granted(context) -> turnOn()
                     W.refused(context) < W.MOST_ASKS -> runCatching { ask.launch(H.PERMISSIONS) }
-                    pressed -> openHealth()
+                    pressed -> openAccess()
                 }
             }
         }
@@ -482,10 +514,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             state,
             onIrregular = { on ->
                 vm.saveWeekBurn(setup.copy(irregular = if (on) PlateViewModel.today() else null))
-                if (on && !state.allowed) allow(pressed = false)
             },
             onSteps = { on -> if (on) allow(pressed = true) else vm.saveWeekBurn(setup.copy(stepsOn = false)) },
-            onLevel = { vm.saveWeekBurn(setup.copy(level = it)) },
             onAllow = { allow(pressed = true) },
             // Look again; still nothing: Health Connect shows which app should be counting.
             onCheck = { vm.refreshSteps { if (it == 0L) openHealth() } },
@@ -502,7 +532,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             o, onDismiss = vm::closeOrder,
             onBuild = { name ->
                 vm.showDay(o.time().toLocalDate().toEpochDay())
-                orderSearch = name
+                orderSearch = name; orderBuild = true
                 openAdd(Meal.forNow(o.time().hour))
             },
             onAdd = vm::addOrder,
@@ -558,13 +588,15 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 androidx.activity.compose.BackHandler(at != TODAY) { go(if (onAddFood && addFrom != ADD) addFrom else TODAY) }
                 androidx.compose.foundation.pager.HorizontalPager(
                     pager, Modifier.fillMaxSize(), userScrollEnabled = !foodPage, verticalAlignment = Alignment.Top,
-                    flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pager, snapAnimationSpec = PAGE, snapPositionalThreshold = 0.18f),
+                    flingBehavior = stillWhenSettled(pager, androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pager, snapAnimationSpec = PAGE, snapPositionalThreshold = 0.18f)),
                 ) { page ->
                 Box(Modifier.fillMaxSize().nestedScroll(KeepSideways)) {
                 when (page) {
             TODAY -> {
                 val nutrientSettings by vm.nutrientSettings.collectAsStateWithLifecycle()
-                val nutrientGoals = remember(targets.kcal, profile, vm.country.collectAsStateWithLifecycle().value) { vm.nutrientGoals(targets.kcal) }
+                // A past day keeps the aim it had.
+                val dayTargets = if (day == PlateViewModel.today()) targets else remember(day, aims, history) { vm.targetsOn(day) } ?: targets
+                val nutrientGoals = remember(dayTargets.kcal, profile, vm.country.collectAsStateWithLifecycle().value) { vm.nutrientGoals(dayTargets.kcal) }
                 val nutrientHooks = if (!com.mrboora.plate.data.Premium.on.value) null else remember(vm, nutrientSettings, day, profile.age) {
                     com.mrboora.plate.ui.screens.NutrientHooks(
                         vm::nutrientRange, vm::nutrientTip, { tip -> vm.addEntry(Meal.forNow(), tip.food, tip.amount) },
@@ -574,8 +606,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         avoid = nutrientSettings.avoid,
                     )
                 }
-                // A past day keeps the aim it had.
-                val dayTargets = if (day == PlateViewModel.today()) targets else remember(day, aims, history) { vm.targetsOn(day) } ?: targets
                 TodayScreen(
                     profile, dayTargets, day, entries, water, content,
                     onShiftDay = vm::shiftDay, onToday = vm::goToToday,
@@ -602,7 +632,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     nutrientsTab = nutrientHooks?.let { hooks ->
                         {
                             val eaten = entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.sumOf { it.kcal.toDouble() }.toFloat()
-                            com.mrboora.plate.ui.screens.NutrientsCard(nutrientEntries, day == PlateViewModel.today(), targets.kcal - eaten, nutrientGoals, hooks)
+                            com.mrboora.plate.ui.screens.NutrientsCard(nutrientEntries, day == PlateViewModel.today(), dayTargets.kcal - eaten, nutrientGoals, hooks)
                         }
                     },
                     nutrientsLow = nutrientHooks?.let { com.mrboora.plate.ui.screens.nutrientsLow(nutrientEntries, day == PlateViewModel.today(), nutrientGoals, it) } == true,
@@ -712,6 +742,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                             com.mrboora.plate.ui.screens.LogScaleCard(
                                 r, profile, currentKg, burnFactor, PlateViewModel.today(),
                                 onApply = vm::applyBurnFactor, onAddWeight = addWeight,
+                                level = vm.regularLevel(profile.copy(weightKg = currentKg)),
                             )
                         }
                     },
@@ -778,13 +809,15 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             ADD -> androidx.compose.runtime.key(addVisit) {
                 val meal = remember(addMeal) { addMeal ?: Meal.forNow() }
                 val asked = remember { orderSearch }
-                androidx.compose.runtime.LaunchedEffect(Unit) { orderSearch = "" }
+                val build = remember { orderBuild }
+                androidx.compose.runtime.LaunchedEffect(Unit) { orderSearch = ""; orderBuild = false }
                 val below = if (foodPage) 0.dp else pad.calculateBottomPadding()
                 Box(Modifier.padding(bottom = below).consumeWindowInsets(PaddingValues(bottom = below))) {
                 androidx.compose.runtime.CompositionLocalProvider(com.mrboora.plate.ui.screens.LocalAddTabs provides { open: Boolean -> foodPage = open }) {
                 AddFoodScreen(
                     meal = meal,
                     startQuery = asked,
+                    startBuild = build,
                     dayText = dayLabel(day),
                     recent = recent,
                     searchLocal = vm::searchLocal,
@@ -844,7 +877,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     },
                 ) { p ->
                     Column(Modifier.padding(p).imePadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
-                        ProfileForm(profile.copy(weightKg = currentKg), "Save changes", onUnits = vm::setUnits) { updated ->
+                        ProfileForm(profile.copy(weightKg = currentKg), "Save changes", onUnits = vm::setUnits, targetsFor = vm::regularAim) { updated ->
                             // A changed weight on this form counts as today's weigh-in.
                             vm.saveProfile(updated, logWeight = updated.weightKg != currentKg)
                             nav.popBackStack()

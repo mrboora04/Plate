@@ -195,7 +195,7 @@ private fun Missing(said: String, enabled: Boolean, onBuild: () -> Unit) = Row(M
         Text(said, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 19.sp))
         Text("Not on the menu Plate has", style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
     }
-    TextButton(onBuild, enabled = enabled) { Text("Build it", fontWeight = FontWeight.SemiBold) }
+    TextButton(onBuild, enabled = enabled) { Text("Make it yourself", fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable

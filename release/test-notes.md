@@ -1,6 +1,5 @@
 # Notes for the next test build (shown in the Update card on test builds)
 
-- Irregular day: tap the chip under your goal, and the aim follows today's steps
-- Pizza is counted in slices, sandwiches and shakes in halves
-- Fixes: water goal, plain Banana first, and iron and fibre for paneer
-- Paneer and Indian milk have new numbers, with their source behind the @ mark
+- Annapurna reads Indian food as you type it, even a whole meal on one line, and asks when a word means several foods
+- Your goal now slides slowly with your steps, with no sudden jumps
+- Fixes: "Make it yourself", home dishes in search, pizza slices, scrolling to the end, and vitamin numbers

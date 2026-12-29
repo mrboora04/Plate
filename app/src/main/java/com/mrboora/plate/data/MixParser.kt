@@ -276,11 +276,18 @@ object MixParser {
         return found.size >= 2
     }
 
+    /** Words on a menu that aren't a food: "Garden side" was read as cress and emu (Dec 28). */
+    private val MENU_WORDS = setOf(
+        "garden", "side", "sides", "house", "special", "combo", "regular", "classic", "fresh", "style", "meal", "plate",
+        "platter", "kids", "family", "deluxe", "value", "small", "medium", "large", "original", "signature", "famous",
+    )
+
     /**
      * A food found by searching counts only if it really has the word: a one-letter-off guess
      * read "aloo" as "also" and added an English muffin (2.16.9 test).
      */
     private fun really(food: FoodItem, name: String): Boolean {
+        if (Spelling.words(name).all { it in MENU_WORDS }) return false
         val hay = food.name.lowercase()
         return Spelling.words(name).all { w -> Spelling.containsTerm(hay, w.removeSuffix("s")) || (w.length >= 6 && Spelling.words(hay).any { Spelling.close(w, it) }) }
     }
@@ -394,7 +401,7 @@ object MixParser {
             val density = if (label == "Water") 1f else Mix.mlToGrams(food, 1f)
             fun fromMl(ml: Float, said: String): Pair<Float, String> {
                 val gr = ml * density
-                return gr to (if (said.isEmpty()) "" else "$said = ") + "${fmt(ml)} ml × ${"%.2f".format(density)} g/ml = ${fmt(gr.roundToInt().toFloat())} g"
+                return gr to (if (said.isEmpty()) "" else "$said = ") + "${fmt(ml)} ml × ${"%.2f".format(density)} g/ml = ${Mix.shownAmount(label!!, gr)}"
             }
             val sizeFactor = when (size) {
                 "small", "little" -> 0.75f
@@ -430,7 +437,7 @@ object MixParser {
                 tpl != null && tpl.usual[label] != null -> {
                     val gr = tpl.usual.getValue(label!!)
                     val said1 = tpl.quick[label]?.getOrNull(1)?.takeIf { tpl === Templates.MEAL }?.first
-                    gr to if (said1 != null) "no amount given, so $said1 ≈ ${fmt(gr)} g" else "no amount given: a usual amount in a ${tpl.unit} ≈ ${fmt(gr)} g (change it if yours had more)"
+                    gr to if (said1 != null) "no amount given, so $said1 ≈ ${fmt(gr)} g" else "no amount given: a usual amount in a ${tpl.unit} ≈ ${Mix.shownAmount(label!!, gr)} (change it if yours had more)"
                 }
                 pizza != null -> {
                     val gr = Mix.toppingGrams(if (label in toppingLabels) label!! else "", pizza)
@@ -466,7 +473,7 @@ object MixParser {
                 if (lbl in tpl.main && items.any { it.label in tpl.main }) return@forEachIndexed
                 val needed = bare || (i == 0 && items.none { it.label in tpl.main })
                 val food = labels[lbl]?.let { foods[it] } ?: return@forEachIndexed
-                if (needed) items.add(if (bare) items.size else 0, Item(lbl, food, gr, null, false, "${fmt(gr)} g, a usual ${tpl.unit}"))
+                if (needed) items.add(if (bare) items.size else 0, Item(lbl, food, gr, null, false, "${Mix.shownAmount(lbl, gr)}, a usual ${tpl.unit}"))
             }
             if (tpl.hasBase && items.none { it.isBase }) {
                 val key = labels[tpl.baseLabel]

@@ -228,7 +228,7 @@ class YourOwnWayTest {
     private fun steps(n: Long, usual: Int? = 8_000, last: WeekBurn.Active? = WeekBurn.Active(now - 2, 17_400)) { read = HealthSteps.Read(now, usual, n, last) }
     private fun state() = WeekBurn.DayState(setup, read, WeekBurn.aims(who, 1f, setup, read, now), who, now)
     private fun regular() = RegularDay(
-        state(), { setup = setup.copy(irregular = if (it) now else null) }, { setup = setup.copy(stepsOn = it) }, { setup = setup.copy(level = it) },
+        state(), { setup = setup.copy(irregular = if (it) now else null) }, { setup = setup.copy(stepsOn = it) },
         { allows++ }, { checks++ }, {},
     )
     private fun entry(meal: Meal, name: String, kcal: Float, i: Int) = FoodEntry(i.toLong(), today.toEpochDay(), meal, name, "", 200f, kcal, 12f, 40f, 9f, createdAt = System.currentTimeMillis() + i)
@@ -294,14 +294,13 @@ class YourOwnWayTest {
         tap("steps today"); has("about 8,000 a day, from the last 28 days"); has("No more weekday and day off"); gone("Most days you are"); shot("regular_sheet_on")
         rule.onNodeWithText("Steps from your phone").performClick(); settle()
         assertFalse(setup.stepsOn)
-        tap("Active work"); assertEquals(1.6f, setup.level!!, 0f); gone("the same every day"); shot("regular_sheet_off")
+        has("the activity in your profile"); gone("Most days you are"); shot("regular_sheet_off")
     }
     @Test fun stepsCardDark() { steps(6_400); profile(true); card("steps today"); shot("regular_card_dark"); tap("steps today"); shot("regular_sheet_on_dark") }
     @Test fun stepsCardNoActiveDay() { steps(6_400, last = null); profile(); card("steps today"); assertTrue(rule.onAllNodesWithText("last active day", substring = true).fetchSemanticsNodes().isEmpty()); shot("regular_card_no_active") }
     @Test fun stepsCardOff() { setup = WeekBurn.Setup(); profile(); card("Steps are off"); has("Tap to turn them on"); shot("regular_card_off") }
     @Test fun stepsCardLarge() { large(); steps(6_400); profile(); card("steps today"); shot("regular_card_large"); tap("steps today"); shot("regular_sheet_on_large") }
-    @Test fun fewDaysOfSteps() { steps(6_400, usual = null, last = null); profile(); card("steps today"); tap("steps today"); has("needs 4 days of steps first. Pick one for now"); has("Most days you are"); shot("regular_sheet_few")
-        tap("On my feet"); has("so your answer counts for now"); shot("regular_sheet_few_picked") }
+    @Test fun fewDaysOfSteps() { steps(6_400, usual = null, last = null); profile(); card("steps today"); tap("steps today"); has("needs 4 days of steps, so your profile"); gone("Most days you are"); shot("regular_sheet_few") }
 
     @Test fun howFoodIsExplainedIsInProfile() {
         profile()
@@ -311,11 +310,11 @@ class YourOwnWayTest {
     }
 
     @Test fun savedOnThePhone() {
-        val s = WeekBurn.Setup(1.6f, true, now)
+        val s = WeekBurn.Setup(true, now)
         WeekBurn.save(app, s); assertEquals(s, WeekBurn.load(app))
         // Up to 2.16.15: a normal weekday was most days, so that answer carries over.
         app.getSharedPreferences("plate_week_burn", Context.MODE_PRIVATE).edit().clear().putFloat("workday", 1.4f).putFloat("dayOff", 1.8f).putBoolean("steps", true).putLong("swapped", now).commit()
-        assertEquals(WeekBurn.Setup(1.4f, true, null), WeekBurn.load(app))
+        assertEquals(WeekBurn.Setup(true, null), WeekBurn.load(app))
         WeekBurn.save(app, WeekBurn.Setup()); assertEquals(WeekBurn.Setup(), WeekBurn.load(app))
         WeekBurn.saveExtras(app, mapOf(now to 200, now - 1 to 90)); assertEquals(mapOf(now to 200, now - 1 to 90), WeekBurn.extras(app))
         WeekBurn.saveStepsLevel(app, 1.8f); assertEquals(1.8f, WeekBurn.stepsLevel(app)!!, 0f)

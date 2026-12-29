@@ -1,6 +1,8 @@
 package com.mrboora.plate.data
 
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.StepsRecord
@@ -30,6 +32,16 @@ object HealthSteps {
     /** Health Connect is on this phone (built in from Android 14, an app before that). */
     fun available(c: Context): Boolean =
         HealthConnectClient.getSdkStatus(c) == HealthConnectClient.SDK_AVAILABLE
+
+    /**
+     * Where Plate's own access is turned on once the phone no longer shows its question. From Android 14
+     * that's Plate's page in Health Connect; the page with all its data has no way to allow an app
+     * (2.16.16 test). Before 14, Health Connect's first page, which lists the apps.
+     */
+    fun accessPages(c: Context): List<Intent> = listOfNotNull(
+        if (Build.VERSION.SDK_INT >= 34) Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, c.packageName) else null,
+        Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS),
+    )
 
     suspend fun granted(c: Context): Boolean = runCatching {
         HealthConnectClient.getOrCreate(c).permissionController.getGrantedPermissions().containsAll(PERMISSIONS)

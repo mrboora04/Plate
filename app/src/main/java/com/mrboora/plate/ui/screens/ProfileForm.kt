@@ -70,7 +70,7 @@ fun Float.clean(): String = "%.2f".format(java.util.Locale.US, this).trimEnd('0'
  */
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> Unit = {}, onSave: (Profile) -> Unit) {
+fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> Unit = {}, targetsFor: ((Profile) -> com.mrboora.plate.data.Targets)? = null, onSave: (Profile) -> Unit) {
     val u = LocalUnits.current
     var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var sex by rememberSaveable { mutableStateOf(initial?.sex ?: Sex.FEMALE) }
@@ -200,7 +200,8 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         Field("Daily water goal (${u.volume.label})", water, { water = it }, err("water"), KeyboardType.Number, at("water"))
 
         if (preview != null) {
-            val t = Nutrition.targets(preview, com.mrboora.plate.data.BurnFactor.get(androidx.compose.ui.platform.LocalContext.current))
+            val burn = com.mrboora.plate.data.BurnFactor.get(androidx.compose.ui.platform.LocalContext.current)
+            val t = targetsFor?.invoke(preview) ?: Nutrition.targets(preview, burn)
             PlateCard {
                 Eyebrow("Your daily target")
                 Text(

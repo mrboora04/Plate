@@ -147,8 +147,8 @@ internal fun EatOutSheet(foods: List<PackFood>, meal: Meal, onDismiss: () -> Uni
         if (big) numbers(Modifier.fillMaxWidth().padding(top = 12.dp))
         else Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) { numbers(Modifier.weight(1f)); add(Modifier.widthIn(min = 168.dp)) }
         if (picks.isNotEmpty()) Text(
-            if (total.typed == picks.size) "No info for protein, carbs and fat"
-            else "Protein ${total.protein} g · Carbs ${total.carbs} g · Fat ${total.fat} g" + if (total.typed > 0) ", without your ${total.typed} typed" else "",
+            if (total.typed > 0) "No info for protein, carbs and fat"
+            else "Protein ${total.protein} g · Carbs ${total.carbs} g · Fat ${total.fat} g",
             style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 8.dp),
         )
     }

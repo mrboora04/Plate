@@ -165,7 +165,8 @@ internal fun ForecastBody(
             }
         }
         val weeks = Nutrition.weeksToGoal(profile, currentKg)
-        val planLine = if (profile.goal != Goal.MAINTAIN && weeks != null && weeks > 0)
+        // At the lowest goal Plate sets, the real pace is slower than the weeks would promise.
+        val planLine = if (profile.goal != Goal.MAINTAIN && weeks != null && weeks > 0 && targetKcal > Nutrition.lowest(profile))
             "To reach ${kg(profile.goalWeightKg)} $wu in about $weeks week${if (weeks == 1) "" else "s"}, eat %,d a day.".format(targetKcal) else null
         listOfNotNull(scaleLine, planLine).joinToString(" ").takeIf { it.isNotEmpty() }?.let {
             Text(it, style = small, color = c.muted, modifier = Modifier.padding(top = 12.dp))

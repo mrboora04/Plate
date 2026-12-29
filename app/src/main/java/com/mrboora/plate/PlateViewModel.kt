@@ -209,6 +209,23 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private val _day = MutableStateFlow(today())
     val day: StateFlow<Long> = _day
 
+    /** The date Plate is on. It moves at midnight also while Plate stays open ([checkDay]). */
+    private val _today = MutableStateFlow(today())
+    val todayDay: StateFlow<Long> = _today
+
+    /**
+     * Has midnight passed? Without this, food eaten after it was added to yesterday until Plate was closed
+     * (Boora's audit comment, Dec 28). A past day someone is looking at stays.
+     */
+    fun checkDay(now: Long = today()) {
+        val was = _today.value
+        if (now == was) return
+        if (_day.value == was) _day.value = now
+        _today.value = now
+        refreshSteps()
+        refreshWidgets()
+    }
+
     /** The days the line on Today can be dragged back to. */
     fun lately(): kotlinx.coroutines.flow.Flow<List<FoodEntry>> = if (com.mrboora.plate.data.Premium.on.value) dao.entriesBetween(today() - com.mrboora.plate.ui.screens.LINE_DAYS, today()) else kotlinx.coroutines.flow.flowOf(emptyList())
 
@@ -236,15 +253,15 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     // Today's real numbers for the forecast on Profile, whatever day the diary is showing.
-    val todayEntries: StateFlow<List<FoodEntry>> = dao.entries(today())
+    val todayEntries: StateFlow<List<FoodEntry>> = _today.flatMapLatest { dao.entries(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val todayWaterMl: StateFlow<Int> = dao.water(today()).map { it?.ml ?: 0 }
+    val todayWaterMl: StateFlow<Int> = _today.flatMapLatest { d -> dao.water(d).map { it?.ml ?: 0 } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
-    val todayWorkouts: StateFlow<List<com.mrboora.plate.data.Workout>> = dao.workouts(today())
+    val todayWorkouts: StateFlow<List<com.mrboora.plate.data.Workout>> = _today.flatMapLatest { dao.workouts(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Workout kcal per day for the last 120 days, for the forecast's average. */
-    val workoutsByDay: StateFlow<Map<Long, Int>> = dao.workoutsBetween(today() - 120, today())
+    val workoutsByDay: StateFlow<Map<Long, Int>> = _today.flatMapLatest { dao.workoutsBetween(it - 120, it) }
         .map { list -> list.groupBy { it.day }.mapValues { (_, w) -> w.sumOf { it.kcal } } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
@@ -257,11 +274,12 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Last 7 days ending today, with zero-filled gaps. */
-    val week: StateFlow<List<DayTotal>> = dao.dailyTotals(today() - 6, today())
-        .map { totals ->
+    val week: StateFlow<List<DayTotal>> = _today.flatMapLatest { t ->
+        dao.dailyTotals(t - 6, t).map { totals ->
             val byDay = totals.associateBy { it.day }
-            (today() - 6..today()).map { byDay[it] ?: DayTotal(it, 0f) }
+            (t - 6..t).map { byDay[it] ?: DayTotal(it, 0f) }
         }
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val recentFoods: StateFlow<List<FoodItem>> = dao.recentFoods().map { list -> list.map(::current) }
@@ -274,7 +292,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun current(saved: SavedFood): FoodItem {
         val item = saved.toItem()
-        if (saved.custom) return item
+        if (saved.custom) return com.mrboora.plate.data.CountedDish.sized(item)
         return (restaurants.find(saved.key) ?: com.mrboora.plate.data.Packs.find(saved.key)?.food)?.copy(source = FoodItem.Source.SAVED)
             ?: com.mrboora.plate.data.MicroFill.saved(item, canadian::byName)
     }
@@ -307,6 +325,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private val _steps = MutableStateFlow<com.mrboora.plate.data.HealthSteps.Read?>(null)
     /** The kcal added on each irregular day, by epoch day. */
     private val _extras = MutableStateFlow(com.mrboora.plate.data.WeekBurn.extras(app))
+    /** The aim each day ended with ([com.mrboora.plate.data.WeekBurn.DayAim]). */
+    private val _dayAims = MutableStateFlow(com.mrboora.plate.data.WeekBurn.dayAims(app))
     /** Health Connect was opened to allow steps: they go on as soon as it says yes. */
     private var waitingForSteps = false
     // Runs here, after all of them exist: called from the first init it crashed on opening (2.16.6).
@@ -344,34 +364,56 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The forecast's level when the regular day was set (premium); null keeps resting × 1.2 plus
-     * logged workouts (Boora, Dec 17). The same every day: one irregular day doesn't move the goal date.
+     * The burn level behind the forecast: the very one the regular aim is made of, so eating the aim
+     * always moves toward the goal (nutrition's audit, Dec 28; before, it was resting × 1.2 plus
+     * logged workouts with steps off). Workouts aren't added: the level already holds them. The same
+     * every day, so one irregular day doesn't move the goal date.
      */
     fun forecastLevels(): ((Long) -> Float)? {
-        if (!com.mrboora.plate.data.Premium.on.value) return null
-        val s = _weekBurn.value
-        if (!s.answered) return null
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return null
-        val factor = com.mrboora.plate.data.WeekBurn.regularFactor(s, p.activity.factor, _steps.value?.usual)
-        return { factor }
+        val level = regularLevel(p) * _burnFactor.value
+        return { level }
     }
+
+    /** Steps are on but not read yet: the level they last gave. */
+    private fun heldLevel(s: com.mrboora.plate.data.WeekBurn.Setup, r: com.mrboora.plate.data.HealthSteps.Read?): Float? =
+        if (s.stepsOn && r == null) com.mrboora.plate.data.WeekBurn.stepsLevel(getApplication()) else null
+
+    /** The regular aim of [p] as every screen works it out; for Edit profile's preview. */
+    fun regularAim(p: com.mrboora.plate.data.Profile): Targets = aimsOf(p).regular
+
+    /** The activity level behind the regular aim. */
+    fun regularLevel(p: com.mrboora.plate.data.Profile): Float = if (!com.mrboora.plate.data.Premium.on.value) p.activity.factor
+        else heldLevel(_weekBurn.value, _steps.value) ?: com.mrboora.plate.data.WeekBurn.regularFactor(_weekBurn.value, p.activity.factor, _steps.value?.usual)
 
     /** The regular aim and today's, for [p] at its current weight. */
     private fun aimsOf(p: com.mrboora.plate.data.Profile, burn: Float = _burnFactor.value, s: com.mrboora.plate.data.WeekBurn.Setup = _weekBurn.value, r: com.mrboora.plate.data.HealthSteps.Read? = _steps.value): com.mrboora.plate.data.WeekBurn.Aims {
         val W = com.mrboora.plate.data.WeekBurn
-        return if (com.mrboora.plate.data.Premium.on.value) W.aims(p, burn, s, r, today(), _extras.value[today()] ?: 0)
+        return if (com.mrboora.plate.data.Premium.on.value) W.aims(p, burn, s, r, today(), _extras.value[today()] ?: 0, heldLevel(s, r))
         else W.aims(p, burn, com.mrboora.plate.data.WeekBurn.Setup(), null, today())
     }
 
-    val aims: StateFlow<com.mrboora.plate.data.WeekBurn.Aims?> = combine(profileState, currentWeight, _burnFactor, _weekBurn, _steps) { s, w, f, wb, st ->
-        val p = (s as? ProfileState.Ready)?.profile ?: return@combine null
-        aimsOf(if (w != null) p.copy(weightKg = w) else p, f, wb, st).also { rememberAims(it, p, wb, st) }
+    val aims: StateFlow<com.mrboora.plate.data.WeekBurn.Aims?> = _today.flatMapLatest {
+        combine(profileState, currentWeight, _burnFactor, _weekBurn, _steps) { s, w, f, wb, st ->
+            val p = (s as? ProfileState.Ready)?.profile ?: return@combine null
+            aimsOf(if (w != null) p.copy(weightKg = w) else p, f, wb, st).also { rememberAims(it, p, wb, st) }
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Keeps today's extra for tomorrow's diary, and what the widgets need. */
     private fun rememberAims(a: com.mrboora.plate.data.WeekBurn.Aims, p: com.mrboora.plate.data.Profile, s: com.mrboora.plate.data.WeekBurn.Setup, r: com.mrboora.plate.data.HealthSteps.Read?) {
         val W = com.mrboora.plate.data.WeekBurn
-        if (!com.mrboora.plate.data.Premium.on.value || (s.stepsOn && r == null)) return
+        val premium = com.mrboora.plate.data.Premium.on.value
+        if (premium && s.stepsOn && r == null) return
+        val day = com.mrboora.plate.data.WeekBurn.DayAim(
+            a.today.kcal, a.today.proteinG, a.today.carbsG, a.today.fatG,
+            if (premium) W.regularFactor(s, p.activity.factor, r?.usual) else p.activity.factor, a.extra,
+        )
+        if (_dayAims.value[today()] != day) {
+            _dayAims.value = _dayAims.value + (today() to day)
+            W.saveDayAims(getApplication(), _dayAims.value)
+        }
+        if (!premium) return
         val level = if (s.stepsOn && r?.usual != null) W.regularFactor(s, p.activity.factor, r.usual) else null
         val extras = if (a.extra > 0) _extras.value + (today() to a.extra) else _extras.value - today()
         if (level == W.stepsLevel(getApplication()) && extras == _extras.value) return
@@ -387,6 +429,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     fun targetsOn(day: Long): Targets? {
         val a = aims.value ?: return null
         if (day == today()) return a.today
+        // The aim it ended with. A day from before Plate kept them is judged as it was until now.
+        _dayAims.value[day]?.let { return a.regular.copy(kcal = it.kcal, proteinG = it.proteinG, carbsG = it.carbsG, fatG = it.fatG) }
         val extra = _extras.value[day]?.takeIf { com.mrboora.plate.data.Premium.on.value } ?: return a.regular
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return a.regular
         val factor = com.mrboora.plate.data.WeekBurn.regularFactor(_weekBurn.value, p.activity.factor, _steps.value?.usual)
@@ -394,20 +438,24 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The last 120 days, one summary per logged day, newest first. */
-    val history: StateFlow<List<com.mrboora.plate.data.DaySummary>> = combine(
-        dao.entriesBetween(today() - 120, today()),
-        dao.waterBetween(today() - 120, today()),
-        weights,
-        aims,
-        _extras,
-    ) { e, w, kg, a, _ -> com.mrboora.plate.data.History.summarise(e, w, kg, a?.regular?.kcal ?: 0) { d -> targetsOn(d)?.kcal ?: 0 } }
+    val history: StateFlow<List<com.mrboora.plate.data.DaySummary>> = _today.flatMapLatest { t ->
+        combine(
+            dao.entriesBetween(t - 120, t),
+            dao.waterBetween(t - 120, t),
+            weights,
+            aims,
+            _extras,
+        ) { e, w, kg, a, _ -> com.mrboora.plate.data.History.summarise(e, w, kg, a?.regular?.kcal ?: 0) { d -> targetsOn(d)?.kcal ?: 0 } }
+    }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** "Your log vs your scale" for the last weeks (premium; shown in test builds). */
     val bodyCheck: StateFlow<com.mrboora.plate.data.BodyCheck.Result?> = combine(profileState, history, weights, workoutsByDay) { s, h, w, wk ->
         val p = (s as? ProfileState.Ready)?.profile ?: return@combine null
-        com.mrboora.plate.data.BodyCheck.check(p, h, w, wk, today())
+        com.mrboora.plate.data.BodyCheck.check(p, h, w, wk, today(), aimOf = { d ->
+            _dayAims.value[d]?.let { it.level to it.extra.toFloat() } ?: (regularLevel(p) to (_extras.value[d]?.toFloat() ?: 0f))
+        })
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Days the person chose to skip in the missed-days sheet. */
@@ -584,8 +632,9 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
      * (name and brand), with numbers taken from the row itself so the sheet matches what was logged.
      */
     suspend fun foodFor(e: FoodEntry): FoodItem {
-        val base = dao.allSaved().firstOrNull { it.name == e.name && it.brand == e.brand }?.let { current(it) }
+        val saved = dao.allSaved().firstOrNull { it.name == e.name && it.brand == e.brand }?.let { current(it) }
             ?: FoodCatalog.foods.firstOrNull { it.name == e.name }
+        val base = saved?.let { com.mrboora.plate.data.CountedDish.asLogged(it, e) }
         val per = if (e.grams > 0f) (if (e.unit == "item") 1f / e.grams else 100f / e.grams) else 0f
         val item = e.unit == "item"
         return (base ?: FoodItem(e.name, e.brand, 0f, 0f, 0f, 0f, e.portion.takeIf { it > 0f } ?: e.grams)).copy(
@@ -756,7 +805,10 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
                 .filter { com.mrboora.plate.data.HomeDish.vegetables(it.name).toSet() == veg.toSet() }
         } else emptyList()
         val rest = saved + chains.filter { keys.add(it.key) } + everyday + canada.filter { keys.add(it.key) }
-        return dish.filter { keys.add(it.key) } + com.mrboora.plate.data.MyFoods.namedFirst(q, rest)
+        val found = dish.filter { keys.add(it.key) } + com.mrboora.plate.data.MyFoods.namedFirst(q, rest)
+        if (!com.mrboora.plate.data.Premium.on.value) return found
+        // Home dishes, promised on the premium page but never searched before (Dec 28).
+        return found + withContext(Dispatchers.Default) { com.mrboora.plate.data.DishPack.search(q, homeDishes(com.mrboora.plate.data.DishPack::searched), found + packs.value.foods.map { it.food }) }.filter { keys.add(it.key) }
     }
 
     /** "How much did you have?" for a homemade dish: the last amount and what fits the rest of [meal]'s day. */
@@ -778,7 +830,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             lastGrams = last?.let { if (it.unit == "item") it.grams * food.servingG else it.grams }?.let { (it / 5f).roundToInt() * 5f },
             lastWhen = last?.let { H.whenLabel(it.day, it.meal, t) }.orEmpty(),
             fitsGrams = fits,
-            lastCount = last?.takeIf { counted }?.let { if (it.unit == "item") it.grams else it.grams / food.servingG },
+            lastCount = last?.takeIf { counted }?.let { if (it.unit == "item") it.grams else com.mrboora.plate.data.CountedDish.countOf(it.grams, food.servingG) },
             kcalLeft = left, kcalEach = food.kcal100,
         )
     }
@@ -791,6 +843,10 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private fun dishPortions(): List<FoodItem> = dishPortionsCache ?: dishPack.all()
         .map { d -> d.portion(potMicros = d.potMicros { canadian.byName(it) }) }
         .also { dishPortionsCache = it }
+
+    /** Home dishes that are [right] for a place in the app; the rest stay for what's already in the diary. */
+    private fun homeDishes(right: (com.mrboora.plate.data.DishPack.Dish) -> Boolean): List<FoodItem> =
+        dishPack.all().filter(right).map { it.name to it.region }.toSet().let { ok -> dishPortions().filter { (it.name to it.brand) in ok } }
 
     /** The home recipe a dish portion came from, for "What you need" on its sheet (2.16.8 test). */
     suspend fun recipeOf(food: FoodItem): com.mrboora.plate.data.DishPack.Dish? = withContext(Dispatchers.Default) {
@@ -829,7 +885,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val avoid = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
         I.rank(
             meal, history, com.mrboora.plate.data.Leftovers.asIdeaPots(pots),
-            dishPortions(), food, budget, proteinLow, now, hidden = { hiddenByAvoid(it, avoid) },
+            homeDishes(com.mrboora.plate.data.DishPack::complete), food, budget, proteinLow, now, hidden = { hiddenByAvoid(it, avoid) },
         )
     }
 
@@ -1060,7 +1116,19 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             com.mrboora.plate.data.Selfies.setLocked(getApplication(), false)
             com.mrboora.plate.data.Selfies.setReminder(getApplication(), false)
             com.mrboora.plate.data.StartWeight.clear(getApplication())
+            // Also what's about the person but kept outside the diary (audit, Dec 28).
+            listOf("plate_week_burn", "plate_burn", "plate_counted", "plate_nutrients", "plate_annapurna").forEach {
+                getApplication<Application>().getSharedPreferences(it, android.content.Context.MODE_PRIVATE).edit().clear().commit()
+            }
         }
+        _weekBurn.value = com.mrboora.plate.data.WeekBurn.load(getApplication())
+        _extras.value = emptyMap()
+        _dayAims.value = emptyMap()
+        _steps.value = null
+        _burnFactor.value = 1f
+        com.mrboora.plate.data.CountedDish.load(getApplication())
+        _nutrientSettings.value = NutrientSettings(com.mrboora.plate.data.Multivitamin.load(getApplication(), multivitamin), emptySet())
+        refreshWidgets()
         refreshSelfies()
     }
 

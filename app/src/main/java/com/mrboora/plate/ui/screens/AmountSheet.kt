@@ -104,7 +104,9 @@ internal fun AmountSheet(
     val context = LocalContext.current
     /** An old dish that was just given its ingredients here (board RebuildMix), or the food as it was opened. */
     var rebuilt by remember(opened) { mutableStateOf<FoodItem?>(null) }
-    val food = rebuilt ?: opened
+    val remembered = CountedDish.state.value
+    // A pizza cut another way than it was saved: the slice follows. One already logged keeps its numbers.
+    val food = remember(rebuilt, opened, remembered) { (rebuilt ?: opened).let { if (editing == null) CountedDish.sized(it) else it } }
 
     // ---- Which kind
     val kindsOf = LocalMilkKinds.current
@@ -128,11 +130,11 @@ internal fun AmountSheet(
     val home = homemade != null && HomemadeAmount.isHomemade(food)
     // A dish you made is asked about in grams and logged in servings.
     // A pizza is counted in slices, a sandwich or a shake by the piece (board CountSlices): as it's logged.
-    val counted = remember(food, home) { if (home) CountedDish.of(food) else null }
-    val remembered = CountedDish.state.value
-    val known = remember(food, counted, remembered) { if (counted?.pizza == true) CountedDish.whole(food) else null }
+    // Also when it's changed after logging, where there's no [homemade] (2.16.16 test).
+    val counted = remember(food) { CountedDish.of(food) }
+    val known = remember(food, counted, remembered) { if (counted?.pizza != true) null else if (editing != null) CountedDish.wholeLogged(food) else CountedDish.whole(food) }
     // An older pizza: worked out from its name and one slice, until they say.
-    val whole = known ?: remember(food, counted) { if (counted?.pizza == true) CountedDish.guess(food) else null }
+    val whole = known ?: remember(food, counted) { if (counted?.pizza == true && editing == null) CountedDish.guess(food) else null }
     val ordered = counted != null && CountedDish.ordered(food.name, food.brand)
     val per = if (home && counted == null) food.servingG else 1f
     val help by produceState(HomemadeHelp(), food) { if (home) value = homemade!!(food) }
@@ -230,7 +232,7 @@ internal fun AmountSheet(
         if (counted != null) CountPicker(
             counted, choices, pick.key, g ?: 0f, whole, most,
             onPick = { key, n -> touched = true; if (key != null) choose(TilePick(key)) else light(n) },
-            onWhole = { askWhole = true },
+            onWhole = if (editing == null) ({ askWhole = true }) else null,
             modifier = Modifier.padding(top = 10.dp),
         )
         else AmountTilePicker(
@@ -303,7 +305,7 @@ internal fun AmountSheet(
 private fun sourceLine(food: FoodItem, packNames: String?): String = when {
     packNames != null -> packNames
     CountedDish.ordered(food.name, food.brand) -> "Ordered \u00b7 estimate"
-    HomemadeAmount.isHomemade(food) && food.source == FoodItem.Source.CUSTOM -> if (food.recipe != null) "Homemade \u00b7 your recipe" else "Homemade \u00b7 saved by you"
+    HomemadeAmount.isHomemade(food) && food.source == FoodItem.Source.CUSTOM -> if (!food.recipe?.parts.isNullOrEmpty()) "Homemade \u00b7 your recipe" else "Homemade \u00b7 saved by you"
     isBeerSheet(food) -> com.mrboora.plate.data.BeerList.abvOf(food)?.let { "${com.mrboora.plate.data.BeerList.abvText(it)} beer" }.orEmpty()
     food.brand.isNotBlank() && !Sources.platesOwn(food) -> food.brand
     else -> Sources.measuredBy(food).orEmpty()

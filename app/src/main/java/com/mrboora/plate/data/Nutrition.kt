@@ -22,8 +22,7 @@ object Nutrition {
         val bmr = bmr(p.sex, p.weightKg, p.heightCm, p.age)
         val tdee = bmr * activityFactor * burnFactor + extraKcal
         val raw = wanted(p, burnFactor, activityFactor) + extraKcal
-        val floor = if (p.sex == Sex.MALE) 1500f else 1200f
-        val kcal = (max(raw, floor) / 10f).roundToInt() * 10
+        val kcal = (max(raw, lowest(p).toFloat()) / 10f).roundToInt() * 10
 
         // Protein g per kg by the profile's activity (not the week's level, so it doesn't jump day to day),
         // plus 0.2 when losing weight; capped at 2.2 g/kg of goal weight. Fat 28% of energy, carbs the rest.
@@ -31,6 +30,15 @@ object Nutrition {
         val fatG = (kcal * 0.28f / 9f).roundToInt()
         val carbsG = max(0, ((kcal - proteinG * 4 - fatG * 9) / 4f).roundToInt())
         return Targets(kcal, proteinG, carbsG, fatG, bmr.roundToInt(), tdee.roundToInt())
+    }
+
+    /** The lowest aim Plate gives. */
+    fun lowest(p: Profile): Int = if (p.sex == Sex.MALE) 1500 else 1200
+
+    /** True when the goal's pace asks for less than [lowest], so the aim isn't the pace that was chosen. */
+    fun atLowest(p: Profile, t: Targets): Boolean {
+        val delta = p.paceKgPerWeek * KCAL_PER_KG / 7f
+        return t.tdee + when (p.goal) { Goal.LOSE -> -delta; Goal.MAINTAIN -> 0f; Goal.GAIN -> delta } < lowest(p)
     }
 
     /** The aim for the goal's pace, before the lowest aim Plate gives. */

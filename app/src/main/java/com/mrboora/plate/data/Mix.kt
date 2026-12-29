@@ -242,6 +242,13 @@ object Mix {
         )
     }
 
+    /** Tea and coffee are poured, so they read in ml (1 ml weighs 1 g); everything else in g. */
+    fun unitFor(label: String): String = if (label == "Tea" || label == "Coffee") "ml" else "g"
+
+    /** "8.5 g", "120 ml", "1,250 g": small amounts keep their half gram, the same as in the builder's boxes. */
+    fun shownAmount(label: String, grams: Float): String =
+        (if (grams < 10f) "%.1f".format(java.util.Locale.ROOT, grams).removeSuffix(".0") else "%,d".format(grams.roundToInt())) + " " + unitFor(label)
+
     /** Quick amounts for a fruit: its own natural unit (1 medium banana = 118 g) or cups. */
     fun quickAmounts(food: FoodItem): List<Pair<String, Float>> {
         val label = food.servingLabel
@@ -255,7 +262,7 @@ object Mix {
         return if (!byMl && label.isNotBlank() && food.servingG > 0f) {
             val unit = label.substringBefore('(').trim().removePrefix("1 ").ifBlank { "piece" }
             // "5 cubes" already has a number: say "2 × 5 cubes", not "2 5 cubes".
-            (1..3).map { n -> (if (unit.first().isDigit()) "$n × $unit" else "$n $unit") to food.servingG * n }
+            (1..3).map { n -> (if (unit.first().isDigit()) "$n × $unit" else "$n ${MealIdeas.plural(unit, n.toFloat())}") to food.servingG * n }
         } else {
             val cup = Portions.kitchen(food).firstOrNull { it.name == "1 cup" }?.grams ?: 150f
             listOf("30 g" to 30f, "½ cup" to cup / 2f, "1 cup" to cup)
