@@ -546,6 +546,8 @@ private fun <T> UnitRow(label: String, options: List<T>, chosen: T, name: (T) ->
             options.forEachIndexed { i, o ->
                 SegmentedButton(
                     chosen == o, { onPick(o) }, androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, options.size),
+                    border = com.mrboora.plate.ui.components.chosenRing(chosen == o)
+                        ?: androidx.compose.material3.SegmentedButtonDefaults.borderStroke(MaterialTheme.colorScheme.outline),
                     icon = {},
                 ) { Text(name(o), maxLines = 1) }
             }
@@ -621,7 +623,7 @@ private fun PenStroke(modifier: Modifier) {
 }
 
 /** The download page for Plate. */
-const val SITE_URL = "https://mrboora04.github.io/ICE3/"
+const val SITE_URL = "https://mrboora04.github.io/Plate/"
 
 /** Opens Android's share sheet with a short message and the download page. */
 private fun shareApp(context: android.content.Context) {

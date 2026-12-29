@@ -48,3 +48,13 @@ internal fun Modifier.raised(chosen: Boolean, shape: Shape, touch: InteractionSo
             if (dark && sunk < 1f) drawLine(c.ink.copy(alpha = 0.14f * (1 - sunk)), Offset(size.height.coerceAtMost(28.dp.toPx()) / 2, 0.5.dp.toPx()), Offset(size.width - size.height.coerceAtMost(28.dp.toPx()) / 2, 0.5.dp.toPx()), 1.dp.toPx())
         }
 }
+
+/**
+ * The same ring round the chosen one of Material's chips and buttons, in dark: there its fill is
+ * hardly lighter than the rest (Profile audit, Dec 28). Null when it isn't needed.
+ */
+@Composable
+internal fun chosenRing(chosen: Boolean): androidx.compose.foundation.BorderStroke? {
+    val c = Plate.colors
+    return if (chosen && c.ground.luminance() < 0.5f) androidx.compose.foundation.BorderStroke(2.dp, c.ink) else null
+}

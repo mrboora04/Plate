@@ -183,6 +183,8 @@ class ProfileV2Test {
     @Test fun ringWhenStaying() { show(listOf(today - 9, today), goal = Goal.MAINTAIN); rule.onNodeWithText("9.5 kg above it now").assertExists(); save("profile_v2_maintain") }
     @Test fun goalReached() { show(listOf(today - 9, today), dark = false, now = 99.5f); rule.onNodeWithText("100%").assertExists(); save("profile_v2_reached") }
     @Test fun unitsPopup() { show(listOf(today)); openRow("Units"); rule.onNodeWithText("Body weight").assertExists(); save("profile_v2_units") }
+    /** The old address answered 404 once the repository was renamed (Profile audit, Dec 28). */
+    @Test fun sharedLinkIsTheLiveSite() = assertEquals("https://mrboora04.github.io/Plate/", com.mrboora.plate.ui.screens.SITE_URL)
     @Test fun numbersPopup() { show(listOf(today)); openRow("BMI"); rule.onNodeWithText("Started at").assertExists(); save("profile_v2_numbers") }
     @Test fun moreAsksBeforeErasing() {
         show(listOf(today)); openRow("Share, tidy up or erase"); save("profile_v2_more")

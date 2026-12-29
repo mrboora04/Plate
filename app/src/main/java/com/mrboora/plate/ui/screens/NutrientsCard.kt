@@ -413,14 +413,15 @@ fun FoodsIDontEatChoices(avoid: Set<String>, onAvoid: (Set<String>) -> Unit) {
             FilterChip(on, {
                 if (ch.tags.isEmpty()) otherOpen = !otherOpen
                 else onAvoid(if (on) avoid - ch.tags.toSet() else avoid + ch.tags)
-            }, { Text(ch.label) }, Modifier.heightIn(min = 48.dp))
+            }, { Text(ch.label) }, Modifier.heightIn(min = 48.dp), border = com.mrboora.plate.ui.components.chosenRing(on) ?: androidx.compose.material3.FilterChipDefaults.filterChipBorder(true, on))
         }
     }
     if (otherOpen || FoodsIDontEat.OTHER.any { it in avoid }) {
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FoodsIDontEat.OTHER.forEach { tag ->
                 val on = tag in avoid
-                FilterChip(on, { onAvoid(if (on) avoid - tag else avoid + tag) }, { Text(otherLabel(tag)) }, Modifier.heightIn(min = 48.dp))
+                FilterChip(on, { onAvoid(if (on) avoid - tag else avoid + tag) }, { Text(otherLabel(tag)) }, Modifier.heightIn(min = 48.dp),
+                    border = com.mrboora.plate.ui.components.chosenRing(on) ?: androidx.compose.material3.FilterChipDefaults.filterChipBorder(true, on))
             }
         }
     }
