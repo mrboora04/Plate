@@ -109,7 +109,14 @@ object WeekBurn {
     }
 
     /** What the chip on Today and the two pop-ups say. */
-    data class DayState(val setup: Setup, val read: HealthSteps.Read?, val aims: Aims, val profile: Profile, val today: Long) {
+    data class DayState(val setup: Setup, val read: HealthSteps.Read?, val aims: Aims, val profile: Profile, val today: Long,
+        /** The regular aim their steps would give, shown before anything changes (board StepsGoal); null when nothing is asked. */
+        val offer: Offer? = null,
+        /** The regular aim before it moved by itself, for a few days after. */
+        val was: Int? = null,
+        /** It moved and they haven't looked yet: a small dot on the chip. */
+        val dot: Boolean = false,
+    ) {
         val on: Boolean get() = setup.irregular == today
         /** Steps are on and the phone still allows them. */
         val allowed: Boolean get() = setup.stepsOn && read?.allowed != false
@@ -161,13 +168,49 @@ object WeekBurn {
         }
 
         val stepsLine: String get() = when {
-            !allowed -> "Off \u00b7 your aim uses the activity in your profile"
+            offer != null -> "About ${about(offer.usual)} a day, from the last $STEP_DAYS days"
+            !allowed -> "Off"
             usual != null -> "On \u00b7 about ${about(usual!!)} a day, from the last $STEP_DAYS days"
             else -> "On \u00b7 needs $MIN_STEP_DAYS days of steps, so your profile\u2019s activity counts for now"
         }
-        val usualLine: String? get() = usual?.let { "about ${about(it)} steps" }
+        /** Under the regular day's number: what it was, and why it is what it is. */
+        val why: String get() {
+            val now = aims.regular.kcal
+            offer?.let { return "Now ${num(now)}. ${if (it.kcal > now) "Higher" else "Lower"} because you usually walk about ${about(it.usual)} steps." }
+            val reason = usual?.let { "You usually walk about ${about(it)} steps." } ?: "From \u201c${profile.activity.label}\u201d in your profile."
+            return (was?.let { "Was ${num(it)}. " } ?: "") + reason
+        }
         /** The level behind the regular aim, for "Daily target"; null when it's the profile's own. */
         val levelName: String? get() = "Your usual steps".takeIf { setup.stepsOn && read?.usual != null }
+    }
+
+    /** [kcal]: the regular aim with steps on; [usual]: the steps behind it. */
+    data class Offer(val kcal: Int, val usual: Int)
+
+    /** What steps would make of the aim; null when it stays the same, or there are too few days of steps. */
+    fun offer(p: Profile, burn: Float, now: Aims, read: HealthSteps.Read): Offer? {
+        val usual = read.usual ?: return null
+        val kcal = Nutrition.targets(p, burn, factorFor(usual)).kcal
+        return if (kcal == now.regular.kcal) null else Offer(kcal, usual)
+    }
+
+    /**
+     * The activity level the person last saw their aim made of, so a change that comes by itself can be
+     * told (board StepsGoal). [from]: the level before the last such change, on [day].
+     */
+    data class Seen(val level: Float, val steps: Boolean, val from: Float? = null, val day: Long = 0, val looked: Boolean = true) {
+        fun fresh(today: Long): Boolean = from != null && today - day in 0 until TOLD_DAYS
+    }
+    /** This much, and only from the level: weight, age and goal are the person's own changes. */
+    const val TOLD_KCAL = 100
+    const val TOLD_DAYS = 3
+
+    /** [level] is what counts now, [steps] whether steps gave it, [kcal] the regular aim a level gives. */
+    fun follow(seen: Seen?, level: Float, steps: Boolean, today: Long, kcal: (Float) -> Int): Seen = when {
+        // Another activity picked in Edit profile isn't "by itself".
+        seen == null || !steps && !seen.steps -> Seen(level, steps)
+        kotlin.math.abs(kcal(level) - kcal(seen.level)) >= TOLD_KCAL -> Seen(level, steps, seen.level, today, looked = false)
+        else -> seen
     }
 
     fun num(v: Int): String = "%,d".format(v)
@@ -216,6 +259,11 @@ object WeekBurn {
     fun stepsLevel(c: Context): Float? = prefs(c).let { if (it.contains("stepsLevel")) it.getFloat("stepsLevel", 1.2f) else null }
     fun saveStepsLevel(c: Context, factor: Float?) =
         prefs(c).edit().apply { if (factor == null) remove("stepsLevel") else putFloat("stepsLevel", factor) }.apply()
+
+    fun seen(c: Context): Seen? = prefs(c).getString("seen", null)?.split(':')?.takeIf { it.size == 5 }?.let { v ->
+        runCatching { Seen(v[0].toFloat(), v[1].toBoolean(), v[2].toFloatOrNull(), v[3].toLong(), v[4].toBoolean()) }.getOrNull()
+    }
+    fun saveSeen(c: Context, s: Seen?) = prefs(c).edit().putString("seen", s?.run { "$level:$steps:${from ?: ""}:$day:$looked" }).apply()
 
     /** The phone stops showing its question after two refusals; from then on Health Connect itself is opened. */
     fun refused(c: Context): Int = prefs(c).getInt("refused", 0)

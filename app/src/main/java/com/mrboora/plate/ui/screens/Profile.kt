@@ -262,7 +262,7 @@ fun ProfileScreen(
             YourFoodsChoices(packs, country, extraCountry, onExtraCountry, onAddPlace, onRemovePlace, phoneCountry, onCountry)
         }
         Popup.AVOID -> if (avoid != null) ProfileSheet("Foods I don't eat", close) { FoodsIDontEatChoices(avoid, onAvoid) }
-        Popup.REGULAR -> if (regular != null) ProfileSheet("Your regular day", close) { RegularDayBody(regular) }
+        Popup.REGULAR -> if (regular != null) ProfileSheet("Your regular day", { regular.onKeep(); close() }) { RegularDayBody(regular, close) }
         Popup.EXPLAIN -> ProfileSheet("How food is explained", close) {
             ExplainChoices(com.mrboora.plate.data.Explain.level.value) { com.mrboora.plate.data.Explain.set(context, it) }
         }

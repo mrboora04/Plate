@@ -359,10 +359,53 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     fun saveWeekBurn(s: com.mrboora.plate.data.WeekBurn.Setup) {
         com.mrboora.plate.data.WeekBurn.save(getApplication(), s)
         _weekBurn.value = s
+        if (!s.stepsOn) see(null)
         waitingForSteps = false
         refreshSteps()
         refreshWidgets()
     }
+
+    /** Steps read but not used yet: the person sees the new aim first and says yes or no (board StepsGoal). */
+    private val _offer = MutableStateFlow<com.mrboora.plate.data.HealthSteps.Read?>(null)
+    val stepsOffer: StateFlow<com.mrboora.plate.data.HealthSteps.Read?> = _offer
+    /** The level behind the aim they last saw. */
+    private val _seen = MutableStateFlow(com.mrboora.plate.data.WeekBurn.seen(app))
+    val seenLevel: StateFlow<com.mrboora.plate.data.WeekBurn.Seen?> = _seen
+    private fun see(s: com.mrboora.plate.data.WeekBurn.Seen?) {
+        if (_seen.value == s) return
+        _seen.value = s
+        com.mrboora.plate.data.WeekBurn.saveSeen(getApplication(), s)
+    }
+
+    /** The phone allows steps: ask first when they'd change the aim, else just turn them on. */
+    fun offerSteps() {
+        waitingForSteps = false
+        viewModelScope.launch {
+            val p = (profileState.value as? ProfileState.Ready)?.profile ?: return@launch
+            val now = p.copy(weightKg = currentWeight.value ?: p.weightKg)
+            val read = com.mrboora.plate.data.HealthSteps.read(getApplication(), LocalDate.now())
+            if (_weekBurn.value.stepsOn) return@launch
+            if (read != null && com.mrboora.plate.data.WeekBurn.offer(now, _burnFactor.value, aimsOf(now), read) != null) _offer.value = read
+            else {
+                // Not shown a new aim: if steps move it later, that is told.
+                see(com.mrboora.plate.data.WeekBurn.Seen(p.activity.factor, steps = false))
+                saveWeekBurn(_weekBurn.value.copy(stepsOn = true))
+            }
+        }
+    }
+
+    fun useSteps() {
+        _steps.value = _offer.value ?: return
+        _offer.value = null
+        see(null)
+        saveWeekBurn(_weekBurn.value.copy(stepsOn = true))
+    }
+
+    /** "Keep", or the pop-up was closed without an answer. */
+    fun keepWithoutSteps() { _offer.value = null; waitingForSteps = false }
+
+    /** The pop-up that says why the aim moved was opened. */
+    fun lookedAtAim() { _seen.value?.takeIf { !it.looked }?.let { see(it.copy(looked = true)) } }
 
     fun waitForSteps() { waitingForSteps = true }
 
@@ -375,12 +418,12 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         if (!_weekBurn.value.stepsOn && !waitingForSteps) { _steps.value = null; return }
         viewModelScope.launch {
             if (!_weekBurn.value.stepsOn) {
-                if (H.granted(getApplication())) saveWeekBurn(_weekBurn.value.copy(stepsOn = true))
+                if (H.granted(getApplication())) offerSteps()
                 return@launch
             }
             val now = LocalDate.now()
             // Health Connect didn't answer: keep what was read earlier today.
-            val read = H.read(getApplication(), now) ?: _steps.value?.takeIf { it.day == now.toEpochDay() } ?: com.mrboora.plate.data.HealthSteps.Read(now.toEpochDay())
+            val read = H.read(getApplication(), now) ?: _steps.value?.takeIf { it.day == now.toEpochDay() } ?: com.mrboora.plate.data.HealthSteps.Read(now.toEpochDay(), answered = false)
             if (_weekBurn.value.stepsOn) _steps.value = read
             onRead(read.today)
         }
@@ -419,7 +462,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     val aims: StateFlow<com.mrboora.plate.data.WeekBurn.Aims?> = _today.flatMapLatest {
         combine(profileState, currentWeight, _burnFactor, _weekBurn, _steps) { s, w, f, wb, st ->
             val p = (s as? ProfileState.Ready)?.profile ?: return@combine null
-            aimsOf(if (w != null) p.copy(weightKg = w) else p, f, wb, st).also { rememberAims(it, p, wb, st) }
+            val now = if (w != null) p.copy(weightKg = w) else p
+            aimsOf(now, f, wb, st).also { rememberAims(it, now, wb, st) }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -437,6 +481,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             W.saveDayAims(getApplication(), _dayAims.value)
         }
         if (!premium) return
+        if (s.stepsOn && r?.answered == true) see(W.follow(_seen.value, day.level, r.usual != null, today()) { Nutrition.targets(p, _burnFactor.value, it).kcal })
         val level = if (s.stepsOn && r?.usual != null) W.regularFactor(s, p.activity.factor, r.usual) else null
         val extras = if (a.extra > 0) _extras.value + (today() to a.extra) else _extras.value - today()
         if (level == W.stepsLevel(getApplication()) && extras == _extras.value) return
@@ -1178,6 +1223,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         _extras.value = emptyMap()
         _dayAims.value = emptyMap()
         _steps.value = null
+        _offer.value = null
+        _seen.value = null
         _burnFactor.value = 1f
         com.mrboora.plate.data.CountedDish.load(getApplication())
         _nutrientSettings.value = NutrientSettings(com.mrboora.plate.data.Multivitamin.load(getApplication(), multivitamin), emptySet())

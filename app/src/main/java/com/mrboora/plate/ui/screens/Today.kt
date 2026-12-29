@@ -163,7 +163,7 @@ fun TodayScreen(
     pictures: Boolean = false,
     /** "Keep it" on a food just removed: the same row again. */
     onPutBack: (FoodEntry) -> Unit = {},
-    /** Premium: today is regular or irregular, on a small chip under the goal (board IrregularDay); null leaves it out. */
+    /** Premium: today is regular or irregular, on a small chip under the date (boards IrregularDay, StepsGoal); null leaves it out. */
     regular: RegularDay? = null,
     /** [entries] with the vitamins Plate could fill in, for "Good in it" (under 18). */
     nutrientEntries: List<FoodEntry> = entries,
@@ -222,7 +222,19 @@ fun TodayScreen(
                     com.mrboora.plate.ui.components.OneLineText(greeting() + ",", Modifier.weight(1f), style = hello, color = c.muted)
                     DaySwitch(day, isToday, onShiftDay, onToday)
                 }
-                FittedName(profile.name.uppercase(), Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                // The day chip under the date (board StepsGoal); a long name makes room, and large text gives it its own row.
+                val chip = regular.takeIf { isToday && !com.mrboora.plate.data.Nutrition.noTarget(profile) }
+                var asking by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                val name = profile.name.uppercase()
+                if (chip == null) FittedName(name, Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                else if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f) {
+                    FittedName(name, Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                    DayChip(chip.state, Modifier.padding(horizontal = 18.dp)) { asking = true }
+                } else Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FittedName(name, Modifier.weight(1f))
+                    DayChip(chip.state, Modifier.padding(start = 8.dp)) { asking = true }
+                }
+                if (asking && chip != null) IrregularDaySheet(chip) { asking = false }
             }
             }
         }
@@ -232,13 +244,7 @@ fun TodayScreen(
                 TeenHero(entries, remember(nutrientEntries, goals) { com.mrboora.plate.data.Explain.goodIn(nutrientEntries, goals) }, isToday, Modifier.padding(horizontal = 16.dp))
                 return@item
             }
-            var asking by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-            val chip = regular.takeIf { isToday }
-            Hero(
-                eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT },
-                chip = chip?.let { r -> { DayChip(r.state) { asking = true } } },
-            )
-            if (asking && chip != null) IrregularDaySheet(chip) { asking = false }
+            Hero(eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT })
         }
         item { WaterCard(waterMl, profile.waterGoalMl, onWater, waterContainers, onSaveContainers, Modifier.padding(horizontal = 16.dp)) }
         item(key = "selfie") { selfie() }
@@ -338,7 +344,7 @@ private fun greeting(): String = when (LocalTime.now().hour) {
 }
 
 @Composable
-private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: Modifier, estimated: Boolean = false, chip: (@Composable () -> Unit)? = null) {
+private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: Modifier, estimated: Boolean = false) {
     val c = Plate.colors
     val left = t.kcal - eaten.roundToInt()
     val over = left < 0
@@ -362,10 +368,7 @@ private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: M
                     Spacer(Modifier.width(18.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Stat("Eaten", (if (estimated) "≈ " else "") + "%,d".format(eaten.roundToInt()))
-                        Column {
-                            Stat("Goal", "%,d".format(t.kcal))
-                            chip?.invoke()
-                        }
+                        Stat("Goal", "%,d".format(t.kcal))
                     }
                 }
                 Spacer(Modifier.height(18.dp))

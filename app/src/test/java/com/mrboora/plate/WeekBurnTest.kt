@@ -66,6 +66,27 @@ class WeekBurnTest {
         assertEquals(Nutrition.targets(me), WeekBurn.aims(me, 1f, Setup(), null, today, held = 1.6f).regular)
     }
 
+    /** Board StepsGoal: 100 kcal or more by itself is told; the person's own changes aren't. */
+    @Test fun aGoalThatMovesByItselfIsTold() {
+        val W = WeekBurn
+        val kcal = { level: Float -> Nutrition.targets(me, 1f, level).kcal }
+        val first = W.follow(null, 1.4f, true, today, kcal)
+        assertFalse(first.fresh(today))
+        // Small slides add up from the last level they saw.
+        assertEquals(first, W.follow(first, 1.42f, true, today + 1, kcal))
+        val moved = W.follow(first, 1.5f, true, today + 2, kcal)
+        assertEquals(1.4f, moved.from!!, 0f); assertFalse(moved.looked)
+        assertTrue(moved.fresh(today + 2)); assertTrue(moved.fresh(today + 4)); assertFalse(moved.fresh(today + 5))
+        assertEquals(moved, W.follow(moved, 1.5f, true, today + 3, kcal))
+        // Another activity in Edit profile, with steps not counting: not by itself.
+        assertFalse(W.follow(W.Seen(1.375f, false), 1.725f, false, today, kcal).fresh(today))
+        // Enough days of steps at last, or the phone stopped sharing them: told.
+        assertTrue(W.follow(W.Seen(1.375f, false), 1.6f, true, today, kcal).fresh(today))
+        assertTrue(W.follow(W.Seen(1.6f, true), 1.375f, false, today, kcal).fresh(today))
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        listOf(first, moved, null).forEach { W.saveSeen(c, it); assertEquals(it, W.seen(c)) }
+    }
+
     @Test fun aDaysAimIsKept() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         val days = mapOf(today to WeekBurn.DayAim(2_250, 150, 250, 70, 1.6f, 120), today - 1 to WeekBurn.DayAim(1_850, 140, 180, 58, 1.4f, 0))

@@ -483,7 +483,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val H = com.mrboora.plate.data.HealthSteps
         val setup by vm.weekBurn.collectAsStateWithLifecycle()
         val read by vm.steps.collectAsStateWithLifecycle()
-        fun turnOn() { W.saveRefused(context, 0); vm.saveWeekBurn(vm.weekBurn.value.copy(stepsOn = true)) }
+        val offered by vm.stepsOffer.collectAsStateWithLifecycle()
+        val seen by vm.seenLevel.collectAsStateWithLifecycle()
+        fun turnOn() { W.saveRefused(context, 0); if (vm.weekBurn.value.stepsOn) vm.refreshSteps() else vm.offerSteps() }
         fun openHealth() {
             vm.waitForSteps()
             runCatching { context.startActivity(androidx.health.connect.client.HealthConnectClient.getHealthConnectManageDataIntent(context)) }
@@ -513,17 +515,22 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 }
             }
         }
-        val state = com.mrboora.plate.data.WeekBurn.DayState(setup, read, aims, profile.copy(weightKg = currentKg), PlateViewModel.today())
+        val me = profile.copy(weightKg = currentKg)
+        val today = PlateViewModel.today()
+        val moved = seen?.takeIf { setup.stepsOn && it.fresh(today) }
+        val was = moved?.from?.let { com.mrboora.plate.data.Nutrition.targets(me, burnFactor, it).kcal }?.takeIf { it != aims.regular.kcal }
+        val state = W.DayState(setup, read, aims, me, today, offered?.let { W.offer(me, burnFactor, aims, it) }, was, dot = was != null && moved?.looked == false)
         com.mrboora.plate.ui.screens.RegularDay(
             state,
             onIrregular = { on ->
                 vm.saveWeekBurn(setup.copy(irregular = if (on) PlateViewModel.today() else null))
             },
-            onSteps = { on -> if (on) allow(pressed = true) else vm.saveWeekBurn(setup.copy(stepsOn = false)) },
+            onSteps = { on -> if (on) allow(pressed = true) else if (offered != null) vm.keepWithoutSteps() else vm.saveWeekBurn(setup.copy(stepsOn = false)) },
             onAllow = { allow(pressed = true) },
             // Look again; still nothing: Health Connect shows which app should be counting.
             onCheck = { vm.refreshSteps { if (it == 0L) openHealth() } },
-            onLook = { vm.refreshSteps() },
+            onLook = { vm.refreshSteps(); vm.lookedAtAim() },
+            onUse = vm::useSteps, onKeep = vm::keepWithoutSteps,
         )
     }
 
