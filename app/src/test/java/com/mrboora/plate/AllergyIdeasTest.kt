@@ -80,8 +80,9 @@ class AllergyIdeasTest {
         assertTrue(filter("allergy_milk").hides(sabji))
         assertFalse(filter("allergy_egg").hides(sabji))
         // By its food group too, with no telling word in the name.
-        val meat = groups.entries.first { (n, g) -> g == "13" && !n.contains("beef", true) && !n.contains("veal", true) }.key
-        assertTrue(filter("no_beef").hides(made("Stew", meat)))
+        val vegetarian = FoodsIDontEat.expand(setOf("vegetarian"), all)
+        val meat = groups.entries.first { (n, g) -> FoodsIDontEat.hides(listOf(n), g, vegetarian) && !FoodsIDontEat.hides(listOf(n), null, vegetarian) }.key
+        assertTrue(filter("vegetarian").hides(made("Stew", meat)))
         // A pack food, or another dish you made, inside it.
         assertTrue(filter("allergy_milk").hides(made("Plate", pack("dahi_plain").name)))
         assertFalse(filter("allergy_wheat").hides(made("Plate", pack("bajra_roti").name)))
@@ -127,7 +128,7 @@ class AllergyIdeasTest {
 
     @Test fun homeRecipesLoseVitaminsInCooking() {
         val foods = java.io.File("src/main/assets/cnf_foods.csv").readLines().mapNotNull { CanadianFoods.parseLine(it) }.associateBy { it.name }
-                fun kept(n: String) = CookingLoss.kept(foods.getValue(n), CookingLoss.Way.GRAVY)
+        fun kept(n: String) = CookingLoss.kept(foods.getValue(n), CookingLoss.Way.GRAVY)
         assertEquals(CookingLoss.Kept(0.70f, 0.65f), kept("Lentils, mature seeds, dry"))
         assertEquals(CookingLoss.Kept(0.70f, 0.50f), kept("Chickpeas (garbanzo beans, bengal gram), mature seeds, dry"))
         assertEquals(CookingLoss.Kept(0.85f, 0.85f), kept("Grains, rice, white, long-grain, regular, dry"))
