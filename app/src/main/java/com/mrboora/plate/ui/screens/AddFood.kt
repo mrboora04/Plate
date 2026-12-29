@@ -1356,7 +1356,8 @@ private fun MealCard(food: FoodItem, modifier: Modifier, tall: androidx.compose.
                     top.forEach { m ->
                         Column {
                             Text("${m.name} ${m.grams.roundToInt()} g", style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
-                            Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.line)) {
+                            // No goals (under 18): the grams, with nothing to fill.
+                            if (goals != null) Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.line)) {
                                 Box(Modifier.fillMaxWidth(m.share.coerceIn(0f, 1f)).height(4.dp).background(m.color))
                             }
                         }

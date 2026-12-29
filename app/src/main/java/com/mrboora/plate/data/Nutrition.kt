@@ -17,6 +17,9 @@ object Nutrition {
     const val LEAST_BMI = 18.5f
     const val ADULT = 18
 
+    /** Under [ADULT] no screen shows a calorie target, or anything worked out from one (boards TodayTeen, TeenRest). */
+    fun noTarget(p: Profile): Boolean = p.age < ADULT
+
     /** True when losing isn't for this person now: their weight is at or under [LEAST_BMI]. Adults only; [planned] covers the rest. */
     fun thin(weightKg: Float, heightCm: Float): Boolean = bmi(weightKg, heightCm) <= LEAST_BMI
 

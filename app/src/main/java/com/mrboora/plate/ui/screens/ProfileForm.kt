@@ -49,7 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mrboora.plate.data.Activity
 import com.mrboora.plate.data.Goal
 import com.mrboora.plate.data.Nutrition
@@ -121,10 +123,10 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     else same("$feet $inches", initial?.heightCm) { feetInches(it).let { (f, i) -> "$f $i" } }
         ?: feet.toNumber()?.let { f -> cmFrom(f, inches.toNumber() ?: 0f) }
     val weightN = same(weight, initial?.weightKg) { u.weightValue(it).clean() } ?: weight.toNumber()?.let(u::kgFrom)
-    val young = setup && ageN != null && ageN in 13 until Nutrition.ADULT
-    // Under 18 there is no goal, goal weight or pace; the first time those are asked only when the weight is to change.
+    val young = ageN != null && ageN in 13 until Nutrition.ADULT
+    // Under 18 there is no goal, goal weight, pace or target; the first time those are asked only when the weight is to change.
     val moving = !young && (goal == Goal.LOSE || goal == Goal.GAIN)
-    val goalN = if (setup && !moving || goal == Goal.MAINTAIN && goalWeight.isBlank()) weightN
+    val goalN = if (young || setup && !moving || goal == Goal.MAINTAIN && goalWeight.isBlank()) weightN
     else same(goalWeight, initial?.goalWeightKg) { u.weightValue(it).clean() } ?: goalWeight.toNumber()?.let(u::kgFrom)
     val waterN = same(water, initial?.waterGoalMl) { u.volumeValue(it).clean() } ?: water.toNumber()?.let(u::mlFrom)?.let(com.mrboora.plate.data.WaterContainers::roundGoal)
 
@@ -137,7 +139,7 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         if (weightN == null || weightN !in 30f..350f) put("weight", weightRange)
         if (sex == null) put("sex", "Pick one")
         if (goal == null && !young) put("aim", "Pick one")
-        if (setup && !moving) Unit
+        if (young || setup && !moving) Unit
         else if (goalN == null || goalN !in 30f..350f) put("goal", weightRange)
         else if (weightN != null && goal == Goal.LOSE && goalN >= weightN) put("goal", "Should be below your current weight")
         else if (weightN != null && goal == Goal.GAIN && goalN <= weightN) put("goal", "Should be above your current weight")
@@ -176,10 +178,10 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Field("Weight (${u.weight.label})", weight, { weight = it }, err("weight"), KeyboardType.Decimal, at("weight", Modifier.weight(1f)))
-            if (!setup || moving) Field("Goal weight (${u.weight.label})", goalWeight, { goalWeight = it }, err("goal"), KeyboardType.Decimal, at("goal", Modifier.weight(1f)))
+            if (!setup && !young || moving) Field("Goal weight (${u.weight.label})", goalWeight, { goalWeight = it }, err("goal"), KeyboardType.Decimal, at("goal", Modifier.weight(1f)))
         }
 
-        if (!setup) PickOne("Goal", Goal.entries, goal, { it.label }, null, true, Modifier.fillMaxWidth()) { goal = it }
+        if (!setup) PickOne("Goal", Goal.entries, goal, { it.label }, null, !young, Modifier.fillMaxWidth()) { goal = it }
         if (moving) {
             Eyebrow("Pace per week")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -201,14 +203,18 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
             Field("Daily water goal (${u.volume.label})", water, { water = it }, err("water"), KeyboardType.Number, at("water"))
         }
 
-        if (preview != null && setup) {
+        if (preview != null && (setup || young)) setupNote(preview, goal, Nutrition.targets(preview).kcal)?.let { note ->
+            Text(
+                note, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.fillMaxWidth().background(Plate.colors.track, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (preview != null && young) PlateCard {
+            Text("Your food diary", style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
+            Spacer(Modifier.height(2.dp))
+            Text("Log what you eat and see what’s good in it. No calorie target.", style = MaterialTheme.typography.bodyMedium, color = Plate.colors.muted)
+        } else if (preview != null && setup) {
             val t = Nutrition.targets(preview)
-            setupNote(preview, goal, t.kcal)?.let { note ->
-                Text(
-                    note, style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.fillMaxWidth().background(Plate.colors.track, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
             PlateCard {
                 Eyebrow("Your daily target")
                 Text("%,d kcal".format(t.kcal), style = MaterialTheme.typography.displayMedium.merge(TextStyle(fontFeatureSettings = TABULAR)))

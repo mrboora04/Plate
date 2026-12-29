@@ -91,6 +91,8 @@ internal data class WidgetState(
     val buttons: List<WaterContainers.Button>,
     /** ml or fl oz, as in the app. */
     val units: com.mrboora.plate.data.Units.Prefs = com.mrboora.plate.data.Units.Prefs(),
+    /** Under 18: today's foods, counted in place of what's left of a target (board TeenRest). */
+    val foods: Int? = null,
 )
 
 /**
@@ -102,7 +104,8 @@ internal fun stateFlow(context: Context): Flow<WidgetState> {
     val day = LocalDate.now().toEpochDay()
     return combine(dao.water(day), dao.profile(), dao.weights(), dao.entries(day)) { water, profile, weights, entries ->
         val latest = weights.lastOrNull()?.kg
-        val targets = profile?.let {
+        val teen = profile != null && Nutrition.noTarget(profile)
+        val targets = profile?.takeUnless { teen }?.let {
             val burn = com.mrboora.plate.data.BurnFactor.get(context)
             val p = if (latest != null) it.copy(weightKg = latest) else it
             com.mrboora.plate.data.Premium.load(context)
@@ -120,6 +123,7 @@ internal fun stateFlow(context: Context): Flow<WidgetState> {
             kcalLeft = targets?.let { it.kcal - eaten }, kcalTarget = targets?.kcal,
             buttons = WaterContainers.buttons(context).take(2),
             units = com.mrboora.plate.data.Units.load(context),
+            foods = if (teen) entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.distinctBy { it.name }.size else null,
         )
     }.distinctUntilChanged()
 }
@@ -288,11 +292,11 @@ class TodayWidget : GlanceAppWidget() {
                     Image(ImageProvider(bmp), contentDescription = null, modifier = GlanceModifier.size(ringDp))
                     Column(horizontalAlignment = Alignment.Horizontal.CenterHorizontally) {
                         Text(
-                            if (left == null) "–" else n(kotlin.math.abs(left)),
+                            s.foods?.toString() ?: if (left == null) "–" else n(kotlin.math.abs(left)),
                             style = TextStyle(color = Ink, fontSize = if (big) 30.sp else 22.sp, fontWeight = FontWeight.Bold),
                         )
                         Text(
-                            if ((left ?: 0) < 0) "kcal over" else "kcal left",
+                            if (s.foods != null) (if (s.foods == 1) "food today" else "foods today") else if ((left ?: 0) < 0) "kcal over" else "kcal left",
                             style = TextStyle(color = Muted, fontSize = if (big) 13.sp else 11.sp),
                         )
                     }

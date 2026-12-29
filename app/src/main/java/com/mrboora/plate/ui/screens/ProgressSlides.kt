@@ -143,6 +143,9 @@ private fun ColumnScope.CalorieSlide(
 ) {
     val c = Plate.colors
     val u = LocalUnits.current
+    // Under 18 there's no goal or forecast above the month.
+    val plain = com.mrboora.plate.data.Nutrition.noTarget(profile)
+    if (!plain) {
     val now = rememberForecast(profile, currentKg, p.forecast)
     val (title, line) = goalWords(profile, currentKg, now, p.forecast.today, u)
     Row(top, verticalAlignment = Alignment.CenterVertically) {
@@ -161,11 +164,12 @@ private fun ColumnScope.CalorieSlide(
             )
         }
     }
-    MonthHeader(ym, onTargetLine(ym, byDay), headerLines(), onMonth)
-    CalorieGrid(ym, byDay, onOpenDay, sixRows = true)
+    }
+    MonthHeader(ym, onTargetLine(ym, byDay, plain), headerLines(), onMonth)
+    CalorieGrid(ym, byDay, onOpenDay, sixRows = true, plain = plain)
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        StatusKey(Modifier.weight(1f))
-        Text("Tap a day", style = MaterialTheme.typography.labelSmall, color = c.muted)
+        StatusKey(Modifier.weight(1f), plain)
+        if (!plain) Text("Tap a day", style = MaterialTheme.typography.labelSmall, color = c.muted)
     }
 }
 

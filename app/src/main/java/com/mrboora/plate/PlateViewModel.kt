@@ -850,7 +850,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val last = dao.lastOf(food.name, food.brand)?.takeIf { it.day >= t - com.mrboora.plate.data.UsualAmount.DAYS }
         val p = dao.profile().first()
         val counted = com.mrboora.plate.data.CountedDish.of(food) != null
-        val (fits, left) = p?.let { prof ->
+        val (fits, left) = p?.takeUnless(Nutrition::noTarget)?.let { prof ->
             val kg = currentWeight.value ?: prof.weightKg
             val target = aimsOf(prof.copy(weightKg = kg)).today.kcal
             val entries = dao.entriesIn(t - H.WINDOW_DAYS, t)
@@ -903,7 +903,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val prof = dao.profile().first()
         var budget: Float? = null
         var proteinLow = false
-        if (prof != null) {
+        if (prof != null && !Nutrition.noTarget(prof)) {
             val kg = currentWeight.value ?: prof.weightKg
             val targets = aimsOf(prof.copy(weightKg = kg)).today
             val todays = history.filter { it.day == t }

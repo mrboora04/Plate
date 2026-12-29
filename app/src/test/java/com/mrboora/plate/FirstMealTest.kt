@@ -141,6 +141,7 @@ class FirstMealTest {
         // No goal, goal weight or pace; the diary works the same.
         listOf("Lose", "Maintain", "Gain").forEach { rule.onNodeWithText(it).assertIsNotEnabled() }
         assertFalse(has("Goal weight")); assertFalse(has("Pace per week")); assertTrue(has("Plate doesn\u2019t plan weight changes under 18."))
+        assertTrue(has("Your food diary")); assertTrue(has("No calorie target.")); assertFalse(has("Your daily target")); assertFalse(has("kcal"))
         rule.onNodeWithText("Start tracking").performScrollTo(); shot("first_sixteen")
         tap("Start tracking")
         saved!!.let { assertEquals(Goal.MAINTAIN, it.goal); assertEquals(0f, it.paceKgPerWeek, 0f); assertEquals(72f, it.goalWeightKg, 0f) }

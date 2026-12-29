@@ -163,6 +163,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     val scope = rememberCoroutineScope()
 
     val targets = vm.targets.collectAsStateWithLifecycle().value ?: Nutrition.targets(profile)
+    // Under 18: no calorie target, and nothing worked out from one (boards TodayTeen, TeenRest).
+    val noTarget = Nutrition.noTarget(profile)
     val day by vm.day.collectAsStateWithLifecycle()
     val entries by vm.entries.collectAsStateWithLifecycle()
     val nutrientEntries by vm.nutrientEntries.collectAsStateWithLifecycle()
@@ -634,7 +636,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     nutrientsTab = nutrientHooks?.let { hooks ->
                         {
                             val eaten = entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.sumOf { it.kcal.toDouble() }.toFloat()
-                            com.mrboora.plate.ui.screens.NutrientsCard(nutrientEntries, day == PlateViewModel.today(), dayTargets.kcal - eaten, nutrientGoals, hooks)
+                            com.mrboora.plate.ui.screens.NutrientsCard(nutrientEntries, day == PlateViewModel.today(), if (noTarget) dayTargets.kcal.toFloat() else dayTargets.kcal - eaten, nutrientGoals, hooks)
                         }
                     },
                     nutrientsLow = nutrientHooks?.let { com.mrboora.plate.ui.screens.nutrientsLow(nutrientEntries, day == PlateViewModel.today(), nutrientGoals, it) } == true,
@@ -654,7 +656,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                             )
                         }
                     },
-                    regular = regular,
+                    regular = regular, nutrientEntries = nutrientEntries,
                     selfie = {
                         val has = day in selfieDays
                         // Past days only show a card when there's a photo, to keep old diaries tidy.
@@ -684,7 +686,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 }
                 val today0 = PlateViewModel.today()
                 val missed = remember(history, skippedDays) { com.mrboora.plate.data.MissedDays.missed(history, today0, skippedDays) }
-                val missedDaysDue = !askPlace && !missedLater && day == today0 && missed.isNotEmpty() && !com.mrboora.plate.data.MissedDays.putOffToday(context, today0)
+                val missedDaysDue = !noTarget && !askPlace && !missedLater && day == today0 && missed.isNotEmpty() && !com.mrboora.plate.data.MissedDays.putOffToday(context, today0)
                 // "Your 4:20 snack?" (board UsualTime): once a day for a meal, only when Today is free of other pop-ups.
                 var usual by remember { mutableStateOf<Pair<String, List<com.mrboora.plate.data.UsualTime.Food>>?>(null) }
                 val quiet = !askPlace && landedSince == null && crash == null && notifyAsk == null && sentCheck == null && !comparing && snackbar.currentSnackbarData == null && at == TODAY && !pager.isScrollInProgress
@@ -864,7 +866,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     lastAmount = vm::lastAmount,
                     milkKinds = vm::milkKinds,
                     onCreateFromLabel = vm::createFromLabel,
-                    targets = targets,
+                    targets = targets.takeUnless { noTarget },
                 )
                 }
                 }

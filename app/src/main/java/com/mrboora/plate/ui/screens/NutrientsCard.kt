@@ -225,7 +225,7 @@ private fun PickedNutrient(
     Text(if (done == null) "Try ${tip.label}" else tip.label.replaceFirstChar { it.uppercase() } + " added", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
     val kcal = tip.food.kcalFor(com.mrboora.plate.data.Portions.weight(tip.food, tip.amount)).roundToInt()
     val size = if (tip.food.perItem) "" else "${tip.amount.roundToInt()} ${if (com.mrboora.plate.data.Portions.isDrink(tip.food)) "ml" else "g"}, "
-    Text("$size$kcal kcal, fits your day", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+    Text("$size$kcal kcal" + if (hooks.age < com.mrboora.plate.data.Nutrition.ADULT) "" else ", fits your day", style = MaterialTheme.typography.bodyMedium, color = c.muted)
     val turn by animateFloatAsState(if (done != null) 1f else 0f, tween(if (still) 0 else 320), label = "tick")
     val fill by androidx.compose.animation.animateColorAsState(if (done != null) c.good else c.accent, tween(if (still) 0 else 220), label = "fill")
     androidx.compose.material3.Button(

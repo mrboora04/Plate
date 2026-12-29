@@ -70,6 +70,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mrboora.plate.data.FoodEntry
@@ -164,6 +165,8 @@ fun TodayScreen(
     onPutBack: (FoodEntry) -> Unit = {},
     /** Premium: today is regular or irregular, on a small chip under the goal (board IrregularDay); null leaves it out. */
     regular: RegularDay? = null,
+    /** [entries] with the vitamins Plate could fill in, for "Good in it" (under 18). */
+    nutrientEntries: List<FoodEntry> = entries,
 ) {
     val c = Plate.colors
     val eaten = entries.sumOf { it.kcal.toDouble() }.toFloat()
@@ -224,6 +227,11 @@ fun TodayScreen(
             }
         }
         item {
+            if (com.mrboora.plate.data.Nutrition.noTarget(profile)) {
+                val goals = LocalNutrientGoals.current
+                TeenHero(entries, remember(nutrientEntries, goals) { com.mrboora.plate.data.Explain.goodIn(nutrientEntries, goals) }, isToday, Modifier.padding(horizontal = 16.dp))
+                return@item
+            }
             var asking by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
             val chip = regular.takeIf { isToday }
             Hero(
@@ -338,14 +346,7 @@ private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: M
     // isn't shown here: the day isn't over yet.
     val status = com.mrboora.plate.data.History.status(eaten, t.kcal)
     val fill = if (status == com.mrboora.plate.data.DayStatus.OVER) com.mrboora.plate.ui.components.StatusColors.soft(status, c) else c.card
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(fill)) {
-        // Big text reaches the right edge: keep the shapes out from under the numbers.
-        val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
-        if (bigText) MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(90.dp).align(Alignment.TopEnd).offset(56.dp, (-56).dp).alpha(0.8f))
-        else MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(190.dp).align(Alignment.TopEnd).offset(95.dp, (-70).dp).alpha(0.8f))
-        if (!bigText) MorphBlob(listOf(c.sky, c.skyDeep), Modifier.size(90.dp).align(Alignment.CenterEnd).offset(50.dp, (-10).dp).alpha(0.7f), periodMs = 12000, seed = 1.7f, reverse = true)
-        Column {
-            Column(Modifier.padding(20.dp)) {
+    HeroCard(fill, modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ProgressRing(
                         progress = if (t.kcal > 0) eaten / t.kcal else 0f,
@@ -373,8 +374,53 @@ private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: M
                     Macro("Carbs", entries.sumOf { it.carbs.toDouble() }.toFloat(), t.carbsG, c.carbs, Modifier.weight(1f))
                     Macro("Fat", entries.sumOf { it.fat.toDouble() }.toFloat(), t.fatG, c.fat, Modifier.weight(1f))
                 }
+    }
+}
+
+/** Today's card under 18 (board TodayTeen): what was eaten and what's good in it. No target, no bars, never red. */
+@Composable
+private fun TeenHero(entries: List<FoodEntry>, good: List<com.mrboora.plate.data.Micro>, isToday: Boolean, modifier: Modifier) {
+    val c = Plate.colors
+    val foods = entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.distinctBy { it.name }.size
+    HeroCard(c.card, modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ProgressRing(progress = 0f, modifier = Modifier.size(156.dp), stroke = 16.dp, color = c.accent) {
+                Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("$foods", style = PosterType.title.merge(tab))
+                    Text((if (foods == 1) "food" else "foods") + if (isToday) " today" else "", style = MaterialTheme.typography.labelMedium, color = c.muted)
+                }
+            }
+            Spacer(Modifier.width(18.dp))
+            // Foods that list no vitamins have nothing to name here.
+            if (foods == 0 || good.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Eyebrow("Good in it")
+                if (foods == 0) Text(if (isToday) "Add your first food to see." else "Nothing logged.", Modifier.widthIn(max = 110.dp), style = MaterialTheme.typography.bodyMedium)
+                else good.forEach { Text(com.mrboora.plate.data.NutrientsDay.name(it), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
             }
         }
+        Spacer(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("Protein" to entries.sumOf { it.protein.toDouble() }, "Carbs" to entries.sumOf { it.carbs.toDouble() }, "Fat" to entries.sumOf { it.fat.toDouble() }).forEach { (name, g) ->
+                Column(Modifier.weight(1f)) {
+                    Eyebrow(name)
+                    OneLineText("${g.roundToInt()} g", style = MaterialTheme.typography.titleMedium.merge(tab).copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold), color = c.ink)
+                }
+            }
+        }
+    }
+}
+
+/** The card at the top of Today, with its living shapes. */
+@Composable
+private fun HeroCard(fill: Color, modifier: Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val c = Plate.colors
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(fill)) {
+        // Big text reaches the right edge: keep the shapes out from under the numbers.
+        val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+        if (bigText) MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(90.dp).align(Alignment.TopEnd).offset(56.dp, (-56).dp).alpha(0.8f))
+        else MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(190.dp).align(Alignment.TopEnd).offset(95.dp, (-70).dp).alpha(0.8f))
+        if (!bigText) MorphBlob(listOf(c.sky, c.skyDeep), Modifier.size(90.dp).align(Alignment.CenterEnd).offset(50.dp, (-10).dp).alpha(0.7f), periodMs = 12000, seed = 1.7f, reverse = true)
+        Column(Modifier.padding(20.dp), content = content)
     }
 }
 

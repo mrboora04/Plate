@@ -134,6 +134,7 @@ fun ProgressScreen(
     var shown by rememberSaveable { mutableStateOf(14) }
     val byDay = remember(history) { history.associateBy { it.day } }
     val streak = remember(history) { History.streak(history) }
+    val noTarget = com.mrboora.plate.data.Nutrition.noTarget(profile)
     val current = weights.lastOrNull()?.kg ?: profile.weightKg
     val start = com.mrboora.plate.data.StartWeight.get(androidx.compose.ui.platform.LocalContext.current) ?: weights.firstOrNull()?.kg ?: profile.weightKg
     // Day cards whose selfie was tapped open. They blur again when Plate leaves the screen.
@@ -143,7 +144,8 @@ fun ProgressScreen(
     LazyColumn(contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                if (streak > 0) {
+                if (noTarget) LoggedDays(history)
+                else if (streak > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
                         Text("$streak", style = PosterType.hero.copy(fontSize = 60.sp, lineHeight = 60.sp), color = c.accent)
                         Spacer(Modifier.width(12.dp))
@@ -159,21 +161,21 @@ fun ProgressScreen(
             }
         }
         item {
-            if (slides == null) MonthCalendar(byDay, onOpenDay, Modifier.padding(horizontal = 16.dp))
+            if (slides == null) MonthCalendar(byDay, onOpenDay, noTarget, Modifier.padding(horizontal = 16.dp))
             else ProgressSlides(slides, byDay, profile, current, start, onOpenDay, Modifier.padding(horizontal = 16.dp))
         }
         item {
             WeightCard(
-                current, start, profile.goalWeightKg, weights, weightOpen,
+                current, start, profile.goalWeightKg.takeUnless { noTarget }, weights, weightOpen,
                 onToggle = { weightOpen = !weightOpen }, onLog = { logging = true }, onDelete = onDelete,
-                modifier = Modifier.padding(horizontal = 16.dp), logScaleSays = logScaleSays, onLogScale = { comparing = true },
+                modifier = Modifier.padding(horizontal = 16.dp), logScaleSays = logScaleSays.takeUnless { noTarget }, onLogScale = { comparing = true },
             )
         }
         item { selfies() }
         if (history.isEmpty()) {
             item {
                 Text(
-                    "Your days will show up here as you log food: what you ate, and whether you hit your target.",
+                    if (noTarget) "Your days will show up here as you log food." else "Your days will show up here as you log food: what you ate, and whether you hit your target.",
                     style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
@@ -182,7 +184,7 @@ fun ProgressScreen(
             items(history.take(shown), key = { it.day }) { d ->
                 val hasSelfie = d.day in selfieDays
                 DayCard(
-                    d, aimOn?.invoke(d.day) ?: targets.kcal, { onOpenDay(d.day) }, Modifier.padding(horizontal = 16.dp),
+                    d, if (noTarget) null else aimOn?.invoke(d.day) ?: targets.kcal, { onOpenDay(d.day) }, Modifier.padding(horizontal = 16.dp),
                     selfie = if (!hasSelfie) null else SelfieThumb(
                         version = selfieVersion,
                         shown = selfiesUnlocked && d.day in openSelfies,
@@ -224,22 +226,41 @@ fun ProgressScreen(
     }
 }
 
-/** This month as dots: green on target, orange over, blue under, grey not logged. */
+/** Under 18 (board TeenRest): how many days this month have food in them. Nothing to keep up or lose. */
 @Composable
-private fun MonthCalendar(byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, modifier: Modifier) {
+private fun LoggedDays(history: List<DaySummary>) {
+    val c = Plate.colors
+    val month = YearMonth.now()
+    val n = history.count { !it.estimated && YearMonth.from(LocalDate.ofEpochDay(it.day)) == month }
+    if (n == 0) {
+        Text("YOUR FOOD DIARY", style = PosterType.title)
+        Text("Log a food and it shows here.", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+    } else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        Text("$n", style = PosterType.hero.copy(fontSize = 60.sp, lineHeight = 60.sp), color = c.accent)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(if (n == 1) "DAY LOGGED" else "DAYS LOGGED", style = PosterType.section.copy(fontSize = 20.sp, lineHeight = 22.sp))
+            Text("This month.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        }
+    }
+}
+
+/** This month as dots: green on target, orange over, blue under, grey not logged. [plain]: one colour for a logged day. */
+@Composable
+private fun MonthCalendar(byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, plain: Boolean, modifier: Modifier) {
     var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     val ym = YearMonth.parse(month)
     PlateCard(modifier) {
-        MonthHeader(ym, onTargetLine(ym, byDay)) { month = it.toString() }
-        CalorieGrid(ym, byDay, onOpenDay)
-        StatusKey(Modifier.padding(top = 10.dp))
+        MonthHeader(ym, onTargetLine(ym, byDay, plain)) { month = it.toString() }
+        CalorieGrid(ym, byDay, onOpenDay, plain = plain)
+        StatusKey(Modifier.padding(top = 10.dp), plain)
     }
 }
 
 /** "17 of 23 logged days on target". */
-internal fun onTargetLine(ym: YearMonth, byDay: Map<Long, DaySummary>): String {
+internal fun onTargetLine(ym: YearMonth, byDay: Map<Long, DaySummary>, plain: Boolean = false): String {
     val inMonth = (1..ym.lengthOfMonth()).mapNotNull { byDay[ym.atDay(it).toEpochDay()] }
-    return if (inMonth.isEmpty()) "Nothing logged yet" else "${inMonth.count { it.status == DayStatus.ON_TARGET }} of ${inMonth.size} logged days on target"
+    return if (inMonth.isEmpty()) "Nothing logged yet" else if (plain) "Tap a day to see its food" else "${inMonth.count { it.status == DayStatus.ON_TARGET }} of ${inMonth.size} logged days on target"
 }
 
 /** The month's name, a line about it, and the arrows. */
@@ -305,13 +326,14 @@ internal fun MonthGrid(ym: YearMonth, sixRows: Boolean = false, chosen: LocalDat
 
 /** The calorie month: each day in its status colour. */
 @Composable
-internal fun CalorieGrid(ym: YearMonth, byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, sixRows: Boolean = false) {
+internal fun CalorieGrid(ym: YearMonth, byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, sixRows: Boolean = false, plain: Boolean = false) {
     val c = Plate.colors
     MonthGrid(ym, sixRows, onDay = onOpenDay) { date ->
         val sum = byDay[date.toEpochDay()]
         val status = sum?.status ?: DayStatus.NOT_LOGGED
         // An estimated day: a dashed ring, never a status colour (mockup, Dec 8).
         if (sum?.estimated == true) DayLook(null, c.muted, "estimated", dashed = true)
+        else if (plain) DayLook(sum?.let { c.track }, if (sum == null) c.muted else c.ink, if (sum == null) "not logged" else "logged")
         else DayLook(
             sum?.let { StatusColors.soft(status, c) }, if (sum == null) c.muted else StatusColors.strong(status, c),
             when (status) {
@@ -323,10 +345,13 @@ internal fun CalorieGrid(ym: YearMonth, byDay: Map<Long, DaySummary>, onOpenDay:
 }
 
 @Composable
-internal fun StatusKey(modifier: Modifier = Modifier) {
+internal fun StatusKey(modifier: Modifier = Modifier, plain: Boolean = false) {
     val c = Plate.colors
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        listOf(DayStatus.ON_TARGET to "On target", DayStatus.OVER to "Over", DayStatus.UNDER to "Under").forEach { (s, l) ->
+        if (plain) Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).clip(CircleShape).background(c.track).border(1.dp, c.muted, CircleShape))
+            Text(" Logged", style = MaterialTheme.typography.labelSmall, color = c.muted)
+        } else listOf(DayStatus.ON_TARGET to "On target", DayStatus.OVER to "Over", DayStatus.UNDER to "Under").forEach { (s, l) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(StatusColors.strong(s, c)))
                 Text(" $l", style = MaterialTheme.typography.labelSmall, color = c.muted)
@@ -335,10 +360,10 @@ internal fun StatusKey(modifier: Modifier = Modifier) {
     }
 }
 
-/** Weight now and the change, with the trend line and weigh-ins one tap away. */
+/** Weight now and the change, with the trend line and weigh-ins one tap away. No [goal]: only the weight and its line. */
 @Composable
 private fun WeightCard(
-    current: Float, start: Float, goal: Float, weights: List<WeightEntry>, open: Boolean,
+    current: Float, start: Float, goal: Float?, weights: List<WeightEntry>, open: Boolean,
     onToggle: () -> Unit, onLog: () -> Unit, onDelete: (WeightEntry) -> Unit, modifier: Modifier,
     logScaleSays: String? = null, onLogScale: () -> Unit = {},
 ) {
@@ -355,7 +380,7 @@ private fun WeightCard(
                 }
             }
             val sign = if (change > 0) "+" else if (change < 0) "−" else "±"
-            Text(
+            if (goal == null) Spacer(Modifier.weight(1f)) else Text(
                 "$sign${u.weight(abs(change))} since you started\ngoal ${u.weight(goal)}", Modifier.weight(1f).padding(start = 12.dp), textAlign = TextAlign.End,
                 style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted,
             )
@@ -398,17 +423,17 @@ private fun WeightCard(
 /** A day's selfie on its card: shown sharp or blurred, and what a tap does. */
 internal class SelfieThumb(val version: Int, val shown: Boolean, val onTap: () -> Unit)
 
-/** One day: eaten vs target, hit or missed, what was eaten, and the rest of the day's numbers. */
+/** One day: eaten vs target, hit or missed, what was eaten, and the rest of the day's numbers. No [target]: the foods first, on a plain card. */
 @Composable
-private fun DayCard(day: DaySummary, target: Int, onOpen: () -> Unit, modifier: Modifier, selfie: SelfieThumb? = null) {
+private fun DayCard(day: DaySummary, target: Int?, onOpen: () -> Unit, modifier: Modifier, selfie: SelfieThumb? = null) {
     // A broken number (not a number, or infinite) must never close the app: show it as 0.
     fun ok(v: Float) = if (v.isNaN() || v.isInfinite()) 0f else v
     val d = day.copy(kcal = ok(day.kcal), protein = ok(day.protein), carbs = ok(day.carbs), fat = ok(day.fat), foods = day.foods.map { it.first to ok(it.second) })
     val c = Plate.colors
     val u = LocalUnits.current
-    val strong = StatusColors.strong(d.status, c)
-    val diff = (d.kcal - target).roundToInt()
-    val badge = when (d.status) {
+    val strong = if (target == null) c.ink else StatusColors.strong(d.status, c)
+    val diff = (d.kcal - (target ?: 0)).roundToInt()
+    val badge = if (target == null) "${d.foods.size} food${if (d.foods.size == 1) "" else "s"}" else when (d.status) {
         DayStatus.ON_TARGET -> "✓ On target"
         DayStatus.OVER -> "▲ Over by %,d".format(diff)
         DayStatus.UNDER -> "▼ Under by %,d".format(-diff)
@@ -421,16 +446,36 @@ private fun DayCard(day: DaySummary, target: Int, onOpen: () -> Unit, modifier: 
         else -> date.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
     }
     // The whole card takes the day's colour, lightly; the badge and bar carry it strong.
-    PlateCard(modifier.clickable(onClick = onOpen), padding = 16.dp, color = StatusColors.soft(d.status, c)) {
+    PlateCard(modifier.clickable(onClick = onOpen), padding = 16.dp, color = if (target == null) c.card else StatusColors.soft(d.status, c)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             Text(
                 badge, style = MaterialTheme.typography.labelLarge, color = strong,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (d.status == DayStatus.NOT_LOGGED) c.track else c.card)
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (target == null || d.status == DayStatus.NOT_LOGGED) c.track else c.card)
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
-        val numbers: @Composable () -> Unit = {
+        val bits = buildList {
+            add("P ${d.protein.roundToInt()} g · C ${d.carbs.roundToInt()} g · F ${d.fat.roundToInt()} g")
+            if (d.waterMl > 0) add("💧 ${u.volume(d.waterMl)}")
+            d.weightKg?.let { add("⚖ ${u.weight(it)}") }
+        }
+        val foods: @Composable () -> Unit = {
+            Spacer(Modifier.height(6.dp))
+            val names = d.foods.take(4).joinToString(" · ") { it.first }
+            val more = d.foods.size - 4
+            Text(
+                if (more > 0) "$names  +$more more" else names,
+                style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val numbers: @Composable () -> Unit = if (target == null) {
+            {
+                if (d.foods.isNotEmpty()) foods()
+                Spacer(Modifier.height(6.dp))
+                Text("%,d kcal · ".format(d.kcal.roundToInt()) + bits.joinToString("   "), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted)
+            }
+        } else {{
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("%,d".format(d.kcal.roundToInt()), style = PosterType.number.copy(fontSize = 34.sp, lineHeight = 32.sp))
@@ -449,13 +494,8 @@ private fun DayCard(day: DaySummary, target: Int, onOpen: () -> Unit, modifier: 
                 }
             }
             Spacer(Modifier.height(10.dp))
-            val bits = buildList {
-                add("P ${d.protein.roundToInt()} g · C ${d.carbs.roundToInt()} g · F ${d.fat.roundToInt()} g")
-                if (d.waterMl > 0) add("💧 ${u.volume(d.waterMl)}")
-                d.weightKg?.let { add("⚖ ${u.weight(it)}") }
-            }
             Text(bits.joinToString("   "), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted)
-        }
+        }}
         if (selfie == null) numbers()
         else Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             // That day's selfie, on the left: blurred until tapped, tap again to blur it.
@@ -474,14 +514,8 @@ private fun DayCard(day: DaySummary, target: Int, onOpen: () -> Unit, modifier: 
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f).padding(bottom = 2.dp)) { numbers() }
         }
-        if (d.foods.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            val names = d.foods.take(4).joinToString(" · ") { it.first }
-            val more = d.foods.size - 4
-            Text(
-                if (more > 0) "$names  +$more more" else names,
-                style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+        if (target != null && d.foods.isNotEmpty()) {
+            foods()
             if (d.status == DayStatus.OVER) {
                 val (name, kcal) = d.foods.first()
                 Text(
@@ -496,8 +530,9 @@ private fun DayCard(day: DaySummary, target: Int, onOpen: () -> Unit, modifier: 
 
 /** A thin line that draws itself in, like the ledger chart on the fintech plate. */
 @Composable
-private fun WeightChart(weights: List<WeightEntry>, goal: Float, modifier: Modifier) {
+private fun WeightChart(weights: List<WeightEntry>, goal: Float?, modifier: Modifier) {
     val c = Plate.colors
+    val line = if (goal == null) c.muted else c.good
     val draw = remember { Animatable(0f) }
     LaunchedEffect(weights.size) { draw.snapTo(0f); draw.animateTo(1f, tween(1600, easing = FastOutSlowInEasing)) }
     if (weights.size < 2) {
@@ -507,7 +542,7 @@ private fun WeightChart(weights: List<WeightEntry>, goal: Float, modifier: Modif
         return
     }
     Canvas(modifier) {
-        val values = weights.map { it.kg } + goal
+        val values = weights.map { it.kg } + listOfNotNull(goal)
         val lo = values.min() - 0.5f
         val hi = values.max() + 0.5f
         val d0 = weights.first().day
@@ -516,14 +551,16 @@ private fun WeightChart(weights: List<WeightEntry>, goal: Float, modifier: Modif
             (w.day - d0).toFloat() / span * size.width,
             size.height - (w.kg - lo) / (hi - lo) * size.height,
         )
-        val gy = size.height - (goal - lo) / (hi - lo) * size.height
-        drawLine(c.muted.copy(alpha = 0.5f), Offset(0f, gy), Offset(size.width, gy), 1.5f,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
+        if (goal != null) {
+            val gy = size.height - (goal - lo) / (hi - lo) * size.height
+            drawLine(c.muted.copy(alpha = 0.5f), Offset(0f, gy), Offset(size.width, gy), 1.5f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
+        }
         val path = Path().apply { weights.forEachIndexed { i, w -> pt(w).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }
         val measure = PathMeasure().apply { setPath(path, false) }
         val partial = Path()
         measure.getSegment(0f, measure.length * draw.value, partial, true)
-        drawPath(partial, c.good, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-        if (draw.value >= 1f) drawCircle(c.good, 5.dp.toPx(), pt(weights.last()))
+        drawPath(partial, line, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+        if (draw.value >= 1f) drawCircle(line, 5.dp.toPx(), pt(weights.last()))
     }
 }

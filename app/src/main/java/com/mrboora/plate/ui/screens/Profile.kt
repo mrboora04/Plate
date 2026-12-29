@@ -140,19 +140,21 @@ fun ProfileScreen(
     var sheet by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Popup?>(null) }
     // One answer for the goal's date: the card, the Forecast pop-up and Progress share it.
     val now = forecast?.let { rememberForecast(profile, currentKg, it) }
+    // Under 18: no goal, target or forecast, and no steps card, which only sets a target.
+    val noTarget = Nutrition.noTarget(profile)
     val context = androidx.compose.ui.platform.LocalContext.current
     val side = Modifier.padding(horizontal = 16.dp)
 
     LazyColumn(contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             if (photos != null && photos.days.isNotEmpty()) Column {
-                PhotoPair(photos, profile.goal)
+                PhotoPair(photos, if (noTarget) Goal.MAINTAIN else profile.goal)
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Eyebrow("Profile")
                     ResponsiveName(profile.name)
                     PenStroke(Modifier.fillMaxWidth(0.7f).height(14.dp))
                     Spacer(Modifier.height(8.dp))
-                    GoalLine(profile, targets, u)
+                    if (!noTarget) GoalLine(profile, targets, u)
                 }
             } else Box(Modifier.fillMaxWidth().height(300.dp)) {
                 MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(320.dp).align(Alignment.TopEnd).offset(90.dp, (-40).dp))
@@ -162,12 +164,12 @@ fun ProfileScreen(
                     ResponsiveName(profile.name)
                     PenStroke(Modifier.fillMaxWidth(0.7f).height(18.dp))
                     Spacer(Modifier.height(12.dp))
-                    GoalLine(profile, targets, u)
+                    if (!noTarget) GoalLine(profile, targets, u)
                 }
             }
         }
 
-        item { GoalCard(profile, currentKg, startKg, now, forecast?.today ?: 0L, u, side) { sheet = Popup.FORECAST } }
+        if (!noTarget) item { GoalCard(profile, currentKg, startKg, now, forecast?.today ?: 0L, u, side) { sheet = Popup.FORECAST } }
 
         item {
             val litres = u.volume == Units.Volume.ML
@@ -185,11 +187,11 @@ fun ProfileScreen(
             }
         }
 
-        if (regular != null) item { StepsCard(regular.state, side) { sheet = Popup.REGULAR } }
+        if (regular != null && !noTarget) item { StepsCard(regular.state, side) { sheet = Popup.REGULAR } }
 
         item {
             val rows = buildList {
-                add(Triple("Daily target", "%,d kcal".format(targets.kcal), Popup.TARGET))
+                if (!noTarget) add(Triple("Daily target", "%,d kcal".format(targets.kcal), Popup.TARGET))
                 add(Triple("Your foods", packs.summary(country, extraCountry), Popup.FOODS))
                 if (avoid != null) {
                     add(Triple("Foods I don't eat", dontEatLine(avoid), Popup.AVOID))
@@ -267,10 +269,12 @@ fun ProfileScreen(
         Popup.UNITS -> ProfileSheet("Units", close) { UnitsChoices(u, onUnits) }
         // Only what the four tiles don't already say (board ProfileTidy).
         Popup.NUMBERS -> ProfileSheet("Your numbers", close) {
-            SheetLine("Started at", u.weight(startKg))
-            val since = currentKg - startKg
-            SheetLine("Since then", (if (since >= 0.05f) "+" else if (since <= -0.05f) "−" else "") + u.weight(abs(since)))
-            SheetLine("Goal weight", u.weight(profile.goalWeightKg))
+            if (!noTarget) {
+                SheetLine("Started at", u.weight(startKg))
+                val since = currentKg - startKg
+                SheetLine("Since then", (if (since >= 0.05f) "+" else if (since <= -0.05f) "−" else "") + u.weight(abs(since)))
+                SheetLine("Goal weight", u.weight(profile.goalWeightKg))
+            }
             SheetLine("Age and sex", "${profile.age}, ${profile.sex.label.lowercase()}")
             Text(
                 "To change a number, use Edit profile and goals at the bottom of Profile.",

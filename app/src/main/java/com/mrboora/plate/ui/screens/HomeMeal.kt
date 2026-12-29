@@ -235,7 +235,7 @@ internal fun HomemadeTotals(t: Mix.Totals, names: String?, modifier: Modifier = 
                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
                 Text("${"%,d".format(grams.roundToInt())} g", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             }
-            Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.track)) {
+            if (goals != null) Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.track)) {
                 if (goal != null && goal > 0) Box(Modifier.fillMaxWidth((grams / goal).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colour))
             }
         }
