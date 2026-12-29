@@ -387,7 +387,11 @@ private fun TeenHero(entries: List<FoodEntry>, good: List<com.mrboora.plate.data
             ProgressRing(progress = 0f, modifier = Modifier.size(156.dp), stroke = 16.dp, color = c.accent) {
                 Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$foods", style = PosterType.title.merge(tab))
-                    Text((if (foods == 1) "food" else "foods") + if (isToday) " today" else "", style = MaterialTheme.typography.labelMedium, color = c.muted)
+                    Text(
+                        (if (foods == 1) "food" else "foods") + if (isToday) " today" else "",
+                        // Large text goes on two lines, inside the ring.
+                        Modifier.widthIn(max = 108.dp), style = MaterialTheme.typography.labelMedium, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
                 }
             }
             Spacer(Modifier.width(18.dp))
