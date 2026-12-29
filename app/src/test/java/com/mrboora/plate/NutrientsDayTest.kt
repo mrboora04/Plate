@@ -146,10 +146,13 @@ class NutrientsDayTest {
         val D = NutrientsDay
         val g = com.mrboora.plate.data.NutrientGoals.LABEL
         val days = D.days(listOf(
-            e("Dal", "iron=20", d = day), e("Dal", "iron=2", d = day - 1), e("Dal", "iron=20", kcal = 100f, d = day - 2), e("Wrap", "", kcal = 900f, d = day - 2),
+            e("Dal", "iron=20", d = day), e("Dal", "iron=2", d = day - 1), e("Dal", "iron=5", kcal = 100f, d = day - 2), e("Wrap", "", kcal = 900f, d = day - 2),
             e("Dal", "iron=20", d = day - 3).copy(unit = com.mrboora.plate.data.MissedDays.UNIT),
         ))
         assertEquals(listOf(NutrientsDay.Mark.ENOUGH, NutrientsDay.Mark.UNDER, NutrientsDay.Mark.UNKNOWN, NutrientsDay.Mark.ESTIMATED), (0L..3L).map { days[day - it]!!.mark(Micro.IRON, g) })
+        // The little that is known is already over the salt limit: over, whatever the wrap had.
+        val salty = D.days(listOf(e("Pickle", "sodium=4000", kcal = 100f), e("Wrap", "", kcal = 900f)))
+        assertEquals(NutrientsDay.Mark.ENOUGH, salty.values.single().mark(Micro.SODIUM, g))
     }
 
     @Test fun foodsIDontEat() {

@@ -202,13 +202,15 @@ object NutrientsDay {
 
     /** One logged day's nutrients. */
     data class DayInfo(val today: Today, val estimated: Boolean) {
-        /** Coloured only when at least 60% of that day's food has a number for [m]. */
+        /**
+         * Under is only said when at least 60% of that day's food has a number for [m]. What is known
+         * reaching the target is enough, or over a limit, whatever the rest held (nutrition, Dec 28).
+         */
         fun mark(m: Micro, g: NutrientGoals): Mark = when {
             estimated -> Mark.ESTIMATED
             today.foods == 0 -> Mark.NOT_LOGGED
-            today.multiEnough(m, g) -> Mark.ENOUGH
+            today.multiEnough(m, g) || (today.totals[m.key] ?: 0f) >= g.target(m) -> Mark.ENOUGH
             today.knownShare(m) < MIN_NUTRIENT_KNOWN -> Mark.UNKNOWN
-            (today.totals[m.key] ?: 0f) >= g.target(m) -> Mark.ENOUGH
             else -> Mark.UNDER
         }
     }
