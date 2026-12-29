@@ -656,7 +656,8 @@ private fun RequestsList(
         val r = requests.firstOrNull { it.id == opened.id } ?: opened
         val close = { open = null; checkedNow = false; checking = false }
         // The one surface that opens: the food's numbers and its single action.
-        val food = androidx.compose.runtime.produceState<com.mrboora.plate.data.FoodItem?>(null, r) { value = requestFood(r) }.value
+        val looked = androidx.compose.runtime.produceState<Pair<Boolean, com.mrboora.plate.data.FoodItem?>>(false to null, r) { value = true to requestFood(r) }.value
+        val food = looked.second
         val checked = com.mrboora.plate.data.MenuUpdates.lastChecked(context)
         AlertDialog(
             onDismissRequest = close,
@@ -679,6 +680,8 @@ private fun RequestsList(
                             )
                             if (r.logged) Text("Logged. You can log it again any time.", style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
+                        r.done && !looked.first -> {}
+                        r.done && !r.homemade -> Text("It\u2019s in Plate now. Search for \u201c${r.label}\u201d in Add food to log it.", style = MaterialTheme.typography.bodyMedium)
                         r.done -> Text("You can make it yourself: in Add food, type “${r.label}”.", style = MaterialTheme.typography.bodyMedium)
                         r.trackable && checkedNow -> Text("Checked just now, still waiting. Plate keeps checking every hour and tells you when it's in.", style = MaterialTheme.typography.bodyMedium)
                         r.trackable -> Text(

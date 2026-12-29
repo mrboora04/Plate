@@ -152,13 +152,14 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     fun dismissUpdate() { _updateCardHidden.value = true }
     fun showUpdate() { _updateCardHidden.value = false }
 
-    @Volatile private var vocab: Set<String>? = null
+    @Volatile private var vocab: Pair<Long, Set<String>>? = null
 
     /** A corrected query for typos ("osmaos" -> "osmows"), or null if the words are already known. */
     suspend fun didYouMean(query: String): String? = withContext(Dispatchers.Default) {
-        val v = vocab ?: (restaurants.names() + canadian.names() + FoodCatalog.foods.map { it.name } +
+        val names = restaurants.names()
+        val v = vocab?.takeIf { it.first == restaurants.stamp }?.second ?: (names + canadian.names() + FoodCatalog.foods.map { it.name } +
             beers.all().flatMap { listOf(it.food.name, it.food.brand) + it.aliases })
-            .flatMap(com.mrboora.plate.data.Spelling::words).toSet().also { vocab = it }
+            .flatMap(com.mrboora.plate.data.Spelling::words).toSet().also { vocab = restaurants.stamp to it }
         com.mrboora.plate.data.Spelling.suggest(query, v)
     }
 
