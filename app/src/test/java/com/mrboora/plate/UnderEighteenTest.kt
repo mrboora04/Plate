@@ -183,6 +183,8 @@ class UnderEighteenTest {
         assertEquals(listOf(Micro.FIBRE, Micro.FOLATE, Micro.IRON), Explain.goodIn(meals, NutrientGoals.LABEL))
         // Salt is never "good in it", and a food with no info adds nothing.
         assertEquals(emptyList<Micro>(), Explain.goodIn(listOf(food("Chips", 200f, 1f, 1f, 1f, micros = "sodium=2000"), food("Tea", 5f, 0f, 0f, 0f)), NutrientGoals.LABEL))
+        // About 6% of a day's iron isn't "good in it"; a third of the fibre is.
+        assertEquals(listOf(Micro.FIBRE), Explain.goodIn(listOf(food("Oats", 200f, 5f, 30f, 3f, micros = "fibre=9;iron=1")), NutrientGoals.LABEL))
         assertTrue(Nutrition.noTarget(teen)); assertFalse(Nutrition.noTarget(teen.copy(age = 18)))
     }
 }
