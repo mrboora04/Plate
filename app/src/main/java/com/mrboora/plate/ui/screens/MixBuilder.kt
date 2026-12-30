@@ -180,7 +180,7 @@ fun ShakeBuilder(
         val rest = rows.map { it.label }.filter { it != main && it !in tpl.main }.map { it.lowercase() } +
             (if (tpl.hasBase && (ml ?: 0f) > 0f) listOf(base.lowercase()) else emptyList())
         main + if (rest.isEmpty()) "" else " with " + rest.distinct().joinToString(", ")
-    } else Mix.shakeName(rows.map { it.label })
+    } else Mix.shakeName(rows.map { it.label }.filter { it != Mix.WATER && it != "Sugar" })
     val shownName = if (nameEdited) name else auto
     val t = Mix.totals(parts)
     val n = (if (dishMode) slices else glasses).coerceAtLeast(1)
@@ -540,7 +540,7 @@ fun ShakeBuilder(
                     Text("slice${if (ate > 1) "s" else ""} of $slices", style = MaterialTheme.typography.titleSmall)
                 }
                 Text(
-                    "≈ One $one: P ${(t.protein / n).roundToInt()} g · C ${(t.carbs / n).roundToInt()} g · F ${(t.fat / n).roundToInt()} g · homemade, no official label",
+                    "≈ One $one: " + listOf('p' to t.protein, 'c' to t.carbs, 'f' to t.fat).joinToString(" · ") { (k, v) -> "${k.uppercase()} " + if (k in t.unknown) "–" else "${(v / n).roundToInt()} g" } + " · homemade, no official label",
                     style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 10.dp),
                 )
                 TextButton({ showMath = !showMath }, contentPadding = PaddingValues(0.dp)) { Text(if (showMath) "Hide the math" else "See the math") }

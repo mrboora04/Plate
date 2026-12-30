@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -776,10 +777,18 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         else com.mrboora.plate.data.UserAliases.remember(getApplication(), word, label)
     }
 
-    /** Saves the mix as one of your foods and logs one glass of it. */
-    fun saveMix(meal: Meal, food: FoodItem, count: Float = 1f) = viewModelScope.launch {
-        dao.saveFood(food.toSaved(custom = true))
-        addEntry(meal, food, count)
+    /** The dish being saved, under the name it's kept by; its pot takes that name too ([cooked]). */
+    private var keeping: kotlinx.coroutines.Deferred<FoodItem>? = null
+
+    /** Saves the mix as one of your foods, never over another recipe with that name, and logs one glass of it. */
+    fun saveMix(meal: Meal, food: FoodItem, count: Float = 1f): kotlinx.coroutines.Job {
+        val named = viewModelScope.async { com.mrboora.plate.data.Mix.keepName(food, dao.allSaved()) }
+        keeping = named
+        return viewModelScope.launch {
+            val kept = named.await()
+            dao.saveFood(kept.toSaved(custom = true))
+            addEntry(meal, kept, count)
+        }
     }
 
     suspend fun fruitsHad(): Set<String> = withContext(Dispatchers.Default) { com.mrboora.plate.data.Mix.fruitsHad(dao.allSaved().map { it.name }) }
@@ -889,6 +898,11 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         return found + withContext(Dispatchers.Default) { com.mrboora.plate.data.DishPack.search(q, homeDishes(com.mrboora.plate.data.DishPack::searched), found + packs.value.foods.map { it.food }) }.filter { keys.add(it.key) }
     }
 
+    /** What today must still leave room for, [meal] included. */
+    private fun stillToday(meal: Meal, todays: List<FoodEntry>): Set<Meal> = com.mrboora.plate.data.HomemadeAmount.still(
+        meal, todays.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.map { it.meal }.toSet(), java.time.LocalTime.now().hour, _country.value == "IN",
+    )
+
     /** "How much did you have?" for a homemade dish: the last amount and what fits the rest of [meal]'s day. */
     suspend fun homemadeHelp(food: FoodItem, meal: com.mrboora.plate.data.Meal): com.mrboora.plate.data.HomemadeHelp = withContext(Dispatchers.Default) {
         val H = com.mrboora.plate.data.HomemadeAmount
@@ -902,7 +916,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             val entries = dao.entriesIn(t - H.WINDOW_DAYS, t)
             val logged = entries.filter { it.day == t }.sumOf { it.kcal.toDouble() }.toFloat()
             val shares = H.shares(entries, t, com.mrboora.plate.data.Forecast.halfLoggedBelow(prof, kg))
-            H.fits(food, target, logged, meal, shares) to H.budget(target, logged, meal, shares)
+            val still = stillToday(meal, entries.filter { it.day == t })
+            H.fits(food, target, logged, meal, shares, still) to H.budget(target, logged, meal, shares, still)
         } ?: (null to null)
         com.mrboora.plate.data.HomemadeHelp(
             lastGrams = last?.let { if (it.unit == "item") it.grams * food.servingG else it.grams }?.let { (it / 5f).roundToInt() * 5f },
@@ -955,7 +970,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             val todays = history.filter { it.day == t }
             val logged = todays.sumOf { it.kcal.toDouble() }.toFloat()
             val shares = H.shares(history, t, com.mrboora.plate.data.Forecast.halfLoggedBelow(prof, kg))
-            budget = I.budget(targets.kcal, logged, meal, shares)
+            budget = I.budget(targets.kcal, logged, meal, shares, stillToday(meal, todays))
             // Low on protein: less of the day's protein than of its calories so far.
             val p = todays.sumOf { it.protein.toDouble() }.toFloat()
             proteinLow = targets.proteinG > 0 && targets.kcal > 0 && p / targets.proteinG < logged / targets.kcal - 0.1f
@@ -1142,7 +1157,11 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val L = com.mrboora.plate.data.Leftovers
         val app = getApplication<android.app.Application>()
         // Called right after saveMix, whose addEntry takes off what was eaten now: start the pot full.
-        L.save(app, L.cooked(L.load(app), portion, portions.toFloat(), 0f, System.currentTimeMillis()))
+        val named = keeping
+        viewModelScope.launch {
+            val kept = named?.await()?.takeIf { it.copy(name = portion.name) == portion } ?: portion
+            L.save(app, L.cooked(L.load(app), kept, portions.toFloat(), 0f, System.currentTimeMillis()))
+        }
     }
 
     /** Your saved and homemade foods matching any of the typed words, for "Made by you" on top. */

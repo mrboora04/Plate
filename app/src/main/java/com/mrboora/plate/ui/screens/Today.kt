@@ -493,7 +493,7 @@ private fun WaterCard(
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             repeat(cups) { i ->
-                com.mrboora.plate.ui.components.FillingDrop(i < filled, Modifier.weight(1f).height(28.dp).clickable { onWater((i + 1) * 250 - ml) })
+                com.mrboora.plate.ui.components.FillingDrop(i < filled, Modifier.weight(1f).height(28.dp).clickable { ((i + 1) * 250 - ml).let { more -> if (more > 0) add(more) else onWater(more) } })
             }
         }
         Spacer(Modifier.height(10.dp))

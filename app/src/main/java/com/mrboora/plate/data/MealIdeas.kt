@@ -104,14 +104,8 @@ object MealIdeas {
     }
 
     /** This meal's share of what's left: left × share ÷ the shares still to come. Null under [HomemadeAmount.MIN_LEFT]. */
-    fun budget(targetKcal: Int?, loggedToday: Float, meal: Meal, shares: Map<Meal, Float>): Float? {
-        if (targetKcal == null || targetKcal <= 0) return null
-        val left = targetKcal - loggedToday
-        if (left < HomemadeAmount.MIN_LEFT) return null
-        val share = shares[meal] ?: return null
-        val toCome = Meal.entries.filter { it.ordinal >= meal.ordinal }.sumOf { (shares[it] ?: 0f).toDouble() }.toFloat()
-        return if (toCome <= 0f) null else left * share / toCome
-    }
+    fun budget(targetKcal: Int?, loggedToday: Float, meal: Meal, shares: Map<Meal, Float>, still: Set<Meal>? = null): Float? =
+        if (still == null) HomemadeAmount.budget(targetKcal, loggedToday, meal, shares) else HomemadeAmount.budget(targetKcal, loggedToday, meal, shares, still)
 
     // ---- Learning from the diary -------------------------------------------------------------
 

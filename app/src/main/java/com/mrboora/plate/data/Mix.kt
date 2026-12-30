@@ -23,7 +23,17 @@ object Mix {
         val fat get() = food.fatFor(grams)
     }
 
-    data class Totals(val grams: Float, val kcal: Float, val protein: Float, val carbs: Float, val fat: Float)
+    /** [unknown]: which of protein, carbs and fat the batch can't tell, as in [FoodItem.unknown]. */
+    data class Totals(val grams: Float, val kcal: Float, val protein: Float, val carbs: Float, val fat: Float, val unknown: String = "")
+
+    /** Ingredients without a number for protein, carbs or fat may hold this share of the calories before the dish says "–". */
+    const val MISSING_SHARE = 0.05f
+
+    /** The missing ones of p, c and f: a pinch of spice never blanks a dish, a main ingredient does (nutrition, Dec 29). */
+    private fun unknown(parts: List<Part>): String {
+        val kcal = parts.sumOf { it.kcal.toDouble() }
+        return "pcf".filter { m -> parts.filter { m in it.food.unknown }.sumOf { it.kcal.toDouble() } > MISSING_SHARE * kcal }
+    }
 
     fun totals(parts: List<Part>): Totals = Totals(
         parts.sumOf { it.grams.toDouble() }.toFloat(),
@@ -31,6 +41,7 @@ object Mix {
         parts.sumOf { it.protein.toDouble() }.toFloat(),
         parts.sumOf { it.carbs.toDouble() }.toFloat(),
         parts.sumOf { it.fat.toDouble() }.toFloat(),
+        unknown(parts),
     )
 
     /** One glass (or serving) of the batch, as a food you can log again later. */
@@ -47,6 +58,7 @@ object Mix {
             perItem = true,
             estimated = "k",
             micros = micros(parts).mapValues { it.value / n },
+            unknown = t.unknown,
             recipe = Recipe(parts.filter { it.grams > 0f }.map { Recipe.Ingredient(it.food.name, it.grams, if (it.food.perItem) "" else "g") }, n).takeIf { it.parts.isNotEmpty() },
         )
     }
@@ -196,6 +208,16 @@ object Mix {
         "Chia seeds" to "Seeds, chia seeds, dried",
     )
 
+    /** Typed into a shake or lassi, with no chip of their own. Health Canada has no jaggery: brown sugar is the nearest. */
+    val TYPED = listOf(
+        "Sugar" to "Sweets, sugars, granulated (white)",
+        "Jaggery" to "Sweets, sugars, brown",
+        "Honey" to "Sweets, honey, strained or extracted",
+        "Whey protein" to "Beverage, protein powder, whey based, powder",
+        "Soy protein" to "Plant-based beverage, protein powder, soy based, powder",
+        "Orange juice" to "Orange juice, chilled, includes from concentrate",
+    )
+
     /** Base chips: label → exact Health Canada name (water is built in: zero everything). */
     val BASES = listOf(
         "Milk 3.25%" to "Milk, fluid, whole, pasteurized, homogenized, 3.25% M.F.",
@@ -255,6 +277,8 @@ object Mix {
         return FoodItem(
             MIXED_BERRIES, kcal100 = avg { it.kcal100 }, protein100 = avg { it.protein100 },
             carbs100 = avg { it.carbs100 }, fat100 = avg { it.fat100 }, servingG = 150f, servingLabel = "250 ml",
+            // Only what all three list, so none of them counts as 0.
+            micros = berries.map { it.micros.keys }.reduce { a, b -> a intersect b }.associateWith { k -> avg { it.micros.getValue(k) } },
         )
     }
 
@@ -280,9 +304,22 @@ object Mix {
             // "5 cubes" already has a number: say "2 × 5 cubes", not "2 5 cubes".
             (1..3).map { n -> (if (unit.first().isDigit()) "$n × $unit" else "$n ${MealIdeas.plural(unit, n.toFloat())}") to food.servingG * n }
         } else {
-            val cup = Portions.kitchen(food).firstOrNull { it.name == "1 cup" }?.grams ?: 150f
+            val cup = if (Portions.isDrink(food)) mlToGrams(food, 250f) else Portions.kitchen(food).firstOrNull { it.name == "1 cup" }?.grams ?: 150f
             listOf("30 g" to 30f, "½ cup" to cup / 2f, "1 cup" to cup)
         }
+    }
+
+    /** What a different recipe under a name already taken is called: "Aloo sabji 2". The very same recipe keeps its name. */
+    fun keepName(food: FoodItem, saved: List<SavedFood>): FoodItem {
+        val mine = saved.associateBy { it.key }
+        fun same(s: SavedFood): Boolean {
+            val old = Recipe.decode(s.recipe)
+            val new = food.recipe?.let { Recipe.decode(it.encode()) }
+            return if (old != null || new != null) old == new
+            else listOf(s.kcal100 to food.kcal100, s.protein100 to food.protein100, s.carbs100 to food.carbs100, s.fat100 to food.fat100).all { (a, b) -> kotlin.math.abs(a - b) < 0.5f }
+        }
+        return (sequenceOf(food) + (2..99).asSequence().map { food.copy(name = "${food.name} $it") })
+            .firstOrNull { f -> mine[f.key].let { it == null || !it.custom || same(it) } } ?: DishShare.freeName(food, mine.keys)
     }
 
     /** True when a request is for a homemade shake or smoothie, which the builder makes. */

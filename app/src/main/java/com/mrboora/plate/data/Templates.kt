@@ -119,6 +119,7 @@ object Templates {
             "paratha" to "Paratha", "parathas" to "Paratha", "naan" to "Naan", "dal" to "Dal", "daal" to "Dal",
             "rajma" to "Rajma", "chana" to "Chana", "chole" to "Chana", "chicken curry" to "Chicken curry",
             "rice" to "Rice", "chawal" to "Rice", "ghee" to "Ghee", "salad" to "Salad",
+            "curd" to "Curd", "dahi" to "Curd", "yogurt" to "Curd", "yoghurt" to "Curd",
         ),
         starts = listOf("Roti" to 80f, "Dal" to 200f),
         usual = mapOf("Dal" to 200f, "Rajma" to 200f, "Chana" to 200f, "Chicken curry" to 250f, "Rice" to 160f, "Curd" to 150f, "Ghee" to 5f, "Salad" to 100f),
@@ -199,7 +200,7 @@ object Templates {
             "brown rice" to "Brown rice", "rice" to "Rice", "chicken" to "Chicken", "paneer" to "Paneer", "chickpeas" to "Chickpeas",
             "chana" to "Chickpeas", "beans" to "Beans", "rajma" to "Beans", "lentils" to "Lentils", "corn" to "Corn",
             "onion" to "Onion", "pepper" to "Green pepper", "peppers" to "Green pepper", "lettuce" to "Lettuce",
-            "cheese" to "Cheese", "curd" to "Curd", "yogurt" to "Curd",
+            "cheese" to "Cheese", "curd" to "Curd", "dahi" to "Curd", "yogurt" to "Curd",
         ),
         starts = listOf("Rice" to 160f, "Chicken" to 120f),
         usual = mapOf("Rice" to 160f, "Brown rice" to 160f, "Chicken" to 120f, "Paneer" to 80f, "Chickpeas" to 80f, "Beans" to 80f, "Lentils" to 80f, "Corn" to 40f, "Onion" to 30f, "Green pepper" to 30f, "Lettuce" to 20f, "Cheese" to 20f, "Curd" to 60f),
@@ -348,7 +349,7 @@ object Templates {
     val ALL = listOf(BOWL, ROTI, CHAI, SANDWICH, DISH, EGGS, MEAL)
 
     /** Every food name any template uses, for loading. */
-    val foodNames: Set<String> get() = ALL.flatMap { t -> t.chips.map { it.second } }.toSet()
+    val foodNames: Set<String> get() = (ALL.flatMap { t -> t.chips.map { it.second } } + Mix.TYPED.map { it.second }).toSet()
 
     /** The template a text asks for, if any (pizza and shakes are checked before this). */
     fun forText(text: String): Template? {

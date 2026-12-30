@@ -920,7 +920,7 @@ private fun AddFoodBody(
                             style = MaterialTheme.typography.bodySmall, color = c.muted)
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                             Button({ val since = System.currentTimeMillis(); onAdd(food, grams / Portions.gramsPerMl(food)); landed(since) }) { Text("Add · ≈ %,d kcal".format(food.kcalFor(grams).roundToInt())) }
-                            TextButton({ pickedAmount = grams; pickedFrom = null; picked = food }) { Text("Change") }
+                            TextButton({ pickedAmount = grams / Portions.gramsPerMl(food); pickedFrom = null; picked = food }) { Text("Change") }
                         }
                     }
                 }
@@ -1087,7 +1087,12 @@ private fun AddFoodBody(
     keeping?.let { d ->
         KeepVersionSheet(
             d, onDismiss = { keeping = null },
-            onKeep = { food -> keeping = null; picked = null; val since = System.currentTimeMillis(); onSaveMix(food, 1f); landed(since) },
+            onKeep = { food ->
+                keeping = null; picked = null; val since = System.currentTimeMillis()
+                // Changed from the saved one and kept under its name: that one is what's being edited.
+                if (d.from?.key == food.key) { onCreate(food); onAdd(food, 1f) } else onSaveMix(food, 1f)
+                landed(since)
+            },
             onOnce = { food -> keeping = null; picked = null; val since = System.currentTimeMillis(); onAddOnce(food, 1f); landed(since) },
         )
     }

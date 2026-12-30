@@ -70,6 +70,8 @@ data class YourWayDraft(
     val unit: String,
     val base: YourWay.Nut?,
     val choice: YourWay.Choice,
+    /** The food "Change it" was opened on. */
+    val from: FoodItem? = null,
 ) {
     val was: YourWay.Nut get() = base ?: dish?.usual ?: YourWay.Nut.ZERO
     val total: YourWay.Nut get() = YourWay.total(dish, choice, base)
@@ -84,7 +86,7 @@ data class YourWayDraft(
             val unit = dish?.unit ?: label.removePrefix("1 ").takeIf { label.startsWith("1 ") && it.firstOrNull()?.isLetter() == true } ?: "serving"
             return YourWayDraft(
                 dish, food.name, unit, YourWay.Nut.of(food, amount),
-                dish?.let(YourWay::usualChoice) ?: YourWay.Choice(emptyMap(), 0),
+                dish?.let(YourWay::usualChoice) ?: YourWay.Choice(emptyMap(), 0), from = food,
             )
         }
     }
