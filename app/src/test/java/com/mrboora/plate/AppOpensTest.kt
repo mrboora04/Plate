@@ -46,6 +46,11 @@ class AppOpensTest {
         }
         // Its recipe has no oil or ghee in it, so it stays out until it's fixed.
         assertEquals(0, vm.searchLocal("lamb kadhai").count { it.name == "Lamb kadhai" })
+        // Not the milk chocolate with almonds (phone test of 2.16.19).
+        listOf("almond milk" to "almond beverage, plain", "soya milk" to "soy beverage, plain", "cashew milk" to "cashew beverage").forEach { (typed, name) ->
+            val first = vm.searchLocal(typed).first()
+            assertTrue("$typed: ${first.name}", name in first.name); assertTrue(first.kcal100 < 60f)
+        }
         com.mrboora.plate.data.Premium.on.value = false
         assertEquals(0, vm.searchLocal("harira").count { it.name == "Moroccan harira" })
     }

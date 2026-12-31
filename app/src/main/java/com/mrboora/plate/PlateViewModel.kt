@@ -898,7 +898,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun searchLocal(query: String): List<FoodItem> {
         val q = com.mrboora.plate.data.Numbers.ascii(query).trim()
         if (q.isEmpty()) return emptyList()
-        val variants = com.mrboora.plate.data.Spelling.twins(q, twinGroups)
+        val variants = listOfNotNull(com.mrboora.plate.data.Spelling.plantMilk(q)) + com.mrboora.plate.data.Spelling.twins(q, twinGroups)
         val seen = HashSet<String>()
         // Your place's own foods first; one that only has the word in its English name comes a little lower.
         val local = withContext(Dispatchers.Default) { variants.map { v -> com.mrboora.plate.data.Packs.search(v, abroad = _country.value != "IN") } }

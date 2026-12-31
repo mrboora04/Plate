@@ -328,7 +328,7 @@ class Annapurna(private val read: (String) -> String) {
         var hit = asTyped ?: known(fixed) ?: if (bare != fixed) known(bare) else null
         if (hit != null && "veg" in words(q)) hit = Hit(hit.sure, hit.foods.filter { allowed(it, q) }.ifEmpty { hit!!.foods }, hit.note, hit.why)
         if (hit != null && !hit.sure) return found(Answer.CHOOSE, first(hit.foods), hit.note)
-        if (hit == null && (q in gone || words(q).any { it in other }))
+        if (Spelling.plantMilk(q) != null || hit == null && (q in gone || words(q).any { it in other }))
             return found(Answer.MISSING, first(if (mine.isEmpty()) ranked(table(bare)).map { it.first } else emptyList()))
         val table = table(bare)
         val unsaid = table.map { it.food }.filterTo(HashSet()) { !said(it, bare) }
