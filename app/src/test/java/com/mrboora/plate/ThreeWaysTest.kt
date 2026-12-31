@@ -172,7 +172,7 @@ class ThreeWaysTest {
     @Test fun askUsToAddIt() {
         search("kachri chutney")
         waitFor("Not in Plate yet")
-        rule.onNodeWithText("Restaurant or shop").performClick()
+        rule.onNodeWithText("Ask us to add it").performClick()
         shotOfTextPopup("v2_request")
     }
 
@@ -190,7 +190,7 @@ class ThreeWaysTest {
         search("kachri chutney", dark = true)
         waitFor("Not in Plate yet")
         shot("ways_nothing_dark")
-        listOf("Made at home", "Has a label", "Restaurant or shop", "Search packaged foods online").forEach { rule.onNodeWithText(it).assertExists() }
+        listOf("Make it yourself", "Packaged food", "Ask us to add it", "Search packaged foods online").forEach { rule.onNodeWithText(it).assertExists() }
     }
 
     @Test fun anUnknownBarcode() {

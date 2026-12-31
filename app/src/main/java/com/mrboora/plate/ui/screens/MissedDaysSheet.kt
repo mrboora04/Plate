@@ -66,12 +66,12 @@ fun MissedDaysSheet(
     val one = days.size == 1
     val realDays = history.count { !it.estimated && it.kcal >= minKcal }
     val early = realDays < MissedDays.MIN_REAL_DAYS
-    ModalBottomSheet(onLater, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
+    ModalBottomSheet(onLater, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 20.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text((if (one) "${shortDay(days.first())} not logged" else "${days.size} days not logged").uppercase(), style = PosterType.section)
+            Text(if (one) "${shortDay(days.first())} not logged" else "${days.size} days not logged", style = PosterType.section)
             if (early) {
                 Text(
                     (if (one) "It will" else "They will") + " be left out of your forecast. Once you've logged 7 full days, Plate can fill a gap with your usual day instead.",

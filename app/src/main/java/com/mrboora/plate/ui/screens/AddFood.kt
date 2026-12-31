@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.ui.focus.focusRequester
 
 import androidx.compose.foundation.layout.width
@@ -66,7 +67,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -1063,9 +1063,9 @@ private fun AddFoodBody(
     }
     }
     }
-    if (showMake) ModalBottomSheet({ showMake = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
+    if (showMake) ModalBottomSheet({ showMake = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text("MAKE IT YOURSELF", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
+            Text("Make it yourself", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
             val large = androidx.compose.ui.platform.LocalDensity.current.fontScale
             val across = if (large > 1.7f) 2 else if (large > 1.15f) 3 else 4
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1084,9 +1084,9 @@ private fun AddFoodBody(
             TextButton({ showMake = false; showCreate = true }, Modifier.padding(top = 8.dp)) { Text("Know the calories? Type them in") }
         }
     }
-    if (showGroups) ModalBottomSheet({ showGroups = false }, containerColor = c.card) {
+    if (showGroups) ModalBottomSheet({ showGroups = false }, containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text("BROWSE FOODS", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
+            Text("Browse foods", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Shelves.all.filter { !it.restaurants }.forEach { sh -> AssistChip({ showGroups = false; shelf = sh.title; chain = null }, { Text(sh.title) }) }
             }
@@ -1118,9 +1118,9 @@ private fun AddFoodBody(
     }
     have?.let { (food, req) ->
         val (restaurant, item, details) = req
-        ModalBottomSheet(onDismissRequest = { have = null }, containerColor = c.card) {
+        ModalBottomSheet(onDismissRequest = { have = null }, containerColor = c.card, contentColor = c.ink) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("YOU ALREADY HAVE THIS", style = PosterType.section)
+                Text("You already have this", style = PosterType.section)
                 Text(
                     "You asked for \u201c${item.trim()}\u201d. " +
                         if (food.source == FoodItem.Source.CUSTOM) "You made one yourself:" else "You've logged this before:",
@@ -1216,7 +1216,7 @@ private fun YoursRow(row: com.mrboora.plate.data.Yours.Row, rowKey: String, onCl
     val added = LocalAddedRows.current?.get(food.key)
     Row(
         Modifier.travels("food-$rowKey").background(c.card).fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
             Text(com.mrboora.plate.data.MilkKinds.shortName(food), style = MaterialTheme.typography.titleMedium)
@@ -1455,6 +1455,7 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                 IconButton({ onForget(food) }) { Icon(Icons.Rounded.Close, "Forget ${food.name}", tint = c.muted) }
             }
             if (onQuickAdd != null) {
+                Spacer(Modifier.width(12.dp))
                 PlusOrDone(food.name, added != null, had != null) { onQuickAdd(food) }
             }
         }
@@ -1623,7 +1624,7 @@ fun MyBowlDialog(onDismiss: () -> Unit, onSave: (String, Int) -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     com.mrboora.plate.data.WaterContainers.bowlPresets.forEach { p ->
-                        FilterChip(ml == p.ml, { size = u.volumeNumber(p.ml).replace(",", "") }, label = { Text("${p.name} · ${u.volume(p.ml)}") })
+                        RaisedChip(ml == p.ml, { size = u.volumeNumber(p.ml).replace(",", "") }, label = { Text("${p.name} · ${u.volume(p.ml)}") })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

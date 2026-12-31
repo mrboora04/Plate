@@ -73,7 +73,7 @@ internal fun RebuildDishScreen(
     Column(Modifier.fillMaxSize().background(c.ground).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
             IconButton(onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-            Text("YOUR DISH", style = PosterType.section)
+            Text("Your dish", style = PosterType.section)
         }
         Column(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(c.card).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 18.dp)) {
             Text(food.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)

@@ -114,7 +114,7 @@ internal fun WhichFoodsSheet(place: Packs.Place, onPick: () -> Unit, onCommon: (
 @Composable
 private fun WhichFoods(place: Packs.Place, onPick: () -> Unit, onOther: () -> Unit, onCommon: () -> Unit) {
     val c = Plate.colors
-    Text("WHICH FOODS ARE YOURS?", style = PosterType.section)
+    Text("Which foods are yours?", style = PosterType.section)
     @Composable fun Big(modifier: Modifier) = Column(
         modifier.clip(RoundedCornerShape(28.dp, 28.dp, 28.dp, 6.dp)).background(Plum).clickable(role = Role.Button, onClick = onPick).heightIn(min = 168.dp).padding(18.dp),
         verticalArrangement = Arrangement.Bottom,
@@ -144,7 +144,7 @@ private fun WhichFoods(place: Packs.Place, onPick: () -> Unit, onOther: () -> Un
 private fun ColumnScope.YourState(place: Packs.Place, onPick: () -> Unit, onCommon: () -> Unit, onAskFor: (String) -> Unit) {
     var typed by rememberSaveable { mutableStateOf("") }
     val here = typed.trim().length >= 4 && Spelling.close(typed.trim().lowercase(), place.name.lowercase())
-    Text("YOUR STATE", style = PosterType.section)
+    Text("Your state", style = PosterType.section)
     OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth().padding(top = 14.dp), placeholder = { Text("Type your state") }, singleLine = true)
     Text(
         "Only ${place.name} has its own foods so far. Common foods work now.",

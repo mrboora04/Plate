@@ -197,7 +197,7 @@ class AnnapurnaTest {
         type("burger"); waitFor("Which burger?"); shot("ann_2_which")
         assertEquals(0, count("Not what you ate?"))
         rule.onNodeWithText("None of these").performScrollTo().performClick(); waitFor("Not what you ate?"); shot("ann_2_none")
-        rule.onNodeWithText("Made at home").assertExists()
+        rule.onNodeWithText("Make it yourself").assertExists()
     }
 
     @Test fun state3Several() { type("kheer halwa puri"); waitFor("Which halwa?"); shot("ann_3_several"); assertEquals(1, count("Kheer")) }
@@ -221,7 +221,7 @@ class AnnapurnaTest {
         type("sushi"); waitFor("Plate has nothing close enough"); shot("ann_6_request")
         // Its pop-up is the old one; a blinking cursor in it never lets a test settle.
         rule.onNodeWithText("Request it").assertExists()
-        rule.onNodeWithText("Has a label").assertExists(); assertEquals("one way to ask is enough", 0, count("Restaurant or shop"))
+        rule.onNodeWithText("Packaged food").assertExists(); assertEquals("one way to ask is enough", 0, count("Ask us to add it"))
     }
 
     @Test fun state7PickedBefore() {

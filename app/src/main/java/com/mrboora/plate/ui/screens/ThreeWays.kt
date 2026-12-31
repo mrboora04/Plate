@@ -46,9 +46,9 @@ internal fun HomemadeCard(draft: MixParser.Draft, onOpen: () -> Unit) {
 internal fun ThreeWaysCard(title: String?, onHome: (() -> Unit)?, onLabel: () -> Unit, onRequest: (() -> Unit)?) {
     Column {
         if (title != null) DashedTitle(title)
-        if (onHome != null) Way("Made at home", onHome)
-        Way("Has a label", onLabel)
-        if (onRequest != null) Way("Restaurant or shop", onRequest, "Ask us to add it".takeIf { onHome != null })
+        if (onHome != null) Way("Make it yourself", onHome)
+        Way("Packaged food", onLabel)
+        if (onRequest != null) Way("Ask us to add it", onRequest)
     }
 }
 
@@ -65,15 +65,12 @@ private fun DashedTitle(title: String) {
 }
 
 @Composable
-private fun Way(title: String, onClick: () -> Unit, sub: String? = null) {
+private fun Way(title: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Plate.colors.muted)
-        }
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Text("\u203a", style = MaterialTheme.typography.titleLarge, color = Plate.colors.accent)
     }
 }

@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -215,7 +215,7 @@ internal fun AmountSheet(
         kinds?.takeIf { it.size > 1 }?.let { all ->
             fun switch(i: Int) { kind = i; touched = true }
             if (parts) FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                all.forEachIndexed { i, (label, _) -> FilterChip(kind == i, { switch(i) }, label = { Text(label) }) }
+                all.forEachIndexed { i, (label, _) -> RaisedChip(kind == i, { switch(i) }, label = { Text(label) }) }
             } else KindPicker(all, kind, null, ::switch, Modifier.padding(top = 8.dp), what = if (milk) "milk" else "kind")
         }
         LabelBox(
@@ -260,7 +260,7 @@ internal fun AmountSheet(
         if (addOn != null) {
             Text("${addOn.food.name} on top", Modifier.padding(top = 10.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (0..3).forEach { n -> FilterChip(spoons == n, { spoons = n }, label = { Text(if (n == 0) "None" else addOn.amountText(n.toFloat())) }) }
+                (0..3).forEach { n -> RaisedChip(spoons == n, { spoons = n }, label = { Text(if (n == 0) "None" else addOn.amountText(n.toFloat())) }) }
             }
         }
         if (mealPick != null) MealRow(mealPick, Modifier.padding(top = 8.dp))
@@ -296,7 +296,7 @@ internal fun AmountSheet(
         }
     }
     if (inline) Column(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp).imePadding().padding(bottom = 14.dp), content = body)
-    else ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
+    else ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().imePadding().padding(bottom = 14.dp), content = body)
     }
     // After the sheet, so they open on top of it.

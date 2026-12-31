@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -251,7 +251,7 @@ private fun AllNutrients(t: NutrientsDay.Today, rows: Int, isToday: Boolean, goa
     var bottle by rememberSaveable { mutableStateOf(false) }
     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf(if (isToday) "Today" else "This day", "7 days", "30 days").forEachIndexed { i, label ->
-            FilterChip(range == i, { range = i }, { Text(label) }, Modifier.heightIn(min = 48.dp))
+            RaisedChip(range == i, { range = i }, { Text(label) }, Modifier.heightIn(min = 48.dp))
         }
     }
     val days = listOf(0, 7, 30)[range]
@@ -412,10 +412,10 @@ fun FoodsIDontEatChoices(avoid: Set<String>, onAvoid: (Set<String>) -> Unit) {
     FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FoodsIDontEat.CHIPS.forEach { ch ->
             val on = if (ch.tags.isEmpty()) otherOpen || FoodsIDontEat.OTHER.any { it in avoid } else ch.tags.all { it in avoid }
-            FilterChip(on, {
+            RaisedChip(on, {
                 if (ch.tags.isEmpty()) otherOpen = !otherOpen
                 else onAvoid(if (on) avoid - ch.tags.toSet() else avoid + ch.tags)
-            }, { Text(ch.label) }, Modifier.heightIn(min = 48.dp), border = com.mrboora.plate.ui.components.chosenRing(on) ?: androidx.compose.material3.FilterChipDefaults.filterChipBorder(true, on))
+            }, { Text(ch.label) }, Modifier.heightIn(min = 48.dp))
         }
     }
     val nut = FoodsIDontEat.oneNut(avoid)
@@ -423,8 +423,7 @@ fun FoodsIDontEatChoices(avoid: Set<String>, onAvoid: (Set<String>) -> Unit) {
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (nut + FoodsIDontEat.OTHER).forEach { tag ->
                 val on = tag in avoid
-                FilterChip(on, { onAvoid(if (on) avoid - tag else avoid + tag) }, { Text(otherLabel(tag)) }, Modifier.heightIn(min = 48.dp),
-                    border = com.mrboora.plate.ui.components.chosenRing(on) ?: androidx.compose.material3.FilterChipDefaults.filterChipBorder(true, on))
+                RaisedChip(on, { onAvoid(if (on) avoid - tag else avoid + tag) }, { Text(otherLabel(tag)) }, Modifier.heightIn(min = 48.dp))
             }
         }
     }

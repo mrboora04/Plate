@@ -120,7 +120,7 @@ class FirstMealTest {
         rule.onNodeWithText("Start tracking").performScrollTo(); shot("first_filled")
         rule.onNodeWithContentDescription("Change how active you are").performScrollTo().performClick(); rule.waitForIdle(); shot("first_activity")
         tap("Moderately active")
-        assertFalse(has("HOW ACTIVE ARE YOU?")); assertTrue(has("Moderately active"))
+        assertFalse(has("How active are you?")); assertTrue(has("Moderately active"))
         // The pregnancy line is for Female only.
         tap("Male"); assertFalse(has("pregnancy")); assertTrue(has("If you have a medical condition, ask your doctor what to eat."))
         tap("Start tracking")

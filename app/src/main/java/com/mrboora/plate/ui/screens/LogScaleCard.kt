@@ -180,9 +180,9 @@ fun LogScaleCard(
         val next = Nutrition.targets(p, r.factor, level)
         val less = r.factor < 1f
         val fell = (r.expectedKg ?: 0f) < 0f
-        ModalBottomSheet({ sheet = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
+        ModalBottomSheet({ sheet = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("UPDATE YOUR DAILY BURN?", style = PosterType.section)
+                Text("Update your daily burn?", style = PosterType.section)
                 Text(
                     "Your logs and weigh-ins look steady, and your weight " +
                         when {

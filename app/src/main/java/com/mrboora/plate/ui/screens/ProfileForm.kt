@@ -1,5 +1,7 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.selection.selectableGroup
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -30,13 +32,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -198,7 +196,7 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
                 val all = if (steps.none { kotlin.math.abs(it - pace) < 0.01f }) (steps + pace).sorted() else steps
                 all.forEach { kg ->
                     val v = ((u.weightRaw(kg) * 100f).roundToInt() / 100f).clean()
-                    FilterChip(kotlin.math.abs(pace - kg) < 0.01f, { pace = kg }, label = { Text("$v ${u.weight.label}") })
+                    RaisedChip(kotlin.math.abs(pace - kg) < 0.01f, { pace = kg }, label = { Text("$v ${u.weight.label}") })
                 }
             }
         }
@@ -286,12 +284,9 @@ private fun <T> PickOne(title: String, all: List<T>, chosen: T?, label: (T) -> S
     Column(modifier) {
         Eyebrow(title)
         Spacer(Modifier.height(14.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f)) {
-            all.forEachIndexed { i, x ->
-                SegmentedButton(
-                    enabled && chosen == x, { onPick(x) }, SegmentedButtonDefaults.itemShape(i, all.size), enabled = enabled,
-                    border = if (error != null) SegmentedButtonDefaults.borderStroke(red, 2.dp) else SegmentedButtonDefaults.borderStroke(MaterialTheme.colorScheme.outline),
-                ) { Text(label(x)) }
+        Row(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            all.forEach { x ->
+                RaisedChip(enabled && chosen == x, { onPick(x) }, { Text(label(x), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier.weight(1f), ring = red.takeIf { error != null }, enabled = enabled, side = 6.dp, role = Role.RadioButton)
             }
         }
         if (error != null) Text(error, style = MaterialTheme.typography.bodySmall, color = red, modifier = Modifier.padding(start = 16.dp, top = 4.dp))
@@ -328,9 +323,9 @@ private fun ActivityLine(activity: Activity, onPick: (Activity) -> Unit) {
         }
         TextButton({ open = true }, Modifier.semantics { contentDescription = "Change how active you are" }) { Text("Change") }
     }
-    if (open) ModalBottomSheet({ open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Plate.colors.card) {
+    if (open) ModalBottomSheet({ open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Plate.colors.card, contentColor = Plate.colors.ink) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 18.dp)) {
-            Text("HOW ACTIVE ARE YOU?", style = PosterType.section, modifier = Modifier.padding(bottom = 6.dp))
+            Text("How active are you?", style = PosterType.section, modifier = Modifier.padding(bottom = 6.dp))
             ActivityChoices(activity) { onPick(it); open = false }
         }
     }

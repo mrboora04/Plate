@@ -1047,7 +1047,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val filter = avoidFilter(dao.allSaved()) ?: return@withContext null
         val D = com.mrboora.plate.data.FoodsIDontEat
         val avoid = _nutrientSettings.value.avoid
-        D.Avoids(filter::dairyLine, D.allergic(avoid, D.milkAllergy(getApplication())), D.expand(avoid, avoidTags).map { it.tag }.toSet())
+        com.mrboora.plate.data.FoodsIDontEat.Avoids(filter::dairyLine, D.allergic(avoid, D.milkAllergy(getApplication())), D.expand(avoid, avoidTags).map { it.tag }.toSet())
     }
 
     private fun avoidFilter(saved: List<com.mrboora.plate.data.SavedFood>): com.mrboora.plate.data.FoodsIDontEat.Filter? {

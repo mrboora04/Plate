@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.graphics.graphicsLayer
@@ -553,8 +554,8 @@ private fun ContainersDialog(
                     Spacer(Modifier.height(6.dp))
                     Eyebrow("Add one")
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        androidx.compose.material3.FilterChip(!bowl, { bowl = false; name = ""; size = "" }, { Text("To drink from") })
-                        androidx.compose.material3.FilterChip(bowl, { bowl = true; name = "Katori"; size = "" }, { Text("A bowl") })
+                        RaisedChip(!bowl, { bowl = false; name = ""; size = "" }, { Text("To drink from") })
+                        RaisedChip(bowl, { bowl = true; name = "Katori"; size = "" }, { Text("A bowl") })
                     }
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (bowl) W.bowlPresets.forEach { p ->

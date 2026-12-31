@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -102,7 +102,7 @@ internal val Meal.low get() = label.lowercase()
 @Composable
 private fun MealChips(meal: Meal, onPick: (Meal) -> Unit, modifier: Modifier = Modifier) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Meal.entries.forEach { m -> FilterChip(m == meal, { onPick(m) }, label = { Text(m.label) }) }
+        Meal.entries.forEach { m -> RaisedChip(m == meal, { onPick(m) }, label = { Text(m.label) }) }
     }
 }
 
@@ -220,7 +220,7 @@ internal fun JustAddedLine(meal: Meal, at: String?, onChange: () -> Unit, onRemo
 @Composable
 internal fun WhichMealSheet(name: String, time: String, meal: Meal, onPick: (Meal) -> Unit, onDismiss: () -> Unit) {
     val c = Plate.colors
-    ModalBottomSheet(onDismiss, containerColor = c.card) {
+    ModalBottomSheet(onDismiss, containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
             Text("Added at $time. Which meal was it?", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))

@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -372,7 +372,7 @@ fun ShakeBuilder(
                     Eyebrow("Size")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Mix.PIZZA_SIZES.forEach { s ->
-                            FilterChip(size == s, {
+                            RaisedChip(size == s, {
                                 val ratio = s.grams / size.grams
                                 rows.forEach { r -> r.value?.let { r.grams = g(it * ratio) } }
                                 size = s; slices = s.slices; if (ate > s.slices) ate = s.slices
@@ -387,7 +387,7 @@ fun ShakeBuilder(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Mix.CRUSTS.forEach { k ->
                             val food = foods[k.food] ?: return@forEach
-                            FilterChip(crust == k, {
+                            RaisedChip(crust == k, {
                                 crust = k
                                 val i = rows.indexOfFirst { it.food.name in Mix.CRUST_FOODS }
                                 val row = MixRow("Pizza", food, g(size.grams * k.weight))
@@ -406,7 +406,7 @@ fun ShakeBuilder(
                     Eyebrow("Size")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         tpl.sizes.forEach { (label, factor) ->
-                            FilterChip(cupSize == label, {
+                            RaisedChip(cupSize == label, {
                                 val old = tpl.sizes.firstOrNull { it.first == cupSize }?.second ?: 1f
                                 val ratio = factor / old
                                 // The cup grows: tea or coffee and the milk. Sugar and cream stay as set.
@@ -439,7 +439,7 @@ fun ShakeBuilder(
                     shownChips.forEach { (label, key) ->
                         val food = foods.getValue(key)
                         val on = rows.any { it.label == label }
-                        FilterChip(on, {
+                        RaisedChip(on, {
                             if (homeDish && (label == "Oil" || label == "Ghee")) fat(if (on) 0f else com.mrboora.plate.data.HomeDish.OIL_G, label == "Ghee")
                             else if (homeDish && label in com.mrboora.plate.data.HomeDish.BASE) {
                                 rows.removeAll { it.label == label }; dropped.remove(label)
@@ -454,24 +454,11 @@ fun ShakeBuilder(
                             // A reasoned dish: adding or removing an ingredient re-shares the cup.
                             if (homeDish) rebase() else if (tpl?.reasoned == true) reshare(rows, tpl)
                         }, label = { Text(label) },
-                            border = if (label in had) androidx.compose.foundation.BorderStroke(1.5.dp, HadGold)
-                            else androidx.compose.material3.FilterChipDefaults.filterChipBorder(enabled = true, selected = on),
-                            modifier = if (label !in had) Modifier else Modifier.drawBehind {
-                                // The glow: a wider, fainter ring just outside the 32 dp chip.
-                                val h = 32.dp.toPx()
-                                val out = 2.dp.toPx()
-                                drawRoundRect(
-                                    HadGold.copy(alpha = 0.35f),
-                                    topLeft = androidx.compose.ui.geometry.Offset(-out / 2, (this.size.height - h) / 2 - out / 2),
-                                    size = androidx.compose.ui.geometry.Size(this.size.width + out, h + out),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(9.dp.toPx()),
-                                    style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()),
-                                )
-                            })
+                            ring = HadGold.takeIf { label in had })
                     }
-                    if (chips.size > shownChips.size || allChips && chips.size > FIRST_CHIPS) androidx.compose.material3.AssistChip(
-                        { allChips = !allChips },
-                        { Text(if (allChips) "Fewer" else "${chips.size - shownChips.size} more", color = c.accent) },
+                    if (chips.size > shownChips.size || allChips && chips.size > FIRST_CHIPS) RaisedChip(
+                        false, { allChips = !allChips }, role = androidx.compose.ui.semantics.Role.Button,
+                        label = { Text(if (allChips) "Fewer" else "${chips.size - shownChips.size} more", color = c.accent) },
                     )
                 }
                 if (had.isNotEmpty()) Text(
@@ -550,7 +537,7 @@ fun ShakeBuilder(
                         val plain = tpl?.quick?.get(r.label) ?: tpl?.parts?.takeIf { it.isNotEmpty() }
                         val unitWord = Mix.unitFor(r.label)
                         (if (isPizza) listOf("1 pizza" to size.grams, "2 pizzas" to size.grams * 2) else plain ?: Mix.quickAmounts(r.food)).forEach { (label, grams) ->
-                            FilterChip(r.value == grams.roundToInt().toFloat() || r.value == grams, { r.grams = g(grams); r.reasoned = false }, label = { Text(if (label.endsWith(" g")) label else "$label · ${g(grams)} $unitWord") })
+                            RaisedChip(r.value == grams.roundToInt().toFloat() || r.value == grams, { r.grams = g(grams); r.reasoned = false }, label = { Text(if (label.endsWith(" g")) label else "$label · ${g(grams)} $unitWord") })
                         }
                     }
                 }
@@ -580,9 +567,9 @@ fun ShakeBuilder(
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val spoons = (0..3).map { it * tsp }
-                        spoons.forEachIndexed { i, grams -> FilterChip(kotlin.math.abs(now - grams) < 0.05f || g(now) == g(grams), { fat(grams, ghee) }, label = { Text(if (i == 0) "None" else "$i tsp") }) }
+                        spoons.forEachIndexed { i, grams -> RaisedChip(kotlin.math.abs(now - grams) < 0.05f || g(now) == g(grams), { fat(grams, ghee) }, label = { Text(if (i == 0) "None" else "$i tsp") }) }
                         // Typed as something else, such as 20 g.
-                        if (spoons.none { kotlin.math.abs(now - it) < 0.05f || g(now) == g(it) }) FilterChip(true, {}, label = { Text("${g(now)} g") })
+                        if (spoons.none { kotlin.math.abs(now - it) < 0.05f || g(now) == g(it) }) RaisedChip(true, {}, label = { Text("${g(now)} g") })
                     }
                 }
             }
@@ -595,14 +582,14 @@ fun ShakeBuilder(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     // What was read from the text keeps its chip, even when it isn't one of the usual ones there.
                     val bases = Mix.bases(homes).let { b -> if (b.any { it.first == base }) b else Mix.ALL_BASES.filter { it.first == base } + b }
-                    bases.forEach { (label, key) -> if (foods[key] != null) FilterChip(base == label, { base = label }, label = { Text(label) }) }
+                    bases.forEach { (label, key) -> if (foods[key] != null) RaisedChip(base == label, { base = label }, label = { Text(label) }) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(
                         baseMl, { baseMl = it }, singleLine = true, suffix = { Text("ml") }, isError = ml == null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.width(120.dp),
                     )
-                    (tpl?.mlChips ?: listOf(125, 250, 350)).forEach { v -> FilterChip(ml == v.toFloat(), { baseMl = "$v" }, label = { Text("$v") }) }
+                    (tpl?.mlChips ?: listOf(125, 250, 350)).forEach { v -> RaisedChip(ml == v.toFloat(), { baseMl = "$v" }, label = { Text("$v") }) }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -618,7 +605,7 @@ fun ShakeBuilder(
                         Text("slices", style = MaterialTheme.typography.titleSmall)
                     } else {
                         Text("Makes", style = MaterialTheme.typography.titleSmall)
-                        (1..3).forEach { k -> FilterChip(glasses == k, { glasses = k }, label = { Text("$k ${if (k > 1) plural(one) else one}") }) }
+                        (1..3).forEach { k -> RaisedChip(glasses == k, { glasses = k }, label = { Text("$k ${if (k > 1) plural(one) else one}") }) }
                     }
                 }
                 if (dishMode) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -714,7 +701,7 @@ private fun FixDialog(
         text = {
             Column {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    options.forEach { o -> FilterChip(picked == o, { picked = o }, label = { Text(o) }) }
+                    options.forEach { o -> RaisedChip(picked == o, { picked = o }, label = { Text(o) }) }
                 }
                 if (word.isNotBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp).clickable { keep = !keep }) {
