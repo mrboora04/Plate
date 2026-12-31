@@ -92,7 +92,7 @@ class ProfileV2Test {
                         p, Nutrition.targets(p), now, 110.4f, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {},
                         photos = ProfilePhotos(days, 0, unlocked, false) { unlocks++; unlocked = true },
                         selfieSettings = { SelfieSettings(days.size, false, true, false, 9, {}, { _, _ -> }, {}) },
-                        forecast = ForecastInput(emptyList(), 0, emptyList(), weights, today, { _, _, _ -> }, {}, history = history, includeLow = low, onIncludeLow = { low = it }),
+                        forecast = ForecastInput(emptyList(), 0, emptyList(), weights, today, history = history, includeLow = low, onIncludeLow = { low = it }),
                         country = home, phoneCountry = home, extraCountry = extra, onExtraCountry = { extra = it },
                         avoid = avoid, onAvoid = { avoid = it }, onCleanInstallers = {},
                         requests = listOf(FoodRequest(1, "Osmow's", "mango lassi", 2, false)),

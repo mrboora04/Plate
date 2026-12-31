@@ -111,7 +111,7 @@ class UnderEighteenTest {
         val history = History.summarise(all, emptyList(), weights.filter { w -> all.any { it.day == w.day } }, t.kcal)
         ProgressScreen(
             teen, t, weights, history, PaddingValues(top = 24.dp), {}, {}, logScaleSays = "1 of 8 weeks",
-            slides = if (!slides) null else ProgressNutrients(NutrientGoals.LABEL, ForecastInput(emptyList(), 0, emptyList(), weights, today, { _, _, _ -> }, {}, history = history)) { a, b -> NutrientsDay.days(all.filter { it.day in a..b }) },
+            slides = if (!slides) null else ProgressNutrients(NutrientGoals.LABEL, ForecastInput(emptyList(), 0, emptyList(), weights, today, history = history)) { a, b -> NutrientsDay.days(all.filter { it.day in a..b }) },
         )
     }
     @Test fun progressShowsDaysLogged() {
@@ -134,7 +134,7 @@ class UnderEighteenTest {
     @Test fun profileHasNoGoal() {
         show {
             ProfileScreen(teen, Nutrition.targets(teen), 54.2f, 53.8f, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {},
-                forecast = ForecastInput(emptyList(), 0, emptyList(), weights, today, { _, _, _ -> }, {}))
+                forecast = ForecastInput(emptyList(), 0, emptyList(), weights, today))
         }
         assertTrue(has("years")); assertTrue(has("Edit profile"))
         listOf("Your goal", "Daily target", "See how", "kcal", "BMI", "and goals").forEach { assertFalse(it, has(it)) }
