@@ -1,11 +1,11 @@
 {
-  "versionCode": 92,
-  "versionName": "2.16.18",
+  "versionCode": 93,
+  "versionName": "2.16.19",
   "notes": [
-    "One camera for barcodes and labels. It saves the label as printed and asks one thing: how much did you eat?",
-    "Add food picks the meal and says why, and offers the amount you usually have",
-    "Calmer builders, a tidier Profile, and an easier start for new people"
+    "When did you eat? Change the meal or the time after adding, and open any day from the line on Today",
+    "Homemade dishes count the oil, and a workout can go into an irregular day",
+    "Red now comes in four steps, Progress shows the days you logged, and search says \"Usually has dairy\" if you don't eat it"
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "f9cf73494995074b0cdcae3a9b25f9b18ff2edd07e96c96c17878feeb5cfb726"
+  "sha256": "32704f171a3e7a05bf3dfee66d9a4aa78376297a387a2229cacaf0c7afd239b1"
 }
