@@ -213,6 +213,7 @@ object Mix {
         "Sugar" to "Sweets, sugars, granulated (white)",
         "Jaggery" to "Sweets, sugars, brown",
         "Honey" to "Sweets, honey, strained or extracted",
+        "Almonds" to "Nuts, almonds, dried, unblanched, unroasted",
         "Whey protein" to "Beverage, protein powder, whey based, powder",
         "Soy protein" to "Plant-based beverage, protein powder, soy based, powder",
         "Orange juice" to "Orange juice, chilled, includes from concentrate",

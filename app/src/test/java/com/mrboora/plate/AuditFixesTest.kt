@@ -30,7 +30,7 @@ class AuditFixesTest {
     private val app: Context = ApplicationProvider.getApplicationContext()
     private val cnf by lazy { CanadianFoods(app) }
     private val foods by lazy {
-        val names = (Mix.ALL_FRUITS + Mix.EXTRAS + Mix.ALL_BASES + Mix.TOPPINGS).map { it.second } + Mix.BERRY_PARTS + Mix.CRUST_FOODS + Templates.foodNames
+        val names = (Mix.ALL_FRUITS + Mix.EXTRAS + Mix.ALL_BASES + Mix.TOPPINGS).map { it.second } + Mix.BERRY_PARTS + Mix.CRUST_FOODS + Templates.foodNames + Mix.TYPED.map { it.second }
         val m = names.mapNotNull { n -> (cnf.byName(n) ?: FoodCatalog.foods.firstOrNull { it.name == n })?.let { n to it } }.toMap().toMutableMap()
         m[Mix.MIXED_BERRIES] = Mix.mixedBerries(Mix.BERRY_PARTS.mapNotNull { m[it] })!!
         m[Mix.WATER] = Mix.water
@@ -82,6 +82,34 @@ class AuditFixesTest {
         assertNull(read("banana smoothie with 1 scoop whey").base)
         assertNull(read("protein shake with 1 spoon honey").base)
         assertEquals(30f, grams("protein shake with 1 spoon honey")["Whey protein"]!!, 0.1f)
+    }
+
+    /** Found when nutrition ran the first fixes (Dec 30). */
+    @Test fun wordsAboutTheDrink() {
+        assertEquals(setOf("Sugar", "Yogurt", "Water"), grams("sweet lassi with 2 spoon sugar").keys)
+        assertTrue(read("salted lassi").items.none { it.label != "Yogurt" && it.label != "Water" })
+        assertEquals(setOf("Banana", "Milk 2%"), grams("thick banana shake with ice").keys)
+        assertTrue(read("sugar cane juice").items.isEmpty())
+        assertTrue(read("sugarcane juice").items.isEmpty())
+        // Almonds are nuts, not almond butter.
+        assertEquals(28f, grams("banana shake with 1 handful almonds")["Almonds"]!!, 0.1f)
+        assertEquals(6f, grams("banana shake with 5 almonds")["Almonds"]!!, 0.1f)
+        assertEquals(28f, grams("banana shake with badam")["Almonds"]!!, 0.1f)
+        assertEquals("Almond drink", read("banana shake with 1 cup almond milk").base!!.label)
+        assertFalse("Almonds" in grams("banana shake with 1 spoon almond butter"))
+        // Berries by the cup, unless an amount was typed.
+        for (b in listOf("strawberry" to "Strawberries", "blueberry" to "Blueberries", "mixed berry" to "Mixed berries")) assertEquals(150f, grams("${b.first} shake")[b.second]!!, 0.1f)
+        assertTrue(grams("shake with 5 strawberries")["Strawberries"]!! < 100f)
+        assertEquals(30f, grams("banana shake with 1 scoop vanilla protein")["Whey protein"]!!, 0.1f)
+        assertEquals(30f, grams("banana shake with 1 scoop chocolate protein powder")["Whey protein"]!!, 0.1f)
+        assertTrue("Soy protein" in grams("banana shake with 1 scoop vegan protein"))
+        // The glasses are the drink's; a typed amount is the whole amount.
+        val one = grams("mango lassi with 2 spoon sugar")
+        val two = grams("2 glasses mango lassi with 2 spoon sugar")
+        for (k in listOf("Mango", "Yogurt", "Water")) assertEquals(k, 2 * one[k]!!, two[k]!!, 0.1f)
+        assertEquals(one["Sugar"]!!, two["Sugar"]!!, 0.1f)
+        assertEquals(500f, read("2 glasses banana shake").base!!.ml!!, 0.5f)
+        assertEquals(one["Mango"]!!, grams("1 glass mango lassi with 2 spoon sugar")["Mango"]!!, 0.1f)
     }
 
     @Test fun spoonsHandfulsAndSplashes() {

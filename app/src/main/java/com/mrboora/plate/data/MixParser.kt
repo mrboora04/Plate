@@ -111,6 +111,13 @@ object MixParser {
 
     /** What the drink is called, never something in it: "shake" was searched and found Shake and Bake (Dec 29). */
     private val DRINK_WORDS = setOf("shake", "shakes", "milkshake", "milkshakes", "smoothie", "smoothies", "smoothy", "lassi", "lassis")
+    /** How the drink is, or its ice: alone, "sweet" was searched and found a sweet potato (nutrition, Dec 30). */
+    private val DESCRIBE = setOf("sweet", "sweetened", "meethi", "meetha", "salted", "salty", "namkeen", "thick", "thin", "chilled", "iced", "ice", "cube", "cubes", "special")
+    private val CANE = Regex("""\b(?:sugar ?cane|cane|ganna|ganne)\b""")
+    private val ALMOND = Regex("""^(?:(?:whole|raw|soaked|roasted|chopped|sliced) )*(?:almonds?|badams?)$""")
+    /** Berries typed without an amount: about a cup, never one berry. */
+    private val BERRIES = setOf("Strawberries", "Blueberries", "Raspberries", "Mixed berries")
+    private const val BERRIES_G = 150f
     private const val LASSI_YOGURT_G = 150f
     private const val SCOOP_G = 30f
 
@@ -364,6 +371,8 @@ object MixParser {
         val drink = tpl == null && pizza == null
         val low = clean(text)
         val lassi = drink && Regex("""\blassis?\b""").containsMatchIn(low)
+        // "2 glasses mango lassi": that many of the drink, not of the mango.
+        var glasses = 1f
         val unknown = mutableListOf<String>()
 
         // "aloo gajar ki sabji", "carrot potato stew": the vegetables are separate items; the dish word is just the dish.
@@ -380,9 +389,13 @@ object MixParser {
 
             // Amount: a number with a unit wins; else a bare count.
             val unitMatch = WITH_UNIT.find(piece)
-            val qty = unitMatch?.groupValues?.get(1)?.let(::number)
+            var qty = unitMatch?.groupValues?.get(1)?.let(::number)
             val size = unitMatch?.groupValues?.get(2).orEmpty()
-            val unit = unitMatch?.groupValues?.get(3).orEmpty()
+            var unit = unitMatch?.groupValues?.get(3).orEmpty()
+            if (drink && qty != null && (unit.startsWith("glass") || unit.startsWith("cup")) && piece.split(' ').any { it in DRINK_WORDS }) {
+                glasses = qty
+                qty = null; unit = ""
+            }
             if (unitMatch != null) piece = piece.removeRange(unitMatch.range)
             var count: Float? = null
             if (unitMatch == null) {
@@ -407,7 +420,7 @@ object MixParser {
 
             val words = piece.split(' ').filter { it.isNotBlank() && it !in STOP && it.toFloatOrNull() == null && !(drink && it in DRINK_WORDS) }
             val name = words.joinToString(" ").let { if (drink && it == "protein") "whey protein" else if (drink && it == "juice") "" else it }
-            if (name.isBlank()) continue
+            if (name.isBlank() || (drink && words.all { it in DESCRIBE })) continue
             // Just the dish's own word ("sabji", "chai" when it isn't an ingredient): nothing to add.
             if (tpl != null && (tpl.triggers.any { name == it || name == it + "s" } || words.all { w -> tpl.triggers.any { w == it || w == it + "s" } }) &&
                 tplAliases.none { (a, _) -> a == name }) continue
@@ -415,7 +428,14 @@ object MixParser {
             // Which food.
             val matched = tplAliases.firstOrNull { (alias, _) -> Regex("""\b${Regex.escape(alias)}\b""").containsMatchIn(name) }
                 ?: ALIASES.firstOrNull { (alias, _) -> Regex("""\b$alias\b""").containsMatchIn(name) }
-            var label = matched?.second
+            var label = when {
+                // Whatever its flavour, a scoop of protein is protein powder.
+                matched?.second == "Soy protein" -> "Soy protein"
+                Regex("""\bprotein\b""").containsMatchIn(name) && (unit.startsWith("scoop") || (drink && name.endsWith("protein"))) -> "Whey protein"
+                matched?.second == "Sugar" && CANE.containsMatchIn(name) -> null
+                matched == null && ALMOND.matches(name) -> "Almonds"
+                else -> matched?.second
+            }
             val said = matched?.first ?: name
             // Milk in an omelette is a splash, not a glass beside it, unless a glass was typed.
             val splash = label == "Milk" && tpl != null && !tpl.hasBase && "Milk" in tpl.usual && count == null &&
@@ -434,7 +454,7 @@ object MixParser {
             val known = if (label == null) Templates.MEAL.aliases.firstOrNull { it.first == name }?.second else null
             val knownFood = known?.let { k -> Templates.MEAL.chips.firstOrNull { it.first == k } }?.let { foods[it.second] }
             if (knownFood != null) label = known
-            val food = knownFood ?: label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.takeIf { really(it, name) }?.also { label = it.name.substringBefore(',').trim() }
+            val food = knownFood ?: label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.takeIf { really(it, name) && !CANE.containsMatchIn(name) }?.also { label = it.name.substringBefore(',').trim() }
             if (food == null || label == null) {
                 unknown += raw.trim()
                 continue
@@ -475,6 +495,8 @@ object MixParser {
                     (qty * g) to "${fmt(qty)} handful${if (qty > 1f) "s" else ""} (${fmt(g)} g each) = ${fmt(qty * g)} g"
                 }
                 qty != null && unit.startsWith("handful") -> fromMl(qty * 125f, "${fmt(qty)} handful (cupped hand ≈ ½ cup)")
+                label == "Almonds" && count != null && tpl?.quick?.containsKey("Almonds") != true -> (count!! * food.servingG) to "${fmt(count!!)} × almond (1.2 g each) = ${fmt(count!! * food.servingG)} g"
+                label == "Almonds" && qty == null && tpl?.usual?.containsKey("Almonds") != true -> (Portions.handful(food) ?: 28f).let { it to "no amount given, so 1 handful = ${fmt(it)} g" }
                 count != null && powder -> (count!! * SCOOP_G) to "${fmt(count!!)} × scoop (${fmt(SCOOP_G)} g each; check yours) = ${fmt(count!! * SCOOP_G)} g"
                 powder -> SCOOP_G to "no amount given, so 1 scoop = ${fmt(SCOOP_G)} g (check yours)"
                 count != null && (isBase || juice) -> fromMl(count!! * 250f, "${fmt(count!!)} glass (250 ml each)")
@@ -485,6 +507,7 @@ object MixParser {
                 }
                 isBase && tpl?.hasBase == true -> fromMl(tpl.baseMl.toFloat(), "no amount given: a usual ${tpl.unit} has ${tpl.baseMl} ml")
                 lassi && (label == "Yogurt" || label == "Greek yogurt") -> LASSI_YOGURT_G to "no amount given: a usual lassi has ${fmt(LASSI_YOGURT_G)} g"
+                drink && label in BERRIES -> BERRIES_G to "no amount given, so about 1 cup = ${fmt(BERRIES_G)} g"
                 isBase || juice -> fromMl(250f, "no amount given, so 1 glass")
                 tpl != null && tpl.usual[if (splash) "Milk" else label] != null -> {
                     val gr = tpl.usual.getValue(if (splash) "Milk" else label!!)
@@ -510,7 +533,13 @@ object MixParser {
         if (tpl === Templates.MEAL && items.none { it.label == "Oil" || it.label == "Ghee" } && items.any { it.label !in Templates.NO_OIL }) {
             labels["Oil"]?.let { foods[it] }?.let { items += Item("Oil", it, HomeDish.OIL_G, null, false, "a usual 2 tsp for cooking = ${fmt(HomeDish.OIL_G)} g; change it if you used more or less") }
         }
-        if (drink && items.isNotEmpty()) pour(items, low, lassi, labels, foods, usual)
+        if (drink && items.isNotEmpty()) {
+            val typedAmounts = items.filter { i -> guessed.none { it === i } }
+            pour(items, low, lassi, labels, foods, usual)
+            if (glasses > 0f && glasses != 1f) items.replaceAll { i ->
+                if (typedAmounts.any { it === i }) i else i.copy(grams = i.grams * glasses, ml = i.ml?.times(glasses), how = "${i.how} × ${fmt(glasses)} glasses")
+            }
+        }
         // A vegetable dish: the app reasons the amounts for one cup, like a home cook would.
         if (tpl?.reasoned == true) reasonVeg(items, guessed, labels, foods, tpl)
         // A bare "chai" or "omelette": start from the template's usual recipe.
