@@ -246,8 +246,7 @@ object MixParser {
         if (items.none { it.label !in HomeDish.BASE }) food("Potato")?.let { items.add(0, Item("Potato", it, 0f, null, false, "")) }
         // Meat, fish or egg curries cook in more gravy: a bigger onion-tomato base.
         val gravy = items.any { tpl.leads[it.label]?.gravy == true }
-        val baseShare = if (gravy) HomeDish.GRAVY_SHARE else HomeDish.TADKA_SHARE
-        val baseEach = HomeDish.CUP_G * baseShare / 2f
+        val baseEach = HomeDish.base(items.map { it.label }, tpl.leads).getValue("Onion")
         for (l in listOf("Onion", "Tomato")) {
             val i = items.indexOfFirst { it.label == l }
             val how = "the ${if (gravy) "gravy" else "base"}, ${if (gravy) "a quarter" else "a tenth"} of the cup shared with ${if (l == "Onion") "tomato" else "onion"} ≈ ${fmt(baseEach)} g"

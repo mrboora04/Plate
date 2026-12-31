@@ -70,6 +70,8 @@ private fun g(v: Float) = if (v < 10f && v > 0f) "%.1f".format(java.util.Locale.
 private class MixRow(val label: String, food: FoodItem, grams: String, val said: String = "", reasoned: Boolean = false) {
     /** The amount is the app's share of the dish, not one the user set; it's re-shared when ingredients change. */
     var reasoned by mutableStateOf(reasoned)
+    /** Onion, tomato or fat at Plate's usual amount for a cup ([com.mrboora.plate.data.HomeDish.base]), until the person sets it. */
+    var base by mutableStateOf(false)
     /** Can change kind (an egg: whole or white). */
     var food by mutableStateOf(food)
     var grams by mutableStateOf(grams)
@@ -145,11 +147,54 @@ fun ShakeBuilder(
     /** ✕ with picks in it asks first. */
     var leaving by remember { mutableStateOf(false) }
 
+    // A home-cooked dish: what the person took out of its base stays out ("Oil" stands for either fat).
+    val homeCooked = tpl?.id == com.mrboora.plate.data.Templates.DISH.id
+    val dropped = remember { mutableStateListOf<String>() }
+    var ghee by remember { mutableStateOf(draft?.items?.any { it.label == "Ghee" } == true) }
+    val fatName = if (ghee) "Ghee" else "Oil"
+    fun isFat(r: MixRow) = r.label == "Oil" || r.label == "Ghee"
+    /** The first main ingredient brings the usual base with it, as typing it does, and the cup is shared again. */
+    fun rebase() {
+        if (!homeCooked || tpl == null) return
+        val main = rows.filter { it.label !in com.mrboora.plate.data.HomeDish.BASE }
+        // Another fat from the search (butter, olive oil) is the dish's fat, not something that needs one.
+        val otherFat = main.filter { it.food.kcal100 > 600f && Portions.teaspoonFood(it.food) }
+        if (main.size == otherFat.size) rows.removeAll { it.base }
+        else {
+            val usual = com.mrboora.plate.data.HomeDish.base(main.map { it.label }, tpl.leads)
+            if (otherFat.isNotEmpty()) rows.removeAll { it.base && isFat(it) }
+            listOf("Onion", "Tomato", fatName).forEach { label ->
+                val slot = if (label == "Ghee") "Oil" else label
+                val amount = g(usual.getValue(slot))
+                val there = rows.firstOrNull { if (slot == "Oil") isFat(it) else it.label == label }
+                if (there != null) { if (there.base) there.grams = amount }
+                else if (slot !in dropped && (slot != "Oil" || otherFat.isEmpty()))
+                    tpl.chips.firstOrNull { it.first == label }?.let { foods?.get(it.second) }?.let { rows += MixRow(label, it, amount).apply { this.base = true } }
+            }
+        }
+        reshare(rows, tpl)
+    }
+    /** Oil or ghee by the teaspoon; none takes it out. */
+    fun fat(grams: Float, withGhee: Boolean) {
+        ghee = withGhee
+        rows.removeAll { isFat(it) }
+        dropped.remove("Oil")
+        if (grams <= 0f) dropped += "Oil"
+        else (if (withGhee) "Ghee" else "Oil").let { name ->
+            // 13.5, never rounded to 14.
+            tpl?.chips?.firstOrNull { it.first == name }?.let { foods?.get(it.second) }?.let { rows += MixRow(name, it, "%.1f".format(java.util.Locale.ROOT, grams)) }
+        }
+        if (tpl != null) reshare(rows, tpl)
+    }
+
     // Start from what was typed; otherwise the way most shakes start, with one banana.
     var started by remember { mutableStateOf(false) }
     if (!started && draft != null) {
         started = true
         draft.parts.forEach { rows += MixRow(it.label, it.food, g(it.grams), it.said, it.reasoned) }
+        if (homeCooked && tpl != null) com.mrboora.plate.data.HomeDish.base(rows.map { it.label }, tpl.leads).let { usual ->
+            rows.forEach { r -> if (r.value != null && r.grams == usual[if (r.label == "Ghee") "Oil" else r.label]?.let(::g)) r.base = true }
+        }
         draft.base?.let { b ->
             if (Mix.ALL_BASES.any { it.first == b.label }) { base = b.label; baseMl = "${(b.ml ?: 250f).roundToInt()}" }
             else rows += MixRow(b.label, b.food, g(b.grams))
@@ -210,8 +255,9 @@ fun ShakeBuilder(
     }
     if (leaving) Pop({ leaving = false }) {
         Text("Leave this dish?", style = PosterType.section)
+        val picked = rows.count { !it.base }.coerceAtLeast(1)
         Text(
-            "You picked ${rows.size} thing${if (rows.size > 1) "s" else ""}. ${if (rows.size > 1) "They" else "It"} won't be saved.",
+            "You picked $picked thing${if (picked > 1) "s" else ""}. ${if (picked > 1) "They" else "It"} won't be saved.",
             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),
         )
         Button({ leaving = false }, Modifier.fillMaxWidth().height(52.dp)) { Text("Keep making it") }
@@ -375,7 +421,7 @@ fun ShakeBuilder(
                 val fruitsHad = LocalFruitsHad.current
                 val ingredientUse = LocalIngredientUse.current
                 val use = produceState(emptyMap<String, Int>()) { value = ingredientUse() }.value
-                val homeDish = tpl?.id == com.mrboora.plate.data.Templates.DISH.id
+                val homeDish = homeCooked
                 val shakeHad = produceState(emptySet<String>()) { value = if (dishMode || tpl != null) emptySet() else fruitsHad() }.value
                 // A home-cooked dish's chips had before get the same gold edge as a shake's fruit.
                 val had = if (homeDish) tpl!!.chips.filter { (use[it.second] ?: 0) > 0 }.map { it.first }.toSet() else shakeHad
@@ -392,14 +438,19 @@ fun ShakeBuilder(
                         val food = foods.getValue(key)
                         val on = rows.any { it.label == label }
                         FilterChip(on, {
-                            if (on) rows.removeAll { it.label == label }
+                            if (homeDish && (label == "Oil" || label == "Ghee")) fat(if (on) 0f else com.mrboora.plate.data.HomeDish.OIL_G, label == "Ghee")
+                            else if (homeDish && label in com.mrboora.plate.data.HomeDish.BASE) {
+                                rows.removeAll { it.label == label }; dropped.remove(label)
+                                if (on) dropped += label
+                                else rows += MixRow(label, food, g(com.mrboora.plate.data.HomeDish.base(rows.map { it.label }, tpl!!.leads).getValue(label))).apply { this.base = rows.any { it.label !in com.mrboora.plate.data.HomeDish.BASE } }
+                            } else if (on) rows.removeAll { it.label == label }
                             else rows += MixRow(label, food, g(when {
                                 dishMode -> Mix.toppingGrams(label, size)
                                 tpl != null -> tpl.usual[label] ?: tpl.starts.firstOrNull { it.first == label }?.second ?: Mix.quickAmounts(food).first().second
                                 else -> Mix.quickAmounts(food).first().second
                             }), reasoned = tpl?.reasoned == true && label !in com.mrboora.plate.data.HomeDish.BASE)
                             // A reasoned dish: adding or removing an ingredient re-shares the cup.
-                            if (tpl?.reasoned == true) reshare(rows, tpl)
+                            if (homeDish) rebase() else if (tpl?.reasoned == true) reshare(rows, tpl)
                         }, label = { Text(label) },
                             border = if (label in had) androidx.compose.foundation.BorderStroke(1.5.dp, HadGold)
                             else androidx.compose.material3.FilterChipDefaults.filterChipBorder(enabled = true, selected = on),
@@ -449,11 +500,14 @@ fun ShakeBuilder(
                     Text(
                         "+ ${f.name}", style = MaterialTheme.typography.bodyMedium, color = c.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth().clickable {
-                            rows += MixRow(f.name.substringBefore(',').trim(), f, g(Mix.quickAmounts(f).first().second)); query = ""
+                            val label = f.name.substringBefore(',').trim()
+                            if (homeDish && label in com.mrboora.plate.data.HomeDish.BASE) { rows.removeAll { it.label == label }; dropped.remove(label) }
+                            rows += MixRow(label, f, g(Mix.quickAmounts(f).first().second)); query = ""
+                            rebase()
                         }.padding(vertical = 8.dp),
                     )
                 }
-                if (!dishMode || showAmounts) rows.forEach { r ->
+                if (!dishMode || showAmounts) rows.filter { !homeDish || it.label !in com.mrboora.plate.data.HomeDish.BASE }.forEach { r ->
                     // The pizza row always follows the size picked above, and says what its grams mean.
                     val isPizza = dishMode && r.food.name in Mix.CRUST_FOODS
                     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.line)
@@ -470,7 +524,7 @@ fun ShakeBuilder(
                             r.grams, { r.grams = it; r.reasoned = false }, singleLine = true, suffix = { Text(Mix.unitFor(r.label)) }, isError = r.value == null,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.width(110.dp),
                         )
-                        IconButton({ rows.remove(r) }) { Icon(Icons.Rounded.Close, "Remove ${r.label}", tint = c.muted) }
+                        IconButton({ rows.remove(r); rebase() }) { Icon(Icons.Rounded.Close, "Remove ${r.label}", tint = c.muted) }
                     }
                     if (isPizza) {
                         Text(
@@ -496,6 +550,37 @@ fun ShakeBuilder(
                         (if (isPizza) listOf("1 pizza" to size.grams, "2 pizzas" to size.grams * 2) else plain ?: Mix.quickAmounts(r.food)).forEach { (label, grams) ->
                             FilterChip(r.value == grams.roundToInt().toFloat() || r.value == grams, { r.grams = g(grams); r.reasoned = false }, label = { Text(if (label.endsWith(" g")) label else "$label · ${g(grams)} $unitWord") })
                         }
+                    }
+                }
+                // The base of a home-cooked dish, after what it's about (board HomeOil).
+                val baseRows = if (homeDish) listOf("Onion", "Tomato").mapNotNull { l -> rows.firstOrNull { it.label == l } } else emptyList()
+                val fatRow = if (homeDish) rows.firstOrNull(::isFat) else null
+                if (homeDish && (fatRow != null || rows.any { it.label !in com.mrboora.plate.data.HomeDish.BASE })) {
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = c.line)
+                    Text("Plate's usual base for a cup. Change it if yours is different.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+                baseRows.forEach { r ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                        Text(r.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        OutlinedTextField(
+                            r.grams, { r.grams = it; r.base = false; reshare(rows, tpl!!) }, singleLine = true, suffix = { Text("g") }, isError = r.value == null,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.width(110.dp),
+                        )
+                        IconButton({ rows.remove(r); dropped += r.label; rebase() }) { Icon(Icons.Rounded.Close, "Remove ${r.label}", tint = c.muted) }
+                    }
+                }
+                if (homeDish && (fatRow != null || rows.any { it.label !in com.mrboora.plate.data.HomeDish.BASE })) {
+                    val tsp = com.mrboora.plate.data.HomeDish.TSP_G
+                    val now = fatRow?.value ?: 0f
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(fatName, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        TextButton({ if (fatRow == null) ghee = !ghee else fat(now, !ghee) }) { Text(if (ghee) "Oil instead" else "Ghee instead") }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val spoons = (0..3).map { it * tsp }
+                        spoons.forEachIndexed { i, grams -> FilterChip(kotlin.math.abs(now - grams) < 0.05f || g(now) == g(grams), { fat(grams, ghee) }, label = { Text(if (i == 0) "None" else "$i tsp") }) }
+                        // Typed as something else, such as 20 g.
+                        if (spoons.none { kotlin.math.abs(now - it) < 0.05f || g(now) == g(it) }) FilterChip(true, {}, label = { Text("${g(now)} g") })
                     }
                 }
             }

@@ -384,6 +384,14 @@ object HomeDish {
     /** The base when there's meat, fish or egg: more gravy, about a quarter of the cup. */
     const val GRAVY_SHARE = 0.25f
 
+    const val TSP_G = 4.5f
+
+    /** The onion, tomato and oil a cup of [names] gets, typed or tapped: more onion and tomato with meat, fish or egg. */
+    fun base(names: List<String>, leads: Map<String, Templates.Lead>): Map<String, Float> {
+        val each = CUP_G * (if (names.any { leads[it]?.gravy == true }) GRAVY_SHARE else TADKA_SHARE) / 2f
+        return mapOf("Onion" to each, "Tomato" to each, "Oil" to OIL_G)
+    }
+
     /** Quick amounts for a vegetable in the builder: parts of a cup. */
     val PARTS: List<Pair<String, Float>> = listOf("¼ cup" to CUP_G / 4, "½ cup" to CUP_G / 2, "¾ cup" to CUP_G * 3 / 4)
 
