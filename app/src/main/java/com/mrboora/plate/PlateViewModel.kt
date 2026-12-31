@@ -1040,14 +1040,24 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
      * What "Foods I don't eat" hides, by what a food is made of. Used by every place that suggests a
      * food, so an allergy can't be suggested anywhere. Search still finds everything.
      */
-    private fun avoided(saved: List<com.mrboora.plate.data.SavedFood>): (FoodItem) -> Boolean {
+    private fun avoided(saved: List<com.mrboora.plate.data.SavedFood>): (FoodItem) -> Boolean = avoidFilter(saved)?.let { it::hides } ?: { false }
+
+    /** The quiet lines on Add food (board HasDairy); null when there is nothing the person doesn't eat. */
+    suspend fun avoids(): com.mrboora.plate.data.FoodsIDontEat.Avoids? = withContext(Dispatchers.Default) {
+        val filter = avoidFilter(dao.allSaved()) ?: return@withContext null
+        val D = com.mrboora.plate.data.FoodsIDontEat
+        val avoid = _nutrientSettings.value.avoid
+        D.Avoids(filter::dairyLine, D.allergic(avoid, D.milkAllergy(getApplication())), D.expand(avoid, avoidTags).map { it.tag }.toSet())
+    }
+
+    private fun avoidFilter(saved: List<com.mrboora.plate.data.SavedFood>): com.mrboora.plate.data.FoodsIDontEat.Filter? {
         val tags = com.mrboora.plate.data.FoodsIDontEat.expand(_nutrientSettings.value.avoid, avoidTags)
-        if (tags.isEmpty()) return { false }
+        if (tags.isEmpty()) return null
         val recipes = saved.filter { it.recipe.isNotBlank() }.associateBy { it.key }
         return com.mrboora.plate.data.FoodsIDontEat.Filter(
             tags, canadian::groupOf, { name -> dishPack.all().firstOrNull { it.name == name } },
             { com.mrboora.plate.data.Packs.state.value.foods }, { key -> recipes[key]?.let { com.mrboora.plate.data.Recipe.decode(it.recipe) } },
-        )::hides
+        )
     }
 
     /** A diary row's food: the saved food if there is one, else the row itself (per unit eaten). */

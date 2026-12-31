@@ -51,20 +51,23 @@ internal val PREMIUM = listOf(
     PremiumFeature("Fill in an old dish", "Open a dish you saved before and add what's in it.", "Old dishes can show vitamins too."),
 )
 
-/** "What's in Premium" (board PremiumInfo): opened from Profile and from every locked card. No price, no buy button. */
+/**
+ * "What's in Premium" (board PremiumInfo): opened from Profile and from every locked card. No price, no buy button.
+ * In the main app everything is on, so it is the list of what Plate can do (board MainAll).
+ */
 @Composable
-fun PremiumInfo(onDismiss: () -> Unit) = FullScreenDialog(onDismiss) {
+fun PremiumInfo(test: Boolean = com.mrboora.plate.data.Premium.testBuild(), onDismiss: () -> Unit) = FullScreenDialog(onDismiss) {
     val c = Plate.colors
     Column(Modifier.fillMaxSize().background(c.ground).statusBarsPadding().navigationBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             IconButton(onDismiss) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-            Text("PREMIUM", style = PosterType.section)
+            Text(if (test) "PREMIUM" else "WHAT PLATE CAN DO", style = PosterType.section)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             PlateCard(padding = 16.dp) {
-                Text("What's in Premium", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text("Extra tools for when you want more than calories.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 6.dp))
-                Note("Free stays free: calories, protein, carbs, fat, water, your foods and Progress.")
+                Text(if (test) "What's in Premium" else "More than calories", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(if (test) "Extra tools for when you want more than calories." else "Extra tools, all on and free for now.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 6.dp))
+                Note("${if (test) "Free stays free" else "Always free"}: calories, protein, carbs, fat, water, your foods and Progress.")
                 // Beer by brand is Canadian cans and bottles, so India doesn't list it (board PremiumList).
                 val india = com.mrboora.plate.data.Country.get(androidx.compose.ui.platform.LocalContext.current) == "IN"
                 PREMIUM.filterNot { india && it.name == "Beer by brand" }.forEachIndexed { i, f ->
@@ -75,7 +78,7 @@ fun PremiumInfo(onDismiss: () -> Unit) = FullScreenDialog(onDismiss) {
                         Text(f.why, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 3.dp))
                     }
                 }
-                Note("Premium is on for you while Plate is in testing. The price comes later.")
+                if (test) Note("Premium is on for you while Plate is in testing. The price comes later.")
             }
         }
     }

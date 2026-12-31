@@ -125,6 +125,7 @@ fun MealIdeasCard(meal: Meal, loaded: LoadedIdeas = rememberLoadedIdeas(meal), o
             AskWhatNotToEat { avoid ->
                 com.mrboora.plate.data.FoodsIDontEat.setAsked(context)
                 hooks.onAvoid?.invoke(avoid)
+                if ("allergy_milk" in avoid) com.mrboora.plate.data.FoodsIDontEat.setMilkAllergy(context)
                 said = avoid
                 if (avoid.isEmpty()) asking = false
                 else scope.launch { loaded.version++; loaded.ranked = hooks.ideas(meal); loaded.lastNight = hooks.lastNight(); asking = false }

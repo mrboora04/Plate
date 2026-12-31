@@ -137,6 +137,18 @@ val LocalRecentKeys = androidx.compose.runtime.compositionLocalOf<Set<String>> {
 /** The amount each food is offered at; null when nothing is known of what was had. */
 internal val LocalUsual = androidx.compose.runtime.compositionLocalOf<com.mrboora.plate.data.UsualAmount?> { null }
 
+/** Foods the person doesn't eat, for the quiet line under a food (board HasDairy); null when there are none. */
+internal val LocalAvoids = androidx.compose.runtime.compositionLocalOf<com.mrboora.plate.data.FoodsIDontEat.Avoids?> { null }
+
+/** "Usually has dairy" under a food's amount. Dark, not a warning colour: nothing is blocked. */
+@Composable
+internal fun DairyLine(food: FoodItem) {
+    val avoids = LocalAvoids.current ?: return
+    remember(food.key, avoids) { avoids.line(food) }?.let {
+        Text(it, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Plate.colors.ink)
+    }
+}
+
 val LocalHomemade = androidx.compose.runtime.compositionLocalOf<(suspend (FoodItem) -> com.mrboora.plate.data.HomemadeHelp)?> { null }
 
 @OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -200,6 +212,8 @@ fun AddFoodScreen(
     onMeal: (Meal) -> Unit = {},
     /** The amounts this person has had their foods in, for a meal. */
     usualAmounts: (suspend (Meal) -> com.mrboora.plate.data.UsualAmount)? = null,
+    /** What the person doesn't eat, said quietly under a food. */
+    avoids: com.mrboora.plate.data.FoodsIDontEat.Avoids? = null,
 ) {
     val none = remember(meal) { com.mrboora.plate.data.UsualAmount(emptyList(), meal) }
     val usual = produceState(none, meal) { value = usualAmounts?.invoke(meal) ?: none }.value
@@ -210,6 +224,7 @@ fun AddFoodScreen(
         LocalAddFlow provides flow,
         LocalLastAmount provides lastAmount,
         LocalUsual provides usual,
+        LocalAvoids provides avoids,
         LocalTopMeal provides MealPick(meal, mealWhy, onMeal),
         LocalRebuild provides remember(searchIngredients, onCreate) { Rebuild(searchIngredients, onCreate) },
         LocalMilkKinds provides milkKinds,
@@ -741,6 +756,7 @@ private fun AddFoodBody(
         }
         CompositionLocalProvider(LocalAddedRows provides plussed) {
         val ideas = rememberLoadedIdeas(meal)
+        val allergy = LocalAvoids.current?.allergy == true
         LazyColumn(
             Modifier.fillMaxSize().padding(pad).imePadding().nestedScroll(hideOnScroll),
             state = listState,
@@ -765,6 +781,9 @@ private fun AddFoodBody(
                 )
             }
 
+            if (allergy && !browsing && query.isNotBlank()) item(key = "allergy") {
+                Text(com.mrboora.plate.data.FoodsIDontEat.READ_LABEL, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.ink)
+            }
             if (!browsing && packs.line != null) item(key = "packs") { PackLine(packs, pill = false, Modifier.padding(horizontal = 4.dp)) }
 
             (scanMsg ?: "loading".takeIf { looking != null && packet == null })?.let { msg ->
@@ -1202,6 +1221,7 @@ private fun YoursRow(row: com.mrboora.plate.data.Yours.Row, rowKey: String, onCl
         Column(Modifier.weight(1f)) {
             Text(com.mrboora.plate.data.MilkKinds.shortName(food), style = MaterialTheme.typography.titleMedium)
             Text(added?.let { "Added to ${it.meal.low}" } ?: row.sub, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            DairyLine(food)
         }
         Text("${if (food.isEstimate) "≈" else ""}${"%,d".format(food.kcalFor(Portions.weight(food, added?.amount ?: row.amount)).roundToInt())}", style = MaterialTheme.typography.titleMedium.merge(tab))
         PlusOrDone(food.name, added != null, onClick = onPlus)
@@ -1420,6 +1440,7 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                     Text(added?.let { "Added to ${it.meal.low}" } ?: local ?: parts.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = if (had != null) 2 else 1, overflow = TextOverflow.Ellipsis)
                     com.mrboora.plate.data.Sources.mark(food)?.let { WhoAdded(food, it) }
                 }
+                DairyLine(food)
                 // A tag only when something is different from normal.
                 val version = com.mrboora.plate.data.Country.versionLabel(food, LocalCountry.current, LocalExtraCountry.current)
                 val off = com.mrboora.plate.data.Sources.looksOff(food)

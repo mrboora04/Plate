@@ -458,7 +458,11 @@ fun PremiumCard(modifier: Modifier = Modifier, test: Boolean = com.mrboora.plate
     val context = androidx.compose.ui.platform.LocalContext.current
     val on by com.mrboora.plate.data.Premium.on
     PlateCard(modifier) {
-        // On main there is nothing to switch: only the two extras below.
+        // On main there is nothing to switch (board MainAll).
+        if (!test) {
+            Text("What Plate can do", style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+            Text("Everything is on, and free for now.", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = Plate.colors.muted)
+        }
         if (test) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Eyebrow("Premium (test builds)")
@@ -470,8 +474,8 @@ fun PremiumCard(modifier: Modifier = Modifier, test: Boolean = com.mrboora.plate
             androidx.compose.material3.Switch(on, { com.mrboora.plate.data.Premium.set(context, it) })
         }
         var info by remember { mutableStateOf(false) }
-        if (test) TextButton({ info = true }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text("See what's in it") }
-        if (info) PremiumInfo { info = false }
+        TextButton({ info = true }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text(if (test) "See what's in it" else "See the full list") }
+        if (info) PremiumInfo(test) { info = false }
         if (on) {
             ExtraSwitch("Dish pictures", "Small pictures beside dishes that have one", com.mrboora.plate.data.TodayExtras.pictures.value) { com.mrboora.plate.data.TodayExtras.setPictures(context, it) }
             ExtraSwitch("Usual foods", "Offers what you often have about now", com.mrboora.plate.data.TodayExtras.usual.value) { com.mrboora.plate.data.TodayExtras.setUsual(context, it) }

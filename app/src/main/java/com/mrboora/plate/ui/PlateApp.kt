@@ -887,6 +887,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         takeBack = { food, since -> vm.takeBack(food, since) },
                         addWith = { plain, logged, n, m -> vm.addWith(m, plain, logged, n) },
                     ),
+                    avoids = androidx.compose.runtime.produceState<com.mrboora.plate.data.FoodsIDontEat.Avoids?>(null, vm.nutrientSettings.collectAsStateWithLifecycle().value.avoid, packs.foods, com.mrboora.plate.data.Premium.on.value) {
+                        value = if (com.mrboora.plate.data.Premium.on.value) vm.avoids() else null
+                    }.value,
                     yours = vm::yours,
                     lastAmount = vm::lastAmount,
                     milkKinds = vm::milkKinds,

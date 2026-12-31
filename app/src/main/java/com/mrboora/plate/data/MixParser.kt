@@ -429,7 +429,8 @@ object MixParser {
             val bread = if (pizza != null || Mix.isShake(text)) null else BREAD.find(name)?.takeIf { count != null || !(tpl === Templates.SANDWICH && name.startsWith("toast")) }
             if (bread != null && qty == null && tplAliases.none { (a, l) -> a == name && l !in Templates.SANDWICH.main }) {
                 val white = bread.groupValues[1] == "white"
-                foods[if (white) "Bread, white" else "Bread, whole wheat"]?.let { food ->
+                val food = foods[if (white) "Bread, white" else "Bread, whole wheat"]
+                if (food != null) {
                     val n = (count ?: 2f)
                     items += Item(
                         if (white) "White bread" else "Brown bread", food, n * food.servingG, null, false,

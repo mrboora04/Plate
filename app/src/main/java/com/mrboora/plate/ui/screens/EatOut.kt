@@ -67,6 +67,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mrboora.plate.data.EatOut
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Meal
@@ -102,13 +103,16 @@ internal fun EatOutSheet(foods: List<PackFood>, meal: Meal, onDismiss: () -> Uni
     }
     fun cut(i: Int) { picks.removeAt(i); why = -1 }
 
+    val avoids = LocalAvoids.current
+    val dishes = remember(place, foods, avoids) { EatOut.usual(place, foods, avoids?.let { it::leavesOut }) }
     val list: @Composable () -> Unit = {
         FlowRow(Modifier.padding(top = 14.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            remember(place, foods) { EatOut.usual(place, foods) }.forEach { d ->
+            dishes.forEach { d ->
                 val at = picks.indexOfFirst { it.dish?.key == d.key && !it.like }
                 Key(if (at >= 0) "\u2713 ${d.name}" else d.name, at >= 0, Role.Checkbox) { if (at >= 0) cut(at) else put(EatOut.Pick(d.name, d)) }
             }
         }
+        if (avoids?.dairy == true) Text(com.mrboora.plate.data.FoodsIDontEat.LEFT_OUT, Modifier.padding(top = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.muted)
         picks.forEachIndexed { i, p ->
             HorizontalDivider(color = c.line)
             PickRow(p, extra, why == i, onWhy = { why = if (why == i) -1 else i }, onMenu = { picks[i] = p.copy(menu = it) }) { n -> if (n <= 0f) cut(i) else picks[i] = p.copy(n = n) }
@@ -166,7 +170,7 @@ internal fun EatOutSheet(foods: List<PackFood>, meal: Meal, onDismiss: () -> Uni
                     EatOut.Place.entries.forEach { p -> Key(p.label, p == place, Role.RadioButton, Modifier.weight(if (p == EatOut.Place.RESTAURANT) 1.25f else if (p == EatOut.Place.STREET) 1.2f else 0.92f).fillMaxHeight(), side = 4) { place = p } }
                 }
                 if (onMenus != null) TextButton(onMenus, Modifier.padding(bottom = 6.dp).heightIn(min = 48.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) { Text("At a chain? See the menus") }
-                DishSearch(q, { q = it }, foods, menus, place, onAskUs) { put(it); q = "" }
+                DishSearch(q, { q = it }, foods, menus, place, if (avoids?.dairy == true) dishes.take(2).joinToString(", ", postfix = "\u2026") { it.name } else place.hint, onAskUs) { put(it); q = "" }
                 if (big) { list(); foot() }
                 else {
                     Column(Modifier.weight(1f).verticalScroll(scroll)) { list() }
@@ -221,7 +225,7 @@ private fun FlowText(text: String, link: String) = FlowRow(horizontalArrangement
 /** Search in the bar itself, up to three dishes under it; a dish Plate doesn't have can be counted like one, or typed. */
 @Composable
 private fun DishSearch(
-    q: String, onText: (String) -> Unit, foods: List<PackFood>, menus: Map<String, Int>, place: EatOut.Place,
+    q: String, onText: (String) -> Unit, foods: List<PackFood>, menus: Map<String, Int>, place: EatOut.Place, hint: String,
     onAskUs: (String, String) -> Unit, onPick: (EatOut.Pick) -> Unit,
 ) {
     val c = Plate.colors
@@ -257,7 +261,7 @@ private fun DishSearch(
                 )
                 Text(
                     when {
-                        !open -> place.hint
+                        !open -> hint
                         !lost -> "Tap to add it"
                         found.dishes.isEmpty() -> "Not in our list yet"
                         else -> "Not in our list yet. Is it like one of these?"

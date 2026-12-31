@@ -157,6 +157,7 @@ private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: An
                 // A licence that has to be named (paneer) stays one tap away, behind the same @ as on every row.
                 if (Sources.credit(food) != null) Sources.mark(food)?.let { WhoAdded(food, it) }
             }
+            DairyLine(food)
             below?.invoke()
         }
         PlusOrDone(food.name, added != null, gold = row.had) { act.onPlus(line, row) }
