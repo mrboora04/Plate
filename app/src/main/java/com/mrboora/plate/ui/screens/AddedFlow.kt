@@ -105,15 +105,17 @@ private fun MealChips(meal: Meal, onPick: (Meal) -> Unit, modifier: Modifier = M
     }
 }
 
+internal fun Modifier.dashedTop(color: Color): Modifier = drawBehind {
+    drawLine(color, Offset.Zero, Offset(size.width, 0f), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
+}
+
 /** "For Lunch · Picked because it's lunchtime · Change". */
 @Composable
 internal fun MealRow(pick: MealPick, modifier: Modifier = Modifier) {
     val c = Plate.colors
     var open by remember { mutableStateOf(false) }
     // A dashed line over it, as on a receipt: it's about the whole thing, not one more choice (board AddOne).
-    Column(modifier.fillMaxWidth().drawBehind {
-        drawLine(c.line, Offset.Zero, Offset(size.width, 0f), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
-    }) {
+    Column(modifier.fillMaxWidth().dashedTop(c.line)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text("For ${pick.meal.label}", style = MaterialTheme.typography.titleSmall)
@@ -183,13 +185,16 @@ internal fun RemovedLine(name: String, onPutBack: () -> Unit) {
     }
 }
 
-/** Under a row that was just added: "✓ Added to lunch · Change · Remove". */
+/** Under a row that was just added: "✓ Added to lunch, at 5:02 PM · Change · Remove". [at] null: the time isn't known. */
 @Composable
-internal fun JustAddedLine(meal: Meal, onChange: () -> Unit, onRemove: () -> Unit) {
+internal fun JustAddedLine(meal: Meal, at: String?, onChange: () -> Unit, onRemove: () -> Unit) {
     val c = Plate.colors
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.CheckCircle, null, Modifier.size(22.dp), tint = c.good)
-        Text("Added to ${meal.low}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 8.dp))
+        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            Text("Added to ${meal.low}", style = MaterialTheme.typography.bodyMedium)
+            if (at != null) Text("at $at", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        }
         TextButton(onChange) { Text("Change") }
         TextButton(onRemove) { Text("Remove") }
     }

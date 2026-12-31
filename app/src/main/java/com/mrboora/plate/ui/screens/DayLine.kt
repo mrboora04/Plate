@@ -391,6 +391,6 @@ internal fun islandLines(foods: List<FoodEntry>): List<String> =
     else foods.take(ISLAND_FOODS).map { "\u2022 " + it.name.substringBefore(" (").substringBefore(',').substringBefore(" / ") } +
         listOfNotNull("+${foods.size - ISLAND_FOODS} more".takeIf { foods.size > ISLAND_FOODS })
 
-private fun hourText(h: Int) = when (h) { 0, 24 -> "12 AM"; 12 -> "12 PM"; else -> if (h < 12) "$h AM" else "${h - 12} PM" }
+internal fun hourText(h: Int): String = when (h) { 0, 24 -> "12 AM"; 12 -> "12 PM"; else -> if (h < 12) "$h AM" else "${h - 12} PM" }
 internal fun timeText(e: FoodEntry): String =
     Instant.ofEpochMilli(e.createdAt).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH))

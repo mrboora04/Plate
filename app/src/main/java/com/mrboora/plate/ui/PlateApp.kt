@@ -637,6 +637,9 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     onSetEstimate = vm::setEstimateKcal,
                     foodFor = vm::foodFor,
                     onMove = { e, m -> vm.moveEntry(e, m) },
+                    whenAte = if (!com.mrboora.plate.data.Premium.on.value) null else remember(vm) {
+                        com.mrboora.plate.ui.screens.WhenAte({ e, m, at -> vm.setWhen(e, m, at); snackbar.currentSnackbarData?.dismiss() }, vm::usualTime)
+                    },
                     landed = landedSince?.let { since ->
                         com.mrboora.plate.ui.screens.Landed(since, onRemove = { vm.deleteEntry(it) }, onPutBack = { vm.restoreEntry(it) }, onDone = { landedSince = null })
                     },

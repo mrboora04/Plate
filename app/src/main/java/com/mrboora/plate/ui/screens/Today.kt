@@ -167,6 +167,8 @@ fun TodayScreen(
     regular: RegularDay? = null,
     /** [entries] with the vitamins Plate could fill in, for "Good in it" (under 18). */
     nutrientEntries: List<FoodEntry> = entries,
+    /** Premium: "When did you eat?" for a logged food (board AteAt); null asks only for its meal. */
+    whenAte: WhenAte? = null,
 ) {
     val c = Plate.colors
     val eaten = entries.sumOf { it.kcal.toDouble() }.toFloat()
@@ -255,7 +257,7 @@ fun TodayScreen(
         item(key = "selfie") { selfie() }
         item(key = "meals") {
             val meals = @Composable {
-                MealsCard(entries, { onAdd() }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed, pictures, day, onPutBack)
+                MealsCard(entries, { onAdd() }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed, pictures, day, onPutBack, whenAte)
             }
             if (nutrientsTab == null) meals() else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 MealsOrNutrients(onNutrients, nutrientsLow, Modifier.padding(horizontal = 16.dp)) { onNutrients = it }
@@ -612,6 +614,7 @@ private fun MealsCard(
     pictures: Boolean = false,
     day: Long = 0L,
     onPutBack: (FoodEntry) -> Unit = {},
+    whenAte: WhenAte? = null,
 ) {
     val c = Plate.colors
     /** Rows removed a moment ago: they stay, faded, in their place for a few seconds. */
@@ -632,14 +635,19 @@ private fun MealsCard(
         landed.onDone()
     }
     items.firstOrNull { it.id == asking }?.let { e ->
-        WhichMealSheet(e.name, clock(e), e.meal, onPick = { onMove(e, it) }, onDismiss = { asking = null })
+        if (whenAte == null) WhichMealSheet(e.name, clock(e), e.meal, onPick = { onMove(e, it) }, onDismiss = { asking = null })
+        // Saved: the row has said what it had to say.
+        else AteAtSheet(e, justAdded = true, items, WhenAte({ row, m, at -> whenAte.save(row, m, at); landed?.onDone?.invoke() }, whenAte.usual), onDismiss = { asking = null })
     }
     var editing by remember { mutableStateOf<FoodEntry?>(null) }
-    editing?.let { e ->
+    var retiming by remember { mutableStateOf(false) }
+    editing?.let { opened ->
+        // Its meal or time may have been changed from here since it was opened.
+        val e = items.firstOrNull { it.id == opened.id } ?: opened
         if (e.unit == com.mrboora.plate.data.MissedDays.UNIT) EstimateDialog(e, onDismiss = { editing = null }) { onSetEstimate(e, it); editing = null }
         else if (foodFor != null) {
             // The same How much sheet as when it was logged, set to the logged amount ("Change a food you logged", Dec 10).
-            val food by androidx.compose.runtime.produceState<com.mrboora.plate.data.FoodItem?>(null, e) { value = foodFor(e) }
+            val food by androidx.compose.runtime.produceState<com.mrboora.plate.data.FoodItem?>(null, opened) { value = foodFor(opened) }
             food?.let { f ->
                 val time = java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a"))
                 AmountSheet(
@@ -649,8 +657,11 @@ private fun MealsCard(
                         onMove = { m -> onMove(e, m); editing = null },
                         onRemove = { cut(e); editing = null },
                         onAnother = { onDuplicate(e); editing = null },
+                        onWhen = whenAte?.let { { retiming = true } },
+                        whenText = e.meal.label + (com.mrboora.plate.data.WhenEaten.minuteOf(e)?.let { ", ${com.mrboora.plate.data.WhenEaten.text(it)}" } ?: ""),
                     ),
                 ) { _, amount -> onSetAmount(e, amount); editing = null }
+                if (retiming && whenAte != null) AteAtSheet(e, justAdded = false, items, whenAte, onDismiss = { retiming = false })
             }
         }
         else AmountDialog(e, onDismiss = { editing = null }) { onSetAmount(e, it); editing = null }
@@ -717,7 +728,7 @@ private fun MealsCard(
                     IconButton({ cut(e) }) { Icon(Icons.Rounded.Close, "Remove ${e.name}", tint = c.muted) }
                 }
                 }
-                if (isLit && landed != null) JustAddedLine(e.meal, onChange = { asking = e.id }, onRemove = { removed = e; landed.onRemove(e) })
+                if (isLit && landed != null) JustAddedLine(e.meal, com.mrboora.plate.data.WhenEaten.minuteOf(e)?.let(com.mrboora.plate.data.WhenEaten::text), onChange = { asking = e.id }, onRemove = { removed = e; landed.onRemove(e) })
                 }
                 }
             }

@@ -296,7 +296,12 @@ private fun WorkoutForm(s: WeekBurn.DayState, onBack: () -> Unit, onAdd: (String
     val value = typed?.takeIf { it in range }
     val burn = value?.let { if (watch != null) it else Workouts.kcal(kind, it, s.profile.weightKg) }
     fun set(v: String) { if (watch != null) watch = v else minutes = v }
-    fun step(by: Int) = set(((typed ?: 0) + by).coerceIn(range).toString())
+    // Read when it's pressed: a button may still hold the numbers it was drawn with.
+    fun step(up: Boolean) {
+        val now = (watch ?: minutes).toIntOrNull() ?: 0
+        val by = if (watch != null) 10 else 5
+        set((if (up) now + by else now - by).coerceIn(if (watch != null) WATCH else MINUTES).toString())
+    }
     BackHandler(onBack = onBack)
     Text("Add a workout", Modifier.semantics { heading() }, style = PosterType.section)
     FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -305,15 +310,14 @@ private fun WorkoutForm(s: WeekBurn.DayState, onBack: () -> Unit, onAdd: (String
     val label = if (watch != null) "Active calories" else "Minutes"
     Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        val by = if (watch != null) 10 else 5
-        Stepper("\u2212", "Less", (typed ?: 0) > range.first, raised = true) { step(-by) }
+        Stepper("\u2212", "Less", (typed ?: 0) > range.first, raised = true) { step(false) }
         BasicTextField(
             watch ?: minutes, { v -> if (v.length <= 4 && v.all { it in '0'..'9' }) set(v) },
             Modifier.widthIn(min = 70.dp).width(IntrinsicSize.Min).border(2.dp, if (value == null) c.over else c.ink, RoundedCornerShape(12.dp)).padding(horizontal = 6.dp, vertical = 10.dp).semantics { contentDescription = label },
             textStyle = MaterialTheme.typography.titleMedium.copy(color = c.ink, textAlign = TextAlign.Center), singleLine = true,
             cursorBrush = SolidColor(c.accent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         )
-        Stepper("+", "More", (typed ?: 0) < range.last, raised = true) { step(by) }
+        Stepper("+", "More", (typed ?: 0) < range.last, raised = true) { step(true) }
     }
     Link(if (watch != null) "Use minutes instead" else "I have the calories from my watch") { watch = if (watch != null) null else ((burn ?: 200) / 10 * 10).coerceIn(WATCH).toString() }
     Text(

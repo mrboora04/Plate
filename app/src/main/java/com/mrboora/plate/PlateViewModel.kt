@@ -711,6 +711,14 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** Move a logged food to another meal ("Change a food you logged", Dec 10). */
     fun moveEntry(entry: FoodEntry, meal: Meal) = viewModelScope.launch { dao.updateEntry(entry.copy(meal = meal)) }
 
+    /** "When did you eat?" (board AteAt): the meal and the time of a logged food. */
+    fun setWhen(entry: FoodEntry, meal: Meal, at: Long) = viewModelScope.launch { dao.updateEntry(entry.copy(meal = meal, createdAt = at)) }
+
+    /** When [meal] is usually eaten, in minutes from midnight; null with too few days to say. */
+    suspend fun usualTime(meal: Meal): Int? = withContext(Dispatchers.Default) {
+        com.mrboora.plate.data.WhenEaten.usual(dao.entriesIn(today() - com.mrboora.plate.data.WhenEaten.BACK, today() - 1), meal)
+    }
+
     /**
      * The food behind a logged row, for the How much sheet: its own sizes and words when it was saved
      * (name and brand), with numbers taken from the row itself so the sheet matches what was logged.

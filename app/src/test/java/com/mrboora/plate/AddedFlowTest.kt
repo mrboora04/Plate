@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -215,6 +217,75 @@ class AddedFlowTest {
         rule.mainClock.advanceTimeBy(8000)
         assertTrue(!has("Added to lunch"))
         assertEquals(2, rows.value.size)
+    }
+
+    /** Board AteAt: Change on the lit row, and on the food's own page. */
+    private fun ateAt(name: String, dark: Boolean) {
+        val day = java.time.LocalDate.now().toEpochDay()
+        val midnight = java.time.LocalDate.now().atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val dal = FoodEntry(2, day, Meal.LUNCH, "Dal and rice", "", 350f, 449f, 15f, 80f, 8f, createdAt = midnight + (17 * 60 + 2) * 60_000L)
+        val poha = FoodEntry(1, day, Meal.BREAKFAST, "Poha", "", 200f, 260f, 5f, 40f, 9f, createdAt = midnight + (8 * 60 + 10) * 60_000L)
+        val row = androidx.compose.runtime.mutableStateOf(dal)
+        val shown = androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+        rule.setContent {
+            com.mrboora.plate.ui.theme.PlateTheme(dark = dark) {
+                Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
+                    androidx.compose.foundation.layout.Column(Modifier.padding(top = 60.dp, start = 16.dp, end = 16.dp)) {
+                        com.mrboora.plate.ui.screens.JustAddedLine(row.value.meal, com.mrboora.plate.data.WhenEaten.minuteOf(row.value)?.let(com.mrboora.plate.data.WhenEaten::text), { shown.value = true }, {})
+                        com.mrboora.plate.ui.screens.WhenRow("Lunch, 5:02 PM", { shown.value = false })
+                    }
+                    shown.value?.let { just ->
+                        com.mrboora.plate.ui.screens.AteAtSheet(
+                            row.value, just, listOf(poha, row.value),
+                            com.mrboora.plate.ui.screens.WhenAte({ e, m, at -> row.value = e.copy(meal = m, createdAt = at) }, { m -> if (m == Meal.LUNCH) 13 * 60 else null }),
+                            onDismiss = { shown.value = null }, clock = java.time.LocalTime.of(17, 2),
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertTrue(has("at 5:02 PM"))
+        rule.onAllNodesWithText("Change")[0].performClick(); rule.waitForIdle()
+        // Just added: opens on the usual time of that meal.
+        assertTrue(has("1:00 PM")); assertTrue(has("About 4 hours ago")); assertTrue(has("I just ate it"))
+        shot("ate_at$name")
+        rule.onNodeWithText("Dinner").performClick(); rule.waitForIdle()
+        assertTrue(has("1:00 PM")) // another meal doesn't move the time
+        val slider = rule.onNodeWithContentDescription("Time you ate")
+        slider.performTouchInput { down(center); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(6f * rule.density.density, 0f)) }; up() }
+        rule.waitForIdle()
+        shot("ate_at_dragged$name")
+        assertTrue(!has("1:00 PM"))
+        slider.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(740f) }
+        rule.waitForIdle(); assertTrue(has("12:20 PM"))
+        rule.onNodeWithText("Save").performClick(); rule.waitForIdle()
+        assertEquals(Meal.DINNER, row.value.meal); assertEquals(midnight + 740 * 60_000L, row.value.createdAt)
+        assertTrue(has("at 12:20 PM"))
+        // From its page: opens on the time it has, and "My usual" is one tap away.
+        rule.onAllNodesWithText("Change")[1].performClick(); rule.waitForIdle()
+        assertTrue(has("12:20 PM"))
+        rule.onNodeWithText("Lunch").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("My usual, 1:00 PM").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("I just ate it").performClick(); rule.waitForIdle()
+        assertTrue(has("5:02 PM")); assertTrue(has("Just now"))
+        shot("ate_at_now$name")
+    }
+    @Test fun ateAtLight() = ateAt("", false)
+    @Test fun ateAtDark() = ateAt("_dark", true)
+    @Test fun ateAtLarge() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); ateAt("_large", false) }
+
+    @Test fun whenItWasEaten() {
+        val W = com.mrboora.plate.data.WhenEaten
+        val zone = java.time.ZoneId.of("America/Toronto")
+        fun e(day: Long, minute: Int, meal: Meal = Meal.LUNCH) = FoodEntry(0, day, meal, "Dal", "", 1f, 1f, 1f, 1f, 1f, createdAt = W.millis(day, minute, zone))
+        assertEquals(782, W.minuteOf(e(20_000, 782), zone))
+        assertEquals(null, W.minuteOf(e(20_000, 782).copy(day = 19_999), zone)) // logged another day: not known
+        assertEquals(780, W.snap(781f, 1022)); assertEquals(1022, W.snap(1020f, 1022)); assertEquals(1022, W.snap(2_000f, 1022)); assertEquals(0, W.snap(-9f, 1022))
+        assertEquals(null, W.usual(listOf(e(1, 780), e(2, 790)), Meal.LUNCH, zone))
+        assertEquals(780, W.usual(listOf(e(1, 700), e(2, 780), e(2, 900), e(3, 1_020), e(3, 500, Meal.BREAKFAST)), Meal.LUNCH, zone))
+        assertEquals("Just now", W.ago(0)); assertEquals("25 min ago", W.ago(25)); assertEquals("About 1 hour ago", W.ago(62)); assertEquals("About 1\u00bd hours ago", W.ago(88)); assertEquals("About 4 hours ago", W.ago(242))
+        assertEquals("12:05 AM", W.text(5))
     }
 
     /** For the design review: a logged food being changed, with "Move to another meal" open. */

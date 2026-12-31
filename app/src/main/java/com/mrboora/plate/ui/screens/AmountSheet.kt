@@ -74,7 +74,9 @@ import kotlin.math.roundToInt
 private const val COUNT = "count"
 
 /** A logged food being changed: "Breakfast · 8:10 AM", its meal, and Move / Remove. */
-class LoggedEdit(val subtitle: String, val meal: Meal, val onMove: (Meal) -> Unit, val onRemove: () -> Unit, val onAnother: (() -> Unit)? = null)
+class LoggedEdit(val subtitle: String, val meal: Meal, val onMove: (Meal) -> Unit, val onRemove: () -> Unit, val onAnother: (() -> Unit)? = null,
+    /** "When did you eat?" (board AteAt), and what it says now; null keeps "Move to another meal". */
+    val onWhen: (() -> Unit)? = null, val whenText: String = "")
 
 /**
  * How much you had, for every food (board AddOne, Boora's OK Dec 25): what it is and which kind, its
@@ -262,6 +264,7 @@ internal fun AmountSheet(
             }
         }
         if (mealPick != null) MealRow(mealPick, Modifier.padding(top = 8.dp))
+        editing?.onWhen?.let { WhenRow(editing.whenText, it, Modifier.padding(top = 18.dp)) }
         Button(
             {
                 // The sheet is still there while it slides away; a second tap must not add it twice.
@@ -354,7 +357,7 @@ private fun EditLogged(editing: LoggedEdit) {
             editing.onAnother?.let { another ->
                 OutlinedButton(another, half, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("+ Add another", color = c.ink, textAlign = TextAlign.Center) }
             }
-            OutlinedButton({ moving = true }, half, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Move to another meal", color = c.ink, textAlign = TextAlign.Center) }
+            if (editing.onWhen == null) OutlinedButton({ moving = true }, half, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Move to another meal", color = c.ink, textAlign = TextAlign.Center) }
         }
         TextButton(editing.onRemove, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 48.dp)) {
             Text("Remove from ${editing.meal.label.lowercase()}", color = c.over)

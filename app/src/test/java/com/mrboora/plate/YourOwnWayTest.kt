@@ -289,6 +289,8 @@ class YourOwnWayTest {
         tap("Run"); has("only the larger of the two counts"); shot("workout_form_run")
         tap("I have the calories from my watch"); has("Total also counts resting"); shot("workout_form_watch")
         tap("Use minutes instead"); tap("Gym / weights"); rule.onNodeWithContentDescription("Less").performClick(); settle(); has("285 kcal")
+        rule.onNodeWithContentDescription("Less").performClick(); settle(); has("250 kcal")
+        rule.onNodeWithContentDescription("More").performClick(); settle()
         rule.onNodeWithContentDescription("More").performClick(); settle(); tap("Add workout")
         has("45 min"); has("includes both"); shot("workout_added")
         rule.onAllNodes(hasText("lifting or carrying", substring = true)).assertCountEquals(0)
