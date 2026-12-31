@@ -1,0 +1,52 @@
+name: Bug report / tester feedback
+description: Something broke, looked wrong, or confused you in Plate
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Plate. Short is fine — what you did, what happened, what you expected.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Steps to see it again, if you can.
+      placeholder: "I searched for …, tapped …, and then …"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: false
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model
+      placeholder: "e.g. Pixel 9 Pro, Galaxy S23"
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: "e.g. Android 15"
+    validations:
+      required: true
+  - type: input
+    id: plate
+    attributes:
+      label: Plate version
+      description: Shown on the Profile screen.
+      placeholder: "e.g. 2.16.0"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: A screenshot helps a lot — drag it into this box. Please crop out anything private.
+    validations:
+      required: false
