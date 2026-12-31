@@ -24,8 +24,8 @@ android {
         applicationId = "com.mrboora.plate"
         minSdk = 26
         targetSdk = 35
-        versionCode = 93
-        versionName = "2.16.19"
+        versionCode = 94
+        versionName = "2.17.0"
         // Where the app looks for updates: main for releases; test builds pass
         // -Pplate.updateBranch=<test branch> so updates can be tried before a release.
         buildConfigField("String", "UPDATE_BRANCH", "\"${project.findProperty("plate.updateBranch") ?: "main"}\"")
