@@ -8,10 +8,6 @@ import com.mrboora.plate.data.num1
 import com.mrboora.plate.data.volumeNumber
 import com.mrboora.plate.data.kcalPerWeightUnit
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,18 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,7 +31,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mrboora.plate.data.FoodEntry
@@ -73,8 +58,6 @@ class ForecastInput(
     val workouts: List<Workout>,
     val weights: List<WeightEntry>,
     val today: Long,
-    val onAddWorkout: (kind: String, minutes: Int, kcal: Int) -> Unit,
-    val onDeleteWorkout: (Workout) -> Unit,
     /** Every logged day (newest first): the forecast uses their average, not just today. */
     val history: List<com.mrboora.plate.data.DaySummary> = emptyList(),
     /** Workout kcal per day, for the same average. */
@@ -124,9 +107,7 @@ internal fun ForecastBody(
     val u = LocalUnits.current
     fun kg(v: Float) = num1(u.weightValue(v))
     val wu = u.weight.label
-    var adding by remember { mutableStateOf(false) }
     var math by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    if (adding) WorkoutDialog(currentKg, onDismiss = { adding = false }) { k, m, kcal -> d.onAddWorkout(k, m, kcal); adding = false }
 
     val now = rememberForecast(profile, currentKg, d)
     val b = now.basis
@@ -181,18 +162,7 @@ internal fun ForecastBody(
         "Every recent day is under %,d kcal, which looks half-logged. The forecast may be too fast.".format(now.minKcal.roundToInt()),
         style = small, color = c.over, modifier = Modifier.padding(top = 6.dp),
     )
-    d.workouts.forEach { w ->
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-            Text("${w.kind} · ${w.minutes} min · ${w.kcal} kcal", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            IconButton({ d.onDeleteWorkout(w) }) { Icon(Icons.Rounded.Close, "Remove ${w.kind}", Modifier.size(18.dp), tint = c.muted) }
-        }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton({ adding = true }, Modifier.weight(1f)) {
-            Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Add workout")
-        }
-        OutlinedButton({ math = !math }, Modifier.weight(1f)) { Text(if (math) "Hide the math" else "Show the math") }
-    }
+    OutlinedButton({ math = !math }, Modifier.fillMaxWidth().padding(top = 14.dp)) { Text(if (math) "Hide the math" else "Show the math") }
     if (!math) return
 
     Spacer(Modifier.height(8.dp))
@@ -228,53 +198,6 @@ internal fun ForecastBody(
         else "Burn is your resting energy × 1.2 for everyday moving, plus the workouts you add") +
             ", at " + "%,d".format(u.kcalPerWeightUnit().roundToInt()) + " kcal per $wu. It slows over time because a lighter body burns a little less.",
         style = small, color = c.muted, modifier = Modifier.padding(top = 10.dp),
-    )
-}
-
-/** Pick a workout and minutes; or type the calories from a watch. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun WorkoutDialog(weightKg: Float, onDismiss: () -> Unit, onSave: (String, Int, Int) -> Unit) {
-    val u = LocalUnits.current
-    var kind by remember { mutableStateOf(Workouts.kinds.first()) }
-    var minutes by remember { mutableStateOf("30") }
-    var fromWatch by remember { mutableStateOf(false) }
-    var watchKcal by remember { mutableStateOf("") }
-    val m = minutes.toNumber()?.toInt()?.takeIf { it in 1..600 }
-    val kcal = if (fromWatch) watchKcal.toNumber()?.toInt()?.takeIf { it in 1..5000 } else m?.let { Workouts.kcal(kind, it, weightKg) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add a workout") },
-        text = {
-            Column {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Workouts.kinds.forEach { k -> FilterChip(k == kind, { kind = k }, label = { Text(k.name) }) }
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    minutes, { minutes = it }, label = { Text("Minutes") }, singleLine = true, isError = m == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                    Text("I have the calories from my watch", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Switch(fromWatch, { fromWatch = it })
-                }
-                if (fromWatch) {
-                    OutlinedTextField(
-                        watchKcal, { watchKcal = it }, label = { Text("Active kcal") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (kcal != null) {
-                    Text(
-                        if (fromWatch) "$kcal kcal from your watch" else "≈ $kcal kcal extra burned (${kind.name}, $m min at ${u.weight(weightKg)})",
-                        style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton({ if (m != null && kcal != null) onSave(kind.name, m, kcal) }, enabled = m != null && kcal != null) { Text("Add") } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
 }
 

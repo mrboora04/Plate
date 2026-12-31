@@ -87,23 +87,30 @@ object WeekBurn {
     private fun share(goal: Goal) = if (goal == Goal.LOSE) 0.5f else 1f
     private fun cap(goal: Goal, regularKcal: Int) = min(if (goal == Goal.LOSE) CAP_LOSING else CAP, regularKcal * CAP_SHARE)
 
-    /** The kcal today's steps add on an irregular day. An estimate; it never lowers the aim. */
-    fun extra(goal: Goal, weightKg: Float, steps: Long, usual: Int, regularKcal: Int): Int =
-        min(max(0L, steps - usual) * KCAL_PER_STEP_KG * weightKg * share(goal), cap(goal, regularKcal)).roundToInt()
+    /**
+     * The kcal today's steps and workouts add on an irregular day. An estimate; it never lowers the aim.
+     * One share and one cap for both (nutrition, Dec 29). A run is in the steps too, so of those workouts and the
+     * extra steps only the larger counts; lifting or cycling isn't, so it comes on top. [usual] null: steps don't count.
+     */
+    fun extra(goal: Goal, weightKg: Float, steps: Long, usual: Int?, regularKcal: Int, workouts: List<Workout> = emptyList()): Int {
+        val walked = if (usual == null) 0f else max(0L, steps - usual) * KCAL_PER_STEP_KG * weightKg
+        val (inSteps, others) = workouts.partition { Workouts.inSteps(it.kind) }
+        val moved = max(walked, inSteps.sumOf { it.kcal }.toFloat()) + others.sumOf { it.kcal }
+        return min(moved * share(goal), cap(goal, regularKcal)).roundToInt()
+    }
 
     /** [today] is [regular] unless today is irregular and past the usual steps. [wanted]: the regular aim before the lowest aim Plate gives. */
     data class Aims(val regular: Targets, val today: Targets, val extra: Int, val wanted: Float)
 
     /** [saved]: today's extra as last worked out, used until the steps have been read. */
-    fun aims(p: Profile, burn: Float, s: Setup, read: HealthSteps.Read?, today: Long, saved: Int = 0, held: Float? = null): Aims {
+    fun aims(p: Profile, burn: Float, s: Setup, read: HealthSteps.Read?, today: Long, saved: Int = 0, held: Float? = null, workouts: List<Workout> = emptyList()): Aims {
         val steps = read?.takeIf { it.day == today }
         val factor = held.takeIf { s.stepsOn && read == null } ?: regularFactor(s, p.activity.factor, read?.usual)
         val regular = Nutrition.targets(p, burn, factor)
         val extra = when {
-            s.irregular != today || !s.stepsOn -> 0
-            steps == null -> saved
-            steps.usual == null -> 0
-            else -> extra(p.goal, p.weightKg, steps.today, steps.usual, regular.kcal)
+            s.irregular != today -> 0
+            s.stepsOn && steps == null -> max(saved, extra(p.goal, p.weightKg, 0, null, regular.kcal, workouts))
+            else -> extra(p.goal, p.weightKg, steps?.today ?: 0L, steps?.usual.takeIf { s.stepsOn }, regular.kcal, workouts)
         }
         return Aims(regular, if (extra > 0) Nutrition.targets(p, burn, factor, extra) else regular, extra, Nutrition.wanted(p, burn, factor))
     }
@@ -116,6 +123,8 @@ object WeekBurn {
         val was: Int? = null,
         /** It moved and they haven't looked yet: a small dot on the chip. */
         val dot: Boolean = false,
+        /** Today's own, added in the Irregular day pop-up. */
+        val workouts: List<Workout> = emptyList(),
     ) {
         val on: Boolean get() = setup.irregular == today
         /** Steps are on and the phone still allows them. */
@@ -132,22 +141,33 @@ object WeekBurn {
         val chip: String get() = when {
             nudge -> "Irregular day?"
             !on -> "Regular day"
-            !allowed || none -> "Irregular, no steps"
+            workouts.isEmpty() && (!allowed || none) -> "Irregular, no steps"
             else -> "Irregular day"
         }
         val sub: String get() = when {
             !on -> "Off \u00b7 today is a regular day"
-            !allowed -> "On \u00b7 needs your steps"
-            none -> "On \u00b7 no steps found yet"
+            none && workouts.isEmpty() -> "On \u00b7 no steps found yet"
             else -> "On until midnight"
         }
         private val included: Boolean get() = on && aims.today.kcal > aims.regular.kcal
+        /** What the goal has in it, once there's a workout. */
+        private val both: String get() = when {
+            usual.let { it == null || steps <= it } -> if (workouts.size > 1) "them" else "it"
+            workouts.all { Workouts.inSteps(it.kind) } -> "the larger of the two"
+            else -> "both"
+        }
+        /** Steps are on in Plate, but the phone took them away. */
+        val refused: Boolean get() = setup.stepsOn && !allowed
         val line: String get() {
             val aim = num(aims.today.kcal)
             val u = usual
             return when {
                 nudge -> "You are past your usual steps. Turn this on and your food aim follows."
                 !on -> "Turn it on when you work or walk more than usual. Your food aim then follows today\u2019s steps, until midnight."
+                included && workouts.isNotEmpty() -> "Your goal already includes $both (estimate)."
+                workouts.isNotEmpty() && aims.wanted < aims.regular.kcal - 5 -> "Your aim is $aim, the lowest Plate goes. It takes more than this to raise it."
+                workouts.isNotEmpty() -> "This is too little to change your goal of $aim."
+                !setup.stepsOn -> "Turn on steps, or add a workout, and your goal follows until midnight."
                 !allowed -> "Plate can\u2019t see today\u2019s steps, so your aim stays at $aim."
                 included -> "Your goal already includes the extra steps (estimate)."
                 now == null -> "Reading today\u2019s steps."
@@ -158,7 +178,7 @@ object WeekBurn {
                 else -> "Your goal goes up once you pass your usual steps."
             }
         }
-        val small: String? get() = if (included) "Steps don\u2019t count lifting or carrying." else null
+        val small: String? get() = if (included && workouts.isEmpty()) "Steps don\u2019t count lifting or carrying." else null
 
         /** The step count where the aim leaves the lowest one; null when the cap comes first. */
         private fun growsAt(usual: Int): Int? {

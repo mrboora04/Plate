@@ -269,7 +269,7 @@ class ScreenshotTest {
 
     private val weekLevels: (Long) -> Float = { d -> if (java.time.LocalDate.ofEpochDay(d).dayOfWeek.value >= 6) 1.4f else 1.2f }
     private fun forecastInput(workouts: List<com.mrboora.plate.data.Workout> = emptyList(), levelFor: ((Long) -> Float)? = null) =
-        com.mrboora.plate.ui.screens.ForecastInput(entries, 1250, workouts, weights, today, { _, _, _ -> }, {}, levelFor = levelFor)
+        com.mrboora.plate.ui.screens.ForecastInput(entries, 1250, workouts, weights, today, levelFor = levelFor)
 
     @Test @Config(qualifiers = "w411dp-h2400dp-xxhdpi") fun profileForecast() = shot("profile_forecast") {
         ProfileScreen(
@@ -551,7 +551,7 @@ class ScreenshotTest {
         androidx.compose.foundation.layout.Column(Modifier.padding(top = 24.dp_)) {
             com.mrboora.plate.ui.screens.ForecastBody(
                 profile.copy(weightKg = 110f, heightCm = 180f, age = 22), 110f, targets.kcal,
-                com.mrboora.plate.ui.screens.ForecastInput(entries, 1250, emptyList(), scaleWeights, today, { _, _, _ -> }, {}, history = hist),
+                com.mrboora.plate.ui.screens.ForecastInput(entries, 1250, emptyList(), scaleWeights, today, history = hist),
             )
         }
     }

@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -232,7 +233,8 @@ class YourOwnWayTest {
     private var allows = 0
     private var checks = 0
     private fun steps(n: Long, usual: Int? = 8_000, last: WeekBurn.Active? = WeekBurn.Active(now - 2, 17_400)) { read = HealthSteps.Read(now, usual, n, last) }
-    private fun state() = WeekBurn.DayState(setup, read, WeekBurn.aims(who, 1f, setup, read, now), who, now, offer, was, was != null && !looked)
+    private fun state() = WeekBurn.DayState(setup, read, WeekBurn.aims(who, 1f, setup, read, now, workouts = workouts), who, now, offer, was, was != null && !looked, workouts)
+    private var workouts by mutableStateOf<List<com.mrboora.plate.data.Workout>>(emptyList())
     private var offer by mutableStateOf<WeekBurn.Offer?>(null)
     private var was by mutableStateOf<Int?>(null)
     private var looked by mutableStateOf(false)
@@ -240,6 +242,7 @@ class YourOwnWayTest {
         state(), { setup = setup.copy(irregular = if (it) now else null) }, { setup = setup.copy(stepsOn = it) },
         { allows++ }, { checks++ }, { looked = true },
         { steps(6_400); setup = setup.copy(stepsOn = true); offer = null }, { offer = null },
+        { k, m, kcal -> workouts = workouts + com.mrboora.plate.data.Workout(1, now, k, m, kcal) }, { w -> workouts = workouts - w },
     )
     private fun entry(meal: Meal, name: String, kcal: Float, i: Int) = FoodEntry(i.toLong(), today.toEpochDay(), meal, name, "", 200f, kcal, 12f, 40f, 9f, createdAt = System.currentTimeMillis() + i)
     private fun todayPage(dark: Boolean = false) = show(dark) {
@@ -273,13 +276,32 @@ class YourOwnWayTest {
     @Test fun chipAsksDark() { steps(14_200); todayPage(true); shot("irregular_ask_dark"); tap("Irregular day?"); shot("irregular_sheet_past_dark") }
     @Test fun stepsRefused() {
         setup = WeekBurn.Setup(irregular = now); todayPage(); shot("irregular_refused")
-        tap("Irregular, no steps"); has("so your aim stays at"); shot("irregular_sheet_refused")
-        tap("Allow steps"); assertEquals(1, allows)
+        tap("Irregular, no steps"); has("Turn on steps, or add a workout"); shot("irregular_sheet_refused")
     }
     @Test fun stepsTakenBackInHealthConnect() {
         setup = setup.copy(irregular = now); read = HealthSteps.Read(now, allowed = false); todayPage()
-        tap("Irregular, no steps"); has("Allow steps")
+        tap("Irregular, no steps"); has("so your aim stays at"); tap("Allow steps"); assertEquals(1, allows)
     }
+    @Test fun addAWorkout() {
+        setup = setup.copy(irregular = now); steps(14_000); todayPage()
+        tap("Irregular day"); shot("workout_none"); val before = state().aims.today.kcal
+        tap("Add workout"); has("Add a workout"); has("321 kcal, and half goes to your goal"); has("Half, because"); shot("workout_form")
+        tap("Run"); has("only the larger of the two counts"); shot("workout_form_run")
+        tap("I have the calories from my watch"); has("Total also counts resting"); shot("workout_form_watch")
+        tap("Use minutes instead"); tap("Gym / weights"); rule.onNodeWithContentDescription("Less").performClick(); settle(); has("285 kcal")
+        rule.onNodeWithContentDescription("More").performClick(); settle(); tap("Add workout")
+        has("45 min"); has("includes both"); shot("workout_added")
+        rule.onAllNodes(hasText("lifting or carrying", substring = true)).assertCountEquals(0)
+        assertTrue(state().aims.today.kcal > before)
+        rule.onNodeWithContentDescription("Remove Gym / weights").performClick(); settle()
+        assertEquals(before, state().aims.today.kcal); has("Add workout")
+    }
+    @Test fun addAWorkoutWithoutSteps() {
+        setup = WeekBurn.Setup(irregular = now); todayPage(true)
+        tap("Irregular, no steps"); tap("Add workout"); has("Only a workout beyond your usual"); shot("workout_form_off_dark")
+        tap("Add workout"); has("includes it"); shot("workout_added_off_dark")
+    }
+    @Test fun addAWorkoutLarge() { large(); setup = setup.copy(irregular = now); steps(14_000); todayPage(); tap("Irregular day"); rule.onNodeWithText("Add workout").performScrollTo(); tap("Add workout"); shot("workout_form_large") }
     @Test fun noStepsFound() {
         setup = setup.copy(irregular = now); steps(0); todayPage(); has("Irregular, no steps"); shot("irregular_none")
         tap("Irregular, no steps"); has("No steps found today"); shot("irregular_sheet_none")

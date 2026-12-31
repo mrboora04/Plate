@@ -470,7 +470,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val levelFor = remember(weekSetup, stepsRead == null, stepsRead?.usual, profile, premiumOn, applied) { vm.forecastLevels() }
         com.mrboora.plate.ui.screens.ForecastInput(
             todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
-            onAddWorkout = vm::addWorkout, onDeleteWorkout = vm::deleteWorkout,
             history = history, workoutsByDay = workoutsByDay, levelFor = levelFor,
             includeLow = forecastLow, onIncludeLow = { forecastLow = it },
         )
@@ -519,7 +518,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val today = PlateViewModel.today()
         val moved = seen?.takeIf { setup.stepsOn && it.fresh(today) }
         val was = moved?.from?.let { com.mrboora.plate.data.Nutrition.targets(me, burnFactor, it).kcal }?.takeIf { it != aims.regular.kcal }
-        val state = com.mrboora.plate.data.WeekBurn.DayState(setup, read, aims, me, today, offered?.let { W.offer(me, burnFactor, aims, it) }, was, dot = was != null && moved?.looked == false)
+        val state = com.mrboora.plate.data.WeekBurn.DayState(setup, read, aims, me, today, offered?.let { W.offer(me, burnFactor, aims, it) }, was, dot = was != null && moved?.looked == false, workouts = todayWorkouts)
         com.mrboora.plate.ui.screens.RegularDay(
             state,
             onIrregular = { on ->
@@ -531,6 +530,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             onCheck = { vm.refreshSteps { if (it == 0L) openHealth() } },
             onLook = { vm.refreshSteps(); vm.lookedAtAim() },
             onUse = vm::useSteps, onKeep = vm::keepWithoutSteps,
+            onAddWorkout = { k, m, kcal -> vm.addWorkout(k, m, kcal) }, onRemoveWorkout = { vm.deleteWorkout(it) },
         )
     }
 

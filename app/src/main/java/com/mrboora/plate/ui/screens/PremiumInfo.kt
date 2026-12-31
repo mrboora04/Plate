@@ -38,7 +38,7 @@ internal val PREMIUM = listOf(
     PremiumFeature("Nutrients", "Vitamins, minerals, fibre, salt and sugar, against your own daily targets.", "Shows what your usual food is short on."),
     PremiumFeature("Vitamins, said your way", "What's good in a food, in plain words, by name, or in full numbers.", "You don't need to know nutrition to use it."),
     PremiumFeature("Your log vs your scale", "Every week or two, see if what you logged matches your weigh-ins. Missed days show as \u2248 estimates.", "So you can see if your log matches your weight."),
-    PremiumFeature("Irregular day", "One switch for a day with more work or walking than usual. Your aim follows that day's steps, until midnight. Needs access to your steps.", "Moved more than usual? Turn on Irregular day and your aim goes up."),
+    PremiumFeature("Irregular day", "One switch for a day with more work or walking than usual. Your aim follows that day's steps, or a workout you add, until midnight.", "Moved more than usual? Turn on Irregular day and your aim goes up."),
     PremiumFeature("Your day line", "Your day on one line at the top of Today, with dish pictures and ideas at your usual times.", "See when you ate at a glance."),
     PremiumFeature("Your favourites", "The plates you make most, first on Add food.", "Your usual meal in one tap."),
     PremiumFeature("Foods I don't eat", "Meal ideas and tips skip what you don't eat.", "No ideas you can't use."),

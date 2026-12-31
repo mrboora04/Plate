@@ -155,7 +155,7 @@ fun TodayScreen(
     nutrientsLow: Boolean = false,
     /** Just back from adding a food: its row is lit, with Change and Remove (board AddedFlow). */
     landed: Landed? = null,
-    /** Premium: the thin line of today's foods above the date (board DayLine). Never on other days. */
+    /** Premium: the thin line of today's foods above the date (board DayLine). On another day only when it was opened from the line (board LineOpens). */
     dayLine: Boolean = false,
     /** The last days' foods, for the line when it's dragged back past midnight (board DayLoop). */
     lately: List<FoodEntry> = emptyList(),
@@ -181,7 +181,9 @@ fun TodayScreen(
     androidx.compose.runtime.LaunchedEffect(landed?.since, arrived) { if (arrived) list.animateScrollToItem(MEALS_ITEM) }
     // The day line's pop-up covers the date while it's open; a tap anywhere else closes it.
     val island = remember { DayIsland() }
-    if (!isToday) androidx.compose.runtime.SideEffect { island.picked = null; island.away = false }
+    androidx.compose.runtime.LaunchedEffect(day) { if (island.opened != day) island.opened = null }
+    val lined = dayLine && (isToday || island.opened == day)
+    if (!lined) androidx.compose.runtime.SideEffect { island.picked = null; island.away = false }
     val dateSeen by androidx.compose.animation.core.animateFloatAsState(if (island.picked == null && !island.away) 1f else 0f, androidx.compose.animation.core.tween(350), label = "date")
     LazyColumn(
         Modifier.pointerInput(island) {
@@ -196,7 +198,10 @@ fun TodayScreen(
         item { banner() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (dayLine && isToday) DayLine(remember(entries, lately) { lately.filter { it.day != day } + entries }, island = island)
+            if (lined) DayLine(
+                remember(entries, lately, day) { (lately.filter { it.day != day } + entries).distinctBy { it.id } }, island = island, shown = day,
+                onOpen = { to -> island.opened = to; onShiftDay(to - day) },
+            )
             Column {
                 if (updateVersion != null) androidx.compose.material3.FilledTonalButton(
                     onClick = onUpdateTap,
