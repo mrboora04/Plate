@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.ui.focus.focusRequester
 
 import androidx.compose.foundation.layout.width
@@ -66,7 +67,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -137,6 +137,18 @@ val LocalRecentKeys = androidx.compose.runtime.compositionLocalOf<Set<String>> {
 /** The amount each food is offered at; null when nothing is known of what was had. */
 internal val LocalUsual = androidx.compose.runtime.compositionLocalOf<com.mrboora.plate.data.UsualAmount?> { null }
 
+/** Foods the person doesn't eat, for the quiet line under a food (board HasDairy); null when there are none. */
+internal val LocalAvoids = androidx.compose.runtime.compositionLocalOf<com.mrboora.plate.data.FoodsIDontEat.Avoids?> { null }
+
+/** "Usually has dairy" under a food's amount. Dark, not a warning colour: nothing is blocked. */
+@Composable
+internal fun DairyLine(food: FoodItem) {
+    val avoids = LocalAvoids.current ?: return
+    remember(food.key, avoids) { avoids.line(food) }?.let {
+        Text(it, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = Plate.colors.ink)
+    }
+}
+
 val LocalHomemade = androidx.compose.runtime.compositionLocalOf<(suspend (FoodItem) -> com.mrboora.plate.data.HomemadeHelp)?> { null }
 
 @OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -200,6 +212,8 @@ fun AddFoodScreen(
     onMeal: (Meal) -> Unit = {},
     /** The amounts this person has had their foods in, for a meal. */
     usualAmounts: (suspend (Meal) -> com.mrboora.plate.data.UsualAmount)? = null,
+    /** What the person doesn't eat, said quietly under a food. */
+    avoids: com.mrboora.plate.data.FoodsIDontEat.Avoids? = null,
 ) {
     val none = remember(meal) { com.mrboora.plate.data.UsualAmount(emptyList(), meal) }
     val usual = produceState(none, meal) { value = usualAmounts?.invoke(meal) ?: none }.value
@@ -210,6 +224,7 @@ fun AddFoodScreen(
         LocalAddFlow provides flow,
         LocalLastAmount provides lastAmount,
         LocalUsual provides usual,
+        LocalAvoids provides avoids,
         LocalTopMeal provides MealPick(meal, mealWhy, onMeal),
         LocalRebuild provides remember(searchIngredients, onCreate) { Rebuild(searchIngredients, onCreate) },
         LocalMilkKinds provides milkKinds,
@@ -381,6 +396,7 @@ private fun AddFoodBody(
             onRemember = onRemember,
             foodTypes = foodTypes,
             onCooked = LocalIdeas.current?.onCooked ?: { _, _, _ -> },
+            meal = meal,
         )
     }
     var local by remember { mutableStateOf<List<FoodItem>>(emptyList()) }
@@ -740,6 +756,7 @@ private fun AddFoodBody(
         }
         CompositionLocalProvider(LocalAddedRows provides plussed) {
         val ideas = rememberLoadedIdeas(meal)
+        val allergy = LocalAvoids.current?.allergy == true
         LazyColumn(
             Modifier.fillMaxSize().padding(pad).imePadding().nestedScroll(hideOnScroll),
             state = listState,
@@ -764,6 +781,9 @@ private fun AddFoodBody(
                 )
             }
 
+            if (allergy && !browsing && query.isNotBlank()) item(key = "allergy") {
+                Text(com.mrboora.plate.data.FoodsIDontEat.READ_LABEL, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.ink)
+            }
             if (!browsing && packs.line != null) item(key = "packs") { PackLine(packs, pill = false, Modifier.padding(horizontal = 4.dp)) }
 
             (scanMsg ?: "loading".takeIf { looking != null && packet == null })?.let { msg ->
@@ -920,7 +940,7 @@ private fun AddFoodBody(
                             style = MaterialTheme.typography.bodySmall, color = c.muted)
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                             Button({ val since = System.currentTimeMillis(); onAdd(food, grams / Portions.gramsPerMl(food)); landed(since) }) { Text("Add · ≈ %,d kcal".format(food.kcalFor(grams).roundToInt())) }
-                            TextButton({ pickedAmount = grams; pickedFrom = null; picked = food }) { Text("Change") }
+                            TextButton({ pickedAmount = grams / Portions.gramsPerMl(food); pickedFrom = null; picked = food }) { Text("Change") }
                         }
                     }
                 }
@@ -1043,9 +1063,9 @@ private fun AddFoodBody(
     }
     }
     }
-    if (showMake) ModalBottomSheet({ showMake = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
+    if (showMake) ModalBottomSheet({ showMake = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text("MAKE IT YOURSELF", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
+            Text("Make it yourself", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
             val large = androidx.compose.ui.platform.LocalDensity.current.fontScale
             val across = if (large > 1.7f) 2 else if (large > 1.15f) 3 else 4
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1064,9 +1084,9 @@ private fun AddFoodBody(
             TextButton({ showMake = false; showCreate = true }, Modifier.padding(top = 8.dp)) { Text("Know the calories? Type them in") }
         }
     }
-    if (showGroups) ModalBottomSheet({ showGroups = false }, containerColor = c.card) {
+    if (showGroups) ModalBottomSheet({ showGroups = false }, containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text("BROWSE FOODS", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
+            Text("Browse foods", style = PosterType.section, modifier = Modifier.padding(bottom = 12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Shelves.all.filter { !it.restaurants }.forEach { sh -> AssistChip({ showGroups = false; shelf = sh.title; chain = null }, { Text(sh.title) }) }
             }
@@ -1087,15 +1107,20 @@ private fun AddFoodBody(
     keeping?.let { d ->
         KeepVersionSheet(
             d, onDismiss = { keeping = null },
-            onKeep = { food -> keeping = null; picked = null; val since = System.currentTimeMillis(); onSaveMix(food, 1f); landed(since) },
+            onKeep = { food ->
+                keeping = null; picked = null; val since = System.currentTimeMillis()
+                // Changed from the saved one and kept under its name: that one is what's being edited.
+                if (d.from?.key == food.key) { onCreate(food); onAdd(food, 1f) } else onSaveMix(food, 1f)
+                landed(since)
+            },
             onOnce = { food -> keeping = null; picked = null; val since = System.currentTimeMillis(); onAddOnce(food, 1f); landed(since) },
         )
     }
     have?.let { (food, req) ->
         val (restaurant, item, details) = req
-        ModalBottomSheet(onDismissRequest = { have = null }, containerColor = c.card) {
+        ModalBottomSheet(onDismissRequest = { have = null }, containerColor = c.card, contentColor = c.ink) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("YOU ALREADY HAVE THIS", style = PosterType.section)
+                Text("You already have this", style = PosterType.section)
                 Text(
                     "You asked for \u201c${item.trim()}\u201d. " +
                         if (food.source == FoodItem.Source.CUSTOM) "You made one yourself:" else "You've logged this before:",
@@ -1191,11 +1216,12 @@ private fun YoursRow(row: com.mrboora.plate.data.Yours.Row, rowKey: String, onCl
     val added = LocalAddedRows.current?.get(food.key)
     Row(
         Modifier.travels("food-$rowKey").background(c.card).fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
             Text(com.mrboora.plate.data.MilkKinds.shortName(food), style = MaterialTheme.typography.titleMedium)
             Text(added?.let { "Added to ${it.meal.low}" } ?: row.sub, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            DairyLine(food)
         }
         Text("${if (food.isEstimate) "≈" else ""}${"%,d".format(food.kcalFor(Portions.weight(food, added?.amount ?: row.amount)).roundToInt())}", style = MaterialTheme.typography.titleMedium.merge(tab))
         PlusOrDone(food.name, added != null, onClick = onPlus)
@@ -1350,13 +1376,15 @@ private fun MealCard(food: FoodItem, modifier: Modifier, tall: androidx.compose.
                     Text(" kcal", style = MaterialTheme.typography.bodySmall, modifier = Modifier.alignByBaseline())
                 }
                 Text(added?.let { "Added to ${it.meal.low}" } ?: usualLabel, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                DairyLine(food)
             }
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     top.forEach { m ->
                         Column {
                             Text("${m.name} ${m.grams.roundToInt()} g", style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
-                            Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.line)) {
+                            // No goals (under 18): the grams, with nothing to fill.
+                            if (goals != null) Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.line)) {
                                 Box(Modifier.fillMaxWidth(m.share.coerceIn(0f, 1f)).height(4.dp).background(m.color))
                             }
                         }
@@ -1413,6 +1441,7 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                     Text(added?.let { "Added to ${it.meal.low}" } ?: local ?: parts.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = if (had != null) 2 else 1, overflow = TextOverflow.Ellipsis)
                     com.mrboora.plate.data.Sources.mark(food)?.let { WhoAdded(food, it) }
                 }
+                DairyLine(food)
                 // A tag only when something is different from normal.
                 val version = com.mrboora.plate.data.Country.versionLabel(food, LocalCountry.current, LocalExtraCountry.current)
                 val off = com.mrboora.plate.data.Sources.looksOff(food)
@@ -1427,6 +1456,7 @@ private fun FoodRow(food: FoodItem, rowKey: String, onClick: () -> Unit, onForge
                 IconButton({ onForget(food) }) { Icon(Icons.Rounded.Close, "Forget ${food.name}", tint = c.muted) }
             }
             if (onQuickAdd != null) {
+                Spacer(Modifier.width(12.dp))
                 PlusOrDone(food.name, added != null, had != null) { onQuickAdd(food) }
             }
         }
@@ -1595,7 +1625,7 @@ fun MyBowlDialog(onDismiss: () -> Unit, onSave: (String, Int) -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     com.mrboora.plate.data.WaterContainers.bowlPresets.forEach { p ->
-                        FilterChip(ml == p.ml, { size = u.volumeNumber(p.ml).replace(",", "") }, label = { Text("${p.name} · ${u.volume(p.ml)}") })
+                        RaisedChip(ml == p.ml, { size = u.volumeNumber(p.ml).replace(",", "") }, label = { Text("${p.name} · ${u.volume(p.ml)}") })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

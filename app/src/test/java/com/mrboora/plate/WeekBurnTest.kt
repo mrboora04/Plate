@@ -9,10 +9,13 @@ import com.mrboora.plate.data.Nutrition
 import com.mrboora.plate.data.Profile
 import com.mrboora.plate.data.Sex
 import com.mrboora.plate.data.WeekBurn
+import com.mrboora.plate.data.Workout
+import com.mrboora.plate.data.Workouts
 import com.mrboora.plate.data.WeekBurn.Level
 import com.mrboora.plate.data.WeekBurn.Setup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,6 +67,27 @@ class WeekBurnTest {
         assertEquals(Nutrition.targets(me, 1f, 1.6f), WeekBurn.aims(me, 1f, s, null, today, held = 1.6f).regular)
         assertEquals(Nutrition.targets(me, 1f, light), WeekBurn.aims(me, 1f, s, read(0, null), today, held = 1.6f).regular)
         assertEquals(Nutrition.targets(me), WeekBurn.aims(me, 1f, Setup(), null, today, held = 1.6f).regular)
+    }
+
+    /** Board StepsGoal: 100 kcal or more by itself is told; the person's own changes aren't. */
+    @Test fun aGoalThatMovesByItselfIsTold() {
+        val W = WeekBurn
+        val kcal = { level: Float -> Nutrition.targets(me, 1f, level).kcal }
+        val first = W.follow(null, 1.4f, true, today, kcal)
+        assertFalse(first.fresh(today))
+        // Small slides add up from the last level they saw.
+        assertEquals(first, W.follow(first, 1.42f, true, today + 1, kcal))
+        val moved = W.follow(first, 1.5f, true, today + 2, kcal)
+        assertEquals(1.4f, moved.from!!, 0f); assertFalse(moved.looked)
+        assertTrue(moved.fresh(today + 2)); assertTrue(moved.fresh(today + 4)); assertFalse(moved.fresh(today + 5))
+        assertEquals(moved, W.follow(moved, 1.5f, true, today + 3, kcal))
+        // Another activity in Edit profile, with steps not counting: not by itself.
+        assertFalse(W.follow(WeekBurn.Seen(1.375f, false), 1.725f, false, today, kcal).fresh(today))
+        // Enough days of steps at last, or the phone stopped sharing them: told.
+        assertTrue(W.follow(WeekBurn.Seen(1.375f, false), 1.6f, true, today, kcal).fresh(today))
+        assertTrue(W.follow(WeekBurn.Seen(1.6f, true), 1.375f, false, today, kcal).fresh(today))
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        listOf(first, moved, null).forEach { W.saveSeen(c, it); assertEquals(it, W.seen(c)) }
     }
 
     @Test fun aDaysAimIsKept() {
@@ -126,6 +150,47 @@ class WeekBurnTest {
         val far = state(p.copy(paceKgPerWeek = 1.5f), 9_000)
         assertEquals("Your aim is 1,200, the lowest Plate goes. Today\u2019s steps can\u2019t raise it.", far.line)
         assertEquals(1_200, aims(p.copy(paceKgPerWeek = 1.5f), 90_000).today.kcal)
+    }
+
+    private fun did(kind: String, minutes: Int, kg: Float = 107f) = Workout(day = today, kind = kind, minutes = minutes, kcal = Workouts.kcal(Workouts.kinds.first { it.name == kind }, minutes, kg))
+    private fun moved(p: Profile, steps: Long, vararg w: Workout, s: Setup = on) = WeekBurn.aims(p, 1f, s, if (s.stepsOn) read(steps) else null, today, workouts = w.toList())
+
+    /** Nutrition's rules (Dec 29): half when losing, one cap with the steps, and a run isn't counted twice. */
+    @Test fun aWorkoutCountsOnAnIrregularDay() {
+        val gym = did("Gym / weights", 45); val run = did("Run", 30)
+        assertEquals(321, gym.kcal); assertEquals(471, run.kcal)
+        assertEquals(161, moved(me, 5_000, gym).extra) // half of 321, no extra steps
+        assertEquals(203, moved(me, 10_000, gym).extra) // with half of the 86 from 2,000 more steps
+        assertEquals(236, moved(me, 10_000, run).extra) // the run is larger than its steps
+        assertEquals(moved(me, 20_000).extra, moved(me, 20_000, did("Walk", 20)).extra) // the steps are larger than the walk
+        assertEquals(300, moved(me, 17_400, gym, run).extra) // one cap for all of it
+        assertEquals(321, moved(me.copy(goal = Goal.MAINTAIN), 5_000, gym).extra) // all of it when not losing
+        val off = Setup(irregular = today)
+        assertEquals(161, moved(me, 0, gym, s = off).extra)
+        assertEquals(0, moved(me, 0, s = off).extra)
+        assertEquals(0, moved(me, 5_000, gym, s = Setup(stepsOn = true)).extra) // a regular day already holds it
+        assertEquals(0, moved(me, 5_000, gym, s = on.copy(irregular = today - 1)).extra)
+        // Steps not read yet: what was saved, which has the workout in it already.
+        assertEquals(204, WeekBurn.aims(me, 1f, on, null, today, 204, workouts = listOf(gym)).extra)
+        assertEquals(161, WeekBurn.aims(me, 1f, on, null, today, 0, workouts = listOf(gym)).extra)
+        assertEquals(161, WeekBurn.aims(me, 1f, on, HealthSteps.Read(today, allowed = false), today, 0, workouts = listOf(gym)).extra)
+        val a = moved(me, 10_000, gym)
+        assertEquals(a.regular.proteinG, a.today.proteinG); assertTrue(a.today.kcal > a.regular.kcal)
+    }
+
+    @Test fun whatTheWorkoutLineSays() {
+        fun says(steps: Long, vararg w: Workout, p: Profile = me, s: Setup = on) =
+            WeekBurn.DayState(s, if (s.stepsOn) read(steps) else null, moved(p, steps, *w, s = s), p, today, workouts = w.toList())
+        val gym = did("Gym / weights", 45); val run = did("Run", 30); val off = Setup(irregular = today)
+        assertEquals("Your goal already includes both (estimate).", says(14_000, gym).line)
+        assertEquals("Your goal already includes the larger of the two (estimate).", says(14_000, run).line)
+        assertEquals("Your goal already includes it (estimate).", says(5_000, gym).line)
+        assertEquals("Your goal already includes it (estimate).", says(0, gym, s = off).line)
+        assertEquals("Turn on steps, or add a workout, and your goal follows until midnight.", says(0, s = off).line)
+        assertNull(says(14_000, gym).small); assertNotNull(says(14_000).small)
+        assertEquals("Irregular day", says(0, gym).chip); assertEquals("Irregular day", says(0, gym, s = off).chip)
+        val low = me.copy(age = 60, heightCm = 165f, weightKg = 85f, goalWeightKg = 75f)
+        assertTrue(says(0, did("Yoga", 5, 85f), p = low, s = off).line.contains("the lowest Plate goes"))
     }
 
     @Test fun whatTheChipSays() {

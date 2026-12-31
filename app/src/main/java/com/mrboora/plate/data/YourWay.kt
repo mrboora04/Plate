@@ -11,11 +11,13 @@ import kotlin.math.roundToInt
 object YourWay {
 
     /** Calories and macros for a serving, or a change to one. */
-    data class Nut(val kcal: Float, val protein: Float, val carbs: Float, val fat: Float) {
-        operator fun plus(o: Nut) = Nut(kcal + o.kcal, protein + o.protein, carbs + o.carbs, fat + o.fat)
-        operator fun times(k: Float) = Nut(kcal * k, protein * k, carbs * k, fat * k)
+    data class Nut(val kcal: Float, val protein: Float, val carbs: Float, val fat: Float, /** Calories of what has no protein, carbs or fat number. */ val missing: Map<Char, Float> = emptyMap()) {
+        operator fun plus(o: Nut) = Nut(kcal + o.kcal, protein + o.protein, carbs + o.carbs, fat + o.fat, (missing.keys + o.missing.keys).associateWith { (missing[it] ?: 0f) + (o.missing[it] ?: 0f) })
+        operator fun times(k: Float) = Nut(kcal * k, protein * k, carbs * k, fat * k, missing.mapValues { it.value * k })
+        /** As [Mix.Totals.unknown]. */
+        val unknown: String get() = "pcf".filter { (missing[it] ?: 0f) > Mix.MISSING_SHARE * kcal }
         /** Never below nothing: taking the bun off a small sandwich can't make it negative. */
-        fun atLeastZero() = Nut(max(0f, kcal), max(0f, protein), max(0f, carbs), max(0f, fat))
+        fun atLeastZero() = Nut(max(0f, kcal), max(0f, protein), max(0f, carbs), max(0f, fat), missing)
 
         companion object {
             val ZERO = Nut(0f, 0f, 0f, 0f)
@@ -25,7 +27,7 @@ object YourWay {
             }
             fun of(food: FoodItem, amount: Float): Nut {
                 val w = Portions.weight(food, amount)
-                return Nut(food.kcalFor(w), food.proteinFor(w), food.carbsFor(w), food.fatFor(w))
+                return Nut(food.kcalFor(w), food.proteinFor(w), food.carbsFor(w), food.fatFor(w), food.unknown.associateWith { food.kcalFor(w) })
             }
         }
     }
@@ -222,7 +224,7 @@ object YourWay {
     fun food(name: String, brand: String, unit: String, n: Nut): FoodItem = FoodItem(
         name = name.trim(), brand = brand,
         kcal100 = n.kcal.roundToInt().toFloat(), protein100 = n.protein, carbs100 = n.carbs, fat100 = n.fat,
-        servingG = 0f, servingLabel = "1 $unit", source = FoodItem.Source.CUSTOM, perItem = true, estimated = "k",
+        servingG = 0f, servingLabel = "1 $unit", source = FoodItem.Source.CUSTOM, perItem = true, estimated = "k", unknown = n.unknown,
     )
 
     /**

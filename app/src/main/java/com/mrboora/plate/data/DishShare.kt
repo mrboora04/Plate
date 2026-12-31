@@ -46,6 +46,8 @@ object DishShare {
         .put("plate", 1).put("name", food.name).put("one", food.servingLabel).put("g", Recipe.short(food.servingG))
         .put("kcal", Recipe.short(food.kcal100)).put("p", Recipe.short(food.protein100)).put("c", Recipe.short(food.carbs100)).put("f", Recipe.short(food.fat100))
         .apply {
+            // "–" stays "–" on their phone. Older Plates don't read it.
+            if (food.unknown.isNotEmpty()) put("unknown", food.unknown)
             if (micros && food.micros.isNotEmpty()) put("more", Micro.encode(food.micros))
             food.recipe?.let { put("recipe", JSONObject(it.encode())) }
         }
@@ -107,7 +109,21 @@ object DishShare {
             source = FoodItem.Source.CUSTOM, perItem = true, estimated = "k",
             micros = Micro.decode(o.optString("more").take(2_000)).filter { (k, v) -> v <= Micro.byKey(k)!!.dv * 100f },
             recipe = o.optJSONObject("recipe")?.let(::recipe),
-        )
+            unknown = "pcf".filter { it in o.optString("unknown") },
+        ).takeIf(::possible)
+    }
+
+    /**
+     * Refuses only what no dish can be (Dec 29 audit: 50 kcal with 200 g of protein was taken): more protein,
+     * carbs and fat than it weighs, more calories than pure fat, or less than half of what its own numbers
+     * add up to. Alcohol, fibre, rounding and numbers that were never known make honest dishes differ.
+     */
+    private fun possible(f: FoodItem): Boolean {
+        if (f.protein100 + f.carbs100 + f.fat100 > f.servingG * 1.05f + 2f) return false
+        if (f.kcal100 > f.servingG * 9.5f + 20f) return false
+        val carbs = (f.carbs100 - (f.micros["fibre"] ?: 0f)).coerceAtLeast(0f)
+        val adds = 4f * f.protein100 + 4f * carbs + 9f * f.fat100
+        return adds - f.kcal100 < 40f || adds < 2f * f.kcal100
     }
 
     internal fun recipe(o: JSONObject): Recipe {

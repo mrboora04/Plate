@@ -29,9 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -56,12 +56,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mrboora.plate.data.FoodItem
+import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.OrderShot
 import com.mrboora.plate.data.Portions
 import com.mrboora.plate.ui.components.raised
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PosterType
-import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -95,20 +95,29 @@ private val ints = listSaver<SnapshotStateList<Int>, Int>({ it.toList() }, { it.
 
 /** An order read from a shared picture (board OrderShot, Boora's OK Dec 25): untick what others ate, set how many, add. */
 @Composable
-internal fun OrderSheet(order: OrderShot.Order, onDismiss: () -> Unit, onBuild: (String) -> Unit, onAdd: (LocalDateTime, List<Pair<FoodItem, Int>>) -> Unit) {
+internal fun OrderSheet(
+    order: OrderShot.Order, onDismiss: () -> Unit, onBuild: (String) -> Unit,
+    /** The meal it starts on, from the order's time. */
+    start: Meal = Meal.forNow(order.time().hour),
+    onAdd: (LocalDateTime, Meal, List<Pair<FoodItem, Int>>) -> Unit,
+) {
     val c = Plate.colors
     val counts = rememberSaveable(order.read.toString(), saver = ints) { order.rows.map { it.qty }.toMutableStateList() }
     /** 1 for a row the person ate, 0 for one somebody else did. */
     val ate = rememberSaveable(order.read.toString(), saver = ints) { order.rows.map { if (it.food != null) 1 else 0 }.toMutableStateList() }
-    var done by rememberSaveable(order.read.toString()) { mutableStateOf(false) }
+    var meal by rememberSaveable(order.read.toString()) { mutableStateOf(start) }
+    var done by remember(order) { mutableStateOf(false) }
     val eaten = order.rows.mapIndexedNotNull { i, r -> r.food?.takeIf { ate[i] == 1 }?.let { it to counts[i] } }
     fun sum(of: (FoodItem, Float) -> Float) = eaten.sumOf { (f, n) -> of(f, Portions.weight(f, Portions.usual(f).second * n)).toDouble() }.roundToInt()
     val at = order.at?.let { clock(it, order.read) }
     val big = LocalDensity.current.fontScale >= 1.5f
-    LaunchedEffect(done) { if (done) { delay(1600); onDismiss() } }
 
     val head: @Composable () -> Unit = {
-        Text(order.chain ?: "Your order", style = PosterType.section)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(order.chain ?: "Your order", Modifier.weight(1f).padding(top = 6.dp), style = PosterType.section)
+            // The day and the time stay the order's own.
+            MealButton(MealPick(meal, "") { meal = it })
+        }
         Text(
             (if (order.bill) "From the bill you photographed" else "From your order screenshot") + if (at != null) ", $at" else ". No time on it, so it's added now.",
             style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 4.dp),
@@ -134,8 +143,8 @@ internal fun OrderSheet(order: OrderShot.Order, onDismiss: () -> Unit, onBuild: 
             Macro("Fat", says('f', FoodItem::fatFor), c.fat, Modifier.weight(1f))
         }
         Button(
-            { if (!done) { done = true; onAdd(order.time(), eaten) } }, Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 54.dp), enabled = eaten.isNotEmpty(),
-        ) { Text(if (!done) "Add what I ate" else if (at == null) "\u2713 Added" else "\u2713 Added ${if (order.time().toLocalDate() == order.read.toLocalDate()) "at " else ""}$at", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
+            { if (!done) { done = true; onAdd(order.time(), meal, eaten); onDismiss() } }, Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 54.dp), enabled = eaten.isNotEmpty(),
+        ) { Text("Add to ${meal.low}", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
         Text("Read on your phone. Prices, address and card are not kept.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 10.dp))
     }
 

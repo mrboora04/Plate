@@ -417,7 +417,7 @@ class PacksTest {
     private fun ask(dark: Boolean, name: String) {
         var picked = false
         show(dark) { WhichFoodsSheet(Packs.places.first(), { picked = true }, {}, {}) }
-        waitFor("WHICH FOODS ARE YOURS?")
+        waitFor("Which foods are yours?")
         shot("packs_ask$name")
         rule.onNodeWithText("HARYANA").performScrollTo().performClick()
         assertTrue(picked)
@@ -430,7 +430,7 @@ class PacksTest {
         var asked = ""
         show { WhichFoodsSheet(Packs.places.first(), {}, {}, { asked = it }) }
         rule.onNodeWithText("Another state").performClick()
-        waitFor("YOUR STATE")
+        waitFor("Your state")
         rule.onNodeWithText("Ask for my state").assertIsNotEnabled()
         rule.onNodeWithText("Type your state").performTextInput("Punjab")
         shot("packs_state")

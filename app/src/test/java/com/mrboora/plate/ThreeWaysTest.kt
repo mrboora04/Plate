@@ -96,7 +96,8 @@ class ThreeWaysTest {
         openMeal(dark)
         shot("v2_meal" + if (dark) "_dark" else "")
         listOf("Rice", "Chicken breast", "Aloo", "Oil", "Gajar", "Add something", "Scan a label", "Ask us to add it").forEach {
-            rule.onNodeWithText(it).assertExists()
+            // The search behind the page can say it too.
+            assertTrue(it, rule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty())
         }
         // On the card in search and on the meal itself.
         assertEquals(2, rule.onAllNodesWithText("\u2248626").fetchSemanticsNodes().size)
@@ -172,7 +173,7 @@ class ThreeWaysTest {
     @Test fun askUsToAddIt() {
         search("kachri chutney")
         waitFor("Not in Plate yet")
-        rule.onNodeWithText("Restaurant or shop").performClick()
+        rule.onNodeWithText("Ask us to add it").performClick()
         shotOfTextPopup("v2_request")
     }
 
@@ -190,7 +191,7 @@ class ThreeWaysTest {
         search("kachri chutney", dark = true)
         waitFor("Not in Plate yet")
         shot("ways_nothing_dark")
-        listOf("Made at home", "Has a label", "Restaurant or shop", "Search packaged foods online").forEach { rule.onNodeWithText(it).assertExists() }
+        listOf("Make it yourself", "Packaged food", "Ask us to add it", "Search packaged foods online").forEach { rule.onNodeWithText(it).assertExists() }
     }
 
     @Test fun anUnknownBarcode() {

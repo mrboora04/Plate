@@ -1,5 +1,8 @@
 package com.mrboora.plate.ui.components
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -57,4 +60,26 @@ internal fun Modifier.raised(chosen: Boolean, shape: Shape, touch: InteractionSo
 internal fun chosenRing(chosen: Boolean): androidx.compose.foundation.BorderStroke? {
     val c = Plate.colors
     return if (chosen && c.ground.luminance() < 0.5f) androidx.compose.foundation.BorderStroke(2.dp, c.ink) else null
+}
+
+/**
+ * One of a few to pick, in the builders, amounts and setup (board SameLook): [raised], where Material's flat chip was.
+ * [ring]: gold for one the person has had before.
+ */
+@Composable
+internal fun RaisedChip(
+    selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier,
+    ring: Color? = null, enabled: Boolean = true, side: androidx.compose.ui.unit.Dp = 14.dp, role: androidx.compose.ui.semantics.Role = androidx.compose.ui.semantics.Role.Checkbox,
+) {
+    val touch = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.foundation.layout.Box(
+        modifier.minimumInteractiveComponentSize().heightIn(min = 38.dp + EDGE).raised(selected, androidx.compose.foundation.shape.RoundedCornerShape(12.dp), touch, ring = ring)
+            .selectable(selected, touch, androidx.compose.foundation.LocalIndication.current, enabled = enabled, role = role, onClick = onClick)
+            .padding(horizontal = side, vertical = 6.dp),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Plate.colors.ink) {
+            androidx.compose.material3.ProvideTextStyle(androidx.compose.material3.MaterialTheme.typography.labelLarge, label)
+        }
+    }
 }

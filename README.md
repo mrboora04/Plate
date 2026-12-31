@@ -1,9 +1,15 @@
 # Plate
 
-Track calories and macros. No account, everything stays on your phone.
+**Track calories and macros by portion — no account, no weighing, everything stays on your phone.**
+
+Built for Canadian foods and restaurants, plus the home food that actually gets eaten: dal, sabzi, roti meals, chai, shakes, and leftovers.
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/mrboora04/ICE3/main/release/Plate.apk"><img src="https://img.shields.io/badge/Download_Plate_for_Android-brightgreen?logo=android&style=for-the-badge" width="720" alt="Download Plate for Android"></a>
+  <a href="https://raw.githubusercontent.com/mrboora04/Plate/main/release/Plate.apk"><img src="https://img.shields.io/badge/Download_Plate_for_Android-brightgreen?logo=android&style=for-the-badge" width="720" alt="Download Plate for Android"></a>
+</p>
+
+<p align="center">
+  Android 8.0+ · Works offline · Light and dark themes · <a href="https://mrboora04.github.io/Plate/">Share page</a>
 </p>
 
 <p>
@@ -15,21 +21,60 @@ Track calories and macros. No account, everything stays on your phone.
 
 ## What you can do
 
+### Log food fast
+
 - Daily calorie and macro target, set to your goal
-- Log meals in a food diary, with a portion helper (spoons, cups, glasses, or your hand)
-- Make-it-yourself builders (shake, pizza, chai & coffee, roti meal, sandwich, eggs, rice bowl): type what went in ("party size cheese pizza with paneer and onion", "1 banana, 30 g berries, 400 ml milk") ("1 banana, 30 g berries, a spoon of peanut butter, 400 ml milk") or pick it, and see the math; saved as one glass
+- Food diary with a portion helper — spoons, cups, glasses, or your hand
 - Search 6,000+ Canadian foods, or scan a barcode
-- Browse 14 Canadian restaurant menus (2,100+ items) — can't find one? Request it and we'll add it
-- Track water by your own bottle, glass or cup (one tap each, also from the home-screen widget), and weight, with a progress chart; a step-by-step weight forecast on Profile from today's real meals, water and logged workouts
-- Selfie of the day (camera only): blurred until you tap it, before/after compare, optional screen lock. Photos never leave your phone and are left out of backups
-- Works offline, light and dark themes
+- Scan a nutrition label, or share a screenshot of a delivery order; the text is read on your phone
+- Browse 16 Canadian restaurant menus (3,300+ items)
+
+### Build what you made
+
+- Make-it-yourself builders: shake, pizza, chai & coffee, roti meal, sandwich, eggs, and rice bowl
+- Type what went in — for example, "party size cheese pizza with paneer and onion" or "1 banana, 30 g berries, a spoon of peanut butter, 400 ml milk" — or pick it, and see the math
+- Builders save as one item, so logging it again is one tap
+
+### Track the rest of the day
+
+- Water by your own bottle, glass, or cup — one tap each, also from the home-screen widget
+- Weight, with a progress chart
+- A step-by-step weight forecast on Profile from the days you logged and how active you are
+- Your usual steps from Health Connect, if you allow it, to set your daily target
+- Selfie of the day (camera only): blurred until you tap it, before/after compare, optional screen lock
 
 ## Install
 
-1. Tap the download button above to get `Plate.apk`.
-2. Open it and allow install from unknown sources. Android 8.0+.
+Plate is not on the Play Store yet, so Android will warn you — that warning appears for every app installed outside a store, not just Plate.
 
-Plate checks for new versions itself: when one is out, the Today screen shows what's new and an **Update** button. The installer file is deleted automatically after the update; older Plate installers in Downloads can be removed from Profile → Clean up old Plate installers.
+1. Tap the download button above to get `Plate.apk` (Android 8.0+). It comes from this repository, and the app's source code is here to read.
+2. Open the file. If Android asks, allow your browser or Files app to install unknown apps, then tap **Install**. Play Protect may ask you to confirm — choose **Install anyway** only if you downloaded Plate from this page.
+3. Updates keep your diary: Plate checks this repository for a new version, verifies the download's SHA-256 before installing, and Android asks you to confirm every update. The installer file is deleted automatically after the update; older Plate installers in Downloads can be removed from Profile → Clean up old Plate installers.
+
+Why Plate asks for permissions: **internet** for online food search, barcode lookup, menu and update checks; **camera** to scan barcodes and nutrition labels; **steps** (Health Connect, only if you turn it on) to see how active you usually are; **notifications** to tell you when a requested food is added or an update is ready; **install packages** only to install Plate's own updates, with Android asking you each time. See [PRIVACY.md](PRIVACY.md).
+
+## Test Plate in 5 minutes
+
+New tester? This is the whole ask:
+
+1. Install Plate (above) and set your goal — about a minute.
+2. Log one restaurant item from a Canadian menu.
+3. Log one homemade dish (try a builder: chai, roti meal, or shake).
+4. Scan one barcode from your kitchen.
+5. Tell us what confused you: open a [bug report](../../issues/new?template=bug_report.yml) with your phone model, Android version, and Plate version (Profile screen), or email [booraparth@muse.ai](mailto:booraparth@muse.ai?subject=Plate%20feedback).
+
+Screenshots above are from the current release; features in testing may look slightly different.
+
+## Privacy
+
+- No account. Your diary, weight, water, workouts, and steps stay on your phone.
+- Selfie-of-the-day photos never leave your phone and are left out of backups.
+- Labels and order screenshots are read on your phone. The pictures aren't kept or sent.
+- Plate works offline. The network is used for online food search and barcode lookup, menu and update checks, and food requests you choose to send. Full details: [PRIVACY.md](PRIVACY.md).
+
+## Request a food or restaurant
+
+Can't find a food or a restaurant? Use **Request it** in the app, or email [booraparth@muse.ai](mailto:booraparth@muse.ai?subject=Plate%20food%20request) with the name and, if you have it, a photo of the label or menu. Restaurant requests get the whole menu added, not just one item.
 
 ## Data and licences
 
@@ -47,3 +92,7 @@ Calorie targets are estimates, not medical advice.
 ```
 
 **Releasing an update:** bump `versionCode` and `versionName` in `app/build.gradle.kts`, write two or three lines in `release/next-notes.md` (each starting with `- `), and push to `main`. GitHub Actions then tests, builds and signs Plate with the release key (kept only in the repo's encrypted secrets), checks the signature against `release/signing-cert-sha256.txt`, and publishes `release/Plate.apk` and `release/latest.json`. Installed copies then show the Update badge. Pushes that don't raise the version only run the tests.
+
+## Licence
+
+Plate's code is licensed under the [Apache License 2.0](LICENSE). Food data keeps the licences listed above.

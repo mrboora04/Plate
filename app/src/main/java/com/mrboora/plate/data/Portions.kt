@@ -358,6 +358,26 @@ object Portions {
         return SPOON_WORDS.any { w -> h == w || h.endsWith(" $w") || h.endsWith(" ${w}s") || h == "${w}s" }
     }
 
+    /** Taken by the teaspoon when only "spoon" is said (nutrition, Dec 29): fats and sugars, never peanut butter. */
+    fun teaspoonFood(food: FoodItem): Boolean {
+        if (food.perItem) return false
+        val n = food.name.lowercase()
+        if (n.startsWith("sweets, sugar") || n.startsWith("sweets, honey")) return true
+        val h = head(food.name)
+        if (h.endsWith("butter") && Regex("""\b(peanut|almond|cashew|nut|seed|sunflower|apple)\b""").containsMatchIn(h)) return false
+        return TEASPOON_WORDS.any { w -> h == w || h.endsWith(" $w") || h == "${w}s" || h.endsWith(" ${w}s") }
+    }
+
+    private val TEASPOON_WORDS = listOf("ghee", "oil", "butter", "makhan", "sugar", "honey", "jaggery", "gur", "shakkar")
+
+    /** The food's own handful in grams ("1 handful", 28 g of almonds), when it has one. */
+    fun handful(food: FoodItem): Float? {
+        if (food.perItem) return null
+        fun own(f: FoodItem) = f.servingG.takeIf { it > 0f && f.servingLabel.lowercase().startsWith("1 handful") }
+        // Health Canada's almonds are Plate's almonds.
+        return own(food) ?: food.name.lowercase().takeIf { it.startsWith("nuts, ") }?.let { n -> FoodCatalog.foods.firstOrNull { own(it) != null && n.startsWith("nuts, ${it.name.lowercase()},") }?.let(::own) }
+    }
+
     private val PLAIN_GRAMS = Regex("""\d+ g""")
 
     private val SPOON_WORDS = listOf(

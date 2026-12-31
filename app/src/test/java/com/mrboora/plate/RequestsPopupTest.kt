@@ -81,6 +81,24 @@ class RequestsPopupTest {
         rule.onNodeWithText("Logged ✓").assertExists()
     }
 
+    private fun openAdded(r: FoodRequest) {
+        rule.setContent { PlateTheme { ProfileScreen(profile, Nutrition.targets(profile), 80f, 80f, PaddingValues(), {}, {}, requests = listOf(r), requestFood = { null }) } }
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Food requests"))
+        rule.onNodeWithText("Food requests").performClick(); settle()
+        rule.onNodeWithText(r.label).performScrollTo().performClick(); settle()
+    }
+    private fun says(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** A menu item is never "make it yourself", even when its row can't be found. */
+    @Test fun aMenuItemIsSearchedFor() {
+        openAdded(FoodRequest(1, "Domino's", "Lava Cake Flight", 1, true, addedAs = "Domino's\tLava Cake Flight"))
+        assertTrue(says("in Plate now. Search for")); assertTrue(!says("make it yourself"))
+    }
+    @Test fun aShakeIsMadeAtHome() {
+        openAdded(FoodRequest(1, "", "banana shake", 1, true))
+        assertTrue(says("make it yourself"))
+    }
+
     @Test fun dismissingChangesNothing() {
         var logged = false
         rule.setContent {

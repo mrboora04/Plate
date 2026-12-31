@@ -21,8 +21,8 @@ import java.time.Period
 object HealthSteps {
     val PERMISSIONS = setOf(HealthPermission.getReadPermission(StepsRecord::class))
 
-    /** [day]: the epoch day it was read. [allowed] false: the phone doesn't let Plate read steps (any more). */
-    data class Read(val day: Long, val usual: Int? = null, val today: Long = 0L, val lastActive: WeekBurn.Active? = null, val allowed: Boolean = true) {
+    /** [day]: the epoch day it was read. [allowed] false: the phone doesn't let Plate read steps (any more). [answered] false: Health Connect didn't answer, so nothing here is known. */
+    data class Read(val day: Long, val usual: Int? = null, val today: Long = 0L, val lastActive: WeekBurn.Active? = null, val allowed: Boolean = true, val answered: Boolean = true) {
         companion object {
             fun of(byDay: Map<LocalDate, Long>, today: LocalDate) =
                 Read(today.toEpochDay(), WeekBurn.usual(byDay, today), byDay[today] ?: 0L, WeekBurn.lastActive(byDay, today))

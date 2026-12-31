@@ -117,6 +117,8 @@ object OrderShot {
 
     private val PRICE = Regex("""\s*[-+]?\s*(?:ca|cad)?\s*\$?\s*\d{1,4}[.,]\d{2}\s*[a-z]?\s*$""", RegexOption.IGNORE_CASE)
     private val DOLLARS = Regex("""\s*[-+]?\s*(?:ca)?\$\s*\d{1,4}(?:[.,]\d{1,2})?\s*$""", RegexOption.IGNORE_CASE)
+    /** "[480.0 Cals]", "(230-340 Cal)": printed after the name, not part of it. */
+    private val CALORIES = Regex("""\s*[\[({|]?\s*\d[\d.,]*\s*(?:[-–]\s*\d[\d.,]*\s*)?k?cal(?:orie)?s?\b\.?\s*[\])}|]?""", RegexOption.IGNORE_CASE)
     private val COUNT_X = Regex("""^\s*(?:qty:?\s*)?(\d{1,2})\s*[x×*]\s+|^\s*[x×]\s*(\d{1,2})\s+|\s+[x×]\s*(\d{1,2})\s*$""", RegexOption.IGNORE_CASE)
     private val COUNT = Regex("""^\s*(\d{1,2})\s+(?=\S)""")
     /** Rows of money, delivery and payment, never food. */
@@ -124,7 +126,7 @@ object OrderShot {
         """\b(sub\s?-?total|total|tax|taxes|hst|gst|pst|qst|tip|gratuity|fees?|delivery|delivered|courier|dasher|driver|service|discount|promo(tion)?|savings?|saved|visa|mastercard|amex|debit|credits?|cash|change|payment|paid|charged?|balance|refund(ed)?|rewards?|points|rounding|due|approved|auth|receipt|invoice|items?|order|table|server|cashier|tel|phone|bag|tvq|tps|tvh)\b""",
     )
     /** Never shown, even when the row looks like an item. */
-    private val ADDRESS = Regex("""\b(st|street|ave|avenue|rd|road|blvd|boulevard|hwy|highway|cres|crescent|unit|apt|suite|parkway|pkwy)\b|\b[a-z]\d[a-z]\s?\d[a-z]\d\b|\d{3}[-. ]\d{3}[-. ]?\d{4}|[*x•.]{2,}\s*\d{4}\b|@|www|\.c(om|a)\b""")
+    private val ADDRESS = Regex("""\b(st|street|ave|avenue|rd|road|blvd|boulevard|hwy|highway|cres|crescent|unit|apt|suite|parkway|pkwy|drive|lane|court)\b|\b(dr|ln|crt|pl)\.?$|\b[a-z]\d[a-z]\s?\d[a-z]\d\b|\d{3}[-. ]\d{3}[-. ]?\d{4}|[*x•.]{2,}\s*\d{4}\b|@|www|\.c(om|a)\b""")
 
     private class Read(val said: String, val qty: Int, val hit: Hit?) { val more = ArrayList<String>() }
 
@@ -135,9 +137,10 @@ object OrderShot {
         for (raw in rows) {
             if (chain != null && squash(raw) == squash(chain)) { last = null; continue }
             // A bill can print the price of one and of all.
-            var text = raw.trim()
+            var text = CALORIES.replace(raw.trim(), "").trim()
+            val whole0 = text.length
             repeat(2) { text = DOLLARS.replace(PRICE.replace(text, ""), "").trim() }
-            val priced = text.length < raw.trim().length
+            val priced = text.length < whole0
             if (text.none { it.isLetter() } || ADDRESS.containsMatchIn(plain(text))) { last = null; continue }
             val x = COUNT_X.find(text)
             val bare = if (x == null) COUNT.find(text) else null
@@ -169,27 +172,34 @@ object OrderShot {
         val sized = r.more.any { m -> words(m).let { w -> w.isNotEmpty() && w.all { it in SIZES } } }
         if (hit == null || hit.guessed || sized) hit = better.firstOrNull { !it.guessed } ?: hit ?: better.firstOrNull()
         if (hit != null) return listOf(Row(said, hit.food, r.qty, hit.guessed))
-        // A meal Plate has no numbers for, with its parts listed under it: count the parts.
+        // A meal Plate has no numbers for, with its parts listed under it: count the parts. Anything else that
+        // wasn't found stays on the list as not counted: a sub must not turn into its mayonnaise (Dec 29 audit).
         val parts = r.more.mapNotNull { m -> match(m.removePrefix("1 "), names)?.let { Row(m, it.food, r.qty, it.guessed) } }
-        return parts.ifEmpty { listOf(Row(said, null, r.qty)) }
+        val meal = words(said).any { it == "combo" }
+        return if (meal && parts.isNotEmpty()) parts else listOf(Row(said, null, r.qty)) + parts
     }
 
     // ---- Matching a name to the menu
 
     internal class Hit(val food: FoodItem, val guessed: Boolean)
 
-    private class Name(val food: FoodItem) { val words = words(food.name); val joined = words(food.name, false).sorted().joinToString("") }
+    private class Name(val food: FoodItem) {
+        val words = words(food.name); val joined = words(food.name, false).sorted().joinToString("")
+        /** One of what's ordered many at a time: "Onion Ring", 1 ring. */
+        val onePiece = Regex("""1 ([a-z]+)""").matchEntire(food.servingLabel.substringBefore(',').trim().lowercase())?.groupValues?.get(1)?.let { plain(food.name).endsWith(it) } == true
+    }
 
-    private val SIZES = setOf("small", "medium", "large", "xlarge", "tall", "grande", "venti", "trenta", "footlong", "6inch", "short")
+    private val SIZES = setOf("small", "medium", "large", "xlarge", "tall", "grande", "venti", "trenta", "footlong", "6inch", "short", "regular")
     /** The size most people mean, when the order doesn't say. */
-    private val USUAL = listOf("medium", "grande", "6inch", "small", "large")
+    private val USUAL = listOf("regular", "medium", "grande", "6inch", "small", "large")
     private val SAY = mapOf("med" to "medium", "md" to "medium", "sm" to "small", "sml" to "small", "lg" to "large", "lrg" to "large", "xl" to "xlarge", "meal" to "combo", "pieces" to "pc", "piece" to "pc", "pcs" to "pc", "pce" to "pc")
-    private val FILL = setOf("the", "world", "famous", "a", "an", "and", "n", "with", "w", "of", "pc", "sandwich", "burger", "sandwiches", "burgers")
+    private val FILL = setOf("the", "world", "famous", "a", "an", "and", "n", "with", "w", "of", "pc", "sandwich", "burger", "sandwiches", "burgers", "sub", "subs")
 
     private fun plain(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.US)
 
     private fun words(name: String, short: Boolean = true): List<String> {
         val t = plain(name).replace(Regex("['’`®™]"), "")
+            .replace(Regex("""\b(?:[a-z]\.){2,}""")) { it.value.replace(".", "") } // B.M.T.
             .replace(Regex("""\b(6|six)[- ]?(inch|in|")(?![a-z])"""), " 6inch ").replace(Regex("""\b(foot[- ]?long|12[- ]?(inch|in|"))(?![a-z])"""), " footlong ")
             .replace(Regex("""\b(x|extra)[- ]large\b"""), " xlarge ").replace(Regex("""(\d)(pcs?|pieces?)\b"""), "$1 pc")
         val all = t.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }.map { SAY[it] ?: it }.filter { !short || it !in FILL }.map { if (it.length > 3 && it.endsWith("s") && !it.endsWith("ss")) it.dropLast(1) else it }
@@ -207,9 +217,10 @@ object OrderShot {
         if (want.isEmpty()) return null
         val joined = words(said, false).sorted().joinToString("")
         val inOrder = squash(said)
-        class Found(val name: Name, val missing: List<String>, val exact: Int)
+        class Found(val name: Name, val missing: List<String>, val exact: Int, val piece: Boolean = false)
+        val many = plain(said).trim().endsWith("s")
         val found = menu.mapNotNull { n ->
-            if (n.joined == joined || squash(n.food.name) == inOrder) return@mapNotNull Found(n, emptyList(), 100)
+            if (n.joined == joined || squash(n.food.name) == inOrder) return@mapNotNull Found(n, emptyList(), 100, piece = many && n.onePiece)
             val left = n.words.toMutableList()
             var exact = 0
             for (w in want) {
@@ -220,8 +231,10 @@ object OrderShot {
             if (left.all { it in SIZES || it.all(Char::isDigit) } && left.size < n.words.size) Found(n, left, exact) else null
         }
         if (found.isEmpty()) return null
+        val order = found.any { !it.piece && it.missing.isNotEmpty() && it.missing.all { w -> w in SIZES } }
         val best = found.minWith(
-            compareBy<Found> { it.missing.size }.thenByDescending { it.exact }
+            // "Onion Rings" is an order of them, not the menu's single ring, when there's an order to pick.
+            compareBy<Found> { order && it.piece }.thenBy { it.missing.size }.thenByDescending { it.exact }
                 .thenBy { f -> f.missing.minOfOrNull { USUAL.indexOf(it).let { i -> if (i < 0) 9 else i } } ?: 0 },
         )
         return Hit(best.name.food, best.missing.isNotEmpty())

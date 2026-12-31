@@ -121,7 +121,7 @@ internal fun PacketScan(
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).navigationBarsPadding().padding(bottom = 18.dp)) {
             if (step == Step.UNREADABLE) {
-                Text(if (why == null) "COULD NOT READ THAT" else "NO CAMERA", style = PosterType.section)
+                Text(if (why == null) "Could not read that" else "No camera", style = PosterType.section)
                 Text(why ?: "Hold the $word flat, move closer, and turn it away from bright light.", style = MaterialTheme.typography.bodyLarge, color = c.muted, modifier = Modifier.padding(top = 8.dp))
                 Button({ step = Step.CAMERA }, Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 54.dp)) { Text("Try again", style = MaterialTheme.typography.titleMedium) }
                 TextButton(::type, Modifier.align(Alignment.CenterHorizontally)) { Text("Type it instead") }

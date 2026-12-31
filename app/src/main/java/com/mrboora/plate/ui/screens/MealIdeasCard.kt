@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.rounded.RiceBowl
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -125,6 +125,7 @@ fun MealIdeasCard(meal: Meal, loaded: LoadedIdeas = rememberLoadedIdeas(meal), o
             AskWhatNotToEat { avoid ->
                 com.mrboora.plate.data.FoodsIDontEat.setAsked(context)
                 hooks.onAvoid?.invoke(avoid)
+                if ("allergy_milk" in avoid) com.mrboora.plate.data.FoodsIDontEat.setMilkAllergy(context)
                 said = avoid
                 if (avoid.isEmpty()) asking = false
                 else scope.launch { loaded.version++; loaded.ranked = hooks.ideas(meal); loaded.lastNight = hooks.lastNight(); asking = false }
@@ -185,9 +186,8 @@ private fun AskWhatNotToEat(onDone: (Set<String>) -> Unit) {
     val D = com.mrboora.plate.data.FoodsIDontEat
     var avoid by remember { mutableStateOf(emptySet<String>()) }
     var more by remember { mutableStateOf(false) }
-    @Composable fun chip(label: String, on: Boolean, tap: () -> Unit) = FilterChip(
+    @Composable fun chip(label: String, on: Boolean, tap: () -> Unit) = RaisedChip(
         on, tap, { Text(label) }, Modifier.heightIn(min = 48.dp),
-        border = com.mrboora.plate.ui.components.chosenRing(on) ?: androidx.compose.material3.FilterChipDefaults.filterChipBorder(true, on),
     )
     com.mrboora.plate.ui.components.PlateCard {
         Text("Anything you don\u2019t eat?", style = MaterialTheme.typography.titleLarge)
@@ -227,7 +227,7 @@ private fun IdeaSheet(idea: MealIdeas.Idea, onDismiss: () -> Unit, onClear: (() 
     val parts = idea.usual.mapIndexed { i, p -> p.copy(amount = amounts[i]) }
     val onFits = idea.fits && parts.map { it.amount } == idea.sized.map { it.amount }
     val onUsual = parts.map { it.amount } == idea.usual.map { it.amount }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.RiceBowl, null, tint = c.accent, modifier = Modifier.size(40.dp))
@@ -268,10 +268,10 @@ private fun IdeaSheet(idea: MealIdeas.Idea, onDismiss: () -> Unit, onClear: (() 
                 }
             }
             Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (idea.fits) FilterChip(onFits, { idea.sized.forEachIndexed { i, s -> amounts[i] = s.amount } }, { Text("Fits your day") })
+                if (idea.fits) RaisedChip(onFits, { idea.sized.forEachIndexed { i, s -> amounts[i] = s.amount } }, { Text("Fits your day") })
                 // A recipe idea was never eaten, so it has no "usual" to go back to (finding AC).
                 if (idea.kind == MealIdeas.Kind.USUAL || idea.kind == MealIdeas.Kind.LEFTOVER)
-                    FilterChip(onUsual, { idea.usual.forEachIndexed { i, u -> amounts[i] = u.amount } }, { Text("Your usual") })
+                    RaisedChip(onUsual, { idea.usual.forEachIndexed { i, u -> amounts[i] = u.amount } }, { Text("Your usual") })
             }
             Button({ onAdd(parts) }, Modifier.fillMaxWidth().padding(top = 20.dp).height(56.dp)) {
                 Text("Add ${idea.name.replaceFirstChar { it.lowercase() }}")
@@ -325,8 +325,8 @@ private fun RecipeSheet(
             ) {
                 Text("What you need", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(wholePot, { wholePot = true }, { Text("Whole pot") })
-                    FilterChip(!wholePot, { wholePot = false }, { Text("For ${portions(n)}") })
+                    RaisedChip(wholePot, { wholePot = true }, { Text("Whole pot") })
+                    RaisedChip(!wholePot, { wholePot = false }, { Text("For ${portions(n)}") })
                 }
             }
             val share = if (wholePot) 1f else n / dish.servings
@@ -452,7 +452,7 @@ private fun FavSheet(meal: Meal, hooks: IdeaHooks, version: Int, onSaved: () -> 
     var editing by remember { mutableStateOf<MealIdeas.Idea?>(null) }
     var showHidden by remember { mutableStateOf(false) }
     val title = "Your usual ${plural(meal)}"
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(
             Modifier.padding(horizontal = 18.dp).padding(bottom = 24.dp)
                 .verticalScroll(androidx.compose.foundation.rememberScrollState()),

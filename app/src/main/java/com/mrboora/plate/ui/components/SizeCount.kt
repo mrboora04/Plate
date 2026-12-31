@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,12 +42,12 @@ fun SizeCountPicker(
     Column(modifier) {
         if (types != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {
-                types.forEachIndexed { i, t -> FilterChip(type == i, { onType(i) }, label = { Text(t) }) }
+                types.forEachIndexed { i, t -> RaisedChip(type == i, { onType(i) }, label = { Text(t) }) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             picks.forEachIndexed { i, p ->
-                FilterChip(
+                RaisedChip(
                     fits && size == i, { onChange(i, count) }, modifier = Modifier.weight(1f),
                     label = {
                         Column(Modifier.padding(vertical = 6.dp)) {

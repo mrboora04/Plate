@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +70,8 @@ data class YourWayDraft(
     val unit: String,
     val base: YourWay.Nut?,
     val choice: YourWay.Choice,
+    /** The food "Change it" was opened on. */
+    val from: FoodItem? = null,
 ) {
     val was: YourWay.Nut get() = base ?: dish?.usual ?: YourWay.Nut.ZERO
     val total: YourWay.Nut get() = YourWay.total(dish, choice, base)
@@ -84,7 +86,7 @@ data class YourWayDraft(
             val unit = dish?.unit ?: label.removePrefix("1 ").takeIf { label.startsWith("1 ") && it.firstOrNull()?.isLetter() == true } ?: "serving"
             return YourWayDraft(
                 dish, food.name, unit, YourWay.Nut.of(food, amount),
-                dish?.let(YourWay::usualChoice) ?: YourWay.Choice(emptyMap(), 0),
+                dish?.let(YourWay::usualChoice) ?: YourWay.Choice(emptyMap(), 0), from = food,
             )
         }
     }
@@ -140,7 +142,7 @@ fun ChangeItSheet(
     fun pick(part: String, i: Int) { draft = draft.copy(choice = draft.choice.copy(picks = draft.choice.picks + (part to i))) }
     val dish = draft.dish
 
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.ground) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.ground, contentColor = c.ink) {
         Column(
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -171,7 +173,7 @@ fun ChangeItSheet(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     dish.parts.filter { it.fill }.forEach { p ->
                         val i = draft.choice.picks[p.name] ?: p.usual
-                        FilterChip(
+                        RaisedChip(
                             selected = i > 0,
                             // Off → in → extra → off.
                             onClick = { pick(p.name, (i + 1) % 3) },
@@ -262,9 +264,9 @@ fun KeepVersionSheet(draft: YourWayDraft, onDismiss: () -> Unit, onKeep: (FoodIt
     var name by remember { mutableStateOf(YourWay.suggestName(draft.dish, draft.baseName, draft.choice)) }
     val dishWord = draft.dish?.title?.lowercase() ?: draft.baseName.lowercase()
     fun food() = YourWay.food(name.ifBlank { YourWay.suggestName(draft.dish, draft.baseName, draft.choice) }, YourWay.brandFor(name, draft.dish), draft.unit, draft.total)
-    ModalBottomSheet(onDismiss, containerColor = c.card) {
+    ModalBottomSheet(onDismiss, containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("KEEP THIS VERSION?", style = PosterType.section)
+            Text("Keep this version?", style = PosterType.section)
             OutlinedTextField(
                 name, { name = it }, label = { Text("Its name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

@@ -140,7 +140,7 @@ private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: An
     val added = LocalAddedRows.current?.get(food.key)
     Row(
         Modifier.fillMaxWidth().clickable { act.onOpen(line, row) }.padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
             val kcal = food.kcalFor(Portions.weight(food, added?.amount ?: row.amount)).roundToInt()
@@ -157,6 +157,7 @@ private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: An
                 // A licence that has to be named (paneer) stays one tap away, behind the same @ as on every row.
                 if (Sources.credit(food) != null) Sources.mark(food)?.let { WhoAdded(food, it) }
             }
+            DairyLine(food)
             below?.invoke()
         }
         PlusOrDone(food.name, added != null, gold = row.had) { act.onPlus(line, row) }

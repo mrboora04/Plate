@@ -109,7 +109,7 @@ private fun ItemCard(item: Explain.Item, level: Explain.Level, tint: Color) {
 @Composable
 internal fun AskHowToExplain(onDismiss: () -> Unit, onPick: (Explain.Level) -> Unit) {
     val c = Plate.colors
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 18.dp)) {
             Text("How should Plate explain food?", style = PosterType.section, modifier = Modifier.padding(bottom = 6.dp))
             ExplainChoices(Explain.Level.BASICS, onPick)

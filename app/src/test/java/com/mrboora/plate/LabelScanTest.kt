@@ -292,7 +292,7 @@ class LabelScanTest {
     @Test fun blurryThenAgain() {
         open(listOf(null, granola))
         snap()
-        rule.onNodeWithText("COULD NOT READ THAT").assertExists()
+        rule.onNodeWithText("Could not read that").assertExists()
         shot("label_blurry")
         rule.onNodeWithText("Try again").performClick(); rule.waitForIdle()
         snap()

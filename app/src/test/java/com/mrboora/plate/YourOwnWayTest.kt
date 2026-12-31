@@ -19,7 +19,9 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -231,10 +233,16 @@ class YourOwnWayTest {
     private var allows = 0
     private var checks = 0
     private fun steps(n: Long, usual: Int? = 8_000, last: WeekBurn.Active? = WeekBurn.Active(now - 2, 17_400)) { read = HealthSteps.Read(now, usual, n, last) }
-    private fun state() = WeekBurn.DayState(setup, read, WeekBurn.aims(who, 1f, setup, read, now), who, now)
+    private fun state() = WeekBurn.DayState(setup, read, WeekBurn.aims(who, 1f, setup, read, now, workouts = workouts), who, now, offer, was, was != null && !looked, workouts)
+    private var workouts by mutableStateOf<List<com.mrboora.plate.data.Workout>>(emptyList())
+    private var offer by mutableStateOf<WeekBurn.Offer?>(null)
+    private var was by mutableStateOf<Int?>(null)
+    private var looked by mutableStateOf(false)
     private fun regular() = RegularDay(
         state(), { setup = setup.copy(irregular = if (it) now else null) }, { setup = setup.copy(stepsOn = it) },
-        { allows++ }, { checks++ }, {},
+        { allows++ }, { checks++ }, { looked = true },
+        { steps(6_400); setup = setup.copy(stepsOn = true); offer = null }, { offer = null },
+        { k, m, kcal -> workouts = workouts + com.mrboora.plate.data.Workout(1, now, k, m, kcal) }, { w -> workouts = workouts - w },
     )
     private fun entry(meal: Meal, name: String, kcal: Float, i: Int) = FoodEntry(i.toLong(), today.toEpochDay(), meal, name, "", 200f, kcal, 12f, 40f, 9f, createdAt = System.currentTimeMillis() + i)
     private fun todayPage(dark: Boolean = false) = show(dark) {
@@ -268,13 +276,35 @@ class YourOwnWayTest {
     @Test fun chipAsksDark() { steps(14_200); todayPage(true); shot("irregular_ask_dark"); tap("Irregular day?"); shot("irregular_sheet_past_dark") }
     @Test fun stepsRefused() {
         setup = WeekBurn.Setup(irregular = now); todayPage(); shot("irregular_refused")
-        tap("Irregular, no steps"); has("so your aim stays at"); shot("irregular_sheet_refused")
-        tap("Allow steps"); assertEquals(1, allows)
+        tap("Irregular, no steps"); has("Turn on steps, or add a workout"); shot("irregular_sheet_refused")
     }
     @Test fun stepsTakenBackInHealthConnect() {
         setup = setup.copy(irregular = now); read = HealthSteps.Read(now, allowed = false); todayPage()
-        tap("Irregular, no steps"); has("Allow steps")
+        tap("Irregular, no steps"); has("so your aim stays at"); tap("Allow steps"); assertEquals(1, allows)
     }
+    @Test fun addAWorkout() {
+        setup = setup.copy(irregular = now); steps(14_000); todayPage()
+        tap("Irregular day"); shot("workout_none"); val before = state().aims.today.kcal
+        tap("Add workout"); has("Add a workout"); has("321 kcal, and half goes to your goal"); has("Half, because"); shot("workout_form")
+        tap("Run"); has("only the larger of the two counts"); shot("workout_form_run")
+        tap("I have the calories from my watch"); has("Total also counts resting"); shot("workout_form_watch")
+        tap("Use minutes instead"); tap("Gym / weights"); settle()
+        rule.onNodeWithContentDescription("Less").performClick(); settle(); has("\u2248285 kcal")
+        rule.onNodeWithContentDescription("Less").performClick(); settle(); has("\u2248250 kcal")
+        rule.onNodeWithContentDescription("More").performClick(); settle()
+        rule.onNodeWithContentDescription("More").performClick(); settle(); tap("Add workout")
+        has("45 min"); has("includes both"); shot("workout_added")
+        rule.onAllNodes(hasText("lifting or carrying", substring = true)).assertCountEquals(0)
+        assertTrue(state().aims.today.kcal > before)
+        rule.onNodeWithContentDescription("Remove Gym / weights").performClick(); settle()
+        assertEquals(before, state().aims.today.kcal); has("Add workout")
+    }
+    @Test fun addAWorkoutWithoutSteps() {
+        setup = WeekBurn.Setup(irregular = now); todayPage(true)
+        tap("Irregular, no steps"); tap("Add workout"); has("Only a workout beyond your usual"); shot("workout_form_off_dark")
+        tap("Add workout"); has("includes it"); shot("workout_added_off_dark")
+    }
+    @Test fun addAWorkoutLarge() { large(); setup = setup.copy(irregular = now); steps(14_000); todayPage(); tap("Irregular day"); rule.onNodeWithText("Add workout").performScrollTo(); tap("Add workout"); shot("workout_form_large") }
     @Test fun noStepsFound() {
         setup = setup.copy(irregular = now); steps(0); todayPage(); has("Irregular, no steps"); shot("irregular_none")
         tap("Irregular, no steps"); has("No steps found today"); shot("irregular_sheet_none")
@@ -296,16 +326,52 @@ class YourOwnWayTest {
 
     @Test fun stepsCardAndRegularDay() {
         steps(6_400); profile(); card("steps today"); has("last active day"); gone("Your real week"); shot("regular_card")
-        tap("steps today"); has("about 8,000 a day, from the last 28 days"); has("No more weekday and day off"); gone("Most days you are"); shot("regular_sheet_on")
+        tap("steps today"); has("about 8,000 a day, from the last 28 days"); has("You usually walk about 8,000 steps."); gone("No more weekday"); gone("Most days you are"); shot("regular_sheet_on")
         rule.onNodeWithText("Steps from your phone").performClick(); settle()
         assertFalse(setup.stepsOn)
-        has("the activity in your profile"); gone("Most days you are"); shot("regular_sheet_off")
+        has("From \u201cLightly active\u201d in your profile."); gone("Most days you are"); shot("regular_sheet_off")
     }
     @Test fun stepsCardDark() { steps(6_400); profile(true); card("steps today"); shot("regular_card_dark"); tap("steps today"); shot("regular_sheet_on_dark") }
     @Test fun stepsCardNoActiveDay() { steps(6_400, last = null); profile(); card("steps today"); assertTrue(rule.onAllNodesWithText("last active day", substring = true).fetchSemanticsNodes().isEmpty()); shot("regular_card_no_active") }
     @Test fun stepsCardOff() { setup = WeekBurn.Setup(); profile(); card("Steps are off"); has("Tap to turn them on"); shot("regular_card_off") }
     @Test fun stepsCardLarge() { large(); steps(6_400); profile(); card("steps today"); shot("regular_card_large"); tap("steps today"); shot("regular_sheet_on_large") }
     @Test fun fewDaysOfSteps() { steps(6_400, usual = null, last = null); profile(); card("steps today"); tap("steps today"); has("needs 4 days of steps, so your profile"); gone("Most days you are"); shot("regular_sheet_few") }
+
+    /** Board StepsGoal: the new number is seen before steps change the aim. */
+    private fun asked(dark: Boolean = false, inProfile: Boolean = false) {
+        setup = WeekBurn.Setup(); read = null
+        offer = WeekBurn.offer(who, 1f, state().aims, HealthSteps.Read(now, 8_000, 6_400))
+        if (inProfile) { profile(dark); card("Steps are off"); tap("Steps are off") } else { todayPage(dark); tap("Regular day") }
+    }
+    @Test fun stepsAskBeforeTheGoalChanges() {
+        asked(); val old = state().aims.regular.kcal; val new = offer!!.kcal
+        assertTrue(new > old)
+        has("Now %,d. Higher because you usually walk about 8,000 steps.".format(old)); has("%,d kcal".format(new))
+        rule.onNodeWithText("Use my steps").performScrollTo(); shot("steps_ask")
+        tap("Use my steps"); gone("Your regular day"); assertTrue(setup.stepsOn); assertEquals(new, state().aims.regular.kcal)
+    }
+    @Test fun keepLeavesStepsOff() {
+        asked(inProfile = true); shot("steps_ask_profile")
+        rule.onNodeWithText("Keep", substring = true).performScrollTo().performClick(); settle()
+        assertFalse(setup.stepsOn); assertNull(offer); gone("Use my steps")
+    }
+    @Test fun stepsAskDark() { asked(true); rule.onNodeWithText("Use my steps").performScrollTo(); shot("steps_ask_dark") }
+    @Test fun stepsAskLarge() { large(); asked(); rule.onNodeWithText("Keep", substring = true).performScrollTo(); shot("steps_ask_large") }
+    @Test fun fewStepsLowerIt() {
+        who = me.copy(activity = Activity.VERY); setup = WeekBurn.Setup(); read = null
+        offer = WeekBurn.offer(who, 1f, state().aims, HealthSteps.Read(now, 3_000)); assertTrue(state().why.contains("Lower because you usually walk about 3,000 steps."))
+        assertNull(WeekBurn.offer(who, 1f, state().aims, HealthSteps.Read(now, null)))
+    }
+    @Test fun aDotSaysTheGoalMoved() {
+        steps(6_400); was = 1_790; todayPage(); shot("steps_dot")
+        rule.onNodeWithContentDescription("Regular day, your goal changed").performClick(); settle()
+        has("Was 1,790. You usually walk about 8,000 steps."); shot("steps_dot_sheet")
+        assertTrue(looked); assertTrue(rule.onAllNodesWithContentDescription("Regular day, your goal changed").fetchSemanticsNodes().isEmpty())
+    }
+    @Test fun aDotDark() { steps(6_400); was = 1_790; todayPage(true); shot("steps_dot_dark") }
+    @Test fun aDotLarge() { large(); steps(6_400); was = 1_790; todayPage(); shot("steps_dot_large") }
+    @Test fun aLongNameMakesRoom() { who = me.copy(name = "Venkatanarasimharajuvaripeta"); steps(0, usual = 7_900); setup = setup.copy(irregular = now); todayPage(); shot("steps_long_name"); has("Irregular, no steps") }
+    @Test fun twoNamesFit() { who = me.copy(name = "Vishal Boora"); steps(6_400); todayPage(); shot("steps_two_names") }
 
     @Test fun howFoodIsExplainedIsInProfile() {
         profile()

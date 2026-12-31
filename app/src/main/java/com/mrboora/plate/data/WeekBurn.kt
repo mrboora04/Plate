@@ -87,29 +87,45 @@ object WeekBurn {
     private fun share(goal: Goal) = if (goal == Goal.LOSE) 0.5f else 1f
     private fun cap(goal: Goal, regularKcal: Int) = min(if (goal == Goal.LOSE) CAP_LOSING else CAP, regularKcal * CAP_SHARE)
 
-    /** The kcal today's steps add on an irregular day. An estimate; it never lowers the aim. */
-    fun extra(goal: Goal, weightKg: Float, steps: Long, usual: Int, regularKcal: Int): Int =
-        min(max(0L, steps - usual) * KCAL_PER_STEP_KG * weightKg * share(goal), cap(goal, regularKcal)).roundToInt()
+    /**
+     * The kcal today's steps and workouts add on an irregular day. An estimate; it never lowers the aim.
+     * One share and one cap for both (nutrition, Dec 29). A run is in the steps too, so of those workouts and the
+     * extra steps only the larger counts; lifting or cycling isn't, so it comes on top. [usual] null: steps don't count.
+     */
+    fun extra(goal: Goal, weightKg: Float, steps: Long, usual: Int?, regularKcal: Int, workouts: List<Workout> = emptyList()): Int {
+        val walked = if (usual == null) 0f else max(0L, steps - usual) * KCAL_PER_STEP_KG * weightKg
+        val (inSteps, others) = workouts.partition { Workouts.inSteps(it.kind) }
+        val moved = max(walked, inSteps.sumOf { it.kcal }.toFloat()) + others.sumOf { it.kcal }
+        return min(moved * share(goal), cap(goal, regularKcal)).roundToInt()
+    }
 
     /** [today] is [regular] unless today is irregular and past the usual steps. [wanted]: the regular aim before the lowest aim Plate gives. */
     data class Aims(val regular: Targets, val today: Targets, val extra: Int, val wanted: Float)
 
     /** [saved]: today's extra as last worked out, used until the steps have been read. */
-    fun aims(p: Profile, burn: Float, s: Setup, read: HealthSteps.Read?, today: Long, saved: Int = 0, held: Float? = null): Aims {
+    fun aims(p: Profile, burn: Float, s: Setup, read: HealthSteps.Read?, today: Long, saved: Int = 0, held: Float? = null, workouts: List<Workout> = emptyList()): Aims {
         val steps = read?.takeIf { it.day == today }
         val factor = held.takeIf { s.stepsOn && read == null } ?: regularFactor(s, p.activity.factor, read?.usual)
         val regular = Nutrition.targets(p, burn, factor)
         val extra = when {
-            s.irregular != today || !s.stepsOn -> 0
-            steps == null -> saved
-            steps.usual == null -> 0
-            else -> extra(p.goal, p.weightKg, steps.today, steps.usual, regular.kcal)
+            s.irregular != today -> 0
+            s.stepsOn && steps == null -> max(saved, extra(p.goal, p.weightKg, 0, null, regular.kcal, workouts))
+            else -> extra(p.goal, p.weightKg, steps?.today ?: 0L, steps?.usual.takeIf { s.stepsOn }, regular.kcal, workouts)
         }
         return Aims(regular, if (extra > 0) Nutrition.targets(p, burn, factor, extra) else regular, extra, Nutrition.wanted(p, burn, factor))
     }
 
     /** What the chip on Today and the two pop-ups say. */
-    data class DayState(val setup: Setup, val read: HealthSteps.Read?, val aims: Aims, val profile: Profile, val today: Long) {
+    data class DayState(val setup: Setup, val read: HealthSteps.Read?, val aims: Aims, val profile: Profile, val today: Long,
+        /** The regular aim their steps would give, shown before anything changes (board StepsGoal); null when nothing is asked. */
+        val offer: Offer? = null,
+        /** The regular aim before it moved by itself, for a few days after. */
+        val was: Int? = null,
+        /** It moved and they haven't looked yet: a small dot on the chip. */
+        val dot: Boolean = false,
+        /** Today's own, added in the Irregular day pop-up. */
+        val workouts: List<Workout> = emptyList(),
+    ) {
         val on: Boolean get() = setup.irregular == today
         /** Steps are on and the phone still allows them. */
         val allowed: Boolean get() = setup.stepsOn && read?.allowed != false
@@ -125,22 +141,33 @@ object WeekBurn {
         val chip: String get() = when {
             nudge -> "Irregular day?"
             !on -> "Regular day"
-            !allowed || none -> "Irregular, no steps"
+            workouts.isEmpty() && (!allowed || none) -> "Irregular, no steps"
             else -> "Irregular day"
         }
         val sub: String get() = when {
             !on -> "Off \u00b7 today is a regular day"
-            !allowed -> "On \u00b7 needs your steps"
-            none -> "On \u00b7 no steps found yet"
+            none && workouts.isEmpty() -> "On \u00b7 no steps found yet"
             else -> "On until midnight"
         }
         private val included: Boolean get() = on && aims.today.kcal > aims.regular.kcal
+        /** What the goal has in it, once there's a workout. */
+        private val both: String get() = when {
+            usual.let { it == null || steps <= it } -> if (workouts.size > 1) "them" else "it"
+            workouts.all { Workouts.inSteps(it.kind) } -> "the larger of the two"
+            else -> "both"
+        }
+        /** Steps are on in Plate, but the phone took them away. */
+        val refused: Boolean get() = setup.stepsOn && !allowed
         val line: String get() {
             val aim = num(aims.today.kcal)
             val u = usual
             return when {
                 nudge -> "You are past your usual steps. Turn this on and your food aim follows."
                 !on -> "Turn it on when you work or walk more than usual. Your food aim then follows today\u2019s steps, until midnight."
+                included && workouts.isNotEmpty() -> "Your goal already includes $both (estimate)."
+                workouts.isNotEmpty() && aims.wanted < aims.regular.kcal - 5 -> "Your aim is $aim, the lowest Plate goes. It takes more than this to raise it."
+                workouts.isNotEmpty() -> "This is too little to change your goal of $aim."
+                !setup.stepsOn -> "Turn on steps, or add a workout, and your goal follows until midnight."
                 !allowed -> "Plate can\u2019t see today\u2019s steps, so your aim stays at $aim."
                 included -> "Your goal already includes the extra steps (estimate)."
                 now == null -> "Reading today\u2019s steps."
@@ -151,7 +178,7 @@ object WeekBurn {
                 else -> "Your goal goes up once you pass your usual steps."
             }
         }
-        val small: String? get() = if (included) "Steps don\u2019t count lifting or carrying." else null
+        val small: String? get() = if (included && workouts.isEmpty()) "Steps don\u2019t count lifting or carrying." else null
 
         /** The step count where the aim leaves the lowest one; null when the cap comes first. */
         private fun growsAt(usual: Int): Int? {
@@ -161,13 +188,49 @@ object WeekBurn {
         }
 
         val stepsLine: String get() = when {
-            !allowed -> "Off \u00b7 your aim uses the activity in your profile"
+            offer != null -> "About ${about(offer.usual)} a day, from the last $STEP_DAYS days"
+            !allowed -> "Off"
             usual != null -> "On \u00b7 about ${about(usual!!)} a day, from the last $STEP_DAYS days"
             else -> "On \u00b7 needs $MIN_STEP_DAYS days of steps, so your profile\u2019s activity counts for now"
         }
-        val usualLine: String? get() = usual?.let { "about ${about(it)} steps" }
+        /** Under the regular day's number: what it was, and why it is what it is. */
+        val why: String get() {
+            val now = aims.regular.kcal
+            offer?.let { return "Now ${num(now)}. ${if (it.kcal > now) "Higher" else "Lower"} because you usually walk about ${about(it.usual)} steps." }
+            val reason = usual?.let { "You usually walk about ${about(it)} steps." } ?: "From \u201c${profile.activity.label}\u201d in your profile."
+            return (was?.let { "Was ${num(it)}. " } ?: "") + reason
+        }
         /** The level behind the regular aim, for "Daily target"; null when it's the profile's own. */
         val levelName: String? get() = "Your usual steps".takeIf { setup.stepsOn && read?.usual != null }
+    }
+
+    /** [kcal]: the regular aim with steps on; [usual]: the steps behind it. */
+    data class Offer(val kcal: Int, val usual: Int)
+
+    /** What steps would make of the aim; null when it stays the same, or there are too few days of steps. */
+    fun offer(p: Profile, burn: Float, now: Aims, read: HealthSteps.Read): Offer? {
+        val usual = read.usual ?: return null
+        val kcal = Nutrition.targets(p, burn, factorFor(usual)).kcal
+        return if (kcal == now.regular.kcal) null else Offer(kcal, usual)
+    }
+
+    /**
+     * The activity level the person last saw their aim made of, so a change that comes by itself can be
+     * told (board StepsGoal). [from]: the level before the last such change, on [day].
+     */
+    data class Seen(val level: Float, val steps: Boolean, val from: Float? = null, val day: Long = 0, val looked: Boolean = true) {
+        fun fresh(today: Long): Boolean = from != null && today - day in 0 until TOLD_DAYS
+    }
+    /** This much, and only from the level: weight, age and goal are the person's own changes. */
+    const val TOLD_KCAL = 100
+    const val TOLD_DAYS = 3
+
+    /** [level] is what counts now, [steps] whether steps gave it, [kcal] the regular aim a level gives. */
+    fun follow(seen: Seen?, level: Float, steps: Boolean, today: Long, kcal: (Float) -> Int): Seen = when {
+        // Another activity picked in Edit profile isn't "by itself".
+        seen == null || !steps && !seen.steps -> Seen(level, steps)
+        kotlin.math.abs(kcal(level) - kcal(seen.level)) >= TOLD_KCAL -> Seen(level, steps, seen.level, today, looked = false)
+        else -> seen
     }
 
     fun num(v: Int): String = "%,d".format(v)
@@ -216,6 +279,11 @@ object WeekBurn {
     fun stepsLevel(c: Context): Float? = prefs(c).let { if (it.contains("stepsLevel")) it.getFloat("stepsLevel", 1.2f) else null }
     fun saveStepsLevel(c: Context, factor: Float?) =
         prefs(c).edit().apply { if (factor == null) remove("stepsLevel") else putFloat("stepsLevel", factor) }.apply()
+
+    fun seen(c: Context): Seen? = prefs(c).getString("seen", null)?.split(':')?.takeIf { it.size == 5 }?.let { v ->
+        runCatching { Seen(v[0].toFloat(), v[1].toBoolean(), v[2].toFloatOrNull(), v[3].toLong(), v[4].toBoolean()) }.getOrNull()
+    }
+    fun saveSeen(c: Context, s: Seen?) = prefs(c).edit().putString("seen", s?.run { "$level:$steps:${from ?: ""}:$day:$looked" }).apply()
 
     /** The phone stops showing its question after two refusals; from then on Health Connect itself is opened. */
     fun refused(c: Context): Int = prefs(c).getInt("refused", 0)

@@ -119,6 +119,7 @@ object Templates {
             "paratha" to "Paratha", "parathas" to "Paratha", "naan" to "Naan", "dal" to "Dal", "daal" to "Dal",
             "rajma" to "Rajma", "chana" to "Chana", "chole" to "Chana", "chicken curry" to "Chicken curry",
             "rice" to "Rice", "chawal" to "Rice", "ghee" to "Ghee", "salad" to "Salad",
+            "curd" to "Curd", "dahi" to "Curd", "yogurt" to "Curd", "yoghurt" to "Curd",
         ),
         starts = listOf("Roti" to 80f, "Dal" to 200f),
         usual = mapOf("Dal" to 200f, "Rajma" to 200f, "Chana" to 200f, "Chicken curry" to 250f, "Rice" to 160f, "Curd" to 150f, "Ghee" to 5f, "Salad" to 100f),
@@ -199,7 +200,7 @@ object Templates {
             "brown rice" to "Brown rice", "rice" to "Rice", "chicken" to "Chicken", "paneer" to "Paneer", "chickpeas" to "Chickpeas",
             "chana" to "Chickpeas", "beans" to "Beans", "rajma" to "Beans", "lentils" to "Lentils", "corn" to "Corn",
             "onion" to "Onion", "pepper" to "Green pepper", "peppers" to "Green pepper", "lettuce" to "Lettuce",
-            "cheese" to "Cheese", "curd" to "Curd", "yogurt" to "Curd",
+            "cheese" to "Cheese", "curd" to "Curd", "dahi" to "Curd", "yogurt" to "Curd",
         ),
         starts = listOf("Rice" to 160f, "Chicken" to 120f),
         usual = mapOf("Rice" to 160f, "Brown rice" to 160f, "Chicken" to 120f, "Paneer" to 80f, "Chickpeas" to 80f, "Beans" to 80f, "Lentils" to 80f, "Corn" to 40f, "Onion" to 30f, "Green pepper" to 30f, "Lettuce" to 20f, "Cheese" to 20f, "Curd" to 60f),
@@ -348,11 +349,16 @@ object Templates {
     val ALL = listOf(BOWL, ROTI, CHAI, SANDWICH, DISH, EGGS, MEAL)
 
     /** Every food name any template uses, for loading. */
-    val foodNames: Set<String> get() = ALL.flatMap { t -> t.chips.map { it.second } }.toSet()
+    val foodNames: Set<String> get() = (ALL.flatMap { t -> t.chips.map { it.second } } + Mix.TYPED.map { it.second }).toSet()
+
+    private val SLICE_BREAD = Regex("""\bslices?\s+(?:of\s+)?(?:(?:brown|white|whole wheat)\s+)?bread\b""")
 
     /** The template a text asks for, if any (pizza and shakes are checked before this). */
     fun forText(text: String): Template? {
         val t = text.lowercase()
+        // "2 eggs and 1 slice bread" is eggs on toast; an omelette with bread stays an omelette.
+        if (SLICE_BREAD.containsMatchIn(t) && listOf("omelette", "omelet", "bhurji", "scrambled").none { it in t } &&
+            ALL.firstOrNull { tpl -> tpl.triggers.any { Regex("""\b${Regex.escape(it)}s?\b""").containsMatchIn(t) } }.let { it === EGGS }) return SANDWICH
         return ALL.firstOrNull { tpl ->
             tpl.triggers.sortedByDescending { it.length }.any { Regex("""\b${Regex.escape(it)}s?\b""").containsMatchIn(t) }
         }
@@ -382,6 +388,14 @@ object HomeDish {
     const val OIL_G = 9f
     /** The base when there's meat, fish or egg: more gravy, about a quarter of the cup. */
     const val GRAVY_SHARE = 0.25f
+
+    const val TSP_G = 4.5f
+
+    /** The onion, tomato and oil a cup of [names] gets, typed or tapped: more onion and tomato with meat, fish or egg. */
+    fun base(names: List<String>, leads: Map<String, Templates.Lead>): Map<String, Float> {
+        val each = CUP_G * (if (names.any { leads[it]?.gravy == true }) GRAVY_SHARE else TADKA_SHARE) / 2f
+        return mapOf("Onion" to each, "Tomato" to each, "Oil" to OIL_G)
+    }
 
     /** Quick amounts for a vegetable in the builder: parts of a cup. */
     val PARTS: List<Pair<String, Float>> = listOf("¼ cup" to CUP_G / 4, "½ cup" to CUP_G / 2, "¾ cup" to CUP_G * 3 / 4)

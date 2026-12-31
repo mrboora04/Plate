@@ -23,7 +23,7 @@ interface PlateDao {
     fun entries(day: Long): Flow<List<FoodEntry>>
 
     @Insert
-    suspend fun addEntry(entry: FoodEntry)
+    suspend fun addEntry(entry: FoodEntry): Long
 
     @Delete
     suspend fun deleteEntry(entry: FoodEntry)

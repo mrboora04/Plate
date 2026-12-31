@@ -140,19 +140,21 @@ fun ProfileScreen(
     var sheet by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Popup?>(null) }
     // One answer for the goal's date: the card, the Forecast pop-up and Progress share it.
     val now = forecast?.let { rememberForecast(profile, currentKg, it) }
+    // Under 18: no goal, target or forecast, and no steps card, which only sets a target.
+    val noTarget = Nutrition.noTarget(profile)
     val context = androidx.compose.ui.platform.LocalContext.current
     val side = Modifier.padding(horizontal = 16.dp)
 
     LazyColumn(contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             if (photos != null && photos.days.isNotEmpty()) Column {
-                PhotoPair(photos, profile.goal)
+                PhotoPair(photos, if (noTarget) Goal.MAINTAIN else profile.goal)
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Eyebrow("Profile")
                     ResponsiveName(profile.name)
                     PenStroke(Modifier.fillMaxWidth(0.7f).height(14.dp))
                     Spacer(Modifier.height(8.dp))
-                    GoalLine(profile, targets, u)
+                    if (!noTarget) GoalLine(profile, targets, u)
                 }
             } else Box(Modifier.fillMaxWidth().height(300.dp)) {
                 MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(320.dp).align(Alignment.TopEnd).offset(90.dp, (-40).dp))
@@ -162,19 +164,20 @@ fun ProfileScreen(
                     ResponsiveName(profile.name)
                     PenStroke(Modifier.fillMaxWidth(0.7f).height(18.dp))
                     Spacer(Modifier.height(12.dp))
-                    GoalLine(profile, targets, u)
+                    if (!noTarget) GoalLine(profile, targets, u)
                 }
             }
         }
 
-        item { GoalCard(profile, currentKg, startKg, now, forecast?.today ?: 0L, u, side) { sheet = Popup.FORECAST } }
+        if (!noTarget) item { GoalCard(profile, currentKg, startKg, now, forecast?.today ?: 0L, u, side) { sheet = Popup.FORECAST } }
 
         item {
             val litres = u.volume == Units.Volume.ML
             val stats = listOf(
                 num1(u.weightValue(currentKg)) to "${u.weight.label} now",
                 if (u.height == Units.Height.CM) "${profile.heightCm.roundToInt()}" to "cm" else u.height(profile.heightCm).replace(" ", "") to "tall",
-                "%.1f".format(Nutrition.bmi(currentKg, profile.heightCm)) to "BMI",
+                // The BMI ranges are for adults.
+                if (noTarget) "${profile.age}" to "years" else "%.1f".format(Nutrition.bmi(currentKg, profile.heightCm)) to "BMI",
                 if (litres) (((profile.waterGoalMl / 100f).roundToInt() / 10f).clean() to "L water") else (u.volumeNumber(profile.waterGoalMl) to "fl oz water"),
             )
             // Large text: two rows of two, so no number is cut.
@@ -185,11 +188,11 @@ fun ProfileScreen(
             }
         }
 
-        if (regular != null) item { StepsCard(regular.state, side) { sheet = Popup.REGULAR } }
+        if (regular != null && !noTarget) item { StepsCard(regular.state, side) { sheet = Popup.REGULAR } }
 
         item {
             val rows = buildList {
-                add(Triple("Daily target", "%,d kcal".format(targets.kcal), Popup.TARGET))
+                if (!noTarget) add(Triple("Daily target", "%,d kcal".format(targets.kcal), Popup.TARGET))
                 add(Triple("Your foods", packs.summary(country, extraCountry), Popup.FOODS))
                 if (avoid != null) {
                     add(Triple("Foods I don't eat", dontEatLine(avoid), Popup.AVOID))
@@ -220,13 +223,13 @@ fun ProfileScreen(
             }
         }
 
-        if (com.mrboora.plate.data.Premium.testBuild()) item { PremiumCard(side) }
+        item { PremiumCard(side) }
 
         item {
             Button(onEdit, side.fillMaxWidth().height(52.dp)) {
                 Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Edit profile and goals")
+                Text(if (noTarget) "Edit profile" else "Edit profile and goals")
             }
         }
 
@@ -259,7 +262,7 @@ fun ProfileScreen(
             YourFoodsChoices(packs, country, extraCountry, onExtraCountry, onAddPlace, onRemovePlace, phoneCountry, onCountry)
         }
         Popup.AVOID -> if (avoid != null) ProfileSheet("Foods I don't eat", close) { FoodsIDontEatChoices(avoid, onAvoid) }
-        Popup.REGULAR -> if (regular != null) ProfileSheet("Your regular day", close) { RegularDayBody(regular) }
+        Popup.REGULAR -> if (regular != null) ProfileSheet("Your regular day", { regular.onKeep(); close() }) { RegularDayBody(regular, close) }
         Popup.EXPLAIN -> ProfileSheet("How food is explained", close) {
             ExplainChoices(com.mrboora.plate.data.Explain.level.value) { com.mrboora.plate.data.Explain.set(context, it) }
         }
@@ -267,13 +270,15 @@ fun ProfileScreen(
         Popup.UNITS -> ProfileSheet("Units", close) { UnitsChoices(u, onUnits) }
         // Only what the four tiles don't already say (board ProfileTidy).
         Popup.NUMBERS -> ProfileSheet("Your numbers", close) {
-            SheetLine("Started at", u.weight(startKg))
-            val since = currentKg - startKg
-            SheetLine("Since then", (if (since >= 0.05f) "+" else if (since <= -0.05f) "−" else "") + u.weight(abs(since)))
-            SheetLine("Goal weight", u.weight(profile.goalWeightKg))
+            if (!noTarget) {
+                SheetLine("Started at", u.weight(startKg))
+                val since = currentKg - startKg
+                SheetLine("Since then", (if (since >= 0.05f) "+" else if (since <= -0.05f) "−" else "") + u.weight(abs(since)))
+                SheetLine("Goal weight", u.weight(profile.goalWeightKg))
+            }
             SheetLine("Age and sex", "${profile.age}, ${profile.sex.label.lowercase()}")
             Text(
-                "To change a number, use Edit profile and goals at the bottom of Profile.",
+                "To change a number, use ${if (noTarget) "Edit profile" else "Edit profile and goals"} at the bottom of Profile.",
                 Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted,
             )
         }
@@ -449,11 +454,16 @@ private fun UnitsChoices(u: Units.Prefs, onUnits: (Units.Prefs) -> Unit) {
 
 /** Test builds only: see Plate as a premium user or a free one. */
 @Composable
-fun PremiumCard(modifier: Modifier = Modifier) {
+fun PremiumCard(modifier: Modifier = Modifier, test: Boolean = com.mrboora.plate.data.Premium.testBuild()) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val on by com.mrboora.plate.data.Premium.on
     PlateCard(modifier) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // On main there is nothing to switch (board MainAll).
+        if (!test) {
+            Text("What Plate can do", style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+            Text("Everything is on, and free for now.", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = Plate.colors.muted)
+        }
+        if (test) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Eyebrow("Premium (test builds)")
                 Text(
@@ -464,8 +474,8 @@ fun PremiumCard(modifier: Modifier = Modifier) {
             androidx.compose.material3.Switch(on, { com.mrboora.plate.data.Premium.set(context, it) })
         }
         var info by remember { mutableStateOf(false) }
-        TextButton({ info = true }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text("See what's in it") }
-        if (info) PremiumInfo { info = false }
+        TextButton({ info = true }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text(if (test) "See what's in it" else "See the full list") }
+        if (info) PremiumInfo(test) { info = false }
         if (on) {
             ExtraSwitch("Dish pictures", "Small pictures beside dishes that have one", com.mrboora.plate.data.TodayExtras.pictures.value) { com.mrboora.plate.data.TodayExtras.setPictures(context, it) }
             ExtraSwitch("Usual foods", "Offers what you often have about now", com.mrboora.plate.data.TodayExtras.usual.value) { com.mrboora.plate.data.TodayExtras.setUsual(context, it) }
@@ -651,7 +661,8 @@ private fun RequestsList(
         val r = requests.firstOrNull { it.id == opened.id } ?: opened
         val close = { open = null; checkedNow = false; checking = false }
         // The one surface that opens: the food's numbers and its single action.
-        val food = androidx.compose.runtime.produceState<com.mrboora.plate.data.FoodItem?>(null, r) { value = requestFood(r) }.value
+        val looked = androidx.compose.runtime.produceState<Pair<Boolean, com.mrboora.plate.data.FoodItem?>>(false to null, r) { value = true to requestFood(r) }.value
+        val food = looked.second
         val checked = com.mrboora.plate.data.MenuUpdates.lastChecked(context)
         AlertDialog(
             onDismissRequest = close,
@@ -674,6 +685,8 @@ private fun RequestsList(
                             )
                             if (r.logged) Text("Logged. You can log it again any time.", style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
+                        r.done && !looked.first -> {}
+                        r.done && !r.homemade -> Text("It\u2019s in Plate now. Search for \u201c${r.label}\u201d in Add food to log it.", style = MaterialTheme.typography.bodyMedium)
                         r.done -> Text("You can make it yourself: in Add food, type “${r.label}”.", style = MaterialTheme.typography.bodyMedium)
                         r.trackable && checkedNow -> Text("Checked just now, still waiting. Plate keeps checking every hour and tells you when it's in.", style = MaterialTheme.typography.bodyMedium)
                         r.trackable -> Text(

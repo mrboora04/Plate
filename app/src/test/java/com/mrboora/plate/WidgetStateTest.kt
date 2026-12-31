@@ -141,4 +141,17 @@ class WidgetStateTest {
         assertTrue(N.declined(ctx, "requests"))
         assertTrue(!N.declined(ctx, "selfie"))
     }
+
+    /** Under 18: foods are counted, and there's no kcal left to show. */
+    @Test
+    fun underEighteenCountsFoods() = runBlocking {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val dao = PlateDatabase.get(ctx).dao()
+        dao.saveProfile(Profile(name = "V", sex = Sex.MALE, age = 16, heightCm = 180f, weightKg = 70f, goalWeightKg = 70f,
+            activity = Activity.LIGHT, goal = Goal.MAINTAIN, paceKgPerWeek = 0f))
+        val day = LocalDate.now().toEpochDay()
+        listOf("Poha", "Dal", "Dal").forEach { dao.addEntry(FoodEntry(day = day, meal = Meal.LUNCH, name = it, brand = "", grams = 200f, kcal = 260f, protein = 5f, carbs = 46f, fat = 6f)) }
+        val s = loadState(ctx)
+        assertEquals(2, s.foods); assertEquals(null, s.kcalLeft); assertEquals(null, s.kcalTarget)
+    }
 }

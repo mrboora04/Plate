@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onFirst
@@ -100,6 +102,45 @@ class MakeItYourselfTest {
         shot("make_homemade_carrot")
     }
 
+    /** Board HomeOil: tapping counts the same onion, tomato and oil as typing. */
+    @Test fun tappedDishBringsItsBase() {
+        rule.setContent { AddFood() }
+        open("Homemade", "HOME-COOKED DISH")
+        fun chip(name: String) { rule.onAllNodesWithText(name).onFirst().performScrollTo().performClick(); settle() }
+        fun x(name: String) { rule.onNodeWithContentDescription("Remove $name").performScrollTo().performClick(); settle() }
+        assertEquals("nothing picked, no base", 0, count("Plate's usual base"))
+        chip("Carrot")
+        val typed = read("carrot sabji")!!.items
+        val kcal = typed.sumOf { it.food.kcalFor(it.grams).toDouble() }
+        assertEquals(156.0, kcal, 1.0)
+        assertEquals("the same as typing it", 1, count("\u2248%,d KCAL".format(Math.round(kcal))))
+        assertEquals(1, count("Plate's usual base")); assertTrue(count("171") > 0)
+        shot("home_base_carrot")
+        // Taken out stays out, also with another vegetable; the chip puts it back.
+        x("Onion"); chip("Cauliflower")
+        rule.onAllNodesWithContentDescription("Remove Onion").assertCountEquals(0)
+        rule.onAllNodesWithContentDescription("Remove Tomato").assertCountEquals(1)
+        chip("Onion"); rule.onAllNodesWithContentDescription("Remove Onion").assertCountEquals(1)
+        shot("home_base_two")
+        // Ghee swaps with oil, never both; None takes it out for good.
+        chip("Ghee instead"); assertEquals(1, count("Oil instead")); shot("home_base_ghee")
+        chip("Oil instead"); chip("3 tsp"); chip("None"); chip("Potato"); assertEquals(1, count("Ghee instead"))
+        shot("home_base_no_oil")
+        // The last main ingredient takes the base with it.
+        x("Carrot"); x("Cauliflower"); x("Potato")
+        assertEquals(0, count("Plate's usual base"))
+    }
+
+    @Test fun meatGetsMoreGravy() {
+        rule.setContent { AddFood() }
+        open("Homemade", "HOME-COOKED DISH")
+        rule.onNodeWithText("23 more").performScrollTo().performClick(); settle()
+        rule.onAllNodesWithText("Chicken").onFirst().performScrollTo().performClick(); settle()
+        val kcal = read("chicken curry")!!.items.sumOf { it.food.kcalFor(it.grams).toDouble() }
+        assertEquals(1, count("\u2248%,d KCAL".format(Math.round(kcal))))
+        shot("home_base_chicken")
+    }
+
     private fun close() { rule.onNodeWithContentDescription("Close").performScrollTo().performClick(); settle() }
 
     /** Board MakeBar: eight chips, the sums closed, Save always there, and ✕ asks before dropping picks. */
@@ -111,7 +152,7 @@ class MakeItYourselfTest {
         close(); assertEquals("nothing picked, nothing to ask", 0, count("HOME-COOKED DISH"))
         open("Homemade", "HOME-COOKED DISH")
         rule.onNodeWithText("Carrot").performScrollTo().performClick(); settle()
-        rule.onNodeWithText("Save and add").assertIsDisplayed()
+        rule.onNodeWithText("Add to snacks").assertIsDisplayed()
         assertEquals(0, count("Whole batch"))
         rule.onNodeWithText("See the math").performScrollTo().performClick(); settle(); assertTrue(count("Whole batch") > 0)
         shot("make_bar_math")

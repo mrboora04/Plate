@@ -44,11 +44,16 @@ object EatOut {
         val step: Float get() = if (dish?.pieces == true) 1f else 0.5f
     }
 
-    enum class Place(val label: String, val hint: String, internal val ids: List<String>) {
-        RESTAURANT("Restaurant", "Butter naan, dal makhani, lassi…", listOf("butter_naan", "naan", "dal_makhani", "butter_chicken", "shahi_paneer", "jeera_chawal", "lassi")),
-        DHABA("Dhaba", "Roti, dal, sabji, chaach…", listOf("gehu_roti", "aloo_paratha", "mix_dal", "aloo_gobhi", "kadhi", "sarson_saag", "chaach")),
-        STREET("Street food", "Samosa, golgappe, chole…", listOf("samosa_aloo", "chole_bhature", "golgappa", "dahi_vada", "lassi")),
-        SWEETS("Sweets", "Jalebi, ladoo, halwa…", listOf("gulab_jamun", "jalebi", "besan_ladoo", "gajar_halwa", "malpua", "kheer")),
+    /** [more]: offered in place of the usual ones someone doesn't eat. */
+    enum class Place(val label: String, val hint: String, internal val ids: List<String>, internal val more: List<String>) {
+        RESTAURANT("Restaurant", "Butter naan, dal makhani, lassi…", listOf("butter_naan", "naan", "dal_makhani", "butter_chicken", "shahi_paneer", "jeera_chawal", "lassi"),
+            listOf("gehu_roti", "chana_masala", "rajma_masala", "bhindi_masala", "ubla_chawal", "veg_fried_rice", "nimbu_pani", "aloo_gobhi")),
+        DHABA("Dhaba", "Roti, dal, sabji, chaach…", listOf("gehu_roti", "aloo_paratha", "mix_dal", "aloo_gobhi", "kadhi", "sarson_saag", "chaach"),
+            listOf("rajma", "chole", "bhindi_masala", "baingan_bharta", "ubla_chawal", "nimbu_pani")),
+        STREET("Street food", "Samosa, golgappe, chole…", listOf("samosa_aloo", "chole_bhature", "golgappa", "dahi_vada", "lassi"),
+            listOf("vada_pav", "aloo_tikki", "chole_kulche", "veg_momos", "nimbu_pani", "bhel_plate")),
+        SWEETS("Sweets", "Jalebi, ladoo, halwa…", listOf("gulab_jamun", "jalebi", "besan_ladoo", "gajar_halwa", "malpua", "kheer"),
+            listOf("imarti", "petha", "til_ladoo", "moongfali_chikki", "anjeer_roll")),
     }
 
     private val SAVOURY = setOf("sabji", "dal", "bread", "rice", "Sabzi and saag", "Roti and paratha", "Khichdi, dalia and rice", "Dal and kadhi")
@@ -78,9 +83,14 @@ object EatOut {
     /** Butter naan is a naan with a teaspoon of butter on it, not a food of its own (nutrition, Dec 25). */
     private fun butterNaan(foods: List<PackFood>): Dish? = foods.firstOrNull { it.id == "naan" }?.let { Dish(it, "Butter naan", "naan", it.servingG, true, EXTRA_G) }
 
-    /** The usual dishes at [place], as far as the packs on this phone have them. */
-    fun usual(place: Place, foods: List<PackFood>): List<Dish> = place.ids.mapNotNull { id ->
-        if (id == "butter_naan") butterNaan(foods) else foods.firstOrNull { it.id == id }?.let(::of)
+    /** The usual dishes at [place], as far as the packs on this phone have them. Others stand in for the ones [out] leaves out. */
+    fun usual(place: Place, foods: List<PackFood>, out: ((PackFood) -> Boolean)? = null): List<Dish> {
+        fun dish(id: String) = if (id == "butter_naan") butterNaan(foods) else foods.firstOrNull { it.id == id }?.let(::of)
+        val all = place.ids.mapNotNull(::dish)
+        if (out == null) return all
+        val left = all.filterNot { out(it.pack) }
+        if (left.size == all.size) return all
+        return (left + place.more.filter { it !in place.ids || left.none { d -> d.pack.id == it } }.mapNotNull(::dish).filterNot { out(it.pack) }).distinctBy { it.key }.take(all.size)
     }
 
     /** What the search finds. [closest]: nothing by that name, so these only share a word with it. */

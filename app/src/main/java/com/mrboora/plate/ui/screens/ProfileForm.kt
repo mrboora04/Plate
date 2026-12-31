@@ -1,5 +1,7 @@
 package com.mrboora.plate.ui.screens
 
+import androidx.compose.foundation.selection.selectableGroup
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -30,13 +32,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,7 +47,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mrboora.plate.data.Activity
 import com.mrboora.plate.data.Goal
 import com.mrboora.plate.data.Nutrition
@@ -97,10 +97,12 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     var feet by rememberSaveable { mutableStateOf(initial?.heightCm?.let { feetInches(it).first.toString() } ?: "") }
     var inches by rememberSaveable { mutableStateOf(initial?.heightCm?.let { feetInches(it).second.toString() } ?: "") }
     var weight by rememberSaveable { mutableStateOf(initial?.weightKg?.let { u.weightValue(it).clean() } ?: "") }
-    var goalWeight by rememberSaveable { mutableStateOf(initial?.goalWeightKg?.let { u.weightValue(it).clean() } ?: "") }
+    // Under 18 there was no goal: turning 18 asks for one, with nothing picked (board TeenGaps).
+    val wasYoung = initial != null && initial.age < Nutrition.ADULT
+    var goalWeight by rememberSaveable { mutableStateOf(initial?.goalWeightKg?.takeUnless { wasYoung }?.let { u.weightValue(it).clean() } ?: "") }
     var activity by rememberSaveable { mutableStateOf(initial?.activity ?: Activity.LIGHT) }
-    var goal by rememberSaveable { mutableStateOf<Goal?>(initial?.goal) }
-    var pace by rememberSaveable { mutableStateOf(initial?.paceKgPerWeek ?: 0.5f) }
+    var goal by rememberSaveable { mutableStateOf<Goal?>(initial?.goal?.takeUnless { wasYoung }) }
+    var pace by rememberSaveable { mutableStateOf(initial?.paceKgPerWeek?.takeUnless { wasYoung } ?: 0.5f) }
     var water by rememberSaveable { mutableStateOf(u.volumeValue(initial?.waterGoalMl ?: 2000).clean()) }
 
     // Switching units converts what's already typed, so nothing has to be typed again.
@@ -121,10 +123,13 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     else same("$feet $inches", initial?.heightCm) { feetInches(it).let { (f, i) -> "$f $i" } }
         ?: feet.toNumber()?.let { f -> cmFrom(f, inches.toNumber() ?: 0f) }
     val weightN = same(weight, initial?.weightKg) { u.weightValue(it).clean() } ?: weight.toNumber()?.let(u::kgFrom)
-    val young = setup && ageN != null && ageN in 13 until Nutrition.ADULT
-    // Under 18 there is no goal, goal weight or pace; the first time those are asked only when the weight is to change.
+    val young = if (wasYoung) ageN == null || ageN < Nutrition.ADULT else ageN != null && ageN in 13 until Nutrition.ADULT
+    val grown = wasYoung && !young
+    // The first goal, in setup or on turning 18.
+    val first = setup || grown
+    // Under 18 there is no goal, goal weight, pace or target; the first time those are asked only when the weight is to change.
     val moving = !young && (goal == Goal.LOSE || goal == Goal.GAIN)
-    val goalN = if (setup && !moving || goal == Goal.MAINTAIN && goalWeight.isBlank()) weightN
+    val goalN = if (young || first && !moving || goal == Goal.MAINTAIN && goalWeight.isBlank()) weightN
     else same(goalWeight, initial?.goalWeightKg) { u.weightValue(it).clean() } ?: goalWeight.toNumber()?.let(u::kgFrom)
     val waterN = same(water, initial?.waterGoalMl) { u.volumeValue(it).clean() } ?: water.toNumber()?.let(u::mlFrom)?.let(com.mrboora.plate.data.WaterContainers::roundGoal)
 
@@ -137,7 +142,7 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         if (weightN == null || weightN !in 30f..350f) put("weight", weightRange)
         if (sex == null) put("sex", "Pick one")
         if (goal == null && !young) put("aim", "Pick one")
-        if (setup && !moving) Unit
+        if (young || first && !moving) Unit
         else if (goalN == null || goalN !in 30f..350f) put("goal", weightRange)
         else if (weightN != null && goal == Goal.LOSE && goalN >= weightN) put("goal", "Should be below your current weight")
         else if (weightN != null && goal == Goal.GAIN && goalN <= weightN) put("goal", "Should be above your current weight")
@@ -146,7 +151,7 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     var tried by rememberSaveable { mutableStateOf(false) }
     fun err(k: String) = if (tried) errors[k] else null
     // Save with a field wrong: scroll to the first one (2.16.8 test: the name box was off the top).
-    val order = if (setup) listOf("name", "aim", "sex", "age", "height", "weight", "goal", "water") else listOf("name", "age", "height", "weight", "goal", "water")
+    val order = if (setup) listOf("name", "aim", "sex", "age", "height", "weight", "goal", "water") else listOf("name", "age", "height", "weight", "aim", "goal", "water")
     val bring = remember { order.associateWith { androidx.compose.foundation.relocation.BringIntoViewRequester() } }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     fun at(k: String, m: Modifier = Modifier.fillMaxWidth()) = m.bringIntoViewRequester(bring.getValue(k))
@@ -176,10 +181,12 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Field("Weight (${u.weight.label})", weight, { weight = it }, err("weight"), KeyboardType.Decimal, at("weight", Modifier.weight(1f)))
-            if (!setup || moving) Field("Goal weight (${u.weight.label})", goalWeight, { goalWeight = it }, err("goal"), KeyboardType.Decimal, at("goal", Modifier.weight(1f)))
+            if (!first && !young || setup && moving) Field("Goal weight (${u.weight.label})", goalWeight, { goalWeight = it }, err("goal"), KeyboardType.Decimal, at("goal", Modifier.weight(1f)))
         }
 
-        if (!setup) PickOne("Goal", Goal.entries, goal, { it.label }, null, true, Modifier.fillMaxWidth()) { goal = it }
+        if (grown) FormNote("You\u2019re $ageN, so Plate can plan with you now. Pick a goal.")
+        if (!setup) PickOne("Goal", Goal.entries, goal, { it.label }, err("aim"), !young, at("aim")) { goal = it }
+        if (grown && moving) Field("Goal weight (${u.weight.label})", goalWeight, { goalWeight = it }, err("goal"), KeyboardType.Decimal, at("goal"))
         if (moving) {
             Eyebrow("Pace per week")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -189,7 +196,7 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
                 val all = if (steps.none { kotlin.math.abs(it - pace) < 0.01f }) (steps + pace).sorted() else steps
                 all.forEach { kg ->
                     val v = ((u.weightRaw(kg) * 100f).roundToInt() / 100f).clean()
-                    FilterChip(kotlin.math.abs(pace - kg) < 0.01f, { pace = kg }, label = { Text("$v ${u.weight.label}") })
+                    RaisedChip(kotlin.math.abs(pace - kg) < 0.01f, { pace = kg }, label = { Text("$v ${u.weight.label}") })
                 }
             }
         }
@@ -201,14 +208,13 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
             Field("Daily water goal (${u.volume.label})", water, { water = it }, err("water"), KeyboardType.Number, at("water"))
         }
 
-        if (preview != null && setup) {
+        if (preview != null && (first || young)) setupNote(preview, goal, Nutrition.targets(preview).kcal)?.let { FormNote(it) }
+        if (preview != null && young) PlateCard {
+            Text("Your food diary", style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold))
+            Spacer(Modifier.height(2.dp))
+            Text("Log what you eat and see what’s good in it. No calorie target.", style = MaterialTheme.typography.bodyMedium, color = Plate.colors.muted)
+        } else if (preview != null && first) {
             val t = Nutrition.targets(preview)
-            setupNote(preview, goal, t.kcal)?.let { note ->
-                Text(
-                    note, style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.fillMaxWidth().background(Plate.colors.track, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
             PlateCard {
                 Eyebrow("Your daily target")
                 Text("%,d kcal".format(t.kcal), style = MaterialTheme.typography.displayMedium.merge(TextStyle(fontFeatureSettings = TABULAR)))
@@ -255,6 +261,13 @@ fun ProfileForm(initial: Profile?, saveLabel: String, onUnits: (Units.Prefs) -> 
     }
 }
 
+/** A line the form says by itself, read aloud when it appears. */
+@Composable
+private fun FormNote(text: String) = Text(
+    text, style = MaterialTheme.typography.bodyMedium,
+    modifier = Modifier.fillMaxWidth().background(Plate.colors.track, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
+)
+
 /** Why the target isn't what was asked for, or null. It never names a weight to aim at (nutrition thread, Dec 29). */
 internal fun setupNote(p: Profile, asked: Goal?, kcal: Int): String? = when {
     p.age < Nutrition.ADULT -> "Plate doesn\u2019t plan weight changes under 18. A doctor or parent can help with food and growth."
@@ -271,12 +284,9 @@ private fun <T> PickOne(title: String, all: List<T>, chosen: T?, label: (T) -> S
     Column(modifier) {
         Eyebrow(title)
         Spacer(Modifier.height(14.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f)) {
-            all.forEachIndexed { i, x ->
-                SegmentedButton(
-                    enabled && chosen == x, { onPick(x) }, SegmentedButtonDefaults.itemShape(i, all.size), enabled = enabled,
-                    border = if (error != null) SegmentedButtonDefaults.borderStroke(red, 2.dp) else SegmentedButtonDefaults.borderStroke(MaterialTheme.colorScheme.outline),
-                ) { Text(label(x)) }
+        Row(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.4f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            all.forEach { x ->
+                RaisedChip(enabled && chosen == x, { onPick(x) }, { Text(label(x), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }, Modifier.weight(1f), ring = red.takeIf { error != null }, enabled = enabled, side = 6.dp, role = Role.RadioButton)
             }
         }
         if (error != null) Text(error, style = MaterialTheme.typography.bodySmall, color = red, modifier = Modifier.padding(start = 16.dp, top = 4.dp))
@@ -313,9 +323,9 @@ private fun ActivityLine(activity: Activity, onPick: (Activity) -> Unit) {
         }
         TextButton({ open = true }, Modifier.semantics { contentDescription = "Change how active you are" }) { Text("Change") }
     }
-    if (open) ModalBottomSheet({ open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Plate.colors.card) {
+    if (open) ModalBottomSheet({ open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Plate.colors.card, contentColor = Plate.colors.ink) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 18.dp)) {
-            Text("HOW ACTIVE ARE YOU?", style = PosterType.section, modifier = Modifier.padding(bottom = 6.dp))
+            Text("How active are you?", style = PosterType.section, modifier = Modifier.padding(bottom = 6.dp))
             ActivityChoices(activity) { onPick(it); open = false }
         }
     }

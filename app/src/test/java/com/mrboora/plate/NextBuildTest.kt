@@ -167,8 +167,11 @@ class NextBuildTest {
     /** Board DayLoop: the line carries on past midnight, says which day it's on, and Now goes back. */
     private fun loop(name: String, dark: Boolean) {
         val lately = listOf(ate("Rajma", at(21, 0, today.minusDays(1)), 300f, 200f))
+        val now = today.toEpochDay()
+        val day = mutableStateOf(now)
         show(dark) {
-            TodayScreen(profileOf(), Nutrition.targets(profileOf()), today.toEpochDay(), foods, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}, dayLine = true, lately = lately, pictures = true)
+            val d = day.value
+            TodayScreen(profileOf(), Nutrition.targets(profileOf()), d, if (d == now) foods else lately, 1250, PaddingValues(top = 24.dp, bottom = 16.dp), { day.value += it }, { day.value = now }, {}, {}, {}, dayLine = true, lately = if (d == now) lately else lately + foods, pictures = true)
         }
         val line = rule.onNodeWithContentDescription("Your day so far, 6 foods logged")
         fun drag(hours: Float) {
@@ -183,6 +186,9 @@ class NextBuildTest {
         val hour = LocalTime.now().let { it.hour + it.minute / 60f }
         drag(hour - 29f)
         rule.onNodeWithText("Tomorrow, ", substring = true).assertExists()
+        // A day that hasn't come doesn't open.
+        rule.onNodeWithText("Tomorrow, ", substring = true).performClick(); rule.waitForIdle()
+        assertEquals(now, day.value)
         shot("day_loop_tomorrow$name")
         drag(34f)
         rule.onNodeWithText("Yesterday, ", substring = true).assertExists()
@@ -191,6 +197,26 @@ class NextBuildTest {
         rule.onNodeWithText("Now").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Yesterday, ", substring = true).assertDoesNotExist()
+        // Board LineOpens: the day's name opens it, the line stays with it, and Now closes it again.
+        drag(hour + 5f)
+        rule.onNodeWithText("Yesterday, ", substring = true).performClick(); rule.waitForIdle()
+        assertEquals(now - 1, day.value)
+        rule.onNodeWithText("Now").assertDoesNotExist()
+        line.assertExists()
+        shot("line_opened$name")
+        drag(24f)
+        rule.onNodeWithText("Now").performClick(); rule.waitForIdle()
+        assertEquals(now, day.value)
+        rule.onNodeWithText("Now").assertDoesNotExist()
+        // "Today" in the day's own row goes back as well, and the line with it.
+        drag(hour + 5f)
+        rule.onNodeWithText("Yesterday, ", substring = true).performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("Go to today").performClick(); rule.waitForIdle()
+        assertEquals(now, day.value)
+        rule.onNodeWithText("Now").assertDoesNotExist()
+        // The arrows open a day without the line, as before.
+        rule.onNodeWithContentDescription("Previous day").performClick(); rule.waitForIdle()
+        line.assertDoesNotExist()
     }
     @Test fun dayLoop() = loop("", false)
     @Test fun dayLoopDark() = loop("_dark", true)

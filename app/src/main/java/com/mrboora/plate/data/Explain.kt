@@ -44,6 +44,14 @@ object Explain {
         Item(m, got, (got / target * 100f).roundToInt(), target)
     }.filter { it.pct >= LEAST }.sortedByDescending { it.amount / it.target }.take(MOST_ITEMS)
 
+    /** Up to three nutrients a day's foods gave most of, by name. Only from [GOOD]% of a day; may be empty. */
+    fun goodIn(entries: List<FoodEntry>, goals: NutrientGoals): List<Micro> {
+        val got = mutableMapOf<Micro, Float>()
+        entries.forEach { e -> e.microsMap.forEach { (k, v) -> Micro.byKey(k)?.takeIf { !it.limit }?.let { got[it] = (got[it] ?: 0f) + v } } }
+        return got.mapNotNull { (m, v) -> goals.target(m).takeIf { it > 0f }?.let { m to v / it * 100f } }
+            .filter { it.second >= GOOD }.sortedByDescending { it.second }.take(MOST_ITEMS).map { it.first }
+    }
+
     /** What it does, in plain words (nutrition thread, Dec 25). */
     fun does(m: Micro): String? = when (m) {
         Micro.FIBRE -> "Helps digestion stay regular"

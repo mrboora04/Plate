@@ -83,12 +83,55 @@ object FoodsIDontEat {
         return Regex("(^|[^a-z])" + Regex.escape(w) + "(s|es)?([^a-z]|$)").containsMatchIn(name)
     }
 
+    private const val MILK = "allergy_milk"
+    private const val PLANT = "almond|oat|soya?|coconut|cashew|rice|hemp|pea|hazelnut|macadamia|flax"
+    private val PLANT_ALL = Regex("\\b(dairy[- ]free|vegan|plant[- ]based)\\b")
+    /** "Almond milk chocolate" is milk chocolate with almonds. */
+    private val PLANT_MILK = Regex("\\b($PLANT) (milk|drink|beverage)\\b(?! chocolate)|^milk, ?(almond|oat|soya?|coconut|rice)\\b")
+    private val PLANT_FAT = Regex("\\b($PLANT) (cream|yogh?o?urt|curd)\\b|\\b($PLANT|peanut|nut|pecan|walnut|pistachio|seed|sunflower|sesame|cocoa|cacao|shea|apple) butter\\b(?! cups?\\b)|^butter, ?(peanut|almond|cocoa|cashew|apple)\\b")
+    private val NOT_DAIRY = Regex("\\bbutter (beans?|lettuce)\\b|\\bmilk thistle\\b|\\bcream of (tartar|wheat)\\b|\\bcream soda\\b|\\bcream[- ]style\\b|\\bbean curd\\b|\\b(no|without|w/o) (milk|cheese|butter|cream|dairy|yogh?o?urt|ghee|paneer)\\b")
+    private val MADE_WITH_MILK = Regex("\\b(latte|cappuccino|macchiato|flat white|mocha|frappuccino|milkshake|shake|hot chocolate|masala chai)s?\\b")
+
+    /** [name] in small letters without what only sounds like dairy: peanut butter, oat milk, cocoa butter, "no cheese". */
+    internal fun withoutPlantMilk(name: String): String {
+        val low = name.lowercase()
+        if (PLANT_ALL.containsMatchIn(low)) return ""
+        val rest = low.replace(PLANT_MILK, " ")
+        // An oat milk latte has no other milk in it.
+        return (if (rest != low) rest.replace(MADE_WITH_MILK, " ") else rest).replace(PLANT_FAT, " ").replace(NOT_DAIRY, " ")
+    }
+
+    const val HAS_DAIRY = "Has dairy"
+    const val USUALLY_DAIRY = "Usually has dairy"
+    const val READ_LABEL = "Plate can\u2019t check every food. Read the label."
+    const val LEFT_OUT = "Dishes that usually have dairy are left out. Search still finds them."
+
+    /** What Add food needs to know about foods someone doesn't eat (board HasDairy). Nothing is blocked. */
+    class Avoids(
+        /** The quiet line under a food: [HAS_DAIRY], [USUALLY_DAIRY] or nothing. */
+        val line: (FoodItem) -> String?,
+        /** An allergy was picked: results say to read the label. */
+        val allergy: Boolean,
+        private val chosen: Set<String>,
+    ) {
+        val dairy: Boolean get() = MILK in chosen
+        /** Left out of the "Ate out" suggestions. A dish that isn't marked isn't suggested either. */
+        fun leavesOut(p: PackFood): Boolean = p.has == null || p.has.any { it in chosen }
+    }
+
+    /**
+     * True when an allergy was picked, not only a diet. "No dairy" on Profile and "Milk" in the first question
+     * share a tag, so [milkAllergy] says which it was. No eggs for a vegetarian is a diet too.
+     */
+    fun allergic(avoid: Set<String>, milkAllergy: Boolean): Boolean =
+        avoid.any { it.startsWith("allergy_") && it != MILK && !(it == "allergy_egg" && "vegetarian" in avoid) } || (milkAllergy && MILK in avoid)
+
     /**
      * True when [names] (a food's name, or every line of a dish) or [group] (its CNF food group)
      * matches any tag. The milk tag doesn't hide egg rows by group (csv note): those match by name.
      */
     fun hides(names: List<String>, group: String?, tags: List<Tag>): Boolean = tags.any { t ->
-        names.any { n -> val low = n.lowercase(); t.words.any { hasWord(low, it) } } ||
+        names.any { n -> val low = if (t.tag == MILK || t.tag == "vegan") withoutPlantMilk(n) else n.lowercase(); t.words.any { hasWord(low, it) } } ||
             (group != null && group in t.groups && !(t.tag == "allergy_milk" && names.any { it.lowercase().startsWith("egg") }))
     }
 
@@ -123,6 +166,26 @@ object FoodsIDontEat {
             all.firstOrNull { it.food.name.equals(name.trim(), ignoreCase = true) }
         }
 
+        /** "Has dairy" when the food says so itself or its own recipe has it, "Usually has dairy" for a home dish. */
+        fun dairyLine(f: FoodItem): String? {
+            val milk = tags.filter { it.tag == MILK }.ifEmpty { return null }
+            if (Packs.places.any { it.name == f.brand }) {
+                val foods = packFood(f.name)?.let(::listOf) ?: f.name.split(" with ", limit = 2).mapNotNull(::packFood)
+                if (foods.any { it.has != null }) return USUALLY_DAIRY.takeIf { foods.any { MILK in it.has.orEmpty() } }
+            }
+            dish(f.name)?.takeIf { f.brand.isBlank() || it.region == f.brand }?.let { d ->
+                return USUALLY_DAIRY.takeIf { hidesFood(f.name, linesOf(d, groupOf), null, milk) }
+            }
+            val parts = (f.recipe ?: saved(f.key))?.parts.orEmpty()
+            return HAS_DAIRY.takeIf { hides(listOf(f.name), groupOf(f.name).takeIf { f.brand.isBlank() }, milk) || parts.any { partHasMilk(it.name, 0, milk) } }
+        }
+
+        private fun partHasMilk(name: String, depth: Int, milk: List<Tag>): Boolean {
+            if (groupOf(name) == null) packFood(name)?.has?.let { return MILK in it }
+            if (hidesFood(name, dish(name)?.let { linesOf(it, groupOf) }.orEmpty(), groupOf(name), milk)) return true
+            return depth < 3 && saved("${name.trim().lowercase()}|homemade")?.parts.orEmpty().any { partHasMilk(it.name, depth + 1, milk) }
+        }
+
         /** By its marks. One that isn't marked, or isn't on the phone any more, stays hidden. */
         private fun packHides(f: FoodItem): Boolean {
             packFood(f.name)?.let { return marked(it) }
@@ -144,5 +207,8 @@ object FoodsIDontEat {
     /** "Anything you don't eat?" shows once, before the first idea (board FirstMeal); not to someone who has said already. */
     fun asked(c: Context): Boolean = prefs(c).getBoolean("asked", false) || chosen(c).isNotEmpty()
     fun setAsked(c: Context) = prefs(c).edit().putBoolean("asked", true).apply()
-    fun save(c: Context, tags: Set<String>) = prefs(c).edit().putStringSet("avoid", tags).apply()
+    fun save(c: Context, tags: Set<String>) = prefs(c).edit().putStringSet("avoid", tags).apply { if (MILK !in tags) remove("milk_allergy") }.apply()
+    /** "Milk" was picked in the first question, next to the nuts and wheat. */
+    fun milkAllergy(c: Context): Boolean = prefs(c).getBoolean("milk_allergy", false)
+    fun setMilkAllergy(c: Context) = prefs(c).edit().putBoolean("milk_allergy", true).apply()
 }

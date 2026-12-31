@@ -230,24 +230,24 @@ internal fun HomemadeTotals(t: Mix.Totals, names: String?, modifier: Modifier = 
             if (onOpen != null) Text("\u203a", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge, color = c.accent)
         }
         @Composable
-        fun macro(name: String, grams: Float, goal: Int?, colour: Color, modifier: Modifier) = Column(modifier) {
+        fun macro(name: String, grams: Float?, goal: Int?, colour: Color, modifier: Modifier) = Column(modifier) {
             Row {
                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
-                Text("${"%,d".format(grams.roundToInt())} g", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text(if (grams == null) "–" else "${"%,d".format(grams.roundToInt())} g", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             }
-            Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.track)) {
-                if (goal != null && goal > 0) Box(Modifier.fillMaxWidth((grams / goal).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colour))
+            if (goals != null) Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.track)) {
+                if (goal != null && goal > 0) Box(Modifier.fillMaxWidth(((grams ?: 0f) / goal).coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(colour))
             }
         }
         // Three across, or one under the other when large text wouldn't fit.
         if (LocalDensity.current.fontScale > 1.25f) Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            macro("Protein", t.protein, goals?.proteinG, c.protein, Modifier.fillMaxWidth())
-            macro("Carbs", t.carbs, goals?.carbsG, c.carbs, Modifier.fillMaxWidth())
-            macro("Fat", t.fat, goals?.fatG, c.fat, Modifier.fillMaxWidth())
+            macro("Protein", t.protein.takeIf { 'p' !in t.unknown }, goals?.proteinG, c.protein, Modifier.fillMaxWidth())
+            macro("Carbs", t.carbs.takeIf { 'c' !in t.unknown }, goals?.carbsG, c.carbs, Modifier.fillMaxWidth())
+            macro("Fat", t.fat.takeIf { 'f' !in t.unknown }, goals?.fatG, c.fat, Modifier.fillMaxWidth())
         } else Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            macro("Protein", t.protein, goals?.proteinG, c.protein, Modifier.weight(1f))
-            macro("Carbs", t.carbs, goals?.carbsG, c.carbs, Modifier.weight(1f))
-            macro("Fat", t.fat, goals?.fatG, c.fat, Modifier.weight(1f))
+            macro("Protein", t.protein.takeIf { 'p' !in t.unknown }, goals?.proteinG, c.protein, Modifier.weight(1f))
+            macro("Carbs", t.carbs.takeIf { 'c' !in t.unknown }, goals?.carbsG, c.carbs, Modifier.weight(1f))
+            macro("Fat", t.fat.takeIf { 'f' !in t.unknown }, goals?.fatG, c.fat, Modifier.weight(1f))
         }
     }
 }

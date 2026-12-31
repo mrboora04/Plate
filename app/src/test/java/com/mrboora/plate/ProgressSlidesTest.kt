@@ -77,7 +77,7 @@ class ProgressSlidesTest {
                     profile, targets, weights, history, PaddingValues(top = 24.dp), {}, {},
                     logScaleSays = com.mrboora.plate.ui.screens.logScaleSays(check),
                     logScale = { _ -> com.mrboora.plate.ui.screens.LogScaleCard(check, profile, 109.5f, 1f, today, {}, { adds++ }) },
-                    slides = ProgressNutrients(goals, ForecastInput(emptyList(), 0, emptyList(), weights, today, { _, _, _ -> }, {}, history = history)) { from, to ->
+                    slides = ProgressNutrients(goals, ForecastInput(emptyList(), 0, emptyList(), weights, today, history = history)) { from, to ->
                         NutrientsDay.days(entries.filter { it.day in from..to })
                     },
                 )

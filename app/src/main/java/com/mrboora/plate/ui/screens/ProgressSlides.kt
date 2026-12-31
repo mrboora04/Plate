@@ -121,7 +121,7 @@ internal fun ProgressSlides(
         HorizontalPager(pager, beyondViewportPageCount = 2, verticalAlignment = Alignment.Top) { page ->
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
                 when (page) {
-                    0 -> CalorieSlide(p, byDay, profile, currentKg, startKg, ym, ::pickMonth, onOpenDay, top)
+                    0 -> CalorieSlide(p, days, byDay, profile, currentKg, startKg, ym, ::pickMonth, onOpenDay, top)
                     1 -> NutrientSlide(p.goals, days, nutrient, { nutrient = it }, ym, ::pickMonth, chosen, { chosen = it }, onOpenDay, { go(2) }, top)
                     else -> WeekSlide(p.goals, week, today) { go(1) }
                 }
@@ -138,11 +138,26 @@ internal fun ProgressSlides(
 
 @Composable
 private fun ColumnScope.CalorieSlide(
-    p: ProgressNutrients, byDay: Map<Long, DaySummary>, profile: Profile, currentKg: Float, startKg: Float,
+    p: ProgressNutrients, days: Map<Long, NutrientsDay.DayInfo>, byDay: Map<Long, DaySummary>, profile: Profile, currentKg: Float, startKg: Float,
     ym: YearMonth, onMonth: (YearMonth) -> Unit, onOpenDay: (Long) -> Unit, top: Modifier,
 ) {
     val c = Plate.colors
     val u = LocalUnits.current
+    // Under 18 there's no goal or forecast above the month: what was good in its food, at the same height.
+    val plain = com.mrboora.plate.data.Nutrition.noTarget(profile)
+    if (plain) {
+        val good = NutrientsDay.goodInMonth(days.values, p.goals)
+        Column(top, verticalArrangement = Arrangement.Center) {
+            Text(
+                if (good.isEmpty()) "YOUR FOOD DIARY" else good.joinToString(", ") { NutrientsDay.name(it) }.uppercase(),
+                style = PosterType.number.copy(fontSize = 22.sp, lineHeight = 24.sp),
+            )
+            Text(
+                if (good.isEmpty()) "What you ate, day by day" else "Good in your food ${if (ym == YearMonth.now()) "this" else "that"} month",
+                style = MaterialTheme.typography.bodySmall, color = c.muted,
+            )
+        }
+    } else {
     val now = rememberForecast(profile, currentKg, p.forecast)
     val (title, line) = goalWords(profile, currentKg, now, p.forecast.today, u)
     Row(top, verticalAlignment = Alignment.CenterVertically) {
@@ -161,11 +176,12 @@ private fun ColumnScope.CalorieSlide(
             )
         }
     }
-    MonthHeader(ym, onTargetLine(ym, byDay), headerLines(), onMonth)
-    CalorieGrid(ym, byDay, onOpenDay, sixRows = true)
+    }
+    MonthHeader(ym, monthLine(ym, byDay), headerLines(), onMonth)
+    CalorieGrid(ym, byDay, onOpenDay, sixRows = true, plain = plain)
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        StatusKey(Modifier.weight(1f))
-        Text("Tap a day", style = MaterialTheme.typography.labelSmall, color = c.muted)
+        StatusKey(Modifier.weight(1f), plain)
+        if (!plain) Text("Tap a day", style = MaterialTheme.typography.labelSmall, color = c.muted)
     }
 }
 

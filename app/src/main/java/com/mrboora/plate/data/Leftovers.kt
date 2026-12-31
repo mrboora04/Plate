@@ -45,9 +45,19 @@ object Leftovers {
     fun cooked(pots: List<Pot>, portion: FoodItem, portions: Float, eatenNow: Float, now: Long): List<Pot> =
         pots.filter { it.key != portion.key } + Pot(portion.copy(perItem = true), portions, (portions - eatenNow).coerceAtLeast(0f), now)
 
-    /** [portions] of a pot's food were logged: fewer left. Other foods are untouched. */
-    fun used(pots: List<Pot>, food: FoodItem, portions: Float): List<Pot> =
-        pots.map { if (it.key == food.key) it.copy(left = (it.left - portions).coerceAtLeast(0f)) else it }
+    /**
+     * [portions] of a pot's food were logged: fewer left. Below nothing is kept as it is, so taking the
+     * same row out again ([back]) ends where it began. Other foods are untouched.
+     */
+    fun used(pots: List<Pot>, food: FoodItem, portions: Float): List<Pot> = pots.map { if (it.key == food.key) it.copy(left = it.left - portions) else it }
+
+    /** [entry] left the diary, or [portions] of it did (less than none: it grew). Only rows from this pot's days count. */
+    fun back(pots: List<Pot>, entry: FoodEntry, portions: Float, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): List<Pot> =
+        if (entry.unit != "item") pots
+        else pots.map {
+            val made = java.time.Instant.ofEpochMilli(it.madeAt).atZone(zone).toLocalDate().toEpochDay()
+            if (it.food.name == entry.name && it.food.brand == entry.brand && entry.day >= made) it.copy(left = (it.left + portions).coerceAtMost(it.portions)) else it
+        }
 
     fun clear(pots: List<Pot>, food: FoodItem): List<Pot> = pots.filter { it.key != food.key }
 
@@ -58,7 +68,7 @@ object Leftovers {
     fun load(c: Context): List<Pot> = decode(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "").orEmpty())
 
     fun save(c: Context, pots: List<Pot>, now: Long = System.currentTimeMillis()) {
-        // Old pots are dropped as they're saved, so nothing piles up.
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, encode(active(pots, now))).apply()
+        // Old pots are dropped as they're saved, so nothing piles up. An empty one stays its 48 h: a portion can come back.
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, encode(pots.filter { now - it.madeAt in 0 until KEEP_MS })).apply()
     }
 }

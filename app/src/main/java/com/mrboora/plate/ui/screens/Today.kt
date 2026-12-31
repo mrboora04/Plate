@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.graphics.graphicsLayer
@@ -70,6 +71,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mrboora.plate.data.FoodEntry
@@ -154,7 +156,7 @@ fun TodayScreen(
     nutrientsLow: Boolean = false,
     /** Just back from adding a food: its row is lit, with Change and Remove (board AddedFlow). */
     landed: Landed? = null,
-    /** Premium: the thin line of today's foods above the date (board DayLine). Never on other days. */
+    /** Premium: the thin line of today's foods above the date (board DayLine). On another day only when it was opened from the line (board LineOpens). */
     dayLine: Boolean = false,
     /** The last days' foods, for the line when it's dragged back past midnight (board DayLoop). */
     lately: List<FoodEntry> = emptyList(),
@@ -162,8 +164,12 @@ fun TodayScreen(
     pictures: Boolean = false,
     /** "Keep it" on a food just removed: the same row again. */
     onPutBack: (FoodEntry) -> Unit = {},
-    /** Premium: today is regular or irregular, on a small chip under the goal (board IrregularDay); null leaves it out. */
+    /** Premium: today is regular or irregular, on a small chip under the date (boards IrregularDay, StepsGoal); null leaves it out. */
     regular: RegularDay? = null,
+    /** [entries] with the vitamins Plate could fill in, for "Good in it" (under 18). */
+    nutrientEntries: List<FoodEntry> = entries,
+    /** Premium: "When did you eat?" for a logged food (board AteAt); null asks only for its meal. */
+    whenAte: WhenAte? = null,
 ) {
     val c = Plate.colors
     val eaten = entries.sumOf { it.kcal.toDouble() }.toFloat()
@@ -171,14 +177,16 @@ fun TodayScreen(
 
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     // The new row can take a moment to reach the diary; then bring the meals up.
-    val arrived = landed != null && entries.any { it.createdAt >= landed.since }
+    val arrived = landed != null && entries.any(landed::lights)
     var onNutrients by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // A food added on Add food is lit in the meals: show them.
     androidx.compose.runtime.LaunchedEffect(landed?.since) { if (landed != null) onNutrients = false }
     androidx.compose.runtime.LaunchedEffect(landed?.since, arrived) { if (arrived) list.animateScrollToItem(MEALS_ITEM) }
     // The day line's pop-up covers the date while it's open; a tap anywhere else closes it.
     val island = remember { DayIsland() }
-    if (!isToday) androidx.compose.runtime.SideEffect { island.picked = null; island.away = false }
+    androidx.compose.runtime.LaunchedEffect(day) { if (island.opened != day) island.opened = null }
+    val lined = dayLine && (isToday || island.opened == day)
+    if (!lined) androidx.compose.runtime.SideEffect { island.picked = null; island.away = false }
     val dateSeen by androidx.compose.animation.core.animateFloatAsState(if (island.picked == null && !island.away) 1f else 0f, androidx.compose.animation.core.tween(350), label = "date")
     LazyColumn(
         Modifier.pointerInput(island) {
@@ -193,7 +201,10 @@ fun TodayScreen(
         item { banner() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (dayLine && isToday) DayLine(remember(entries, lately) { lately.filter { it.day != day } + entries }, island = island)
+            if (lined) DayLine(
+                remember(entries, lately, day) { (lately.filter { it.day != day } + entries).distinctBy { it.id } }, island = island, shown = day,
+                onOpen = { to -> island.opened = to; onShiftDay(to - day) },
+            )
             Column {
                 if (updateVersion != null) androidx.compose.material3.FilledTonalButton(
                     onClick = onUpdateTap,
@@ -219,24 +230,35 @@ fun TodayScreen(
                     com.mrboora.plate.ui.components.OneLineText(greeting() + ",", Modifier.weight(1f), style = hello, color = c.muted)
                     DaySwitch(day, isToday, onShiftDay, onToday)
                 }
-                FittedName(profile.name.uppercase(), Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                // The day chip under the date (board StepsGoal); a long name makes room, and large text gives it its own row.
+                val chip = regular.takeIf { isToday && !com.mrboora.plate.data.Nutrition.noTarget(profile) }
+                var asking by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                val name = profile.name.uppercase()
+                if (chip == null) FittedName(name, Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                else if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f) {
+                    FittedName(name, Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                    DayChip(chip.state, Modifier.padding(horizontal = 18.dp)) { asking = true }
+                } else Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FittedName(name, Modifier.weight(1f))
+                    DayChip(chip.state, Modifier.padding(start = 8.dp)) { asking = true }
+                }
+                if (asking && chip != null) IrregularDaySheet(chip) { asking = false }
             }
             }
         }
         item {
-            var asking by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-            val chip = regular.takeIf { isToday }
-            Hero(
-                eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT },
-                chip = chip?.let { r -> { DayChip(r.state) { asking = true } } },
-            )
-            if (asking && chip != null) IrregularDaySheet(chip) { asking = false }
+            if (com.mrboora.plate.data.Nutrition.noTarget(profile)) {
+                val goals = LocalNutrientGoals.current
+                TeenHero(entries, remember(nutrientEntries, goals) { com.mrboora.plate.data.Explain.goodIn(nutrientEntries, goals) }, isToday, Modifier.padding(horizontal = 16.dp))
+                return@item
+            }
+            Hero(eaten, targets, entries, Modifier.padding(horizontal = 16.dp), estimated = entries.any { it.unit == com.mrboora.plate.data.MissedDays.UNIT })
         }
         item { WaterCard(waterMl, profile.waterGoalMl, onWater, waterContainers, onSaveContainers, Modifier.padding(horizontal = 16.dp)) }
         item(key = "selfie") { selfie() }
         item(key = "meals") {
             val meals = @Composable {
-                MealsCard(entries, { onAdd() }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed, pictures, day, onPutBack)
+                MealsCard(entries, { onAdd() }, onDelete, onAddPortion, onSetAmount, Modifier.padding(horizontal = 16.dp), onSetEstimate, foodFor, onMove, onDuplicate, landed, pictures, day, onPutBack, whenAte)
             }
             if (nutrientsTab == null) meals() else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 MealsOrNutrients(onNutrients, nutrientsLow, Modifier.padding(horizontal = 16.dp)) { onNutrients = it }
@@ -330,41 +352,32 @@ private fun greeting(): String = when (LocalTime.now().hour) {
 }
 
 @Composable
-private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: Modifier, estimated: Boolean = false, chip: (@Composable () -> Unit)? = null) {
+private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: Modifier, estimated: Boolean = false) {
     val c = Plate.colors
     val left = t.kcal - eaten.roundToInt()
     val over = left < 0
-    // Past the line the Progress cards call "over", the card turns the same light red. Under
-    // isn't shown here: the day isn't over yet.
-    val status = com.mrboora.plate.data.History.status(eaten, t.kcal)
-    val fill = if (status == com.mrboora.plate.data.DayStatus.OVER) com.mrboora.plate.ui.components.StatusColors.soft(status, c) else c.card
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(fill)) {
-        // Big text reaches the right edge: keep the shapes out from under the numbers.
-        val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
-        if (bigText) MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(90.dp).align(Alignment.TopEnd).offset(56.dp, (-56).dp).alpha(0.8f))
-        else MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(190.dp).align(Alignment.TopEnd).offset(95.dp, (-70).dp).alpha(0.8f))
-        if (!bigText) MorphBlob(listOf(c.sky, c.skyDeep), Modifier.size(90.dp).align(Alignment.CenterEnd).offset(50.dp, (-10).dp).alpha(0.7f), periodMs = 12000, seed = 1.7f, reverse = true)
-        Column {
-            Column(Modifier.padding(20.dp)) {
+    // The ring gets redder in four steps, and only the last one (more than the body burns) turns the
+    // whole card red (board RedLine). Under isn't shown here: the day isn't over yet.
+    val step = com.mrboora.plate.data.OverSteps.of(eaten, t)
+    val lot = step == 4
+    val fill = if (lot) com.mrboora.plate.ui.components.StatusColors.soft(com.mrboora.plate.data.DayStatus.OVER, c) else c.card
+    HeroCard(fill, modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ProgressRing(
                         progress = if (t.kcal > 0) eaten / t.kcal else 0f,
                         modifier = Modifier.size(156.dp),
                         stroke = 16.dp,
-                        color = if (over) c.over else c.accent,
+                        color = if (step > 0) com.mrboora.plate.ui.components.StatusColors.red(step, c).bar else c.accent,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("%,d".format(abs(left)), style = PosterType.title.merge(tab), color = if (over) c.over else c.ink)
-                            Text(if (over) "kcal over" else "kcal left", style = MaterialTheme.typography.labelMedium, color = c.muted)
+                            Text("%,d".format(abs(left)), style = PosterType.title.merge(tab), color = if (lot) c.over else c.ink)
+                            Text(if (lot) "kcal over" else if (over) "over your goal" else "kcal left", style = MaterialTheme.typography.labelMedium, color = c.muted)
                         }
                     }
                     Spacer(Modifier.width(18.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Stat("Eaten", (if (estimated) "≈ " else "") + "%,d".format(eaten.roundToInt()))
-                        Column {
-                            Stat("Goal", "%,d".format(t.kcal))
-                            chip?.invoke()
-                        }
+                        Stat("Goal", "%,d".format(t.kcal))
                     }
                 }
                 Spacer(Modifier.height(18.dp))
@@ -373,8 +386,57 @@ private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: M
                     Macro("Carbs", entries.sumOf { it.carbs.toDouble() }.toFloat(), t.carbsG, c.carbs, Modifier.weight(1f))
                     Macro("Fat", entries.sumOf { it.fat.toDouble() }.toFloat(), t.fatG, c.fat, Modifier.weight(1f))
                 }
+    }
+}
+
+/** Today's card under 18 (board TodayTeen): what was eaten and what's good in it. No target, no bars, never red. */
+@Composable
+private fun TeenHero(entries: List<FoodEntry>, good: List<com.mrboora.plate.data.Micro>, isToday: Boolean, modifier: Modifier) {
+    val c = Plate.colors
+    val foods = entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.distinctBy { it.name }.size
+    HeroCard(c.card, modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ProgressRing(progress = 0f, modifier = Modifier.size(156.dp), stroke = 16.dp, color = c.accent) {
+                Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("$foods", style = PosterType.title.merge(tab))
+                    Text(
+                        (if (foods == 1) "food" else "foods") + if (isToday) " today" else "",
+                        // Large text goes on two lines, inside the ring.
+                        Modifier.widthIn(max = 108.dp), style = MaterialTheme.typography.labelMedium, color = c.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                }
+            }
+            Spacer(Modifier.width(18.dp))
+            // Foods that list no vitamins have nothing to name here.
+            if (foods == 0 || good.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Eyebrow("Good in it")
+                if (foods == 0) Text(if (isToday) "Add your first food to see." else "Nothing logged.", Modifier.widthIn(max = 110.dp), style = MaterialTheme.typography.bodyMedium)
+                else good.forEach { Text(com.mrboora.plate.data.NutrientsDay.name(it), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
             }
         }
+        Spacer(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("Protein" to entries.sumOf { it.protein.toDouble() }, "Carbs" to entries.sumOf { it.carbs.toDouble() }, "Fat" to entries.sumOf { it.fat.toDouble() }).forEach { (name, g) ->
+                Column(Modifier.weight(1f)) {
+                    Eyebrow(name)
+                    OneLineText("${g.roundToInt()} g", style = MaterialTheme.typography.titleMedium.merge(tab).copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold), color = c.ink)
+                }
+            }
+        }
+    }
+}
+
+/** The card at the top of Today, with its living shapes. */
+@Composable
+private fun HeroCard(fill: Color, modifier: Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val c = Plate.colors
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(fill)) {
+        // Big text reaches the right edge: keep the shapes out from under the numbers.
+        val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+        if (bigText) MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(90.dp).align(Alignment.TopEnd).offset(56.dp, (-56).dp).alpha(0.8f))
+        else MorphBlob(listOf(c.peach, c.pink, c.lilac), Modifier.size(190.dp).align(Alignment.TopEnd).offset(95.dp, (-70).dp).alpha(0.8f))
+        if (!bigText) MorphBlob(listOf(c.sky, c.skyDeep), Modifier.size(90.dp).align(Alignment.CenterEnd).offset(50.dp, (-10).dp).alpha(0.7f), periodMs = 12000, seed = 1.7f, reverse = true)
+        Column(Modifier.padding(20.dp), content = content)
     }
 }
 
@@ -440,7 +502,7 @@ private fun WaterCard(
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             repeat(cups) { i ->
-                com.mrboora.plate.ui.components.FillingDrop(i < filled, Modifier.weight(1f).height(28.dp).clickable { onWater((i + 1) * 250 - ml) })
+                com.mrboora.plate.ui.components.FillingDrop(i < filled, Modifier.weight(1f).height(28.dp).clickable { ((i + 1) * 250 - ml).let { more -> if (more > 0) add(more) else onWater(more) } })
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -493,8 +555,8 @@ private fun ContainersDialog(
                     Spacer(Modifier.height(6.dp))
                     Eyebrow("Add one")
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        androidx.compose.material3.FilterChip(!bowl, { bowl = false; name = ""; size = "" }, { Text("To drink from") })
-                        androidx.compose.material3.FilterChip(bowl, { bowl = true; name = "Katori"; size = "" }, { Text("A bowl") })
+                        RaisedChip(!bowl, { bowl = false; name = ""; size = "" }, { Text("To drink from") })
+                        RaisedChip(bowl, { bowl = true; name = "Katori"; size = "" }, { Text("A bowl") })
                     }
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (bowl) W.bowlPresets.forEach { p ->
@@ -554,6 +616,7 @@ private fun MealsCard(
     pictures: Boolean = false,
     day: Long = 0L,
     onPutBack: (FoodEntry) -> Unit = {},
+    whenAte: WhenAte? = null,
 ) {
     val c = Plate.colors
     /** Rows removed a moment ago: they stay, faded, in their place for a few seconds. */
@@ -565,7 +628,7 @@ private fun MealsCard(
     /** Which meal was it? for a row that was just added. */
     var asking by remember(landed?.since) { mutableStateOf<Long?>(null) }
     var removed by remember(landed?.since) { mutableStateOf<FoodEntry?>(null) }
-    val lit = if (landed == null) emptyList() else items.filter { it.createdAt >= landed.since && it.unit != com.mrboora.plate.data.MissedDays.UNIT }
+    val lit = if (landed == null) emptyList() else items.filter { landed.lights(it) && it.unit != com.mrboora.plate.data.MissedDays.UNIT }
     val access = androidx.compose.ui.platform.LocalAccessibilityManager.current
     // Fades after about 5 s, longer when the phone asks for more time to act; it waits while a meal is being picked.
     androidx.compose.runtime.LaunchedEffect(landed?.since, lit.isNotEmpty(), asking, removed) {
@@ -574,14 +637,19 @@ private fun MealsCard(
         landed.onDone()
     }
     items.firstOrNull { it.id == asking }?.let { e ->
-        WhichMealSheet(e.name, clock(e), e.meal, onPick = { onMove(e, it) }, onDismiss = { asking = null })
+        if (whenAte == null) WhichMealSheet(e.name, clock(e), e.meal, onPick = { onMove(e, it) }, onDismiss = { asking = null })
+        // Saved: the row has said what it had to say.
+        else AteAtSheet(e, justAdded = true, items, WhenAte({ row, m, at -> whenAte.save(row, m, at); landed?.onDone?.invoke() }, whenAte.usual), onDismiss = { asking = null })
     }
     var editing by remember { mutableStateOf<FoodEntry?>(null) }
-    editing?.let { e ->
+    var retiming by remember { mutableStateOf(false) }
+    editing?.let { opened ->
+        // Its meal or time may have been changed from here since it was opened.
+        val e = items.firstOrNull { it.id == opened.id } ?: opened
         if (e.unit == com.mrboora.plate.data.MissedDays.UNIT) EstimateDialog(e, onDismiss = { editing = null }) { onSetEstimate(e, it); editing = null }
         else if (foodFor != null) {
             // The same How much sheet as when it was logged, set to the logged amount ("Change a food you logged", Dec 10).
-            val food by androidx.compose.runtime.produceState<com.mrboora.plate.data.FoodItem?>(null, e) { value = foodFor(e) }
+            val food by androidx.compose.runtime.produceState<com.mrboora.plate.data.FoodItem?>(null, opened) { value = foodFor(opened) }
             food?.let { f ->
                 val time = java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a"))
                 AmountSheet(
@@ -591,8 +659,11 @@ private fun MealsCard(
                         onMove = { m -> onMove(e, m); editing = null },
                         onRemove = { cut(e); editing = null },
                         onAnother = { onDuplicate(e); editing = null },
+                        onWhen = whenAte?.let { { retiming = true } },
+                        whenText = e.meal.label + (com.mrboora.plate.data.WhenEaten.minuteOf(e)?.let { ", ${com.mrboora.plate.data.WhenEaten.text(it)}" } ?: ""),
                     ),
                 ) { _, amount -> onSetAmount(e, amount); editing = null }
+                if (retiming && whenAte != null) AteAtSheet(e, justAdded = false, items, whenAte, onDismiss = { retiming = false })
             }
         }
         else AmountDialog(e, onDismiss = { editing = null }) { onSetAmount(e, it); editing = null }
@@ -644,8 +715,7 @@ private fun MealsCard(
                     val time = java.time.Instant.ofEpochMilli(e.createdAt).atZone(java.time.ZoneId.systemDefault())
                         .format(DateTimeFormatter.ofPattern("h:mm a"))
                     Text(
-                        "$time · $brand${e.amountText} · " + if (e.protein == 0f && e.carbs == 0f && e.fat == 0f && e.kcal > 20f) "calories only"
-                        else "P\u00A0${e.protein.roundToInt()} · C\u00A0${e.carbs.roundToInt()} · F\u00A0${e.fat.roundToInt()}",
+                        "$time · $brand${e.amountText} · ${e.macrosText}",
                         style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, overflow = TextOverflow.Ellipsis,
                         // Large text: carbs and fat go to the next line instead of being cut.
                         maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f) 3 else 1,
@@ -660,7 +730,7 @@ private fun MealsCard(
                     IconButton({ cut(e) }) { Icon(Icons.Rounded.Close, "Remove ${e.name}", tint = c.muted) }
                 }
                 }
-                if (isLit && landed != null) JustAddedLine(e.meal, onChange = { asking = e.id }, onRemove = { removed = e; landed.onRemove(e) })
+                if (isLit && landed != null) JustAddedLine(e.meal, com.mrboora.plate.data.WhenEaten.minuteOf(e)?.let(com.mrboora.plate.data.WhenEaten::text), onChange = { asking = e.id }, onRemove = { removed = e; landed.onRemove(e) })
                 }
                 }
             }

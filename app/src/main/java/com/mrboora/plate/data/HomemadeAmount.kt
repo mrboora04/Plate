@@ -51,21 +51,33 @@ object HomemadeAmount {
      * of this meal and the ones still to come, rounded to 10 g and kept to 0.5–1.5× the usual
      * serving. Null with no target, under [MIN_LEFT] left, or already over.
      */
-    fun fits(food: FoodItem, targetKcal: Int?, loggedToday: Float, meal: Meal, shares: Map<Meal, Float>): Float? {
-        val budget = budget(targetKcal, loggedToday, meal, shares) ?: return null
+    fun fits(food: FoodItem, targetKcal: Int?, loggedToday: Float, meal: Meal, shares: Map<Meal, Float>, still: Set<Meal> = after(meal)): Float? {
+        val budget = budget(targetKcal, loggedToday, meal, shares, still) ?: return null
         val kcalPerGram = food.kcal100 / food.servingG
         if (kcalPerGram <= 0f) return null
         val grams = ((budget / kcalPerGram) / 10f).roundToInt() * 10f
         return grams.coerceIn(food.servingG * 0.5f, food.servingG * 1.5f).let { (it / 10f).roundToInt() * 10f }
     }
 
+    private fun after(meal: Meal): Set<Meal> = Meal.entries.filter { it.ordinal >= meal.ordinal }.toSet()
+
+    /**
+     * The meals today's calories must still cover, [meal] included. A snack keeps room for the meals that
+     * aren't logged yet and whose time isn't over; after dinner time it gets the rest (nutrition, Dec 29).
+     */
+    fun still(meal: Meal, had: Set<Meal>, hour: Int, india: Boolean): Set<Meal> {
+        if (meal != Meal.SNACK) return after(meal)
+        val ahead = (hour..23).map { StartMeal.clock(it, india) }.toSet()
+        return (ahead - had) + Meal.SNACK
+    }
+
     /** The calories [meal] has room for: what's left × its share ÷ the shares still to come. Null as in [fits]. */
-    fun budget(targetKcal: Int?, loggedToday: Float, meal: Meal, shares: Map<Meal, Float>): Float? {
+    fun budget(targetKcal: Int?, loggedToday: Float, meal: Meal, shares: Map<Meal, Float>, still: Set<Meal> = after(meal)): Float? {
         if (targetKcal == null || targetKcal <= 0) return null
         val left = targetKcal - loggedToday
         if (left < MIN_LEFT) return null
         val share = shares[meal] ?: return null
-        val toCome = Meal.entries.filter { it.ordinal >= meal.ordinal }.sumOf { (shares[it] ?: 0f).toDouble() }.toFloat()
+        val toCome = still.sumOf { (shares[it] ?: 0f).toDouble() }.toFloat()
         if (toCome <= 0f) return null
         return left * share / toCome
     }

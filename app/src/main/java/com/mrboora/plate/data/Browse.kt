@@ -55,7 +55,16 @@ class RestaurantFoods(private val context: Context) {
     private fun read(name: String, parse: (String) -> FoodItem?): List<FoodItem> =
         context.assets.open(name).bufferedReader().useLines { lines -> lines.mapNotNull(parse).toList() }
 
-    private fun load(): List<Pair<FoodItem, Boolean>> = foods ?: synchronized(this) {
+    /** The downloaded menu that was read; a newer one is read without a restart (Boora's Lava Cake Flight, Dec 29). */
+    @Volatile var stamp: Long = 0L
+        private set
+
+    private fun checkFile() {
+        val now = MenuUpdates.localFile(context).let { if (it.exists()) it.lastModified() xor it.length() else 0L }
+        if (now != stamp) synchronized(this) { if (now != stamp) { foods = null; byKey = null; stamp = now } }
+    }
+
+    private fun load(): List<Pair<FoodItem, Boolean>> = checkFile().let { foods } ?: synchronized(this) {
         foods ?: run {
             val downloaded = MenuUpdates.localFile(context)
             val canada = (if (downloaded.exists()) runCatching {
@@ -76,8 +85,9 @@ class RestaurantFoods(private val context: Context) {
     @Volatile private var byKey: Map<String, FoodItem>? = null
 
     /** The current menu entry for a saved food's key, so recents pick up corrected numbers. */
-    fun find(key: String): FoodItem? =
-        (byKey ?: load().associate { it.first.key to it.first }.also { byKey = it })[key]
+    fun find(key: String): FoodItem? = checkFile().let { byKey }.let { known ->
+        (known ?: load().associate { it.first.key to it.first }.also { byKey = it })[key]
+    }
 
     /** Menu items whose names sound like [query] ("mcflury", "doubledouble"). */
     fun soundsLike(query: String, limit: Int = 8): List<FoodItem> =

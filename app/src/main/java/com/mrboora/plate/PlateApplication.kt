@@ -13,6 +13,7 @@ class PlateApplication : Application() {
         com.mrboora.plate.data.TodayExtras.load(this)
         com.mrboora.plate.data.Explain.load(this)
         com.mrboora.plate.data.CountedDish.load(this)
+        com.mrboora.plate.widget.PlateWidgets.atMidnight(this)
     }
 
     /** A new phone language resets Java's locale: keep numbers English with 0-9 digits. */

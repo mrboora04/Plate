@@ -22,6 +22,24 @@ class RestaurantSearchTest {
         assertTrue(found.any { it.name.contains("Sandwich") })
     }
 
+    /** Boora, Dec 29: "Lava Cake Flight" said Added, but the open app still had the old menu. */
+    @Test fun aNewMenuIsReadWithoutARestart() {
+        val app = ApplicationProvider.getApplicationContext<android.content.Context>()
+        fun row(name: String) = "Test Diner,$name,350,4,47,17,,1 cake,https://example.com"
+        val old = (1..1000).map { row("Dish $it") }
+        val file = com.mrboora.plate.data.MenuUpdates.localFile(app)
+        try {
+            assertTrue(foods.menu("Test Diner").isEmpty())
+            file.writeText(old.joinToString("\n"))
+            assertTrue(foods.menu("Test Diner").size == 1000)
+            org.junit.Assert.assertNull(foods.menu("Test Diner").firstOrNull { it.name == "Lava Cake" })
+            file.writeText((old + row("Lava Cake")).joinToString("\n"))
+            val cake = foods.menu("Test Diner").first { it.name == "Lava Cake" }
+            org.junit.Assert.assertEquals(cake, foods.find(cake.key))
+        } finally { file.delete() }
+        assertTrue(foods.menu("Test Diner").isEmpty())
+    }
+
     /** A chain that does sell burgers still shows them before its sandwiches. */
     @Test fun realBurgersStillComeFirst() {
         val found = foods.search("mcdonalds burger")

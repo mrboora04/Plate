@@ -120,7 +120,7 @@ class FirstMealTest {
         rule.onNodeWithText("Start tracking").performScrollTo(); shot("first_filled")
         rule.onNodeWithContentDescription("Change how active you are").performScrollTo().performClick(); rule.waitForIdle(); shot("first_activity")
         tap("Moderately active")
-        assertFalse(has("HOW ACTIVE ARE YOU?")); assertTrue(has("Moderately active"))
+        assertFalse(has("How active are you?")); assertTrue(has("Moderately active"))
         // The pregnancy line is for Female only.
         tap("Male"); assertFalse(has("pregnancy")); assertTrue(has("If you have a medical condition, ask your doctor what to eat."))
         tap("Start tracking")
@@ -141,6 +141,7 @@ class FirstMealTest {
         // No goal, goal weight or pace; the diary works the same.
         listOf("Lose", "Maintain", "Gain").forEach { rule.onNodeWithText(it).assertIsNotEnabled() }
         assertFalse(has("Goal weight")); assertFalse(has("Pace per week")); assertTrue(has("Plate doesn\u2019t plan weight changes under 18."))
+        assertTrue(has("Your food diary")); assertTrue(has("No calorie target.")); assertFalse(has("Your daily target")); assertFalse(has("kcal"))
         rule.onNodeWithText("Start tracking").performScrollTo(); shot("first_sixteen")
         tap("Start tracking")
         saved!!.let { assertEquals(Goal.MAINTAIN, it.goal); assertEquals(0f, it.paceKgPerWeek, 0f); assertEquals(72f, it.goalWeightKg, 0f) }

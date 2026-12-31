@@ -114,5 +114,9 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/today_widget_info" />
         </receiver>
+        <!-- Midnight: the widgets start the new day (PlateWidgets.atMidnight). -->
+        <receiver
+            android:name=".widget.NewDayReceiver"
+            android:exported="false" />
     </application>
 </manifest>

@@ -1,5 +1,6 @@
 package com.mrboora.plate.ui.screens
 
+import com.mrboora.plate.ui.components.RaisedChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -74,7 +74,9 @@ import kotlin.math.roundToInt
 private const val COUNT = "count"
 
 /** A logged food being changed: "Breakfast · 8:10 AM", its meal, and Move / Remove. */
-class LoggedEdit(val subtitle: String, val meal: Meal, val onMove: (Meal) -> Unit, val onRemove: () -> Unit, val onAnother: (() -> Unit)? = null)
+class LoggedEdit(val subtitle: String, val meal: Meal, val onMove: (Meal) -> Unit, val onRemove: () -> Unit, val onAnother: (() -> Unit)? = null,
+    /** "When did you eat?" (board AteAt), and what it says now; null keeps "Move to another meal". */
+    val onWhen: (() -> Unit)? = null, val whenText: String = "")
 
 /**
  * How much you had, for every food (board AddOne, Boora's OK Dec 25): what it is and which kind, its
@@ -213,7 +215,7 @@ internal fun AmountSheet(
         kinds?.takeIf { it.size > 1 }?.let { all ->
             fun switch(i: Int) { kind = i; touched = true }
             if (parts) FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                all.forEachIndexed { i, (label, _) -> FilterChip(kind == i, { switch(i) }, label = { Text(label) }) }
+                all.forEachIndexed { i, (label, _) -> RaisedChip(kind == i, { switch(i) }, label = { Text(label) }) }
             } else KindPicker(all, kind, null, ::switch, Modifier.padding(top = 8.dp), what = if (milk) "milk" else "kind")
         }
         LabelBox(
@@ -258,10 +260,11 @@ internal fun AmountSheet(
         if (addOn != null) {
             Text("${addOn.food.name} on top", Modifier.padding(top = 10.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (0..3).forEach { n -> FilterChip(spoons == n, { spoons = n }, label = { Text(if (n == 0) "None" else addOn.amountText(n.toFloat())) }) }
+                (0..3).forEach { n -> RaisedChip(spoons == n, { spoons = n }, label = { Text(if (n == 0) "None" else addOn.amountText(n.toFloat())) }) }
             }
         }
         if (mealPick != null) MealRow(mealPick, Modifier.padding(top = 8.dp))
+        editing?.onWhen?.let { WhenRow(editing.whenText, it, Modifier.padding(top = 18.dp)) }
         Button(
             {
                 // The sheet is still there while it slides away; a second tap must not add it twice.
@@ -293,7 +296,7 @@ internal fun AmountSheet(
         }
     }
     if (inline) Column(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp).imePadding().padding(bottom = 14.dp), content = body)
-    else ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card) {
+    else ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().imePadding().padding(bottom = 14.dp), content = body)
     }
     // After the sheet, so they open on top of it.
@@ -338,7 +341,7 @@ private fun Notes(food: FoodItem, weight: Float, ordered: Boolean = false) {
     }
     // Premium says it your way (board Explain); everyone else keeps the one line.
     if (Premium.on.value) FoodExplained(food, weight, Modifier.padding(top = 12.dp)) else MicroLine(food, weight)
-    if (food.unknown.isNotEmpty()) note("– = not published${if (food.source == FoodItem.Source.ONLINE) "" else " by the restaurant"}; counted as 0 in your totals.")
+    if (food.unknown.isNotEmpty()) note("– = not published${if (food.source == FoodItem.Source.ONLINE || food.source == FoodItem.Source.SAVED) "" else " by the restaurant"}; counted as 0 in your totals.")
 }
 
 /** A logged food: another one, another meal, or out. */
@@ -354,7 +357,7 @@ private fun EditLogged(editing: LoggedEdit) {
             editing.onAnother?.let { another ->
                 OutlinedButton(another, half, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("+ Add another", color = c.ink, textAlign = TextAlign.Center) }
             }
-            OutlinedButton({ moving = true }, half, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Move to another meal", color = c.ink, textAlign = TextAlign.Center) }
+            if (editing.onWhen == null) OutlinedButton({ moving = true }, half, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Move to another meal", color = c.ink, textAlign = TextAlign.Center) }
         }
         TextButton(editing.onRemove, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 48.dp)) {
             Text("Remove from ${editing.meal.label.lowercase()}", color = c.over)

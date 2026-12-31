@@ -49,15 +49,17 @@ class WidgetRenderTest {
     private fun seed(ctx: Context) = runBlocking {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PlateDatabase.get(ctx).clearAllTables() }
         val dao = PlateDatabase.get(ctx).dao()
-        dao.saveProfile(Profile(name = "V", sex = Sex.MALE, age = 22, heightCm = 180f, weightKg = 110f, goalWeightKg = 85f,
+        dao.saveProfile(Profile(name = "V", sex = Sex.MALE, age = age, heightCm = 180f, weightKg = 110f, goalWeightKg = 85f,
             activity = Activity.LIGHT, goal = Goal.LOSE, paceKgPerWeek = 0.75f, waterGoalMl = 3000))
         val day = LocalDate.now().toEpochDay()
         dao.saveWater(Water(day, 1250))
-        dao.addEntry(FoodEntry(day = day, meal = Meal.LUNCH, name = "Poha", brand = "", grams = 200f, kcal = 426f, protein = 8f, carbs = 70f, fat = 9f))
+        dao.addEntry(FoodEntry(day = day, meal = Meal.LUNCH, name = "Poha", brand = "", grams = 200f, kcal = kcal, protein = 8f, carbs = 70f, fat = 9f))
         WaterContainers.save(ctx, listOf(WaterContainers.Container("Bottle", 500)))
         com.mrboora.plate.data.Units.save(ctx, units)
     }
 
+    private var age = 22
+    private var kcal = 426f
     private var units = com.mrboora.plate.data.Units.Prefs()
 
     private fun draw(widget: GlanceAppWidget, w: Int, h: Int, name: String, dark: Boolean, preview: String? = null) = runBlocking {
@@ -76,7 +78,7 @@ class WidgetRenderTest {
         c.drawColor(if (dark) 0xFF1F2733.toInt() else 0xFF8FA2B8.toInt())   // a wallpaper-ish backdrop
         c.translate(40f, 40f)
         view.draw(c)
-        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { mkdirs() }
+        val dir = File(System.getProperty("screenshots.dir") ?: "build/screenshots").apply { File(this, "review").mkdirs() }
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         // The widget picker's preview is this same drawing (no backdrop), so it always matches the widget.
         preview?.let { file ->
@@ -120,6 +122,20 @@ class WidgetRenderTest {
         draw(TodayWidget(), 420, 400, "widget_today_max", false)
         // Launchers can still give it more (4 × 5 on a Pixel 7): the content must spread over it.
         draw(TodayWidget(), 380, 600, "widget_today_tall", false)
+    }
+    /** Over the goal: the ring's red follows the same four steps as the app (board RedLine). */
+    @Test fun todayOver() {
+        kcal = 2700f
+        draw(TodayWidget(), 340, 340, "review/red_widget_bit", false)
+        kcal = 3600f
+        draw(TodayWidget(), 340, 340, "review/red_widget_lot", false)
+        draw(TodayWidget(), 340, 340, "review/red_widget_lot_dark", true)
+    }
+    /** Under 18: today's foods, no target (board TeenRest). */
+    @Test fun todayUnderEighteen() {
+        age = 16
+        draw(TodayWidget(), 340, 340, "review/teen_widget", false)
+        draw(TodayWidget(), 340, 340, "review/teen_widget_dark", true)
     }
     @Test fun todayDark() = draw(TodayWidget(), 340, 340, "widget_today_default_dark", true)
 }

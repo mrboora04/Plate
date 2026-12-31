@@ -54,6 +54,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -124,6 +127,8 @@ internal class DayIsland {
     var onLine = false
     /** The line was dragged away from now: it names the day it's on, where the date was. */
     var away by mutableStateOf(false)
+    /** The past day that was opened from the line, so the line stays with it (board LineOpens). */
+    var opened by mutableStateOf<Long?>(null)
 }
 
 private val IslandEase = CubicBezierEasing(.45f, .05f, .25f, 1f)
@@ -134,10 +139,10 @@ private const val SLIDE_MS = 430
 /**
  * The days as one thin line above the date (boards DayLine and DayLoop): a wave up to now, a dot for
  * each food at the time it was logged. It carries on past midnight both ways. Drag to look along it;
- * tap a dot to see what it was.
+ * tap a dot to see what it was. [shown] is the diary's day; the pill's name opens another one with [onOpen].
  */
 @Composable
-internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, now: LocalTime? = null, island: DayIsland = remember { DayIsland() }) {
+internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, now: LocalTime? = null, island: DayIsland = remember { DayIsland() }, shown: Long = LocalDate.now().toEpochDay(), onOpen: (Long) -> Unit = {}) {
     val c = Plate.colors
     val density = LocalDensity.current
     // The time is written under the line, so it keeps up while Today is open.
@@ -156,7 +161,14 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
     var picked by island::picked
     val scope = rememberCoroutineScope()
     val centre = (moved ?: at).coerceIn(first, last)
-    val away = abs(centre - at) > 0.1f
+    val onDay = floor(centre / 24f).toInt()
+    val shownDay = (shown - today.toEpochDay()).toInt()
+    // On an opened day the line rests anywhere in that day; on today, at the time now.
+    val away = if (shownDay == 0) abs(centre - at) > 0.1f else onDay != shownDay
+    fun toNow() { scope.launch { animate(centre, at, animationSpec = tween(SLIDE_MS, easing = IslandEase)) { v, _ -> moved = v }; moved = null } }
+    // Back on today by its own button: the line goes back too.
+    var before by remember { mutableStateOf(shownDay) }
+    LaunchedEffect(shownDay) { if (before != 0 && shownDay == 0 && moved != null) toNow(); before = shownDay }
     SideEffect { island.away = away }
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = c.muted, fontSize = 11.sp)
@@ -249,13 +261,22 @@ internal fun DayLine(entries: List<FoodEntry>, modifier: Modifier = Modifier, no
         }
         if (picked == null && away) Row(
             Modifier.align(Alignment.TopCenter).wrapContentHeight(Alignment.Top, unbounded = true).offset(y = high + 6.dp)
-                .clip(RoundedCornerShape(26.dp)).background(c.card).border(1.dp, c.line, RoundedCornerShape(26.dp)).padding(start = 16.dp),
+                .clip(RoundedCornerShape(26.dp)).background(c.card).border(1.dp, c.line, RoundedCornerShape(26.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(awayText(floor(centre / 24f).toInt(), today), style = MaterialTheme.typography.labelLarge, color = c.ink, maxLines = 1)
+            // A day that hasn't come has nothing to open.
+            val opens = onDay <= 0 && onDay != shownDay
+            Row(
+                (if (opens) Modifier.clickable(role = Role.Button, onClickLabel = "Open this day") { onOpen(today.toEpochDay() + onDay) } else Modifier)
+                    .heightIn(min = 48.dp).padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(awayText(onDay, today), style = MaterialTheme.typography.labelLarge, color = c.ink, maxLines = 1)
+                if (opens) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(20.dp), tint = c.accent)
+            }
             Box(
-                Modifier.padding(start = 8.dp).clickable(role = Role.Button) {
-                    scope.launch { animate(centre, at, animationSpec = tween(SLIDE_MS, easing = IslandEase)) { v, _ -> moved = v }; moved = null }
+                Modifier.padding(start = 2.dp).clickable(role = Role.Button) {
+                    if (shownDay != 0) onOpen(today.toEpochDay()) else toNow()
                 }.heightIn(min = 48.dp).padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -370,6 +391,6 @@ internal fun islandLines(foods: List<FoodEntry>): List<String> =
     else foods.take(ISLAND_FOODS).map { "\u2022 " + it.name.substringBefore(" (").substringBefore(',').substringBefore(" / ") } +
         listOfNotNull("+${foods.size - ISLAND_FOODS} more".takeIf { foods.size > ISLAND_FOODS })
 
-private fun hourText(h: Int) = when (h) { 0, 24 -> "12 AM"; 12 -> "12 PM"; else -> if (h < 12) "$h AM" else "${h - 12} PM" }
+internal fun hourText(h: Int): String = when (h) { 0, 24 -> "12 AM"; 12 -> "12 PM"; else -> if (h < 12) "$h AM" else "${h - 12} PM" }
 internal fun timeText(e: FoodEntry): String =
     Instant.ofEpochMilli(e.createdAt).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.ENGLISH))
