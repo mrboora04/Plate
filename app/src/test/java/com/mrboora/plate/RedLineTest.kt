@@ -64,7 +64,7 @@ class RedLineTest {
     private fun e(day: Long, kcal: Float, name: String = "Rajma chawal") = FoodEntry(day = day, meal = Meal.LUNCH, name = name, brand = "", grams = 350f, kcal = kcal, protein = 20f, carbs = 60f, fat = 12f)
 
     @Test fun aDayKeepsItsOwnGoalAndBurn() {
-        val h = History.summarise(listOf(e(today, 2150f), e(today - 1, 2150f), e(today - 2, 1300f)), emptyList(), emptyList(), 1790, { if (it == today) 1790 else 2060 }) { if (it == today) 2290 else 2560 }
+        val h = History.summarise(listOf(e(today, 2150f), e(today - 1, 2150f), e(today - 2, 1300f)), emptyList(), emptyList(), 1790, { if (it == today) 2290 else 2560 }) { if (it == today) 1790 else 2060 }
         assertEquals(listOf(2, 0, 0), h.map { it.over })
         assertEquals(listOf(DayStatus.OVER, DayStatus.ON_TARGET, DayStatus.UNDER), h.map { it.status })
         assertEquals(listOf(1790, 2060, 2060), h.map { it.goal })
@@ -92,7 +92,7 @@ class RedLineTest {
     private fun progress(name: String, dark: Boolean, scale: Float = 1f) {
         // Every kind of day, newest first.
         val kcals = listOf(1940f, 2150f, 2510f, 1700f, 2300f, 1100f) + List(20) { listOf(1750f, 1820f, 1650f, 1150f, 1950f)[it % 5] }
-        val history = History.summarise(kcals.mapIndexed { i, k -> e(today - i, k) }, emptyList(), emptyList(), t.kcal) { t.tdee }
+        val history = History.summarise(kcals.mapIndexed { i, k -> e(today - i, k) }, emptyList(), emptyList(), t.kcal, { t.tdee })
         show(dark, scale) { ProgressScreen(me, t, emptyList(), history, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}) }
         assertEquals(0, rule.onAllNodesWithText("target to start", substring = true).fetchSemanticsNodes().size)
         rule.onNodeWithText("This month.", substring = true).assertExists()

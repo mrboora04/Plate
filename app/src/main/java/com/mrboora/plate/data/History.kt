@@ -61,10 +61,10 @@ object History {
         water: List<Water>,
         weights: List<WeightEntry>,
         target: Int,
-        /** The aim of a day that had its own (an irregular day); [target] for every other day. */
-        targetOf: (Long) -> Int = { target },
         /** What the body burned that day, for how red it gets. */
         burnOf: (Long) -> Int = { 0 },
+        /** The aim of a day that had its own (an irregular day); [target] for every other day. */
+        targetOf: (Long) -> Int = { target },
     ): List<DaySummary> {
         val waterByDay = water.associate { it.day to it.ml }
         val weightByDay = weights.associate { it.day to it.kg }

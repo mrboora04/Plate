@@ -519,7 +519,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             weights,
             aims,
             _extras,
-        ) { e, w, kg, a, _ -> com.mrboora.plate.data.History.summarise(e, w, kg, a?.regular?.kcal ?: 0, { d -> targetsOn(d)?.kcal ?: 0 }) { d -> targetsOn(d)?.tdee ?: 0 } }
+        ) { e, w, kg, a, _ -> com.mrboora.plate.data.History.summarise(e, w, kg, a?.regular?.kcal ?: 0, { d -> targetsOn(d)?.tdee ?: 0 }) { d -> targetsOn(d)?.kcal ?: 0 } }
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

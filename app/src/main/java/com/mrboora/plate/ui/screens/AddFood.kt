@@ -1376,6 +1376,7 @@ private fun MealCard(food: FoodItem, modifier: Modifier, tall: androidx.compose.
                     Text(" kcal", style = MaterialTheme.typography.bodySmall, modifier = Modifier.alignByBaseline())
                 }
                 Text(added?.let { "Added to ${it.meal.low}" } ?: usualLabel, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                DairyLine(food)
             }
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
