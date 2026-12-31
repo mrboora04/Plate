@@ -183,7 +183,7 @@ object OrderShot {
     private class Name(val food: FoodItem) {
         val words = words(food.name); val joined = words(food.name, false).sorted().joinToString("")
         /** One of what's ordered many at a time: "Onion Ring", 1 ring. */
-        val onePiece = Regex("""1 ([a-z]+)""").matchEntire(food.servingLabel.trim().lowercase())?.groupValues?.get(1)?.let { plain(food.name).endsWith(it) } == true
+        val onePiece = Regex("""1 ([a-z]+)""").matchEntire(food.servingLabel.substringBefore(',').trim().lowercase())?.groupValues?.get(1)?.let { plain(food.name).endsWith(it) } == true
     }
 
     private val SIZES = setOf("small", "medium", "large", "xlarge", "tall", "grande", "venti", "trenta", "footlong", "6inch", "short", "regular")
