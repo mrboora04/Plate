@@ -588,10 +588,19 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     fun readOrder(uri: android.net.Uri) = viewModelScope.launch {
         val app = getApplication<android.app.Application>()
-        val read = runCatching { com.mrboora.plate.data.OrderReader.read(app, uri) }.getOrElse {
-            if (it is kotlinx.coroutines.CancellationException) throw it
-            _notice.value = if ((it as? com.google.mlkit.common.MlKitException)?.errorCode == com.google.mlkit.common.MlKitException.UNAVAILABLE)
-                "Getting Plate's text reader ready. Share the picture again in a minute." else "Couldn't read that picture. Try another one."
+        fun unready(e: Throwable?) = (e as? com.google.mlkit.common.MlKitException)?.errorCode == com.google.mlkit.common.MlKitException.UNAVAILABLE
+        // Never answering counts as not reading it: sharing a picture must always end in something on screen.
+        suspend fun attempt() = runCatching { kotlinx.coroutines.withTimeoutOrNull(30_000) { com.mrboora.plate.data.OrderReader.read(app, uri) } }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+        var result = attempt()
+        if (unready(result.exceptionOrNull())) {
+            // The first time, the phone fetches its text reader: wait for it rather than ask for the picture again.
+            _notice.value = "Getting Plate's text reader ready. Your order opens by itself, in a minute or so."
+            var left = 18
+            while (left-- > 0 && unready(result.exceptionOrNull())) { kotlinx.coroutines.delay(5_000); result = attempt() }
+        }
+        val read = result.getOrNull() ?: run {
+            _notice.value = if (unready(result.exceptionOrNull())) "The text reader isn't ready yet. Share the picture again later." else "Couldn't read that picture. Try another one."
             return@launch
         }
         val menus = restaurantChains().associate { it.name to com.mrboora.plate.data.OrderShot.menu(restaurantMenu(it.name), _country.value) }

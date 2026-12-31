@@ -367,7 +367,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             com.mrboora.plate.widget.Shortcuts.WATER -> {
                 val b = com.mrboora.plate.data.WaterContainers.buttons(waterContainers, units).first()
                 vm.addWater(b.ml)
-                snackbar.showSnackbar("Added ${b.ml} ml of water", withDismissAction = true)
+                vm.showNotice("Added ${b.ml} ml of water")
             }
             com.mrboora.plate.widget.Shortcuts.FOOD -> openAdd()
             com.mrboora.plate.widget.Shortcuts.SELFIE -> takers.takePhoto()
@@ -385,7 +385,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         com.mrboora.plate.MainActivity.sharedOrder.value = null
         go(TODAY)
         if (com.mrboora.plate.data.Premium.on.value) vm.readOrder(uri)
-        else snackbar.showSnackbar("Reading an order is part of Plate premium.", withDismissAction = true)
+        else vm.showNotice("Reading an order is part of Plate premium.") // a message shown here would stop with this effect
     }
     // A dish somebody sent: opened as a file, or its code scanned (board ShareDish).
     val sharedDish by com.mrboora.plate.MainActivity.sharedDish
@@ -393,7 +393,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val uri = sharedDish ?: return@LaunchedEffect
         com.mrboora.plate.MainActivity.sharedDish.value = null
         if (com.mrboora.plate.data.Premium.on.value) vm.takeDish(uri)
-        else snackbar.showSnackbar("Dishes from friends are part of Plate premium.", withDismissAction = true)
+        else vm.showNotice("Dishes from friends are part of Plate premium.")
     }
     val dish by vm.dish.collectAsStateWithLifecycle()
     dish?.let { d -> com.mrboora.plate.ui.screens.DishForYouSheet(d, onDismiss = vm::closeDish) { vm.saveDish(d) } }

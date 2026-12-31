@@ -49,6 +49,20 @@ class AuditFixesTest {
         assertEquals("? Footlong Moon Sub", order("Subway", "1x Footlong Moon Sub", "Mayonnaise").first())
     }
 
+    /** A delivery app that prints the calories after each name (Boora, Dec 31), without the person's own details. */
+    @Test fun caloriesAfterTheName() {
+        val rows = listOf(
+            "1:01", "DOORDASH", "Sam Add a tip", "McDonald's", "3 Items Rate store",
+            "2× McChicken [480.0 Cals]", "CA${"$"}18.38", "1× Happy Meal Lettuce & Tomato Snack Wrap", "w/ Apple Slices [230-340 Cals]", "CA${"$"}5.85",
+            "Happy Meal Toy, Chocolate Milk [170.0 Cals]", "Subtotal CA${"$"}24.23", "Delivery Fee CA${"$"}3.99 CA${"$"}0.00", "Discount -CA${"$"}9.19", "Total CA${"$"}21.10",
+            "Payment CA${"$"}21.10", "Visa....0000 · 12/30/2026 · 10:40 PM", "Address", "12 Example Maple Dr", "Leave at door",
+        )
+        val o = OrderShot.read(rows.mapIndexed { i, r -> OrderShot.Line(r, 0, i * 60, i * 60 + 40) }, menus, now = java.time.LocalDateTime.of(2026, 12, 31, 1, 2))
+        assertEquals("McDonald's", o.chain)
+        assertEquals(listOf("2 McChicken 480", "1 Lettuce and Tomato Snack Wrap Happy Meal 340"), o.rows.map { "${it.qty} ${it.food?.name} ${it.food?.kcal100?.toInt()}" })
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 30, 22, 40), o.time())
+    }
+
     @Test fun ringsAreAnOrderOfThem() {
         assertEquals("Onion Rings (Regular)", order("Harvey's", "1x Onion Rings").single())
         assertEquals("Onion Rings (Large)", order("Harvey's", "1x Large Onion Rings").single())
