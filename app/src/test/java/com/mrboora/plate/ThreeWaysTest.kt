@@ -96,7 +96,8 @@ class ThreeWaysTest {
         openMeal(dark)
         shot("v2_meal" + if (dark) "_dark" else "")
         listOf("Rice", "Chicken breast", "Aloo", "Oil", "Gajar", "Add something", "Scan a label", "Ask us to add it").forEach {
-            rule.onNodeWithText(it).assertExists()
+            // The search behind the page can say it too.
+            assertTrue(it, rule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty())
         }
         // On the card in search and on the meal itself.
         assertEquals(2, rule.onAllNodesWithText("\u2248626").fetchSemanticsNodes().size)

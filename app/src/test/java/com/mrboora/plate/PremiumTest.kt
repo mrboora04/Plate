@@ -18,8 +18,7 @@ class PremiumTest {
     @Test
     fun everythingIsOnInTheMainApp() {
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
-        Premium.set(app, false); assertFalse(Premium.on.value)
+        Premium.on.value = false; assertFalse(Premium.on.value)
         Premium.load(app, test = false); assertTrue(Premium.on.value)
-        Premium.set(app, true)
     }
 }

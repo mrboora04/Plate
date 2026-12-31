@@ -177,7 +177,7 @@ private fun ColumnScope.CalorieSlide(
         }
     }
     }
-    MonthHeader(ym, onTargetLine(ym, byDay, plain), headerLines(), onMonth)
+    MonthHeader(ym, monthLine(ym, byDay), headerLines(), onMonth)
     CalorieGrid(ym, byDay, onOpenDay, sixRows = true, plain = plain)
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         StatusKey(Modifier.weight(1f), plain)

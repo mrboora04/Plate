@@ -500,7 +500,11 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val a = aims.value ?: return null
         if (day == today()) return a.today
         // The aim it ended with. A day from before Plate kept them is judged as it was until now.
-        _dayAims.value[day]?.let { return a.regular.copy(kcal = it.kcal, proteinG = it.proteinG, carbsG = it.carbsG, fatG = it.fatG) }
+        _dayAims.value[day]?.let { return a.regular.copy(
+            kcal = it.kcal, proteinG = it.proteinG, carbsG = it.carbsG, fatG = it.fatG,
+            // Its own level and extra: how red a day is doesn't change when the level does.
+            tdee = (a.regular.bmr * it.level * _burnFactor.value + it.extra).roundToInt(),
+        ) }
         val extra = _extras.value[day]?.takeIf { com.mrboora.plate.data.Premium.on.value } ?: return a.regular
         val p = (profileState.value as? ProfileState.Ready)?.profile ?: return a.regular
         val factor = com.mrboora.plate.data.WeekBurn.regularFactor(_weekBurn.value, p.activity.factor, _steps.value?.usual)
@@ -515,7 +519,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             weights,
             aims,
             _extras,
-        ) { e, w, kg, a, _ -> com.mrboora.plate.data.History.summarise(e, w, kg, a?.regular?.kcal ?: 0) { d -> targetsOn(d)?.kcal ?: 0 } }
+        ) { e, w, kg, a, _ -> com.mrboora.plate.data.History.summarise(e, w, kg, a?.regular?.kcal ?: 0, { d -> targetsOn(d)?.kcal ?: 0 }) { d -> targetsOn(d)?.tdee ?: 0 } }
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

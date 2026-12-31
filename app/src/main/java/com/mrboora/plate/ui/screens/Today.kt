@@ -356,21 +356,22 @@ private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: M
     val c = Plate.colors
     val left = t.kcal - eaten.roundToInt()
     val over = left < 0
-    // Past the line the Progress cards call "over", the card turns the same light red. Under
-    // isn't shown here: the day isn't over yet.
-    val status = com.mrboora.plate.data.History.status(eaten, t.kcal)
-    val fill = if (status == com.mrboora.plate.data.DayStatus.OVER) com.mrboora.plate.ui.components.StatusColors.soft(status, c) else c.card
+    // The ring gets redder in four steps, and only the last one (more than the body burns) turns the
+    // whole card red (board RedLine). Under isn't shown here: the day isn't over yet.
+    val step = com.mrboora.plate.data.OverSteps.of(eaten, t)
+    val lot = step == 4
+    val fill = if (lot) com.mrboora.plate.ui.components.StatusColors.soft(com.mrboora.plate.data.DayStatus.OVER, c) else c.card
     HeroCard(fill, modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ProgressRing(
                         progress = if (t.kcal > 0) eaten / t.kcal else 0f,
                         modifier = Modifier.size(156.dp),
                         stroke = 16.dp,
-                        color = if (over) c.over else c.accent,
+                        color = if (step > 0) com.mrboora.plate.ui.components.StatusColors.red(step, c).bar else c.accent,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("%,d".format(abs(left)), style = PosterType.title.merge(tab), color = if (over) c.over else c.ink)
-                            Text(if (over) "kcal over" else "kcal left", style = MaterialTheme.typography.labelMedium, color = c.muted)
+                            Text("%,d".format(abs(left)), style = PosterType.title.merge(tab), color = if (lot) c.over else c.ink)
+                            Text(if (lot) "kcal over" else if (over) "over your goal" else "kcal left", style = MaterialTheme.typography.labelMedium, color = c.muted)
                         }
                     }
                     Spacer(Modifier.width(18.dp))

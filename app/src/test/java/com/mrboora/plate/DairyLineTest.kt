@@ -80,7 +80,7 @@ class DairyLineTest {
 
     @Test fun whatHasDairy() {
         val line = avoids("allergy_milk").line
-        listOf("Matar paneer", "Palak paneer", "Dal makhani", "Lassi").forEach { assertEquals(it, "Usually has dairy", line(pack(it))) }
+        listOf("Matar paneer", "Palak paneer", "Dal makhani", "Chaach").forEach { assertEquals(it, "Usually has dairy", line(pack(it))) }
         listOf("Gehu ki roti", "Chana masala", "Aloo gobhi", "Jalebi").forEach { assertNull(it, line(pack(it))) }
         assertEquals("Usually has dairy", line(dishes.first { d -> d.lines.any { it.plateFood.startsWith("Yogourt") } }.portion()))
         assertEquals("Has dairy", line(own("My bhurji", "Onions, raw", "Cheese, cheddar")))
