@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.Activity
 import com.mrboora.plate.data.Goal
+import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.Nutrition
 import com.mrboora.plate.data.Profile
 import com.mrboora.plate.data.Sex
@@ -118,6 +119,8 @@ class OrderShotTest {
     private val me = Profile(name = "Test", sex = Sex.MALE, age = 27, heightCm = 175f, weightKg = 80f, goalWeightKg = 74f, activity = Activity.entries.first(), goal = Goal.LOSE, paceKgPerWeek = 0.5f)
     private var added: Pair<LocalDateTime, List<Pair<FoodItem, Int>>>? = null
     private var build: String? = null
+    private var to: Meal? = null
+    private var closed = false
 
     private fun open(dark: Boolean = false, order: OrderShot.Order = burgers) {
         rule.setContent {
@@ -126,7 +129,7 @@ class OrderShotTest {
                 Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
                     TodayScreen(me, Nutrition.targets(me), 0L, emptyList(), 0, PaddingValues(top = 24.dp), {}, {}, {}, {}, {})
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
-                    OrderSheet(order, {}, { build = it }) { at, eaten -> added = at to eaten }
+                    OrderSheet(order, { closed = true }, { build = it }) { at, meal, eaten -> added = at to eaten; to = meal }
                 }
             }
         }
@@ -149,21 +152,23 @@ class OrderShotTest {
         rule.onNodeWithText("Onion Rings, medium").performClick()
         rule.onNodeWithText("680").assertExists()
         shot("order_shot_unticked")
-        rule.mainClock.autoAdvance = false
-        rule.onNodeWithText("Add what I ate").performClick()
-        rule.mainClock.advanceTimeBy(300)
-        rule.onNodeWithText("\u2713 Added yesterday, 11:19 PM").assertExists()
+        // Ordered at 11:19 PM: a snack, until another meal is picked.
+        rule.onNodeWithText("Add to snacks").assertExists()
+        rule.onNodeWithContentDescription("Meal: Snacks. Change it").performClick(); rule.waitForIdle(); shot("order_shot_menu")
+        rule.onNodeWithText("Dinner").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Add to dinner").performClick(); rule.waitForIdle()
+        assertEquals(Meal.DINNER, to); assertTrue(closed)
         val (at, eaten) = added!!
         assertEquals(LocalDateTime.of(2026, 12, 24, 23, 19), at)
         assertEquals(listOf("Original Chicken Sandwich" to 1), eaten.map { it.first.name to it.second })
     }
 
-    @Test fun dark() { open(dark = true); shot("order_shot_dark") }
+    @Test fun dark() { open(dark = true); shot("order_shot_dark"); rule.onNodeWithContentDescription("Meal: Snacks. Change it").performClick(); rule.waitForIdle(); shot("order_shot_menu_dark") }
 
     @Test fun largeText() {
         org.robolectric.RuntimeEnvironment.setFontScale(2f); open()
         shot("order_shot_large")
-        rule.onNodeWithText("Add what I ate").performScrollTo()
+        rule.onNodeWithText("Add to snacks").performScrollTo()
         shot("order_shot_large_end")
     }
 

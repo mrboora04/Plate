@@ -58,14 +58,21 @@ import com.mrboora.plate.data.Water
 import com.mrboora.plate.data.WaterContainers
 import com.mrboora.plate.data.volume
 import com.mrboora.plate.data.volumeNumber
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlin.math.roundToInt
 
 /**
@@ -78,6 +85,20 @@ object PlateWidgets {
     suspend fun updateAll(context: Context) {
         runCatching { WaterWidget().updateAll(context) }
         runCatching { TodayWidget().updateAll(context) }
+    }
+
+    /**
+     * A new day just after midnight, not at the next half-hourly refresh. Not exact: with the phone
+     * asleep it comes when it wakes, which is when somebody looks. Asked again at every refresh.
+     */
+    fun atMidnight(context: Context, now: java.time.ZonedDateTime = java.time.ZonedDateTime.now()) = runCatching {
+        val widgets = android.appwidget.AppWidgetManager.getInstance(context) ?: return@runCatching
+        if (listOf(WaterWidgetReceiver::class.java, TodayWidgetReceiver::class.java).all { widgets.getAppWidgetIds(android.content.ComponentName(context, it)).isEmpty() }) return@runCatching
+        val go = android.app.PendingIntent.getBroadcast(
+            context, 0, android.content.Intent(context, NewDayReceiver::class.java), android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val at = now.toLocalDate().plusDays(1).atStartOfDay(now.zone).toInstant().toEpochMilli() + 2_000
+        context.getSystemService(android.app.AlarmManager::class.java).setWindow(android.app.AlarmManager.RTC, at, 10 * 60_000L, go)
     }
 }
 
@@ -99,9 +120,19 @@ internal data class WidgetState(
  * Today's numbers, live: a new value every time water, food, the profile or a weigh-in changes,
  * whether from the app or from a widget button. The widgets draw from this, so they follow at once.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal fun stateFlow(context: Context): Flow<WidgetState> {
+    // A widget drawn just before midnight moves to the new day by itself.
+    return flow {
+        while (true) {
+            emit(LocalDate.now().toEpochDay())
+            delay(Duration.between(LocalDateTime.now(), LocalDate.now().plusDays(1).atStartOfDay()).toMillis().coerceAtLeast(0) + 500)
+        }
+    }.distinctUntilChanged().flatMapLatest { day -> stateOn(context, day) }.distinctUntilChanged()
+}
+
+private fun stateOn(context: Context, day: Long): Flow<WidgetState> {
     val dao = PlateDatabase.get(context).dao()
-    val day = LocalDate.now().toEpochDay()
     return combine(dao.water(day), dao.profile(), dao.weights(), dao.entries(day)) { water, profile, weights, entries ->
         val latest = weights.lastOrNull()?.kg
         val teen = profile != null && Nutrition.noTarget(profile)
@@ -125,7 +156,7 @@ internal fun stateFlow(context: Context): Flow<WidgetState> {
             units = com.mrboora.plate.data.Units.load(context),
             foods = if (teen) entries.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.distinctBy { it.name }.size else null,
         )
-    }.distinctUntilChanged()
+    }
 }
 
 internal suspend fun loadState(context: Context): WidgetState = stateFlow(context).first()
@@ -244,6 +275,7 @@ class WaterWidget : GlanceAppWidget() {
 
 class WaterWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = WaterWidget()
+    override fun onUpdate(context: Context, manager: android.appwidget.AppWidgetManager, ids: IntArray) { super.onUpdate(context, manager, ids); PlateWidgets.atMidnight(context) }
 }
 
 /** The kcal ring as a picture: widgets can't draw shapes, so it's drawn once per update. */
@@ -317,4 +349,16 @@ class TodayWidget : GlanceAppWidget() {
 
 class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TodayWidget()
+    override fun onUpdate(context: Context, manager: android.appwidget.AppWidgetManager, ids: IntArray) { super.onUpdate(context, manager, ids); PlateWidgets.atMidnight(context) }
+}
+
+/** Just after midnight ([PlateWidgets.atMidnight]): both widgets start the new day, and the next one is asked for. */
+class NewDayReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: android.content.Intent?) {
+        PlateWidgets.atMidnight(context)
+        val done = goAsync()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
+            try { PlateWidgets.updateAll(context) } finally { done?.finish() }
+        }
+    }
 }

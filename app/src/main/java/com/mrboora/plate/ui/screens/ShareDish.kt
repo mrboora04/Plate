@@ -6,8 +6,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -17,7 +23,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +48,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,7 +61,9 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.mrboora.plate.data.DishShare
 import com.mrboora.plate.data.FoodItem
+import com.mrboora.plate.data.Meal
 import com.mrboora.plate.data.Sources
+import com.mrboora.plate.ui.components.raised
 import com.mrboora.plate.ui.theme.Plate
 import com.mrboora.plate.ui.theme.PosterType
 import kotlinx.coroutines.delay
@@ -93,11 +107,30 @@ internal fun ShareDishSheet(food: FoodItem, onDismiss: () -> Unit) {
 
 /** "A dish for you": what somebody sent. Nothing is kept until it's saved. */
 @Composable
-internal fun DishForYouSheet(food: FoodItem, onDismiss: () -> Unit, onSave: () -> Unit) {
+internal fun DishForYouSheet(food: FoodItem, onDismiss: () -> Unit, meal: Meal = Meal.forNow(), onAdd: (Float) -> Unit = {}, onSave: () -> Unit) {
     val c = Plate.colors
     var saved by remember(food) { mutableStateOf(false) }
+    /** "How much did you have?" (board MealAll); null until "Add to dinner". */
+    var had by remember(food) { mutableStateOf<Float?>(null) }
     LaunchedEffect(saved) { if (saved) { delay(1400); onDismiss() } }
-    Pop(onDismiss) {
+    if (had != null) Pop({ onDismiss() }) {
+        val n = had ?: 1f
+        val unit = food.servingLabel.replace(Regex("^1 "), "").ifBlank { "serving" }
+        fun by(d: Float) { had = ((had ?: 1f) + d).coerceIn(0.5f, 20f) }
+        BackHandler { had = null }
+        Text(food.name, style = MaterialTheme.typography.titleMedium)
+        Text("How much did you have?", style = PosterType.section, modifier = Modifier.padding(top = 4.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally)) {
+            Stepper("\u2212", "Less", n > 0.5f, raised = true) { by(-0.5f) }
+            Column(Modifier.widthIn(min = 120.dp).weight(1f, fill = false).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${halves(n)} $unit", style = PosterType.title, textAlign = TextAlign.Center)
+                Text((if (food.servingG > 0f) "${(food.servingG * n).clean()} g \u00b7 " else "") + "%,d kcal".format((food.kcal100 * n).roundToInt()), style = MaterialTheme.typography.bodyMedium, color = c.muted)
+            }
+            Stepper("+", "More", n < 20f, raised = true) { by(0.5f) }
+        }
+        Button({ onAdd(had ?: 1f); onDismiss() }, Modifier.fillMaxWidth().padding(top = 20.dp).heightIn(min = 54.dp)) { Text("Add to ${meal.low}", style = MaterialTheme.typography.titleMedium) }
+        Text("It\u2019s saved in your foods too.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 12.dp))
+    } else Pop(onDismiss) {
         Text("A dish for you", style = PosterType.section)
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -113,9 +146,20 @@ internal fun DishForYouSheet(food: FoodItem, onDismiss: () -> Unit, onSave: () -
         Button({ if (!saved) { saved = true; onSave() } }, Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 54.dp)) {
             Text(if (saved) "\u2713 Saved to my foods" else "Save to my foods", style = MaterialTheme.typography.titleMedium)
         }
+        if (!saved) {
+            val touch = remember { MutableInteractionSource() }
+            Box(
+                Modifier.fillMaxWidth().padding(top = 12.dp).raised(false, RoundedCornerShape(27.dp), touch)
+                    .clickable(touch, LocalIndication.current, role = Role.Button) { had = 1f }.heightIn(min = 52.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("Add to ${meal.low}", style = MaterialTheme.typography.titleMedium) }
+        }
         Text("It becomes your own copy. Change anything.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 10.dp))
     }
 }
+
+/** 1½, 2, ½. */
+private fun halves(n: Float): String = (if (n >= 1f) "${n.toInt()}" else "") + if (n % 1f != 0f) "\u00bd" else ""
 
 /** What went into the batch, and how many it makes. Nothing for a dish made before Plate kept recipes. */
 @Composable

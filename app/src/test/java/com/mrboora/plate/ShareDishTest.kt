@@ -127,7 +127,7 @@ class ShareDishTest {
 
     @Test fun aDishForYou() {
         var saved = false; var closed = false
-        show { DishForYouSheet(pinni, { closed = true }) { saved = true } }
+        show { DishForYouSheet(pinni, { closed = true }, com.mrboora.plate.data.Meal.DINNER) { saved = true } }
         rule.onNodeWithText("The whole batch makes 13.").assertExists()
         shot("share_for_you")
         assertFalse(saved)
@@ -140,5 +140,21 @@ class ShareDishTest {
         assertTrue(closed)
     }
 
-    @Test fun aDishForYouInTheDark() { show(dark = true) { DishForYouSheet(pinni, {}) {} }; shot("share_for_you_dark") }
+    private fun howMuch(dark: Boolean = false): () -> Float? {
+        var had: Float? = null; var closed = false
+        show(dark) { DishForYouSheet(pinni, { closed = true }, com.mrboora.plate.data.Meal.DINNER, { had = it }) {} }
+        rule.onNodeWithText("Add to dinner").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("1 pinni").assertExists()
+        rule.onNodeWithContentDescription("More").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("1\u00bd pinni").assertExists()
+        shot("share_how_much" + if (dark) "_dark" else "")
+        rule.onNodeWithText("Add to dinner").performClick(); rule.waitForIdle()
+        assertTrue(closed)
+        return { had }
+    }
+    @Test fun addAFriendsDish() { assertEquals(1.5f, howMuch()()) }
+    @Test fun addAFriendsDishInTheDark() { howMuch(true) }
+    @Test fun aDishForYouLarge() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); show { DishForYouSheet(pinni, {}) {} }; shot("share_for_you_large") }
+
+    @Test fun aDishForYouInTheDark() { show(dark = true) { DishForYouSheet(pinni, {}, com.mrboora.plate.data.Meal.DINNER) {} }; shot("share_for_you_dark") }
 }

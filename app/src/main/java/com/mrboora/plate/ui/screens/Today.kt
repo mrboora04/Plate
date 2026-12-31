@@ -176,7 +176,7 @@ fun TodayScreen(
 
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     // The new row can take a moment to reach the diary; then bring the meals up.
-    val arrived = landed != null && entries.any { it.createdAt >= landed.since }
+    val arrived = landed != null && entries.any(landed::lights)
     var onNutrients by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // A food added on Add food is lit in the meals: show them.
     androidx.compose.runtime.LaunchedEffect(landed?.since) { if (landed != null) onNutrients = false }
@@ -626,7 +626,7 @@ private fun MealsCard(
     /** Which meal was it? for a row that was just added. */
     var asking by remember(landed?.since) { mutableStateOf<Long?>(null) }
     var removed by remember(landed?.since) { mutableStateOf<FoodEntry?>(null) }
-    val lit = if (landed == null) emptyList() else items.filter { it.createdAt >= landed.since && it.unit != com.mrboora.plate.data.MissedDays.UNIT }
+    val lit = if (landed == null) emptyList() else items.filter { landed.lights(it) && it.unit != com.mrboora.plate.data.MissedDays.UNIT }
     val access = androidx.compose.ui.platform.LocalAccessibilityManager.current
     // Fades after about 5 s, longer when the phone asks for more time to act; it waits while a meal is being picked.
     androidx.compose.runtime.LaunchedEffect(landed?.since, lit.isNotEmpty(), asking, removed) {

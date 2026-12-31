@@ -186,7 +186,7 @@ class MealTopTest {
 
     @Test fun theSameMealOnlyClosesTheMenu() {
         open(); button(Meal.LUNCH).performClick(); rule.waitForIdle()
-        assertTrue(has("Picked because it's lunchtime.")); assertTrue(has("Snacks"))
+        assertTrue(has("Snacks"))
         rule.onNodeWithText("Lunch").performClick(); rule.waitForIdle()
         assertTrue(!has("Snacks")); assertEquals("Picked because it's lunchtime.", why.value)
     }

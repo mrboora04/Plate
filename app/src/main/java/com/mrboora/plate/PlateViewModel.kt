@@ -180,7 +180,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val grams = com.mrboora.plate.data.Portions.usual(food).second
         dao.addEntry(
             FoodEntry(
-                day = today(), meal = Meal.forNow(), name = food.name, brand = food.brand, grams = grams,
+                day = today(), meal = mealNow(), name = food.name, brand = food.brand, grams = grams,
                 unit = if (food.perItem) "item" else if (com.mrboora.plate.data.Portions.isDrink(food)) "ml" else "g", portion = grams,
                 kcal = food.kcalFor(w(food, grams)), protein = food.proteinFor(w(food, grams)),
                 carbs = food.carbsFor(w(food, grams)), fat = food.fatFor(w(food, grams)),
@@ -624,19 +624,29 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Your own copy, never over a dish you already have. */
     fun saveDish(food: FoodItem) = viewModelScope.launch {
-        dao.saveFood(com.mrboora.plate.data.DishShare.freeName(food, dao.allSaved().map { it.key }.toSet()).toSaved(custom = true))
+        keepDish(food)
     }
+    private suspend fun keepDish(food: FoodItem): FoodItem =
+        com.mrboora.plate.data.DishShare.freeName(food, dao.allSaved().map { it.key }.toSet()).also { dao.saveFood(it.toSaved(custom = true)) }
+
+    /** "Add to dinner" on a dish somebody sent: kept in your foods, and [n] of them logged. */
+    fun addDish(food: FoodItem, meal: Meal, n: Float) = viewModelScope.launch { addEntry(meal, keepDish(food), n) }
+
+    /** The rows of an order just added: logged at the time it was ordered, so Today can't tell them by the clock. */
+    private val _orderRows = MutableStateFlow<Set<Long>>(emptySet())
+    val orderRows: StateFlow<Set<Long>> = _orderRows
+    fun orderRowsSeen() { _orderRows.value = emptySet() }
 
     /** What was eaten from an order, on the day and at the time it was ordered. */
-    fun addOrder(at: java.time.LocalDateTime, eaten: List<Pair<FoodItem, Int>>) = viewModelScope.launch {
+    fun addOrder(at: java.time.LocalDateTime, meal: Meal, eaten: List<Pair<FoodItem, Int>>) = viewModelScope.launch {
         val day = at.toLocalDate().toEpochDay()
         val time = at.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         dao.deleteEstimates(day)
-        eaten.forEach { (food, n) ->
-            dao.addEntry(entryOf(day, Meal.forNow(at.hour), food, n * com.mrboora.plate.data.Portions.usual(food).second, time))
-            rememberFood(food)
+        val rows = eaten.map { (food, n) ->
+            dao.addEntry(entryOf(day, meal, food, n * com.mrboora.plate.data.Portions.usual(food).second, time)).also { rememberFood(food) }
         }
         _day.value = day
+        _orderRows.value = rows.toSet()
     }
 
     /** [remember]: false for a one-off ("Just this once"), so it isn't kept among your foods. */
@@ -659,29 +669,43 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** Undo on a food added from the Nutrients tab: takes back that one row. */
     fun undoAdd(food: FoodItem, since: Long) = viewModelScope.launch {
         dao.entriesIn(_day.value, _day.value).filter { it.name == food.name && it.brand == food.brand && it.createdAt >= since }
-            .maxByOrNull { it.createdAt }?.let { dao.deleteEntry(it) }
+            .maxByOrNull { it.createdAt }?.let { remove(it) }
     }
 
-    fun deleteEntry(entry: FoodEntry) = viewModelScope.launch { dao.deleteEntry(entry) }
+    fun deleteEntry(entry: FoodEntry) = viewModelScope.launch { remove(entry) }
+
+    /** Out of the diary, and back in its pot of leftovers. */
+    private suspend fun remove(entry: FoodEntry) { dao.deleteEntry(entry); toPot(entry, entry.grams) }
+
+    /** In the diary again, or once more: out of its pot. */
+    private suspend fun insert(entry: FoodEntry) { dao.addEntry(entry); toPot(entry, -entry.grams) }
+
+    private fun toPot(entry: FoodEntry, portions: Float) {
+        val L = com.mrboora.plate.data.Leftovers
+        val app = getApplication<android.app.Application>()
+        val pots = L.load(app)
+        val now = L.back(pots, entry, portions)
+        if (now != pots) L.save(app, now)
+    }
 
     /** One more of the same portion (another glass, another slice) on the same row. */
-    fun addPortion(entry: FoodEntry) = viewModelScope.launch { dao.updateEntry(entry.withAmount(entry.grams + entry.step)) }
+    fun addPortion(entry: FoodEntry) = viewModelScope.launch { dao.updateEntry(entry.withAmount(entry.grams + entry.step)); toPot(entry, -entry.step) }
 
     /** Sets an exact amount; calories and macros scale with it. */
     fun setAmount(entry: FoodEntry, amount: Float) = viewModelScope.launch {
-        if (amount > 0f) dao.updateEntry(entry.withAmount(amount))
+        if (amount > 0f) { dao.updateEntry(entry.withAmount(amount)); toPot(entry, entry.grams - amount) }
     }
 
-    fun restoreEntry(entry: FoodEntry) = viewModelScope.launch { dao.addEntry(entry.copy(id = 0)) }
+    fun restoreEntry(entry: FoodEntry) = viewModelScope.launch { insert(entry.copy(id = 0)) }
 
     /** "Keep it" on a food just removed: the very same row again. */
-    fun putBack(entry: FoodEntry) = viewModelScope.launch { dao.deleteEntry(entry); dao.addEntry(entry) }
+    fun putBack(entry: FoodEntry) = viewModelScope.launch { dao.deleteEntry(entry); insert(entry) }
 
     /** The ✓ on an Add food row, tapped again: takes back that one food, nothing else added since. */
     fun takeBack(food: FoodItem, since: Long) = viewModelScope.launch {
         dao.entriesIn(_day.value, _day.value)
             .filter { it.createdAt >= since && it.name == food.name && it.brand == food.brand }
-            .minByOrNull { it.createdAt }?.let { dao.deleteEntry(it) }
+            .minByOrNull { it.createdAt }?.let { remove(it) }
     }
 
     /** What's usually had about now, for the usual-time bubble ([com.mrboora.plate.data.UsualTime]). */
@@ -695,18 +719,21 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /** The meal by the clock where they live: one rule for everything that isn't told a meal. */
+    fun mealNow(): Meal = com.mrboora.plate.data.StartMeal.clock(java.time.LocalTime.now().hour, _country.value == "IN")
+
     /** Logs a past food again today, as it was; [undo] takes that one back. */
     fun logUsual(entry: FoodEntry, undo: Boolean) = viewModelScope.launch {
         val day = today()
-        if (undo) dao.entriesIn(day, day).filter { it.name == entry.name && it.brand == entry.brand }.maxByOrNull { it.createdAt }?.let { dao.deleteEntry(it) }
+        if (undo) dao.entriesIn(day, day).filter { it.name == entry.name && it.brand == entry.brand }.maxByOrNull { it.createdAt }?.let { remove(it) }
         else {
             dao.deleteEstimates(day)
-            dao.addEntry(entry.copy(id = 0, day = day, meal = Meal.forNow(), createdAt = System.currentTimeMillis()))
+            insert(entry.copy(id = 0, day = day, meal = mealNow(), createdAt = System.currentTimeMillis()))
         }
     }
 
     /** "Add another": the same food and amount, logged now. */
-    fun duplicateEntry(entry: FoodEntry) = viewModelScope.launch { dao.addEntry(entry.copy(id = 0, createdAt = System.currentTimeMillis())) }
+    fun duplicateEntry(entry: FoodEntry) = viewModelScope.launch { insert(entry.copy(id = 0, createdAt = System.currentTimeMillis())) }
 
     /** Move a logged food to another meal ("Change a food you logged", Dec 10). */
     fun moveEntry(entry: FoodEntry, meal: Meal) = viewModelScope.launch { dao.updateEntry(entry.copy(meal = meal)) }
@@ -915,25 +942,34 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         return found + withContext(Dispatchers.Default) { com.mrboora.plate.data.DishPack.search(q, homeDishes(com.mrboora.plate.data.DishPack::searched), found + packs.value.foods.map { it.food }) }.filter { keys.add(it.key) }
     }
 
-    /** What today must still leave room for, [meal] included. */
-    private fun stillToday(meal: Meal, todays: List<FoodEntry>): Set<Meal> = com.mrboora.plate.data.HomemadeAmount.still(
-        meal, todays.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.map { it.meal }.toSet(), java.time.LocalTime.now().hour, _country.value == "IN",
+    /**
+     * What the day being filled in must still leave room for, [meal] included. A past day is over: a snack
+     * leaves room only for the meals not logged there, whatever the time is now.
+     */
+    private fun stillOn(day: Long, meal: Meal, eaten: List<FoodEntry>): Set<Meal> = com.mrboora.plate.data.HomemadeAmount.still(
+        meal, eaten.filter { it.unit != com.mrboora.plate.data.MissedDays.UNIT }.map { it.meal }.toSet(), if (day == today()) java.time.LocalTime.now().hour else 0, _country.value == "IN",
     )
+
+    /** The aim of the day being filled in: today's with its workouts, or the one a past day had. */
+    private suspend fun aimOn(day: Long, prof: Profile): Targets =
+        if (day == today()) aimsOf(prof, workouts = dao.workouts(day).first()).today else targetsOn(day) ?: aimsOf(prof).regular
 
     /** "How much did you have?" for a homemade dish: the last amount and what fits the rest of [meal]'s day. */
     suspend fun homemadeHelp(food: FoodItem, meal: com.mrboora.plate.data.Meal): com.mrboora.plate.data.HomemadeHelp = withContext(Dispatchers.Default) {
         val H = com.mrboora.plate.data.HomemadeAmount
         val t = today()
+        // Yesterday filled in this morning is measured against yesterday.
+        val d = _day.value
         val last = dao.lastOf(food.name, food.brand)?.takeIf { it.day >= t - com.mrboora.plate.data.UsualAmount.DAYS }
         val p = dao.profile().first()
         val counted = com.mrboora.plate.data.CountedDish.of(food) != null
         val (fits, left) = p?.takeUnless(Nutrition::noTarget)?.let { prof ->
             val kg = currentWeight.value ?: prof.weightKg
-            val target = aimsOf(prof.copy(weightKg = kg), workouts = dao.workouts(t).first()).today.kcal
-            val entries = dao.entriesIn(t - H.WINDOW_DAYS, t)
-            val logged = entries.filter { it.day == t }.sumOf { it.kcal.toDouble() }.toFloat()
-            val shares = H.shares(entries, t, com.mrboora.plate.data.Forecast.halfLoggedBelow(prof, kg))
-            val still = stillToday(meal, entries.filter { it.day == t })
+            val target = aimOn(d, prof.copy(weightKg = kg)).kcal
+            val entries = dao.entriesIn(d - H.WINDOW_DAYS, d)
+            val logged = entries.filter { it.day == d }.sumOf { it.kcal.toDouble() }.toFloat()
+            val shares = H.shares(entries, d, com.mrboora.plate.data.Forecast.halfLoggedBelow(prof, kg))
+            val still = stillOn(d, meal, entries.filter { it.day == d })
             H.fits(food, target, logged, meal, shares, still) to H.budget(target, logged, meal, shares, still)
         } ?: (null to null)
         com.mrboora.plate.data.HomemadeHelp(
@@ -968,12 +1004,13 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * "Not sure what to make?" for [meal] (premium, Dec 15): leftovers, your usual plates, then
-     * home dishes, sized to what's left of today. Worked out from the diary on the phone.
+     * home dishes, sized to what's left of the day being filled in. Worked out from the diary on the phone.
      */
     suspend fun mealIdeas(meal: Meal): List<com.mrboora.plate.data.MealIdeas.Idea> = withContext(Dispatchers.Default) {
         val I = com.mrboora.plate.data.MealIdeas
         val H = com.mrboora.plate.data.HomemadeAmount
         val t = today()
+        val d = _day.value
         val now = System.currentTimeMillis()
         val history = dao.entriesIn(t - I.HISTORY_DAYS, t)
         val saved = dao.allSaved()
@@ -983,11 +1020,11 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         var proteinLow = false
         if (prof != null && !Nutrition.noTarget(prof)) {
             val kg = currentWeight.value ?: prof.weightKg
-            val targets = aimsOf(prof.copy(weightKg = kg), workouts = dao.workouts(t).first()).today
-            val todays = history.filter { it.day == t }
+            val targets = aimOn(d, prof.copy(weightKg = kg))
+            val todays = if (d >= t - I.HISTORY_DAYS) history.filter { it.day == d } else dao.entriesIn(d, d)
             val logged = todays.sumOf { it.kcal.toDouble() }.toFloat()
             val shares = H.shares(history, t, com.mrboora.plate.data.Forecast.halfLoggedBelow(prof, kg))
-            budget = I.budget(targets.kcal, logged, meal, shares, stillToday(meal, todays))
+            budget = I.budget(targets.kcal, logged, meal, shares, stillOn(d, meal, todays))
             // Low on protein: less of the day's protein than of its calories so far.
             val p = todays.sumOf { it.protein.toDouble() }.toFloat()
             proteinLow = targets.proteinG > 0 && targets.kcal > 0 && p / targets.proteinG < logged / targets.kcal - 0.1f
@@ -1252,13 +1289,17 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             com.mrboora.plate.data.Selfies.setReminder(getApplication(), false)
             com.mrboora.plate.data.StartWeight.clear(getApplication())
             // Also what's about the person but kept outside the diary (audit, Dec 28).
-            listOf("plate_week_burn", "plate_burn", "plate_counted", "plate_nutrients", "plate_annapurna").forEach {
+            listOf("plate_week_burn", "plate_burn", "plate_counted", "plate_nutrients", "plate_annapurna",
+                // Pots, favourites, requests, scanned barcodes, typed menu calories, skipped days, remembered words.
+                "plate_leftovers", "plate_favourites", "plate_requests", "plate_barcodes", "eat_out_menu", "plate_missed_days", "dhaba_had", "plate_aliases").forEach {
                 getApplication<Application>().getSharedPreferences(it, android.content.Context.MODE_PRIVATE).edit().clear().commit()
             }
         }
         _weekBurn.value = com.mrboora.plate.data.WeekBurn.load(getApplication())
         _extras.value = emptyMap()
         _dayAims.value = emptyMap()
+        _skippedDays.value = emptySet()
+        reloadRequests()
         _steps.value = null
         _offer.value = null
         _seen.value = null

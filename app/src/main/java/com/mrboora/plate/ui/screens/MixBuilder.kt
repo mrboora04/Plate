@@ -118,6 +118,8 @@ fun ShakeBuilder(
     foodTypes: suspend (FoodItem) -> List<Pair<String, FoodItem>>? = { null },
     /** A pot made for more than one sitting: one portion, how many portions, how many eaten now (leftovers). */
     onCooked: (FoodItem, Int, Float) -> Unit = { _, _, _ -> },
+    /** Where it's added: "Add to lunch". */
+    meal: com.mrboora.plate.data.Meal = com.mrboora.plate.data.Meal.forNow(),
 ) {
     val c = Plate.colors
     val foods = preview ?: produceState<Map<String, FoodItem>?>(null) { value = ingredients() }.value
@@ -670,7 +672,7 @@ fun ShakeBuilder(
                 Text("≈%,d KCAL".format((t.kcal / n * eaten).roundToInt()), style = PosterType.number.copy(fontSize = 26.sp, lineHeight = 28.sp))
                 Text("$eaten ${if (eaten > 1) plural(one) else one}, ${shown(t.grams / n * eaten)} g", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            Button(::save, enabled = canSave, modifier = Modifier.weight(1f).height(52.dp)) { Text(if (rows.isEmpty()) "Pick what's in it" else "Save and add") }
+            Button(::save, enabled = canSave, modifier = Modifier.weight(1f).height(52.dp)) { Text(if (rows.isEmpty()) "Pick what's in it" else "Add to ${meal.low}") }
         }
         }
     }

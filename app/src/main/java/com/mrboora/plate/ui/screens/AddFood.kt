@@ -381,6 +381,7 @@ private fun AddFoodBody(
             onRemember = onRemember,
             foodTypes = foodTypes,
             onCooked = LocalIdeas.current?.onCooked ?: { _, _, _ -> },
+            meal = meal,
         )
     }
     var local by remember { mutableStateOf<List<FoodItem>>(emptyList()) }

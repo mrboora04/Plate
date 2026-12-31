@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mrboora.plate.data.FoodEntry
 import com.mrboora.plate.data.FoodItem
 import com.mrboora.plate.data.Meal
@@ -127,45 +128,57 @@ internal fun MealRow(pick: MealPick, modifier: Modifier = Modifier) {
     }
 }
 
-/** The meal, always on show at the top of Add food (board MealTop): a raised button, and its menu right under it (board MealDrop). */
+/** Drawn, not from the icon set: round ends, a little heavier (board MealAll). */
+private fun stroke(name: String, width: Float, draw: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) =
+    androidx.compose.ui.graphics.vector.ImageVector.Builder(name, 20.dp, 20.dp, 24f, 24f).addPath(
+        androidx.compose.ui.graphics.vector.PathData(draw), stroke = androidx.compose.ui.graphics.SolidColor(Color.Black), strokeLineWidth = width,
+        strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round, strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round,
+    ).build()
+internal val ArrowDown by lazy { stroke("ArrowDown", 2.4f) { moveTo(7f, 10f); lineTo(12f, 15f); lineTo(17f, 10f) } }
+internal val Tick by lazy { stroke("Tick", 2.6f) { moveTo(5f, 12.5f); lineTo(9.5f, 17f); lineTo(19f, 7.5f) } }
+
+/** The meal and its menu, the same everywhere (board MealAll): a soft pink pill, and a card of the four meals under its right edge. */
 @Composable
 internal fun MealButton(pick: MealPick, modifier: Modifier = Modifier) {
     val c = Plate.colors
+    val density = androidx.compose.ui.platform.LocalDensity.current
     var open by remember { mutableStateOf(false) }
-    val touch = remember { MutableInteractionSource() }
+    var button by remember { mutableStateOf(0) }
     val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, androidx.compose.animation.core.tween(180), label = "arrow")
-    // The box is what the menu hangs from.
-    Box(modifier) {
-        Row(
-            Modifier.raised(false, RoundedCornerShape(24.dp), touch)
-                .clickable(touch, LocalIndication.current, role = Role.Button) { open = true }
-                .clearAndSetSemantics { contentDescription = "Meal: ${pick.meal.label}. Change it"; role = Role.Button; onClick { open = true; true } }
-                .heightIn(min = 48.dp).padding(start = 18.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+    // The box is what the menu hangs from; taller than the pill, so it's easy to hit.
+    Box(modifier.onSizeChanged { button = it.width }) {
+        Box(
+            Modifier.clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button) { open = true }
+                .clearAndSetSemantics { contentDescription = "Meal: ${pick.meal.label}. Change it"; role = Role.Button; onClick { open = true; true } }.heightIn(min = 48.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            com.mrboora.plate.ui.components.CappedText(1.3f) { Text(pick.meal.label, style = MaterialTheme.typography.titleMedium, maxLines = 1) }
-            Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(22.dp).graphicsLayer { rotationZ = turn }, tint = c.accent)
+            Row(
+                Modifier.background(c.track, RoundedCornerShape(20.dp)).heightIn(min = 40.dp).padding(start = 16.dp, end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                com.mrboora.plate.ui.components.CappedText(1.3f) { Text(pick.meal.label, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp), color = c.ink, maxLines = 1) }
+                Icon(ArrowDown, null, Modifier.size(20.dp).graphicsLayer { rotationZ = turn }, tint = c.accent)
+            }
         }
         // On dark the menu is a step lighter than the cards under it, and the chosen meal a step darker.
         val dark = c.card.luminance() < 0.5f
-        val wide = 214.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)
+        val wide = 196.dp * density.fontScale.coerceIn(1f, 1.3f)
         DropdownMenu(
-            open, { open = false }, Modifier.width(wide).semantics { paneTitle = "Which meal is it?" }, offset = DpOffset(0.dp, 6.dp),
-            shape = RoundedCornerShape(22.dp), containerColor = if (dark) c.track else c.card, tonalElevation = 0.dp, shadowElevation = 10.dp,
+            open, { open = false }, Modifier.width(wide).semantics { paneTitle = "Which meal is it?" }, offset = DpOffset(with(density) { button.toDp() } - wide, 0.dp),
+            shape = RoundedCornerShape(20.dp), containerColor = if (dark) c.track else c.card, tonalElevation = 0.dp, shadowElevation = 10.dp,
             border = BorderStroke(1.dp, c.line),
         ) {
-            if (pick.why.isNotBlank()) Text(pick.why, Modifier.padding(horizontal = 18.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = c.muted)
-            Column(Modifier.padding(horizontal = 6.dp).selectableGroup()) {
-                listOf(Meal.BREAKFAST, Meal.LUNCH, Meal.SNACK, Meal.DINNER).forEach { m ->
+            Column(Modifier.padding(horizontal = 5.dp).selectableGroup()) {
+                MEALS_IN_ORDER.forEach { m ->
                     val on = m == pick.meal
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (!on) Color.Transparent else if (dark) c.ground else c.track)
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(if (!on) Color.Transparent else if (dark) c.ground else c.track)
                             .selectable(on, role = Role.RadioButton) { open = false; if (!on) pick.onPick(m) }
                             .heightIn(min = 48.dp).padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(m.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1)
-                        if (on) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = c.accent)
+                        Text(m.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp), color = c.ink, maxLines = 1)
+                        if (on) Icon(Tick, null, Modifier.size(20.dp), tint = c.accent)
                     }
                 }
             }
@@ -173,8 +186,10 @@ internal fun MealButton(pick: MealPick, modifier: Modifier = Modifier) {
     }
 }
 
-/** Just back from adding: rows logged since [since] are lit for a few seconds. */
-class Landed(val since: Long, val onRemove: (FoodEntry) -> Unit, val onPutBack: (FoodEntry) -> Unit, val onDone: () -> Unit)
+/** Just back from adding: rows logged since [since], and [ids] (an order's, logged at the time it was ordered), are lit for a few seconds. */
+class Landed(val since: Long, val onRemove: (FoodEntry) -> Unit, val onPutBack: (FoodEntry) -> Unit, val onDone: () -> Unit, val ids: Set<Long> = emptySet()) {
+    fun lights(e: FoodEntry) = e.createdAt >= since || e.id in ids
+}
 
 /** After Remove, in the row's place: "Dal removed. Put it back". */
 @Composable

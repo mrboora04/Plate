@@ -244,9 +244,16 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
             notifyAsk = spot to reason
         }
     }
-    notifyAsk?.let { (spot, reason) ->
+    // One question at a time: what's asked on opening comes first, and this one, which can wait, last.
+    val today0 = PlateViewModel.today()
+    val missed = remember(history, skippedDays, today0) { com.mrboora.plate.data.MissedDays.missed(history, today0, skippedDays) }
+    val missedDaysDue = crash == null && !noTarget && !askPlace && !missedLater && day == today0 && missed.isNotEmpty() && !com.mrboora.plate.data.MissedDays.putOffToday(context, today0)
+    var usual by remember { mutableStateOf<Pair<String, List<com.mrboora.plate.data.UsualTime.Food>>?>(null) }
+    val othersAsk = askPlace || missedDaysDue || usual != null
+    notifyAsk?.takeIf { (spot, _) -> spot != "updates" || !othersAsk }?.let { (spot, reason) ->
         androidx.compose.material3.AlertDialog(
-            onDismissRequest = { notifyAsk = null; answered(false) },
+            // A tap beside it is a "Not now" too.
+            onDismissRequest = { notifyAsk = null; com.mrboora.plate.data.NotifyAsk.decline(context, spot); answered(false) },
             title = { Text("Turn on notifications?") },
             text = { Text(reason) },
             confirmButton = {
@@ -396,7 +403,18 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         else vm.showNotice("Dishes from friends are part of Plate premium.")
     }
     val dish by vm.dish.collectAsStateWithLifecycle()
-    dish?.let { d -> com.mrboora.plate.ui.screens.DishForYouSheet(d, onDismiss = vm::closeDish) { vm.saveDish(d) } }
+    dish?.let { d ->
+        // Scanned from Add food: its day and meal. Opened from a message: today, and the meal it's time for.
+        androidx.compose.runtime.LaunchedEffect(d) { if (at != ADD) vm.goToToday() }
+        val start = androidx.compose.runtime.produceState<Meal?>(null, d, day) { value = vm.startMeal().meal }.value
+        val meal = addMeal?.takeIf { at == ADD } ?: start
+        if (meal != null) com.mrboora.plate.ui.screens.DishForYouSheet(d, onDismiss = vm::closeDish, meal = meal, onAdd = { n ->
+            val since = System.currentTimeMillis()
+            vm.addDish(d, meal, n); landedSince = since; go(TODAY)
+        }) { vm.saveDish(d) }
+    }
+    val orderRows by vm.orderRows.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(orderRows) { if (orderRows.isNotEmpty()) { landedSince = System.currentTimeMillis(); go(TODAY) } }
     val order by vm.order.collectAsStateWithLifecycle()
     /** An ordered food Plate has no menu numbers for, searched for on Add food. */
     var orderSearch by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
@@ -546,7 +564,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 orderSearch = name; orderBuild = true
                 openAdd(com.mrboora.plate.data.StartMeal.clock(o.time().hour, country == "IN"), com.mrboora.plate.data.StartMeal.ORDER)
             },
-            onAdd = vm::addOrder,
+            start = com.mrboora.plate.data.StartMeal.clock(o.time().hour, country == "IN"),
+            onAdd = { at, meal, eaten -> vm.addOrder(at, meal, eaten) },
         )
     }
     val iconPicks = remember { com.mrboora.plate.ui.components.TabIconPicks() }
@@ -610,7 +629,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                 val nutrientGoals = remember(dayTargets.kcal, profile, vm.country.collectAsStateWithLifecycle().value) { vm.nutrientGoals(dayTargets.kcal) }
                 val nutrientHooks = if (!com.mrboora.plate.data.Premium.on.value) null else remember(vm, nutrientSettings, day, profile.age) {
                     com.mrboora.plate.ui.screens.NutrientHooks(
-                        vm::nutrientRange, vm::nutrientTip, { tip -> vm.addEntry(Meal.forNow(), tip.food, tip.amount) },
+                        vm::nutrientRange, vm::nutrientTip, { tip -> vm.addEntry(vm.mealNow(), tip.food, tip.amount) },
                         onUndoTip = { tip, since -> vm.undoAdd(tip.food, since) },
                         multiToday = vm.multiOn(day), multiOn = nutrientSettings.multi.isOn, onMulti = vm::setMultivitamin,
                         bottle = vm.bottle(), ownBottle = nutrientSettings.ownBottle, onBottle = vm::saveBottle, age = profile.age,
@@ -641,7 +660,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         com.mrboora.plate.ui.screens.WhenAte({ e, m, at -> vm.setWhen(e, m, at); snackbar.currentSnackbarData?.dismiss() }, vm::usualTime)
                     },
                     landed = landedSince?.let { since ->
-                        com.mrboora.plate.ui.screens.Landed(since, onRemove = { vm.deleteEntry(it) }, onPutBack = { vm.restoreEntry(it) }, onDone = { landedSince = null })
+                        com.mrboora.plate.ui.screens.Landed(since, onRemove = { vm.deleteEntry(it) }, onPutBack = { vm.restoreEntry(it) }, onDone = { landedSince = null; vm.orderRowsSeen() }, ids = orderRows)
                     },
                     nutrientsTab = nutrientHooks?.let { hooks ->
                         {
@@ -694,14 +713,10 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                         onAskFor = { state -> vm.addPlace(com.mrboora.plate.data.Packs.INDIA); sendRequest("", "Foods from $state", "") },
                     )
                 }
-                val today0 = PlateViewModel.today()
-                val missed = remember(history, skippedDays) { com.mrboora.plate.data.MissedDays.missed(history, today0, skippedDays) }
-                val missedDaysDue = !noTarget && !askPlace && !missedLater && day == today0 && missed.isNotEmpty() && !com.mrboora.plate.data.MissedDays.putOffToday(context, today0)
                 // "Your 4:20 snack?" (board UsualTime): once a day for a meal, only when Today is free of other pop-ups.
-                var usual by remember { mutableStateOf<Pair<String, List<com.mrboora.plate.data.UsualTime.Food>>?>(null) }
                 val quiet = !askPlace && landedSince == null && crash == null && notifyAsk == null && sentCheck == null && !comparing && snackbar.currentSnackbarData == null && at == TODAY && !pager.isScrollInProgress
                 androidx.compose.runtime.LaunchedEffect(quiet, missedDaysDue, day) {
-                    val meal = Meal.forNow()
+                    val meal = vm.mealNow()
                     val today1 = PlateViewModel.today()
                     if (!quiet || missedDaysDue || usual != null || day != today1 || !com.mrboora.plate.data.Premium.on.value || !com.mrboora.plate.data.TodayExtras.mayShow(context, today1, meal)) return@LaunchedEffect
                     kotlinx.coroutines.delay(700)

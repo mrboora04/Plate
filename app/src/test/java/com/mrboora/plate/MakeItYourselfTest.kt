@@ -152,7 +152,7 @@ class MakeItYourselfTest {
         close(); assertEquals("nothing picked, nothing to ask", 0, count("HOME-COOKED DISH"))
         open("Homemade", "HOME-COOKED DISH")
         rule.onNodeWithText("Carrot").performScrollTo().performClick(); settle()
-        rule.onNodeWithText("Save and add").assertIsDisplayed()
+        rule.onNodeWithText("Add to snacks").assertIsDisplayed()
         assertEquals(0, count("Whole batch"))
         rule.onNodeWithText("See the math").performScrollTo().performClick(); settle(); assertTrue(count("Whole batch") > 0)
         shot("make_bar_math")

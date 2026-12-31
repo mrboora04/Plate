@@ -78,6 +78,11 @@ class MealIdeasTest {
         val portion = FoodItem("Chole", "Homemade", 320f, 12f, 40f, 10f, 250f, perItem = true)
         var pots = Leftovers.cooked(emptyList(), portion, portions = 4f, eatenNow = 1f, now = now - 3_600_000L)
         assertEquals(3f, pots.single().left)
+        // Three more eaten and taken back, one of them twice: the pot ends where it was.
+        val row = com.mrboora.plate.data.FoodEntry(day = java.time.LocalDate.now().plusDays(1).toEpochDay(), meal = Meal.DINNER, name = portion.name, brand = portion.brand, grams = 5f, unit = "item", portion = 5f, kcal = 1f, protein = 0f, carbs = 0f, fat = 0f)
+        assertEquals(pots, Leftovers.back(Leftovers.used(pots, portion, 5f), row, 5f))
+        assertEquals(4f, Leftovers.back(pots, row, 5f).single().left)
+        assertEquals(pots, Leftovers.back(pots, row.copy(unit = "g"), 5f)); assertEquals(pots, Leftovers.back(pots, row.copy(day = 1), 5f)); assertEquals(pots, Leftovers.back(pots, row.copy(name = "Other"), 5f))
         pots = Leftovers.used(pots, portion, 2f)
         assertEquals(1f, pots.single().left)
         val ideas = rank(400f, Leftovers.asIdeaPots(Leftovers.active(pots, now)))
