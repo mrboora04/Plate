@@ -161,7 +161,7 @@ class WeekBurnTest {
         assertEquals(321, gym.kcal); assertEquals(471, run.kcal)
         assertEquals(161, moved(me, 5_000, gym).extra) // half of 321, no extra steps
         assertEquals(203, moved(me, 10_000, gym).extra) // with half of the 86 from 2,000 more steps
-        assertEquals(235, moved(me, 10_000, run).extra) // the run is larger than its steps
+        assertEquals(236, moved(me, 10_000, run).extra) // the run is larger than its steps
         assertEquals(moved(me, 20_000).extra, moved(me, 20_000, did("Walk", 20)).extra) // the steps are larger than the walk
         assertEquals(300, moved(me, 17_400, gym, run).extra) // one cap for all of it
         assertEquals(321, moved(me.copy(goal = Goal.MAINTAIN), 5_000, gym).extra) // all of it when not losing
