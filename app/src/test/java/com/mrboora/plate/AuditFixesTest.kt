@@ -193,6 +193,20 @@ class AuditFixesTest {
         assertEquals("c", YourWay.food("My x", "Your way", "serving", base + YourWay.Nut.of(f(50f), 10f)).unknown)
     }
 
+    /** Nutrition's rules for typed toast and bread (Dec 31). */
+    @Test fun typedToastAndBread() {
+        listOf(
+            "1 slice toast" to mapOf("Brown bread" to 32f, "Butter" to 5f), "3 toast" to mapOf("Brown bread" to 96f, "Butter" to 5f), "toast" to mapOf("Brown bread" to 64f, "Butter" to 5f),
+            "2 eggs with 1 toast" to mapOf("Brown bread" to 32f, "Egg" to 100f), "1 toast with 2 eggs" to mapOf("Brown bread" to 32f, "Egg" to 100f),
+            "2 eggs with 1 slice of toast" to mapOf("Brown bread" to 32f, "Egg" to 100f), "2 eggs and 1 slice bread" to mapOf("Brown bread" to 32f, "Egg" to 100f),
+            "2 eggs and 2 slices of bread" to mapOf("Brown bread" to 64f, "Egg" to 100f), "toast with 3 eggs" to mapOf("Brown bread" to 64f, "Egg" to 150f),
+            "toast with peanut butter" to mapOf("Brown bread" to 64f, "Peanut butter" to 16f), "toast with almond butter" to mapOf("Brown bread" to 64f, "Almond butter" to 16f),
+            "toast with butter" to mapOf("Brown bread" to 64f, "Butter" to 5f), "toast with butter and peanut butter" to mapOf("Brown bread" to 64f, "Butter" to 5f, "Peanut butter" to 16f),
+            "sandwich with 3 slices bread and cheese" to mapOf("Brown bread" to 96f, "Cheese" to 28f), "1 sandwich with 2 slices cheese" to mapOf("Brown bread" to 64f, "Cheese" to 56f),
+        ).forEach { (text, want) -> assertEquals(text, want, grams(text)) }
+        assertTrue(read("omelette with 2 slices bread").items.any { it.food.name == "Bread, whole wheat" && it.grams == 64f })
+    }
+
     @Test fun berriesHaveVitamins() {
         val b = foods.getValue(Mix.MIXED_BERRIES)
         assertTrue(b.micros.size >= 10)

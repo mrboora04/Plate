@@ -113,6 +113,11 @@ object MixParser {
     private val DRINK_WORDS = setOf("shake", "shakes", "milkshake", "milkshakes", "smoothie", "smoothies", "smoothy", "lassi", "lassis")
     /** How the drink is, or its ice: alone, "sweet" was searched and found a sweet potato (nutrition, Dec 30). */
     private val DESCRIBE = setOf("sweet", "sweetened", "meethi", "meetha", "salted", "salty", "namkeen", "thick", "thin", "chilled", "iced", "ice", "cube", "cubes", "special")
+    /** Bread by itself, typed any way: the everyday loaf, never a bread stick (nutrition, Dec 31). */
+    private val BREAD = Regex("""^(?:(brown|white|whole ?wheat) )?(?:toasts?|breads?)$""")
+    /** "Peanut butter" isn't butter. */
+    private val NUT_BUTTER = Regex("""\b(?:peanut|almond|cashew|nut|seed|sunflower|badam) butter\b""")
+    private const val NUT_BUTTER_G = 16f
     private val CANE = Regex("""\b(?:sugar ?cane|cane|ganna|ganne)\b""")
     private val ALMOND = Regex("""^(?:(?:whole|raw|soaked|roasted|chopped|sliced) )*(?:almonds?|badams?)$""")
     /** Berries typed without an amount: about a cup, never one berry. */
@@ -420,12 +425,26 @@ object MixParser {
             val words = piece.split(' ').filter { it.isNotBlank() && it !in STOP && it.toFloatOrNull() == null && !(drink && it in DRINK_WORDS) }
             val name = words.joinToString(" ").let { if (drink && it == "protein") "whey protein" else if (drink && it == "juice") "" else it }
             if (name.isBlank() || (drink && words.all { it in DESCRIBE })) continue
+            // "1 slice toast", "3 toast", "2 slices of white bread": that many slices. "Toast" alone is the dish's own word.
+            val bread = if (pizza != null || Mix.isShake(text)) null else BREAD.find(name)?.takeIf { count != null || !(tpl === Templates.SANDWICH && name.startsWith("toast")) }
+            if (bread != null && qty == null && tplAliases.none { (a, l) -> a == name && l !in Templates.SANDWICH.main }) {
+                val white = bread.groupValues[1] == "white"
+                foods[if (white) "Bread, white" else "Bread, whole wheat"]?.let { food ->
+                    val n = (count ?: 2f)
+                    items += Item(
+                        if (white) "White bread" else "Brown bread", food, n * food.servingG, null, false,
+                        if (count != null) "${fmt(n)} × slice (${fmt(food.servingG)} g each) = ${fmt(n * food.servingG)} g" else "no amount given, so 2 slices = ${fmt(n * food.servingG)} g", "bread",
+                    )
+                    continue
+                }
+            }
             // Just the dish's own word ("sabji", "chai" when it isn't an ingredient): nothing to add.
             if (tpl != null && (tpl.triggers.any { name == it || name == it + "s" } || words.all { w -> tpl.triggers.any { w == it || w == it + "s" } }) &&
                 tplAliases.none { (a, _) -> a == name }) continue
 
             // Which food.
-            val matched = tplAliases.firstOrNull { (alias, _) -> Regex("""\b${Regex.escape(alias)}\b""").containsMatchIn(name) }
+            val nut = NUT_BUTTER.find(name)?.value
+            val matched = tplAliases.firstOrNull { (alias, l) -> !(nut != null && l == "Butter") && Regex("""\b${Regex.escape(alias)}\b""").containsMatchIn(name) }
                 ?: ALIASES.firstOrNull { (alias, _) -> Regex("""\b$alias\b""").containsMatchIn(name) }
             var label = when {
                 // Whatever its flavour, a scoop of protein is protein powder.
@@ -453,7 +472,7 @@ object MixParser {
             val known = if (label == null) Templates.MEAL.aliases.firstOrNull { it.first == name }?.second else null
             val knownFood = known?.let { k -> Templates.MEAL.chips.firstOrNull { it.first == k } }?.let { foods[it.second] }
             if (knownFood != null) label = known
-            val food = knownFood ?: label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.takeIf { really(it, name) && !CANE.containsMatchIn(name) }?.also { label = it.name.substringBefore(',').trim() }
+            val food = knownFood ?: label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.takeIf { really(it, name) && !CANE.containsMatchIn(name) }?.also { label = nut?.replaceFirstChar { c -> c.uppercase() } ?: it.name.substringBefore(',').trim() }
             if (food == null || label == null) {
                 unknown += raw.trim()
                 continue
@@ -497,6 +516,7 @@ object MixParser {
                 label == "Almonds" && count != null && tpl?.quick?.containsKey("Almonds") != true -> (count!! * food.servingG) to "${fmt(count!!)} × almond (1.2 g each) = ${fmt(count!! * food.servingG)} g"
                 label == "Almonds" && qty == null && tpl?.usual?.containsKey("Almonds") != true -> (Portions.handful(food) ?: 28f).let { it to "no amount given, so 1 handful = ${fmt(it)} g" }
                 count != null && powder -> (count!! * SCOOP_G) to "${fmt(count!!)} × scoop (${fmt(SCOOP_G)} g each; check yours) = ${fmt(count!! * SCOOP_G)} g"
+                nut != null && tpl != null && qty == null -> ((count ?: 1f) * NUT_BUTTER_G) to (if (count != null) "${fmt(count!!)} × " else "no amount given, so ") + "1 tablespoon = ${fmt((count ?: 1f) * NUT_BUTTER_G)} g"
                 powder -> SCOOP_G to "no amount given, so 1 scoop = ${fmt(SCOOP_G)} g (check yours)"
                 count != null && (isBase || juice) -> fromMl(count!! * 250f, "${fmt(count!!)} glass (250 ml each)")
                 count != null -> {
@@ -547,7 +567,8 @@ object MixParser {
             // missing (an "egg sandwich" still has bread), so nothing else is added that wasn't asked for.
             // Just the word ("omelette", "2 chai") counts as bare too.
             val onlyWord = tpl.triggers.any { Regex("""^(\S+\s+)?${Regex.escape(it)}s?$""").matches(clean(text)) }
-            val bare = items.all { it.isBase } || onlyWord
+            // So does "1 slice toast": bread and its butter.
+            val bare = items.all { it.isBase } || onlyWord || (tpl === Templates.SANDWICH && items.all { it.said == "bread" } && Regex("""\btoasts?$""").containsMatchIn(clean(text)))
             tpl.starts.forEachIndexed { i, (lbl, gr) ->
                 if (items.any { it.label == lbl }) return@forEachIndexed
                 // "Coffee" is already the main thing: don't add tea to it.

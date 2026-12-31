@@ -223,7 +223,7 @@ fun ProfileScreen(
             }
         }
 
-        if (com.mrboora.plate.data.Premium.testBuild()) item { PremiumCard(side) }
+        item { PremiumCard(side) }
 
         item {
             Button(onEdit, side.fillMaxWidth().height(52.dp)) {
@@ -454,11 +454,12 @@ private fun UnitsChoices(u: Units.Prefs, onUnits: (Units.Prefs) -> Unit) {
 
 /** Test builds only: see Plate as a premium user or a free one. */
 @Composable
-fun PremiumCard(modifier: Modifier = Modifier) {
+fun PremiumCard(modifier: Modifier = Modifier, test: Boolean = com.mrboora.plate.data.Premium.testBuild()) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val on by com.mrboora.plate.data.Premium.on
     PlateCard(modifier) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // On main there is nothing to switch: only the two extras below.
+        if (test) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Eyebrow("Premium (test builds)")
                 Text(
@@ -469,7 +470,7 @@ fun PremiumCard(modifier: Modifier = Modifier) {
             androidx.compose.material3.Switch(on, { com.mrboora.plate.data.Premium.set(context, it) })
         }
         var info by remember { mutableStateOf(false) }
-        TextButton({ info = true }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text("See what's in it") }
+        if (test) TextButton({ info = true }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text("See what's in it") }
         if (info) PremiumInfo { info = false }
         if (on) {
             ExtraSwitch("Dish pictures", "Small pictures beside dishes that have one", com.mrboora.plate.data.TodayExtras.pictures.value) { com.mrboora.plate.data.TodayExtras.setPictures(context, it) }

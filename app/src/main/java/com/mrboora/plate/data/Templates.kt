@@ -351,9 +351,14 @@ object Templates {
     /** Every food name any template uses, for loading. */
     val foodNames: Set<String> get() = (ALL.flatMap { t -> t.chips.map { it.second } } + Mix.TYPED.map { it.second }).toSet()
 
+    private val SLICE_BREAD = Regex("""\bslices?\s+(?:of\s+)?(?:(?:brown|white|whole wheat)\s+)?bread\b""")
+
     /** The template a text asks for, if any (pizza and shakes are checked before this). */
     fun forText(text: String): Template? {
         val t = text.lowercase()
+        // "2 eggs and 1 slice bread" is eggs on toast; an omelette with bread stays an omelette.
+        if (SLICE_BREAD.containsMatchIn(t) && listOf("omelette", "omelet", "bhurji", "scrambled").none { it in t } &&
+            ALL.firstOrNull { tpl -> tpl.triggers.any { Regex("""\b${Regex.escape(it)}s?\b""").containsMatchIn(t) } }.let { it === EGGS }) return SANDWICH
         return ALL.firstOrNull { tpl ->
             tpl.triggers.sortedByDescending { it.length }.any { Regex("""\b${Regex.escape(it)}s?\b""").containsMatchIn(t) }
         }

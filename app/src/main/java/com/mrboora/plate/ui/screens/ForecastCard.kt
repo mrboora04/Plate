@@ -64,20 +64,22 @@ class ForecastInput(
     val workoutsByDay: Map<Long, Int> = emptyMap(),
     /**
      * Premium: the regular day's level ([com.mrboora.plate.data.WeekBurn]), by epoch day.
-     * Null = resting × 1.2 plus logged workouts, as before.
+     * Null (free): the activity picked in the profile, the same the goal is made of.
      */
     val levelFor: ((Long) -> Float)? = null,
     /** "Count them": half-logged days are in the average too. One answer, so every screen says one date. */
     val includeLow: Boolean = false,
     val onIncludeLow: (Boolean) -> Unit = {},
-)
+) {
+    fun levelOf(p: Profile): (Long) -> Float = levelFor ?: { p.activity.factor }
+}
 
 /** The forecast itself, worked out once so the goal card and its pop-up always say the same date. */
 internal class ForecastNow(val basis: Forecast.Basis, val result: Forecast.Result, val eatenToday: Float, val minKcal: Float, val empty: Boolean)
 
 /**
  * The average of your fully logged days in the last two weeks (half-logged days left out, and said
- * so), against resting energy × 1.2 for everyday life plus the workouts you log.
+ * so), against resting energy × how active you usually are. Workouts are in that level already.
  */
 @Composable
 internal fun rememberForecast(profile: Profile, currentKg: Float, d: ForecastInput): ForecastNow {
@@ -87,8 +89,7 @@ internal fun rememberForecast(profile: Profile, currentKg: Float, d: ForecastInp
     val minKcal = Forecast.halfLoggedBelow(profile, currentKg)
     return remember(profile, currentKg, d.history, d.workoutsByDay, d.today, eatenToday, workoutToday, d.levelFor, includeLow, d.meals.isEmpty()) {
         val b = Forecast.basis(d.history, d.workoutsByDay, d.today, eatenToday, workoutToday, minKcal, includeLow)
-        val f = if (d.levelFor != null) Forecast.week(profile, currentKg, b.intake, d.today, d.levelFor)
-        else Forecast.today(profile, currentKg, b.intake, b.workout, d.today)
+        val f = Forecast.week(profile, currentKg, b.intake, d.today, d.levelOf(profile))
         ForecastNow(b, f, eatenToday, minKcal, b.todayOnly && d.meals.isEmpty())
     }
 }
@@ -112,7 +113,6 @@ internal fun ForecastBody(
     val now = rememberForecast(profile, currentKg, d)
     val b = now.basis
     val f = now.result
-    val week = d.levelFor != null
     val scale = remember(d.weights, d.today) { Forecast.scaleTrend(d.weights, d.today) }
     val small = MaterialTheme.typography.bodySmall
 
@@ -182,20 +182,18 @@ internal fun ForecastBody(
     }
     if (!b.todayOnly) SheetLine("Today so far", "%,d kcal".format(now.eatenToday.roundToInt()))
     SheetLine("Water, no calories", "${u.volumeNumber(d.waterMl)} ${u.volume.label}", c.water)
-    if (week) Text(
+    Text(
         "Workouts are already counted in how active you usually are, so they aren't added on top.",
         style = small, color = c.muted, modifier = Modifier.padding(vertical = 10.dp),
-    ) else SheetLine(if (b.todayOnly) "Workouts today" else "Workouts, a day on average", "+%,d kcal".format(b.workout.roundToInt()))
+    )
     if (!now.empty) {
         val holdKg = if (profile.goal == Goal.MAINTAIN) currentKg else profile.goalWeightKg
-        val weekLevel = d.levelFor?.let { l -> (0L until 7L).map { l(d.today + it) }.average().toFloat() }
-        val hold = if (weekLevel != null) Nutrition.bmr(profile.sex, holdKg, profile.heightCm, profile.age) * weekLevel
-        else Forecast.dailyLife(profile, holdKg) + b.workout
+        val level = d.levelOf(profile).let { l -> (0L until 7L).map { l(d.today + it) }.average().toFloat() }
+        val hold = Nutrition.bmr(profile.sex, holdKg, profile.heightCm, profile.age) * level
         SheetLine("To stay at ${kg(holdKg)} $wu, eat", "%,d kcal".format((hold / 10f).roundToInt() * 10))
     }
     Text(
-        (if (week) "Burn is your resting energy × how active you usually are"
-        else "Burn is your resting energy × 1.2 for everyday moving, plus the workouts you add") +
+        "Burn is your resting energy × how active you usually are" +
             ", at " + "%,d".format(u.kcalPerWeightUnit().roundToInt()) + " kcal per $wu. It slows over time because a lighter body burns a little less.",
         style = small, color = c.muted, modifier = Modifier.padding(top = 10.dp),
     )
