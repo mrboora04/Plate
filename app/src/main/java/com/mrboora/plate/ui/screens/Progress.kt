@@ -523,7 +523,7 @@ private fun DayCard(day: DaySummary, target: Int?, onOpen: () -> Unit, modifier:
                 Text(
                     // The name goes next to the number, never inside the pattern: "Milk 2%" would break it.
                     "Biggest: $name (" + "%,d kcal)".format(kcal.roundToInt()),
-                    style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall.merge(tab), color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         }

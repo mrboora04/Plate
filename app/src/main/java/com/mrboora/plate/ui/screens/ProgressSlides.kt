@@ -181,7 +181,6 @@ private fun ColumnScope.CalorieSlide(
     CalorieGrid(ym, byDay, onOpenDay, sixRows = true, plain = plain)
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         StatusKey(Modifier.weight(1f), plain)
-        if (!plain) Text("Tap a day", style = MaterialTheme.typography.labelSmall, color = c.muted)
     }
 }
 

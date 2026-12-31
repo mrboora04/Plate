@@ -36,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -111,8 +110,12 @@ internal fun AteAtSheet(e: FoodEntry, justAdded: Boolean, others: List<FoodEntry
     val own = remember { WhenEaten.minuteOf(e)?.coerceAtMost(last) }
     var pick by remember { mutableStateOf(own ?: if (isToday) now else 12 * 60) }
     var touched by remember { mutableStateOf(false) }
-    val usual by produceState<Int?>(null, meal) { value = w.usual(meal)?.takeIf { it <= last } }
-    LaunchedEffect(usual) { usual?.let { if (!touched && (justAdded || own == null)) pick = it } }
+    var usual by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(meal) {
+        val u = w.usual(meal)?.takeIf { it <= last }
+        usual = u
+        if (!touched) pick = WhenEaten.opensOn(own, u, justAdded) ?: if (isToday) now else 12 * 60
+    }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 20.dp)) {
             Text("When did you eat?", Modifier.padding(horizontal = 18.dp).semantics { heading() }, style = PosterType.section)
