@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -423,6 +424,7 @@ internal class SelfieThumb(val version: Int, val shown: Boolean, val onTap: () -
 
 /** One day: eaten vs target, hit or missed, what was eaten, and the rest of the day's numbers. No [target]: the foods first, on a plain card. */
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun DayCard(day: DaySummary, target: Int?, onOpen: () -> Unit, modifier: Modifier, selfie: SelfieThumb? = null) {
     // A broken number (not a number, or infinite) must never close the app: show it as 0.
     fun ok(v: Float) = if (v.isNaN() || v.isInfinite()) 0f else v
@@ -446,11 +448,12 @@ private fun DayCard(day: DaySummary, target: Int?, onOpen: () -> Unit, modifier:
     }
     // The whole card takes the day's colour, lightly; the badge and bar carry it strong.
     PlateCard(modifier.clickable(onClick = onOpen), padding = 16.dp, color = if (target == null) c.card else red?.card ?: StatusColors.soft(d.status, c)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        // With large text the badge goes under the day, so "Yesterday" never breaks in two.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
             Text(
                 badge, style = MaterialTheme.typography.labelLarge, color = if (red != null) c.ink else strong,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (target == null || d.status == DayStatus.NOT_LOGGED) c.track else c.card)
+                modifier = Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(50)).background(if (target == null || d.status == DayStatus.NOT_LOGGED) c.track else c.card)
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
