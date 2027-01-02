@@ -74,10 +74,10 @@
 > 3 egg omelette with cheese
     SURE [egg omelette] Masala omelette, 3 omelettes, 717 kcal
     CHOOSE [cheese] Cheese slice, 1 slice, 84 kcal / Cheese pizza, 2 slices, 643 kcal / Cheese toast, 2 toast, 381 kcal
-    MAKE eggs: Eggs 91 g, Cheese 20 g = 221 kcal, unknown []
+    MAKE eggs: Eggs 137 g, Cheese 20 g = 290 kcal, unknown []
 > bagel with cream cheese
     SURE [bagel] Bagel, plain (with onion, poppy seed and/or sesame seed), 1 medium bagel · 105 g, 277 kcal
-    SURE [cream cheese] Cheese, cream cheese product, plain, 1 cup · 245 g, 760 kcal
+    SURE [cream cheese] Cheese, cream cheese product, plain, 1 tablespoon · 15 g, 46 kcal
 > subway 6 inch turkey
     OTHER [subway] Subway Club sub on white bread with lettuce and tomato, 6 inch sub · 207 g, 302 kcal / B.L.T. sub on white bread with bacon, lettuce and tomato, 6 inch sub · 148 g, 303 kcal / Black forest ham sub on white bread with lettuce and tomato, 6 inch sub · 184 g, 278 kcal
     REQUEST [inch turkey] 
@@ -110,7 +110,7 @@
     MAKE bowl: Chicken 120 g, Rice 160 g = 406 kcal, unknown []
 > 2 slice pizza
     CHOOSE [slice pizza] Cheese pizza, 2 slices, 643 kcal / Veg pizza, 2 slices, 479 kcal / Chicken pizza, 2 slices, 509 kcal
-    MAKE Medium: Pizza 1254 g = 3273 kcal, unknown []
+    MAKE Medium: Pizza 627 g = 1636 kcal, unknown []
 > 1 beer
     OTHER [beer] Beer, 1 can · 355 ml, 153 kcal / Roast beef sandwich, classic, 1 sandwich · 149 g, 361 kcal / Soft taco with ground beef, cheese and lettuce, 100 g, 229 kcal
 > 2 busch
@@ -165,7 +165,7 @@
     MAKE chai: Tea 120 g, Milk 2% 124 g = 59 kcal, unknown []
 > 2 chai
     SURE [chai] Masala chai, 2 cups, 242 kcal
-    MAKE chai: Tea 60 g, Sugar 9 g, Milk 2% 124 g = 92 kcal, unknown []
+    MAKE chai: Tea 240 g, Sugar 17 g, Milk 2% 247 g = 185 kcal, unknown []
 > one and a half roti
     SURE [roti] Gehu ki roti, 1½ rotis, 183 kcal
     MAKE roti: Roti 40 g = 121 kcal, unknown []
@@ -183,7 +183,7 @@
 > samosa 2 chai 1
     SURE [samosa] Aloo samosa, 2 samosas, 544 kcal
     SURE [chai] Masala chai, 1 cup, 121 kcal
-    MAKE chai: Tea 60 g, Milk 2% 124 g = 59 kcal, unknown []
+    MAKE chai: Tea 240 g, Milk 2% 247 g = 119 kcal, unknown []
 > left over dal and rice
     MAKE [left over dal] Mix dal, 1 bowl, 192 kcal / Mix veg dal, 1 bowl, 280 kcal / Palak dal, 1 bowl, 236 kcal
     SURE [rice] Ubla chawal, 1 bowl, 292 kcal
@@ -222,7 +222,7 @@
     MAKE eggs: Eggs 182 g = 277 kcal, unknown []
 > 4 egg whites
     OTHER [egg whites] Egg, chicken, white, fresh or frozen, raw, 4 medium eggs · 126 g, 58 kcal / Egg, chicken, white, dried, 100 g, 382 kcal / Egg, chicken, white, pan dried, flakes, 100 g, 351 kcal
-    MAKE eggs: Eggs 182 g = 277 kcal, unknown []
+    MAKE eggs: Eggs 91 g, Egg 126 g = 196 kcal, unknown []
 > 200g paneer
     CHOOSE [paneer] Paneer, 200 g, 624 kcal / Matar paneer, 200 g, 328 kcal / Paneer butter masala, 200 g, 399 kcal
 > 100g soya chunks
@@ -280,9 +280,8 @@
 > 2 peg whisky
     REQUEST [peg whisky] 
 > 2 rum and coke
-    SURE [rum] Crumpets, plain, 2 muffin · 96 g, 205 kcal
-    REQUEST [coke] 
-    MAKE -: Crumpets 96 g = 205 kcal, unknown [coke]
+    OTHER [rum] Alcohol, rum (40% alcohol by volume), 100 ml, 226 kcal / Fried Chicken, Extra Crispy, Drumstick, meat and skin with breading, 2 drumstick, with skin · 162 g, 444 kcal / Fried Chicken, Extra Crispy, Drumstick, meat only, skin and breading removed, 2 drumstick, bone and skin removed · 82 g, 139 kcal
+    OTHER [coke] Vanilla Reduced Fat Ice Cream Cone, 1 item · 90 g, 146 kcal / Doughnut (donut), cake-type, plain, sugared or glazed, 1 doughnut · 45 g, 192 kcal / Doughnut (donut), cake-type, plain (includes unsugared, old-fashioned), 1 doughnut · 54 g, 234 kcal
 > red wine glass
     OTHER [red wine] Vinegar, red wine, 1 cup · 250 ml, 48 kcal / Alcohol, table wine, red (11.5% alcohol by volume), 125 ml, 106 kcal
 > popcorn
@@ -308,4 +307,4 @@
     MAKE roti: Roti 80 g, Dal 200 g = 474 kcal, unknown [dhaba thali]
 > paneer pizza 3 slices
     SURE [paneer pizza] Paneer pizza, 3 slices, 863 kcal
-    MAKE Medium: Pizza 1881 g = 4909 kcal, unknown []
+    MAKE Medium: Pizza 627 g = 1636 kcal, unknown []
