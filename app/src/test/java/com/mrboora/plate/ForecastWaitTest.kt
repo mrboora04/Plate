@@ -119,9 +119,8 @@ class ForecastWaitTest {
     @Test fun noDateWhenTooLittleOrTooFast() {
         fun at(kcal: Float, who: Profile = p) = state((1L..4L).map { e(it, kcal) }, who = who)
         assertEquals(State.TOO_LITTLE, at(1499f)); assertEquals(State.TOO_LITTLE, at(1050f))
-        // 1,500 is the lowest for men, but at this size it's over 1 kg a week: 1,000+ under what's burned.
-        val burn = Forecast.burn(p, 84f)
-        assertEquals(State.READY, at(burn - 1100f)); assertTrue(burn - 1250f < 1500f || at(burn - 1250f) == State.TOO_FAST)
+        assertEquals(State.READY, at(1500f))
+        // Enough food, but so far under what a big body burns that it's over 1 kg a week.
         val big = p.copy(weightKg = 130f, heightCm = 190f, age = 22)
         val b = Forecast.basis(days((1L..4L).map { e(it, 1700f) }), today, 0f)
         assertEquals(State.TOO_FAST, Forecast.state(big, b, Forecast.week(big, 130f, 1700f, today) { 1.375f }))

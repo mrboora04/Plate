@@ -60,6 +60,11 @@ class RestActions(
     val add: (Long, Meal, List<RestFoods.Pick>, UsualMeal.Estimate?) -> Unit,
 )
 
+/** "1 bowl · 200 g": with the weight, so an estimate can be checked. */
+private fun said(f: FoodItem, a: Float): String = Yours.say(f, a).let {
+    if (f.perItem || Regex("""\d (g|ml)\b""").containsMatchIn(it)) it else "$it · ${a.roundToInt()} ${if (Portions.isDrink(f)) "ml" else "g"}"
+}
+
 private fun kcalText(v: Float) = "%,d".format(v.roundToInt())
 
 /**
@@ -172,7 +177,7 @@ internal fun AddRestSheet(day: Long, soFar: Float, act: RestActions, onClose: ()
                     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(p.food.name, style = MaterialTheme.typography.titleMedium)
-                            Text(Yours.say(p.food, a), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                            Text(said(p.food, a), style = MaterialTheme.typography.bodySmall, color = c.muted)
                             if (l.change || l.typed in which) TextButton(
                                 { which = HashMap(which).apply { put(l.typed, "") } }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                             ) { Text("Change ${l.typed.lowercase()}") }
