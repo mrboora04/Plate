@@ -354,8 +354,13 @@ object Templates {
     private val SLICE_BREAD = Regex("""\bslices?\s+(?:of\s+)?(?:(?:brown|white|whole wheat)\s+)?bread\b""")
 
     /** The template a text asks for, if any (pizza and shakes are checked before this). */
+    private val WHITES = Regex("""\begg whites?\b""", RegexOption.IGNORE_CASE)
+    private val EGG_DISH = Regex("""\b(?:omell?ett?e?|omelet|bhurji|scrambled)\b""", RegexOption.IGNORE_CASE)
+
     fun forText(text: String): Template? {
         val t = text.lowercase()
+        // Egg whites on their own aren't a dish of whole eggs.
+        if (WHITES.containsMatchIn(t) && !EGG_DISH.containsMatchIn(t)) return null
         // "2 eggs and 1 slice bread" is eggs on toast; an omelette with bread stays an omelette.
         if (SLICE_BREAD.containsMatchIn(t) && listOf("omelette", "omelet", "bhurji", "scrambled").none { it in t } &&
             ALL.firstOrNull { tpl -> tpl.triggers.any { Regex("""\b${Regex.escape(it)}s?\b""").containsMatchIn(t) } }.let { it === EGGS }) return SANDWICH

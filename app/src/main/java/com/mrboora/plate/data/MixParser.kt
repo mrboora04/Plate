@@ -142,6 +142,8 @@ object MixParser {
     private val WITH_UNIT = Regex("""(?<![\w.])$NUM\s*$SIZE$UNIT\b""")
     private val BARE = Regex("""(?<![\w.%])$NUM\b(?!\s*%)""")
     private val FAT = Regex("""(\d+(?:[.,]\d+)?)\s*%|\b3\s25\b""")
+    /** "6 inch sub", "12 inch pizza": a size. */
+    private val NOT_A_COUNT = Regex("""\b\d+ ?(?:inch(?:es)?\b|")""")
     private val SLICES = Regex("""$NUM\s+slices?\b""")
     private val PIZZA = Regex("""\bpizzas?\b""")
     private val INCH = Regex("""(\d{1,2})\s*(?:"|inch(?:es)?\b|in\b)""")
@@ -186,7 +188,7 @@ object MixParser {
 
     /** True when a search also says how much ("two spoon", "4 eggs", "100 g"). */
     fun hasAmount(text: String): Boolean {
-        val t = clean(text)
+        val t = NOT_A_COUNT.replace(clean(text), " ")
         return WITH_UNIT.containsMatchIn(t) || Regex("""(?<![\w.%])(\d+(?:[.,]\d+)?|half|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s*%)""").containsMatchIn(t)
     }
 
@@ -195,7 +197,7 @@ object MixParser {
      * reasoning: "2 spoons = 30 ml × 1.09 g/ml = 33 g", "4 × large (50 g each) = 200 g".
      */
     fun amountFor(text: String, food: FoodItem): Pair<Float, String>? {
-        val t = clean(text)
+        val t = NOT_A_COUNT.replace(clean(text), " ")
         val m = WITH_UNIT.find(t)
         if (m != null) {
             val qty = number(m.groupValues[1]) ?: return null
@@ -387,7 +389,7 @@ object MixParser {
         var t = text.lowercase().replace('-', ' ').replace(Regex("""\s+"""), " ").trim()
         TYPOS.forEach { (k, v) -> t = t.replace(Regex("""\b$k\b"""), v) }
         // "30g" → "30 g"
-        return t.replace(Regex("""(\d)([a-z])""")) { "${it.groupValues[1]} ${it.groupValues[2]}" }
+        return t.replace(Regex("""(\d)([a-z])""")) { "${it.groupValues[1]} ${it.groupValues[2]}" }.replace(Regex("""(?<= )w/? (?=\p{L})"""), "with ")
     }
 
     private fun number(s: String): Float? = NUMBER_WORDS[s] ?: s.replace(',', '.').toFloatOrNull()
@@ -530,7 +532,7 @@ object MixParser {
             val known = if (label == null) Templates.MEAL.aliases.firstOrNull { it.first == name }?.second else null
             val knownFood = known?.let { k -> Templates.MEAL.chips.firstOrNull { it.first == k } }?.let { foods[it.second] }
             if (knownFood != null) label = known
-            val food = knownFood ?: label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.takeIf { really(it, name) && !CANE.containsMatchIn(name) }?.also { label = nut?.replaceFirstChar { c -> c.uppercase() } ?: it.name.substringBefore(',').trim() }
+            val food = knownFood ?: label?.let { labels[it] }?.let { foods[it] } ?: search(name)?.takeIf { really(it, Spelling.listedAs(name) ?: name) && !CANE.containsMatchIn(name) }?.also { label = nut?.replaceFirstChar { c -> c.uppercase() } ?: it.name.substringBefore(',').trim() }
             if (food == null || label == null) {
                 unknown += raw.trim()
                 continue

@@ -310,6 +310,7 @@ object Mix {
 
     /** Quick amounts for a fruit: its own natural unit (1 medium banana = 118 g) or cups. */
     fun quickAmounts(food: FoodItem): List<Pair<String, Float>> {
+        if (Portions.isSpirit(food)) Portions.shot(food).let { g -> return (1..3).map { n -> (if (n == 1) "1 shot" else "$n shots") to g * n } }
         val label = food.servingLabel
         val byMl = Regex("""\bml\b""", RegexOption.IGNORE_CASE).containsMatchIn(label)
         // Rich foods (peanut butter, oats, seeds, honey) go in by the spoon, not the cup.

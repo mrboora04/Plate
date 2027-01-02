@@ -501,6 +501,8 @@ object Portions {
         if (food.perItem) return food.servingLabel.ifBlank { "1 item" } to 1f
         // A pack's own serving, in its own words ("1 bowl", "1 pinni").
         if (food.origin == Sources.PACK && food.servingLabel.isNotBlank()) return food.servingLabel to food.servingG
+        // A whisky is a shot, never 250 ml.
+        if (isSpirit(food)) return "1 shot · 45 ml" to SHOT_ML
         if (ownSpoon(food)) return "1 teaspoon · ${amountText(food.servingG)} g" to food.servingG
         // A spice is used a teaspoon at a time, not a tablespoon or 100 g.
         if (isSpice(food.name) && spoonFood(food)) picks(food)?.let { return "1 teaspoon · ${amountText(it[0].each)} g" to it[0].each }
@@ -512,6 +514,12 @@ object Portions {
         if (isDrink(food) && serving in 100f..600f) return "${serving.roundToInt()} ml" to serving
         return "100 $u" to 100f
     }
+
+    private const val SHOT_ML = 45f
+    private val SPIRIT = Regex("""^alcohol, (?:whisky|rum|vodka|gin|brandy|tequila|spirits?)\b""", RegexOption.IGNORE_CASE)
+    fun isSpirit(food: FoodItem): Boolean = SPIRIT.containsMatchIn(food.name)
+    /** One shot, in grams. */
+    fun shot(food: FoodItem): Float = SHOT_ML * density(food).first
 
     /** Hand guide: no scales or cups needed. Empty for drinks and per-item foods. */
     fun hand(food: FoodItem): List<Portion> {

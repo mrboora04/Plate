@@ -57,7 +57,7 @@ class RealDaysTest {
             out += "MAKE ${mix.template?.id ?: mix.dish?.size?.label ?: "-"}: " + mix.items.joinToString { "${it.label} ${it.grams.roundToInt()} g" } + " = ${mix.items.sumOf { it.food.kcalFor(it.grams).toDouble() }.roundToInt()} kcal, unknown ${mix.unknown}"
         if (read.lines.isEmpty() || listed) {
             val words = if (MixParser.hasAmount(typed)) MixParser.foodWords(typed) else typed
-            vm.searchLocal(words).take(3).forEach { f ->
+            vm.searchLocal(words).let { f -> if (words != typed) f.sortedBy { it.brand.isNotBlank() } else f }.take(3).forEach { f ->
                 val a = MixParser.amountFor(typed, f)?.first ?: Portions.usual(f).second
                 out += "SEARCH ${listOf(f.brand, f.name).filter { it.isNotBlank() }.joinToString(" ")}, ${Yours.said(f, a)}, ${kcal(f, a)} kcal"
             }

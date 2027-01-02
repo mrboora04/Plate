@@ -12,7 +12,7 @@ import kotlin.math.pow
  * It only names foods by their pack id. It never gives a number, never logs anything and never uses
  * the internet; calories come from Plate's own food table.
  *
- * A straight port of annapurna.py v10.1 (handoff: annapurna/for-builder/HANDOFF.md). AnnapurnaTest holds
+ * A straight port of annapurna.py v11 (handoff: annapurna/for-builder/HANDOFF.md). AnnapurnaTest holds
  * it to the Python's answer on every line of parity.json, so change the two together.
  *
  * [read] gives the text of a file in assets/annapurna.
@@ -40,6 +40,8 @@ class Annapurna(private val read: (String) -> String) {
         val unit: String? = null,
         /** A typed weight, for each of [count]: "g" or "ml" and how much. */
         val weight: Pair<String, Float>? = null,
+        /** "3 egg omelette": one omelette of three eggs. 0 when no eggs were counted. */
+        val eggs: Float = 0f,
     )
 
     /** What this person picked before, by typed words: food id to times picked, latest last. */
@@ -183,6 +185,11 @@ class Annapurna(private val read: (String) -> String) {
         return foodMains[food].orEmpty().all { it in typed }
     }
 
+    /** A typed word is also in the food's names, in any spelling. "Biscuit" shares nothing with Bisi bele bath. */
+    private fun shares(food: String, q: String): Boolean = parts(q).all.filter { it.word !in FILLER }.any { x ->
+        foodWords.getValue(food).any { y -> x.word == y.word || max(alike(x.word, y.word), alike(x.sound, y.sound)) >= SHARED || x.bones.length > 2 && x.bones == y.bones }
+    }
+
     /** How much of [a] is in [b], rare words counting more, and the worst of its words. */
     private fun cover(a: List<Word>, b: Collection<Word>): Pair<Double, Double> {
         var num = 0.0; var den = 0.0; var worst = 1.0
@@ -199,6 +206,12 @@ class Annapurna(private val read: (String) -> String) {
     }
 
     private class Row(val food: String, val clues: DoubleArray)
+
+    /** Foods with sugar in them: "without sugar" isn't one of these. */
+    private val sweet: Set<String> = foodRows.filter { r ->
+        val id = r["id"].orEmpty()
+        r["category"] == "sweet" || r["category"] == "Sweets" || SWEET_ENDS.any { id.endsWith(it) } || id in SWEET_DRINKS
+    }.mapTo(HashSet()) { it["id"].orEmpty() }
 
     /** The closest names and how well each fits. */
     private fun table(q: String): List<Row> {
@@ -349,7 +362,7 @@ class Annapurna(private val read: (String) -> String) {
         // Never sure about a food with meat, fish, egg or paneer nobody typed, or when a typed word is nowhere in its names.
         val clear = safe && !(' ' !in word && (times[word] ?: 0) > 0) && ids[0] !in unsaid && table.filter { it.food == ids[0] }.maxOf { it.clues[1] } >= FOUND
         if (p >= SURE && clear) return found(Answer.SURE, ids.take(CHOICES))
-        if (p >= MAYBE) return found(Answer.CHOOSE, ids.take(CHOICES))
+        if (p >= MAYBE) return found(Answer.CHOOSE, ids.take(1) + ids.subList(1, min(CHOICES, ids.size)).filter { shares(it, q) })
         // One word many foods share: ask which one.
         if (' ' !in word && (times[word] ?: 0) > 1) return found(Answer.CHOOSE, first(ids.filter { i -> foodWords.getValue(i).any { it.word == word } }))
         val like = if (words(q).any { it in other }) null else plainCurry(bare)
@@ -545,9 +558,11 @@ class Annapurna(private val read: (String) -> String) {
             val new = answers(sentence(piece.words, beside)).toMutableList()
             val said = words(latin(plain(piece.words)))
             if (said.zipWithNext().any { (a, b) -> a in LESS && b in SUGAR || a in SUGAR && b in NOT }) new.indices.forEach { i ->
-                // Plate's chai and coffee have sugar in them, so "chai without sugar" is a food it doesn't have.
+                // Plate's chai, coffee, shakes and sweets have sugar in them, so "chai without sugar" is a food it doesn't have.
                 val x = new[i]
-                if (x.answer != Answer.MISSING && x.foods.firstOrNull()?.let { it.endsWith("_chai") || it.endsWith("_coffee") } == true)
+                val left = x.foods.filter { it !in sweet }
+                if (x.answer == Answer.CHOOSE && x.note.isNotEmpty() && left.isNotEmpty() && left.size < x.foods.size) new[i] = x.copy(foods = left) // "lassi without sugar": chaach or the salty one
+                else if (x.answer != Answer.MISSING && x.foods.firstOrNull() in sweet)
                     new[i] = x.copy(answer = Answer.MISSING, why = "", note = "", build = emptyList(), search = plain(piece.words))
             }
             if (new.isEmpty()) { if (n != null && piece.loose && out.isNotEmpty()) last(n); continue } // "amrood 2 kate hue"
@@ -564,6 +579,11 @@ class Annapurna(private val read: (String) -> String) {
                 else if (l.pieces) new[0] = new[0].copy(count = l.n, unit = l.unit) // "aadhi katori gulab jamun 3 piece": three
             }
             out += new
+        }
+        EGGS.find(tidy(text))?.let { m ->
+            val n = m.groupValues[1].let { NUMBER[it] ?: it.toFloat() }
+            val i = out.indexOfFirst { (it.foods.firstOrNull() == "masala_omelette" || it.foods.firstOrNull() == "anda_bhurji") && it.count == n }
+            if (i >= 0) out[i] = out[i].copy(count = 1f, eggs = n)
         }
         return if (line.isEmpty() || out.isNotEmpty()) out else listOf(pick(text).copy(typed = line))
     }
@@ -597,6 +617,9 @@ class Annapurna(private val read: (String) -> String) {
         text = WITH.replace(text, " with ")
         text = LIST.replace(text, " , ")
         text = TOAST.replace(text, "peanut butter toast")
+        text = LEFTOVER.replace(text, " ")
+        text = INCHES.replace(text, " ") // "subway 6 inch turkey": a size, not a count
+        text = JAM_AFTER.replace(JAM.replace(text, "$1$2 , jam"), "$1 , jam")
         return THEN.replace(text, " , ")
     }
 
@@ -669,6 +692,8 @@ class Annapurna(private val read: (String) -> String) {
         private const val SURE = 0.75
         private const val MAYBE = 0.30
         private const val CHOICES = 3
+        /** How close a typed word must be to a name's, for a second or third choice. */
+        private const val SHARED = .81
         private const val UNSAID = 1.0
         private const val FOUND = 0.6
         const val PICKED = "you picked this before"
@@ -707,6 +732,8 @@ class Annapurna(private val read: (String) -> String) {
             "g" to ("g" to 1f), "gm" to ("g" to 1f), "gms" to ("g" to 1f), "gram" to ("g" to 1f), "grams" to ("g" to 1f), "kg" to ("g" to 1000f), "oz" to ("g" to 28.35f),
             "ml" to ("ml" to 1f), "l" to ("ml" to 1000f), "ltr" to ("ml" to 1000f), "litre" to ("ml" to 1000f), "liter" to ("ml" to 1000f),
         )
+        private val SWEET_ENDS = listOf("_chai", "_coffee", "_shake", "_sharbat")
+        private val SWEET_DRINKS = setOf("lassi", "aam_lassi", "thandai", "nimbu_shikanji", "dalia_meetha", "haldi_doodh")
         private val SUGAR = setOf("sugar", "cheeni", "chini", "shakkar")
         private val PIECE: Set<String?> = setOf("piece", "pieces", "pc", "pcs", "tukda", "tukde")
         private val LESS = setOf("bina", "without", "no")
@@ -738,10 +765,15 @@ class Annapurna(private val read: (String) -> String) {
         private val WITH = Regex("""${A}w/ ?""")
         private val LIST = Regex("""(?<=[$LETTER]) *(?:/|\||\.(?= )| - ) *(?=[${LETTER}0-9])""")
         private val TOAST = Regex("""${A}toast (?:with|and|on) peanut butter$Z|${A}peanut butter on toast$Z""")
+        private val LEFTOVER = Regex("""${A}left ?-?overs?$Z""")
+        private val INCHES = Regex("""$A\d+(?:\.\d+)? *-?(?:inch|inches)$Z""")
+        private val JAM = Regex("""$A(bread|toast)( butter)? jam$Z""")
+        private val JAM_AFTER = Regex("""${A}jam (bread|toast)$Z""")
+        private val EGGS = Regex("""$A(\d+(?:\.\d+)?|${NUMBER.keys.joinToString("|")}) (?:eggs?|anda|ande|andey) (?:ki |ka |ke )?(?:oml?e?le?t+e?|amlet|bhurji|burji)$Z""")
         private val THEN = Regex(""" (then|phir|bhi|n) """)
         private val UNITS: Set<String?> = (
             "plate plates katori bowl bowls glass glas cup cups piece pieces pcs pc serving servings gilas gillas glasses catori katora katoris chammach " +
-                "chamac chamach chamch chamcha chamche chamchi spoon spoons tbsp tsp tablespoon tablespoons teaspoon teaspoons mutthi muthi guccha can scoop scoops tukda tukde"
+                "chamac chamach chamch chamcha chamche chamchi spoon spoons tbsp tsp tablespoon tablespoons teaspoon teaspoons mutthi muthi guccha handful handfuls packet packets peg pegs can scoop scoops tukda tukde"
             ).split(' ').toSet()
         private val DIGITS = Regex("""\d+(\.\d+)?""")
         private val MEASURES = Regex("""\b(bowl|plate|glass|thali|tbsp|tsp|cup|mutthi|scoop|g|ml)\b""")

@@ -78,11 +78,11 @@ class AnnapurnaTest {
         val wrong = (0 until rows.length()).mapNotNull { i ->
             val r = rows.getJSONObject(i)
             val want = r.getJSONArray("output").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.map {
-                listOf(it.getString("answer"), it.optJSONArray("foods").list(), it.getDouble("count"), it.has("question"), it.optJSONArray("build").list(), it.optJSONArray("weight")?.let { w -> w.getString(0) to w.getDouble(1).toFloat() })
+                listOf(it.getString("answer"), it.optJSONArray("foods").list(), it.getDouble("count"), it.has("question"), it.optJSONArray("build").list(), it.optJSONArray("weight")?.let { w -> w.getString(0) to w.getDouble(1).toFloat() }, it.optDouble("eggs", 0.0).toFloat())
             }
             val got = model.meal(r.getString("input")).map {
                 val answer = when (it.answer) { Annapurna.Answer.SURE -> "sure"; Annapurna.Answer.CHOOSE -> "choose"; Annapurna.Answer.MISSING -> "not in the list" }
-                listOf(answer, it.foods, it.count.toDouble(), it.isItLike, it.build, it.weight)
+                listOf(answer, it.foods, it.count.toDouble(), it.isItLike, it.build, it.weight, it.eggs)
             }
             "${r.getString("input")}: $want, got $got".takeIf { want != got }
         }
@@ -110,6 +110,21 @@ class AnnapurnaTest {
         listOf("100g raw rice" to 365f, "100 g kaccha chawal" to 365f, "100 g dry dal" to 352f, "100 g besan" to 387f, "100 g atta" to 369f, "100 g maida" to 364f)
             .forEach { (t, kcal) -> row(t).let { assertEquals(t, kcal, it.food.kcal100, 1f); assertEquals("100 g", it.label) } }
         listOf("100g cooked rice", "100 g rice", "100 g dal tadka").forEach { t -> assertTrue(t, row(t).food.kcal100 < 220f) }
+    }
+
+    /** Lines a person typed and Plate got badly wrong (Jan 2): ten handfuls of almonds were 1,794 kcal. */
+    @Test fun realLinesMakeSense() {
+        fun kcal(t: String, i: Int = 0) = rows(t)[i].rows.first().let { it.food.kcalFor(com.mrboora.plate.data.Portions.weight(it.food, it.amount)) }
+        assertEquals(72f, kcal("10 almonds"), 5f); assertEquals(44f, kcal("cashew 5"), 5f); assertTrue(kcal("handful almonds") in 150f..200f)
+        assertEquals(358f, kcal("3 egg omelette"), 8f); assertEquals(239f, kcal("2 egg omelette"), 8f); assertEquals(388f, kcal("3 egg bhurji"), 8f)
+        assertEquals(717f, kcal("3 omelette"), 8f)
+        rows("bread jam").let { assertEquals(2, it.size) }
+        fun mix(t: String) = draft(t).items.sumOf { it.food.kcalFor(it.grams).toDouble() }.toFloat()
+        assertEquals(1, draft("2 slice pizza").dish!!.let { if (it.ate == 2) 1 else 0 }); assertEquals(mix("pizza"), mix("2 slice pizza"), 1f); assertEquals(2 * mix("pizza"), mix("2 pizza"), 1f)
+        assertEquals(2 * mix("chai"), mix("2 chai"), 2f)
+        assertTrue(mix("3 egg omelette") > 1.4f * mix("2 egg omelette") - 30f)
+        draft("2 rum and coke").items.first().let { assertTrue(it.food.name, it.food.name.startsWith("Alcohol, rum")) }
+        rows("2 samosa, mango shake no sugar").last().rows.single().food.let { assertTrue(it.name, it.name.endsWith("without sugar")); assertTrue(it.kcal100 < 260f) }
     }
 
     @Test fun halvesAndNegations() {
@@ -172,7 +187,7 @@ class AnnapurnaTest {
     @Test fun otherFoodsFirst() {
         val sushi = FoodItem("Sushi", "", kcal100 = 150f, protein100 = 5f, carbs100 = 30f, fat100 = 1f)
         assertEquals(Kind.REQUEST, read("sushi").lines.single().kind)
-        assertEquals(Kind.OTHER, read("sushi") { listOf(sushi) }.lines.single().kind)
+        assertEquals(Kind.SURE, read("sushi") { listOf(sushi) }.lines.single().kind)
         // Almond milk is the plant drink; badam milk is still the Indian one.
         assertEquals(Kind.OTHER, read("almond milk") { listOf(sushi.copy(name = "Almond beverage")) }.lines.single().kind)
         assertTrue(read("badam milk").lines.single().rows.single().food.name.contains("Badam"))
