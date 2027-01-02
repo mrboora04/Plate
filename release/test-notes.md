@@ -1,5 +1,5 @@
 # Notes for the next test build (shown in the Update card on test builds)
 
-- Softer reds, and blue now has four steps too: the calendar, the ring and the widget
-- The goal date waits for 3 full days, and asks "Was that all you ate?" about a low one
-- "Add the rest" of a day in one typed line, like "2 roti dal chai"
+- Several foods in one line are read apart: "peanut butter on two sourdough with one banana and 500 ml milk"
+- Annapurna reads amounts better: "½ roti", "roti x2", "200g paneer bhurji", "chai without sugar"
+- "Words Plate missed" in Profile keeps what you typed and Plate didn't know
