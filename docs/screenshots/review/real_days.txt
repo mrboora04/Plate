@@ -58,11 +58,17 @@
     MAKE sandwich: Egg 50 g, Brown bread 64 g = 235 kcal, unknown []
 == A work day in Canada
 > double double
-    OTHER [double double] Double Crunch Shrimp, 100 g, 323 kcal / Double Whopper, no cheese, 1 item · 374 g, 942 kcal / Double Whopper, with cheese, 1 item · 399 g, 1061 kcal
+    OTHER [double double] Double Big Mac, 1 sandwich, 289 g, 740 kcal / Double Cheeseburger, 1 sandwich, 162 g, 420 kcal / Double Quarter Pounder with Cheese, 1 sandwich, 276 g, 740 kcal
     MAKE chai: Coffee 240 g, Cream 22 g, Sugar 8 g = 78 kcal, unknown []
+    SEARCH McDonald's Double Big Mac, 1 sandwich, 289 g, 740 kcal
+    SEARCH McDonald's Double Cheeseburger, 1 sandwich, 162 g, 420 kcal
+    SEARCH McDonald's McDouble, 1 sandwich, 149 g, 380 kcal
 > large double double
-    OTHER [large double double] Fast foods, sandwiches and burgers, cheeseburger, large, double patty, with condiments, 1 burger · 280 g, 762 kcal / Fast foods, sandwiches and burgers, hamburger, large, double patty, with condiments and vegetables, 1 burger · 226 g, 540 kcal / Fast foods, sandwiches and burgers, cheeseburger, large, double patty, with condiments and vegetables, 1 burger · 258 g, 704 kcal
+    OTHER [large double double] Double Double Coffee (Large), Large, 250 kcal / Double Double Coffee (X Large), X Large, 300 kcal / Bacon Double Cheeseburger Pizza (Large), 1 slice, 260 kcal
     MAKE chai: Coffee 360 g, Cream 33 g, Sugar 13 g = 117 kcal, unknown []
+    SEARCH Tim Hortons Double Double Coffee (Large), Large, 250 kcal
+    SEARCH Tim Hortons Double Double Coffee (X Large), X Large, 300 kcal
+    SEARCH Pizza Pizza Bacon Double Cheeseburger Pizza (Large), 1 slice, 260 kcal
 > 2 eggs and toast
     SURE [eggs] Anda, 2 andas, 167 kcal
     CHOOSE [toast] Cheese toast, 2 toast, 381 kcal / Toast makhan, 2 toast, 257 kcal / Peanut butter toast, 2 toast, 348 kcal
@@ -79,14 +85,18 @@
     SURE [bagel] Bagel, plain (with onion, poppy seed and/or sesame seed), 1 medium bagel · 105 g, 277 kcal
     SURE [cream cheese] Cheese, cream cheese product, plain, 1 tablespoon · 15 g, 46 kcal
 > subway 6 inch turkey
-    OTHER [subway] Subway Club sub on white bread with lettuce and tomato, 6 inch sub · 207 g, 302 kcal / B.L.T. sub on white bread with bacon, lettuce and tomato, 6 inch sub · 148 g, 303 kcal / Black forest ham sub on white bread with lettuce and tomato, 6 inch sub · 184 g, 278 kcal
-    REQUEST [inch turkey] 
+    SEARCH Subway Turkey Breast 6-inch Sub, 6 turkey breast 6-inch sub, 2580 kcal
+    SEARCH Subway Smashed Avocado & Turkey 6-inch Sub, 6 smashed avocado & turkey 6-inch sub, 3300 kcal
+    SEARCH Subway Turkey Breast (Fresh Fit) 6-inch Sub, 6 turkey breast (fresh fit) 6-inch sub, 2580 kcal
 > mcchicken
-    OTHER [mcchicken] McCHICKEN Sandwich, 1 sandwich · 131 g, 358 kcal / McCHICKEN Sandwich (without mayonnaise), 1 item · 138 g, 331 kcal
+    SURE [mcchicken] McChicken, 1 sandwich, 175 g, 480 kcal
 > mcdouble no cheese
     REQUEST [mcdouble no cheese] 
+    SEARCH Subway Steak (no cheese), 1 item, 71 g, 110 kcal
+    SEARCH Burger King 8 Pc. Jalapeno Cheesy Bites, 1 item, 460 kcal
+    SEARCH Burger King 4 Pc. Jalapeno Cheesy Bites, 1 item, 230 kcal
 > big mac and fries
-    OTHER [big mac] Big Mac, 1 item 7.6 oz · 219 g, 563 kcal / Big Mac (without Big Mac Sauce), 1 item · 200 g, 468 kcal
+    SURE [big mac] Big Mac, 1 sandwich, 216 g, 570 kcal
     SURE [fries] French fries, 1 plate, 255 kcal
 > banana
     SURE [banana] Kela, 1 kela, 107 kcal
@@ -97,32 +107,50 @@
     SURE [protein shake] Protein shake, 1 glass, 365 kcal
     SURE [milk] Doodh, 1 glass, 148 kcal
 > 1 scoop protein 300 ml milk
-    CHOOSE [protein] Protein shake, 1 glass, 365 kcal / Gehu ki roti, 1 roti, 122 kcal / Kadhi, 1 bowl, 248 kcal
+    SURE [protein] Beverage, protein powder, whey based, powder, 30 g, 106 kcal
     SURE [milk] Doodh, 300 ml, 177 kcal
 > chicken breast 200g
-    LIKE [chicken breast] Chicken curry, 200 g, 237 kcal
+    OTHER [chicken breast] Grilled Chicken Breast (1 patty), 1 item, 85 g, 110 kcal (asks) / Fried Chicken, Extra Crispy, Breast, meat and skin with breading, 200 g, 536 kcal / Fried Chicken, Extra Crispy, Breast, meat only, skin and breading removed, 200 g, 306 kcal
+    SEARCH Harvey's Grilled Chicken Breast (1 patty), 1 item, 85 g, 110 kcal
+    SEARCH KFC Fried Chicken, Extra Crispy, Breast, meat and skin with breading, 200 g, 536 kcal
+    SEARCH KFC Fried Chicken, Extra Crispy, Breast, meat only, skin and breading removed, 200 g, 306 kcal
 > 200g chicken breast and 150g rice
-    LIKE [chicken breast] Chicken curry, 200 g, 237 kcal
+    OTHER [chicken breast] Grilled Chicken Breast (1 patty), 1 item, 85 g, 110 kcal (asks) / Fried Chicken, Extra Crispy, Breast, meat and skin with breading, 200 g, 536 kcal / Fried Chicken, Extra Crispy, Breast, meat only, skin and breading removed, 200 g, 306 kcal
     SURE [rice] Ubla chawal, 150 g, 183 kcal
     MAKE meal: Chicken 200 g, Rice 150 g, Oil 9 g = 605 kcal, unknown []
 > chicken rice bowl
     OTHER [chicken rice] Soup, chicken rice, dehydrated, 100 g, 369 kcal / Soup, chicken rice, ready-to-serve, 1 cup · 259 g, 93 kcal / Soup, chicken rice, dehydrated, water added, 1 cup · 254 g, 61 kcal
     MAKE bowl: Chicken 120 g, Rice 160 g = 406 kcal, unknown []
+    SEARCH Tim Hortons Cilantro Lime Chicken Loaded Bowl, 1 bowl, 550 kcal
+    SEARCH Tim Hortons Cilantro Lime Crispy Chicken Loaded Bowl, 1 bowl, 710 kcal
+    SEARCH Tim Hortons Habanero Chicken Loaded Bowl, 1 bowl, 530 kcal
 > 2 slice pizza
     CHOOSE [slice pizza] Cheese pizza, 2 slices, 643 kcal / Veg pizza, 2 slices, 479 kcal / Chicken pizza, 2 slices, 509 kcal
     MAKE Medium: Pizza 627 g = 1636 kcal, unknown []
 > 1 beer
-    OTHER [beer] Beer, 1 can · 355 ml, 153 kcal / Roast beef sandwich, classic, 1 sandwich · 149 g, 361 kcal / Soft taco with ground beef, cheese and lettuce, 100 g, 229 kcal
+    SURE [beer] Beer, 1 can · 355 ml, 153 kcal
 > 2 busch
-    REQUEST [busch] 
+    OTHER [busch] Busch Ice, 1 can · 355 ml, 171 kcal / Busch Lager, 1 can · 355 ml, 133 kcal / Busch Light, 1 can · 355 ml, 99 kcal
+    SEARCH Busch Busch Ice, 710 ml, 342 kcal
+    SEARCH Busch Busch Lager, 710 ml, 266 kcal
+    SEARCH Busch Busch Light, 710 ml, 198 kcal
 > coke can
-    OTHER [coke] Vanilla Reduced Fat Ice Cream Cone, 1 item · 90 g, 146 kcal / Doughnut (donut), cake-type, plain, sugared or glazed, 1 doughnut · 45 g, 192 kcal / Doughnut (donut), cake-type, plain (includes unsugared, old-fashioned), 1 doughnut · 54 g, 234 kcal
+    OTHER [coke] Carbonated drinks, cola, 1 can · 355 ml, 155 kcal / Carbonated drinks, cola with aspartame, 1 can · 355 ml, 7 kcal / Carbonated drinks, cola, decaffeinated, 1 can · 355 ml, 151 kcal
 > timbits
-    OTHER [timbits] Tomato products, canned, sauce with tomato tidbits, 1 cup · 258 g, 82 kcal
+    OTHER [timbits] Birthday Cake Timbit, 1 Timbit, 80 kcal / Chocolate Glazed Timbit, 1 Timbit, 80 kcal / Chocolate Snow Ball Timbit, 1 Timbit, 70 kcal
+    SEARCH Tim Hortons Birthday Cake Timbit, 1 Timbit, 80 kcal
+    SEARCH Tim Hortons Chocolate Glazed Timbit, 1 Timbit, 80 kcal
+    SEARCH Tim Hortons Chocolate Snow Ball Timbit, 1 Timbit, 70 kcal
 > 3 timbits
-    OTHER [timbits] Tomato products, canned, sauce with tomato tidbits, 1 cup · 258 g, 82 kcal
+    OTHER [timbits] Birthday Cake Timbit, 3 Timbit, 240 kcal / Chocolate Glazed Timbit, 3 Timbit, 240 kcal / Chocolate Snow Ball Timbit, 3 Timbit, 210 kcal
+    SEARCH Tim Hortons Birthday Cake Timbit, 3 Timbit, 240 kcal
+    SEARCH Tim Hortons Chocolate Glazed Timbit, 3 Timbit, 240 kcal
+    SEARCH Tim Hortons Chocolate Snow Ball Timbit, 3 Timbit, 210 kcal
 > granola bar
     OTHER [granola bar] Granola bar, crunchy, plain, 1 bar · 23 g, 110 kcal / Granola bar, chewy, low fat, 1 bar · 30 g, 111 kcal / Granola bar, chewy, sweet and salty, 1 bar, unspecified · 31 g, 132 kcal
+    SEARCH Granola bar, crunchy, plain, 1 bar · 23 g, 110 kcal
+    SEARCH Granola bar, chewy, low fat, 1 bar · 30 g, 111 kcal
+    SEARCH Granola bar, chewy, sweet and salty, 1 bar, unspecified · 31 g, 132 kcal
 > instant noodles
     CHOOSE [instant noodles] Hakka noodles, 1 plate, 405 kcal / Chicken noodles, 1 plate, 537 kcal / Masala noodles, 1 bowl, 387 kcal
 > maggi
@@ -148,8 +176,11 @@
     SURE [rice] Ubla chawal, 1 bowl, 292 kcal
     MAKE roti: Roti 80 g, Dal 200 g, Rice 160 g = 682 kcal, unknown []
 > coffee w milk
-    OTHER [coffee w milk] Coffee latte, prepared with whole milk, 1 cup · 250 ml, 84 kcal / Coffee, ready to drink, milk based, sweetened, 1 cup · 250 ml, 197 kcal / Coffee, ready to drink, iced, mocha, milk based, 1 cup · 250 ml, 168 kcal
+    OTHER [coffee w milk] 2% Milk for Iced Coffee (Small), Small, 25 kcal / 2% Milk for Iced Coffee (Large), Large, 45 kcal / 2% Milk for Coffee (Large), Large, 30 kcal
     MAKE chai: Coffee 240 g, Milk 2% 124 g = 61 kcal, unknown []
+    SEARCH Tim Hortons 2% Milk for Iced Coffee (Small), Small, 25 kcal
+    SEARCH Tim Hortons 2% Milk for Iced Coffee (Large), Large, 45 kcal
+    SEARCH Tim Hortons 2% Milk for Coffee (Large), Large, 30 kcal
 > tea
     SURE [tea] Masala chai, 1 cup, 121 kcal
     MAKE chai: Tea 120 g, Sugar 9 g, Milk 2% 124 g = 92 kcal, unknown []
@@ -160,6 +191,9 @@
     CHOOSE [bread jam] Bread slice, 1 slice, 78 kcal / Bread upma, 1 bowl, 385 kcal / Bread pakoda, 1 bread pakoda, 363 kcal
 > omlet
     OTHER [omlet] Egg, chicken, omelet, with cheese, 1 cup · 213 g, 388 kcal / Egg, chicken, whole, cooked, scrambled or omelet, 1 small egg · 48 g, 73 kcal / Egg, chicken, Western omelet, with peppers, onion and ham, 1 cup · 225 g, 338 kcal
+    SEARCH Egg, chicken, omelet, with cheese, 1 cup · 213 g, 388 kcal
+    SEARCH Egg, chicken, whole, cooked, scrambled or omelet, 1 small egg · 48 g, 73 kcal
+    SEARCH Egg, chicken, Western omelet, with peppers, onion and ham, 1 cup · 225 g, 338 kcal
 > chai x2
     SURE [chai] Masala chai, 2 cups, 242 kcal
     MAKE chai: Tea 120 g, Milk 2% 124 g = 59 kcal, unknown []
@@ -175,9 +209,9 @@
 > handful almonds
     CHOOSE [handful almonds] Badam, 1 mutthi, 179 kcal / Haldi doodh, 1 glass, 179 kcal / Palak beans, 1 bowl, 125 kcal
 > 10 almonds
-    SURE [almonds] Badam, 10 mutthis, 1794 kcal
+    SURE [almonds] Badam, 10 × badam, 72 kcal
 > 5-6 almonds
-    SURE [almonds] Badam, 5½ mutthis, 987 kcal
+    SURE [almonds] Badam, 6 × badam, 39 kcal
 > peanuts 50g
     SURE [peanuts] Moongfali, 50 g, 294 kcal
 > samosa 2 chai 1
@@ -203,9 +237,12 @@
 > ice cream
     CHOOSE [ice cream] Vanilla ice cream, 1 scoop, 214 kcal / Chocolate ice cream, 1 scoop, 232 kcal / Mango ice cream, 1 scoop, 192 kcal
 > dark chocolate 2 pieces
-    OTHER [dark chocolate] Dark chocolate 70%, 2 squares · 20 g, 120 kcal / Candies, dark chocolate coated coffee beans, 1 cup · 169 g, 913 kcal / Candies, chocolate, dark, 45-59% cocoa solids, 100 g, 546 kcal
+    OTHER [dark chocolate] Justin's Dark Chocolate Peanut Butter Cups, 1 item, 40 g, 210 kcal / Dark chocolate 70%, 2 squares · 20 g, 120 kcal / Candies, dark chocolate coated coffee beans, 1 cup · 169 g, 913 kcal
+    SEARCH Starbucks Justin's Dark Chocolate Peanut Butter Cups, 2 item, 40 g, 420 kcal
+    SEARCH Dark chocolate 70%, 40 g, 240 kcal
+    SEARCH Candies, dark chocolate coated coffee beans, 2 cups · 338 g, 1826 kcal
 > chips packet
-    REQUEST [chips packet] 
+    OTHER [chips packet] Lay's Potato Chips - Original, 1 serving, 220 kcal / Pickle Chips (Individual), Individual, 270 kcal / Pickle Chips (Large), Large, 800 kcal
 == Gym
 > 100g oats
     SURE [oats] Cereal, hot, oats (oatmeal), instant: regular, dry, 100 g, 382 kcal
@@ -221,18 +258,21 @@
     SURE [boiled eggs] Ubla anda, 4 eggs, 334 kcal
     MAKE eggs: Eggs 182 g = 277 kcal, unknown []
 > 4 egg whites
-    OTHER [egg whites] Egg, chicken, white, fresh or frozen, raw, 4 medium eggs · 126 g, 58 kcal / Egg, chicken, white, dried, 100 g, 382 kcal / Egg, chicken, white, pan dried, flakes, 100 g, 351 kcal
+    OTHER [egg whites] Spinach & Egg White Omelette Bites, 4 spinach & egg white omelette bites, 520 kcal / Spinach, Feta and Cage Free Egg White Wrap, 4 item, 159 g, 1160 kcal / Egg White & Roasted Red Pepper Egg Bites, 4 item, 130 g, 680 kcal
     MAKE eggs: Eggs 91 g, Egg 126 g = 196 kcal, unknown []
+    SEARCH Tim Hortons Spinach & Egg White Omelette Bites, 4 spinach & egg white omelette bites, 520 kcal
+    SEARCH Starbucks Spinach, Feta and Cage Free Egg White Wrap, 4 item, 159 g, 1160 kcal
+    SEARCH Starbucks Egg White & Roasted Red Pepper Egg Bites, 4 item, 130 g, 680 kcal
 > 200g paneer
     CHOOSE [paneer] Paneer, 200 g, 624 kcal / Matar paneer, 200 g, 328 kcal / Paneer butter masala, 200 g, 399 kcal
 > 100g soya chunks
     SURE [soya chunks] Soya chunks, 100 g, 109 kcal
 > whey protein
-    OTHER [whey protein] Protein shake (whey + water), 1 scoop of powder · 29 g, 103 kcal / Beverage, whey protein isolate, powder, 1 scoop · 29 g, 103 kcal / Beverage, protein powder, whey based, powder, 100 g, 352 kcal
+    SURE [whey protein] Beverage, protein powder, whey based, powder, 100 g, 352 kcal
 > 1 scoop whey
-    OTHER [whey] Whey, acid, fluid, 1 cup · 260 g, 62 kcal / Whey, sweet, fluid, 1 cup · 260 g, 70 kcal / Whey, acid, dry, 1 cup · 60 g, 204 kcal
+    SURE [whey] Beverage, protein powder, whey based, powder, 30 g, 106 kcal
 > greek yogurt 200g
-    CHOOSE [greek yogurt] Dahi, 200 g, 142 kcal / Green tea, 200 g, 2 kcal / Mishti doi, 200 g, 352 kcal
+    SURE [greek yogurt] Yogourt (yogurt), Greek style, fat free, 0-0.5% M.F., plain, ¾ cup · 200 g, 116 kcal
 > peanut butter 2 tbsp
     SURE [peanut butter] Peanut butter, 2 tbsp, 191 kcal
 > 2 tbsp peanut butter 2 brown bread
@@ -278,12 +318,15 @@
 > momos 8
     CHOOSE [momos] Veg momos, 8 momos, 388 kcal / Chicken momos, 8 momos, 506 kcal / Paneer momos, 8 momos, 665 kcal
 > 2 peg whisky
-    REQUEST [peg whisky] 
+    OTHER [peg whisky] Alcohol, whisky (40% alcohol by volume), 60 ml, 130 kcal / Alcohol, whisky (43% alcohol by volume), 60 ml, 147 kcal / Alcohol, whisky (47% alcohol by volume), 60 ml, 162 kcal
 > 2 rum and coke
-    OTHER [rum] Alcohol, rum (40% alcohol by volume), 100 ml, 226 kcal / Fried Chicken, Extra Crispy, Drumstick, meat and skin with breading, 2 drumstick, with skin · 162 g, 444 kcal / Fried Chicken, Extra Crispy, Drumstick, meat only, skin and breading removed, 2 drumstick, bone and skin removed · 82 g, 139 kcal
-    OTHER [coke] Vanilla Reduced Fat Ice Cream Cone, 1 item · 90 g, 146 kcal / Doughnut (donut), cake-type, plain, sugared or glazed, 1 doughnut · 45 g, 192 kcal / Doughnut (donut), cake-type, plain (includes unsugared, old-fashioned), 1 doughnut · 54 g, 234 kcal
+    SURE [rum] Emu, full rump, raw, 2 servings · 180 g, 202 kcal
+    REQUEST [coke] 
+    MAKE -: Emu 180 g = 202 kcal, unknown [coke]
 > red wine glass
     OTHER [red wine] Vinegar, red wine, 1 cup · 250 ml, 48 kcal / Alcohol, table wine, red (11.5% alcohol by volume), 125 ml, 106 kcal
+    SEARCH Vinegar, red wine, 1 cup · 250 ml, 48 kcal
+    SEARCH Alcohol, table wine, red (11.5% alcohol by volume), 125 ml, 106 kcal
 > popcorn
     SURE [popcorn] Popcorn, 1 bowl, 350 kcal
 > gulab jamun 2
@@ -298,7 +341,7 @@
 > masala dosa
     SURE [masala dosa] Masala dosa, 1 dosa, 358 kcal
 > poutine
-    OTHER [poutine] Poutine, 1 cup · 165 g, 373 kcal
+    SURE [poutine] Poutine, 1 cup · 165 g, 373 kcal
 > burger and fries
     CHOOSE [burger] Aloo burger, 1 burger, 449 kcal / Chicken burger, 1 burger, 427 kcal / Paneer burger, 1 burger, 543 kcal
     SURE [fries] French fries, 1 plate, 255 kcal
@@ -308,3 +351,23 @@
 > paneer pizza 3 slices
     SURE [paneer pizza] Paneer pizza, 3 slices, 863 kcal
     MAKE Medium: Pizza 627 g = 1636 kcal, unknown []
+> 1 shot vodka
+    OTHER [shot vodka] Vodka cooler, fruit flavours, 1 bottle · 372 g, 212 kcal / Alcohol, vodka (40% alcohol by volume), 45 ml, 102 kcal
+> diet coke
+    OTHER [diet coke] Carbonated drinks, cola with aspartame, 1 can · 355 ml, 7 kcal / Carbonated drinks, non cola with aspartame, 1 can · 355 ml, 0 kcal / Carbonated drinks, cola with aspartame, decaffeinated, 1 can · 355 ml, 4 kcal
+    SEARCH Carbonated drinks, cola with aspartame, 1 can · 355 ml, 7 kcal
+    SEARCH Carbonated drinks, non cola with aspartame, 1 can · 355 ml, 0 kcal
+    SEARCH Carbonated drinks, cola with aspartame, decaffeinated, 1 can · 355 ml, 4 kcal
+> cashew 5
+    SURE [cashew] Kaju, 5 × kaju, 44 kcal
+> 3 egg omelette
+    SURE [egg omelette] Masala omelette, 3 omelettes, 717 kcal
+    MAKE eggs: Eggs 137 g = 208 kcal, unknown []
+> 2 cups coffee
+    CHOOSE [coffee] Cold coffee, 2 glasses, 407 kcal / Filter coffee, 2 tumblers, 236 kcal / Kali coffee, 2 cups, 81 kcal
+    MAKE chai: Coffee 500 g, Milk 2% 124 g = 63 kcal, unknown []
+> chips
+    OTHER [chips] Lay's Potato Chips - Original, 1 serving, 220 kcal / Pickle Chips (Individual), Individual, 270 kcal / Pickle Chips (Large), Large, 800 kcal
+    SEARCH Dairy Queen Lay's Potato Chips - Original, 1 serving, 220 kcal
+    SEARCH KFC Pickle Chips (Individual), Individual, 270 kcal
+    SEARCH KFC Pickle Chips (Large), Large, 800 kcal
