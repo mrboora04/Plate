@@ -175,7 +175,7 @@ class AnnapurnaTest {
     @Test fun everydayFoodsAndNoPackAreLeftAlone() {
         // Plate's own reader has all of it, so what she lacks hides nothing.
         rows("1 banana with 30 g berries and 400 ml milk").let { l ->
-            assertEquals(listOf("118 g", "30 g", "400 ml"), l.map { it.rows.single().let { r -> "%.0f".format(r.amount) + if (Portions.isDrink(r.food)) " ml" else " g" } })
+            assertEquals(listOf("118 g", "30 g", "400 ml"), l.map { it.rows.single().let { r -> "%.0f".format(r.amount) + if (com.mrboora.plate.data.Portions.isDrink(r.food)) " ml" else " g" } })
         }
         assertTrue(runBlocking { AnnapurnaFoods.read(app, "khadai paneer", emptyList()) { emptyList() } }.lines.isEmpty())
     }
