@@ -316,15 +316,19 @@
 > momos 8
     CHOOSE [momos] Veg momos, 8 momos, 388 kcal / Chicken momos, 8 momos, 506 kcal / Paneer momos, 8 momos, 665 kcal
 > 2 peg whisky
-    OTHER [whisky] Alcohol, whisky (40% alcohol by volume), 1 shot · 45 ml, 98 kcal / Alcohol, whisky (43% alcohol by volume), 1 shot · 45 ml, 110 kcal / Alcohol, whisky (47% alcohol by volume), 1 shot · 45 ml, 121 kcal
+    OTHER [whisky] Alcohol, whisky (40% alcohol by volume), 60 ml, 130 kcal / Alcohol, whisky (43% alcohol by volume), 60 ml, 147 kcal / Alcohol, whisky (47% alcohol by volume), 60 ml, 162 kcal
+    SEARCH Alcohol, whisky (40% alcohol by volume), 188 ml, 408 kcal
+    SEARCH Alcohol, whisky (43% alcohol by volume), 196 ml, 479 kcal
+    SEARCH Alcohol, whisky (47% alcohol by volume), 196 ml, 527 kcal
 > 2 rum and coke
+    SURE [rum] Alcohol, rum (40% alcohol by volume), 90 ml, 204 kcal
     SURE [coke] Carbonated drinks, cola, 1 can · 355 ml, 155 kcal
-    REQUEST [rum] 
-    MAKE -: Carbonated drinks 261 g = 109 kcal, unknown [2 rum]
+    MAKE -: Alcohol 88 g, Carbonated drinks 261 g = 313 kcal, unknown []
 > red wine glass
     OTHER [red wine] Alcohol, table wine, red (11.5% alcohol by volume), 125 ml, 106 kcal
-    SEARCH Vinegar, red wine, 1 cup · 250 ml, 48 kcal
     SEARCH Alcohol, table wine, red (11.5% alcohol by volume), 125 ml, 106 kcal
+    SEARCH Plant-based beverage, soy beverage, plain, reduced fat, fortified, shelf-stable, 1 cup · 250 ml, 67 kcal
+    SEARCH Plant-based beverage, soy beverage, plain, reduced fat, not fortified, shelf-stable, 1 cup · 250 ml, 90 kcal
 > popcorn
     SURE [popcorn] Popcorn, 1 bowl, 350 kcal
 > gulab jamun 2
@@ -350,7 +354,8 @@
     SURE [paneer pizza] Paneer pizza, 3 slices, 863 kcal
     MAKE Medium: Pizza 627 g = 1636 kcal, unknown []
 > 1 shot vodka
-    OTHER [shot vodka] Vodka cooler, fruit flavours, 1 bottle · 372 g, 212 kcal / Alcohol, vodka (40% alcohol by volume), 45 ml, 102 kcal
+    OTHER [shot vodka] Alcohol, vodka (40% alcohol by volume), 45 ml, 102 kcal
+    SEARCH Alcohol, vodka (40% alcohol by volume), 98 ml, 221 kcal
 > diet coke
     OTHER [diet coke] Carbonated drinks, cola with aspartame, 1 can · 355 ml, 7 kcal / Carbonated drinks, non cola with aspartame, 1 can · 355 ml, 0 kcal / Carbonated drinks, cola with aspartame, decaffeinated, 1 can · 355 ml, 4 kcal
     SEARCH Carbonated drinks, cola with aspartame, 1 can · 355 ml, 7 kcal
