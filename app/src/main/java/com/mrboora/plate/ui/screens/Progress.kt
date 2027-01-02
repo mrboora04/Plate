@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -79,6 +80,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.DayStatus
+import com.mrboora.plate.data.DayTone
+import com.mrboora.plate.data.UnderSteps
 import com.mrboora.plate.data.DaySummary
 import com.mrboora.plate.data.Profile
 import com.mrboora.plate.data.Targets
@@ -137,6 +140,8 @@ fun ProgressScreen(
     val current = weights.lastOrNull()?.kg ?: profile.weightKg
     val start = com.mrboora.plate.data.StartWeight.get(androidx.compose.ui.platform.LocalContext.current) ?: weights.firstOrNull()?.kg ?: profile.weightKg
     // Day cards whose selfie was tapped open. They blur again when Plate leaves the screen.
+    // A day under half of resting energy is almost always half-logged, unless they chose to count those.
+    val minKcal = if (slides?.forecast?.includeLow == true) 0f else com.mrboora.plate.data.Forecast.halfLoggedBelow(profile, current)
     val openSelfies = remember { androidx.compose.runtime.mutableStateListOf<Long>().apply { addAll(selfiesOpen) } }
     com.mrboora.plate.ui.components.SecureWhile(selfiesUnlocked && openSelfies.isNotEmpty())
 
@@ -147,8 +152,8 @@ fun ProgressScreen(
             }
         }
         item {
-            if (slides == null) MonthCalendar(byDay, onOpenDay, noTarget, Modifier.padding(horizontal = 16.dp))
-            else ProgressSlides(slides, byDay, profile, current, start, onOpenDay, Modifier.padding(horizontal = 16.dp))
+            if (slides == null) MonthCalendar(byDay, onOpenDay, noTarget, minKcal, Modifier.padding(horizontal = 16.dp))
+            else ProgressSlides(slides, byDay, profile, current, start, minKcal, onOpenDay, Modifier.padding(horizontal = 16.dp))
         }
         item {
             WeightCard(
@@ -170,7 +175,7 @@ fun ProgressScreen(
             items(history.take(shown), key = { it.day }) { d ->
                 val hasSelfie = d.day in selfieDays
                 DayCard(
-                    d, if (noTarget) null else aimOn?.invoke(d.day) ?: targets.kcal, { onOpenDay(d.day) }, Modifier.padding(horizontal = 16.dp),
+                    d, if (noTarget) null else aimOn?.invoke(d.day) ?: targets.kcal, { onOpenDay(d.day) }, Modifier.padding(horizontal = 16.dp), minKcal = minKcal,
                     selfie = if (!hasSelfie) null else SelfieThumb(
                         version = selfieVersion,
                         shown = selfiesUnlocked && d.day in openSelfies,
@@ -231,14 +236,14 @@ private fun LoggedDays(history: List<DaySummary>) {
     }
 }
 
-/** This month as dots: green on target, four reds over, blue under, grey not logged. [plain]: one colour for a logged day. */
+/** This month as dots: green on target, four reds over, four blues under, an outline for very little logged. [plain]: one colour for a logged day. */
 @Composable
-private fun MonthCalendar(byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, plain: Boolean, modifier: Modifier) {
+private fun MonthCalendar(byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, plain: Boolean, minKcal: Float, modifier: Modifier) {
     var month by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     val ym = YearMonth.parse(month)
     PlateCard(modifier) {
         MonthHeader(ym, monthLine(ym, byDay)) { month = it.toString() }
-        CalorieGrid(ym, byDay, onOpenDay, plain = plain)
+        CalorieGrid(ym, byDay, onOpenDay, minKcal, plain = plain)
         StatusKey(Modifier.padding(top = 10.dp), plain)
     }
 }
@@ -261,7 +266,7 @@ internal fun MonthHeader(ym: YearMonth, line: String, lines: Int = 1, onMonth: (
 }
 
 /** How a day looks on a month grid; [fill] null leaves it uncoloured. */
-internal class DayLook(val fill: Color?, val text: Color, val says: String, val dashed: Boolean = false)
+internal class DayLook(val fill: Color?, val text: Color, val says: String, val dashed: Boolean = false, val outline: Boolean = false)
 
 /** The month itself. [sixRows] keeps its height the same in every month: five rows sit a little further apart than six. */
 @Composable
@@ -288,7 +293,7 @@ internal fun MonthGrid(ym: YearMonth, sixRows: Boolean = false, chosen: LocalDat
                         Box(
                             Modifier.size(34.dp).clip(CircleShape)
                                 .background(if (future) Color.Transparent else l.fill ?: Color.Transparent)
-                                .let { if (l.dashed) it.dashedBorder(c.muted, 17.dp) else it }
+                                .let { if (l.dashed) it.dashedBorder(c.muted, 17.dp) else if (l.outline && date != chosen) it.border(1.5.dp, c.muted, CircleShape) else it }
                                 .let { if (date == chosen) it.border(2.dp, c.ink, CircleShape) else it }
                                 .let { if (!future) it.clickable { onDay(date.toEpochDay()) } else it }
                                 .semantics { contentDescription = "${date.format(DateTimeFormatter.ofPattern("MMMM d"))}, ${l.says}" },
@@ -310,51 +315,65 @@ internal fun MonthGrid(ym: YearMonth, sixRows: Boolean = false, chosen: LocalDat
 
 /** The calorie month: each day in its status colour. */
 @Composable
-internal fun CalorieGrid(ym: YearMonth, byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, sixRows: Boolean = false, plain: Boolean = false) {
+internal fun CalorieGrid(ym: YearMonth, byDay: Map<Long, DaySummary>, onOpenDay: (Long) -> Unit, minKcal: Float, sixRows: Boolean = false, plain: Boolean = false) {
     val c = Plate.colors
     MonthGrid(ym, sixRows, onDay = onOpenDay) { date ->
         val sum = byDay[date.toEpochDay()]
-        val status = sum?.status ?: DayStatus.NOT_LOGGED
         // An estimated day: a dashed ring, never a status colour (mockup, Dec 8).
-        if (sum?.estimated == true) DayLook(null, c.muted, "estimated", dashed = true)
-        else if (plain) DayLook(sum?.let { c.track }, if (sum == null) c.muted else c.ink, if (sum == null) "not logged" else "logged")
-        else if (sum != null && status == DayStatus.OVER) StatusColors.red(sum.over, c).let { r -> DayLook(r.fill, r.text, overSays(sum.kcal, sum.goal)) }
-        else DayLook(
-            // The number stays dark on every colour (board SameLook).
-            sum?.let { StatusColors.soft(status, c) }, if (sum == null) c.muted else c.ink,
-            when (status) {
-                DayStatus.ON_TARGET -> "on target"; DayStatus.OVER -> "over your goal"
-                DayStatus.UNDER -> "under"; DayStatus.NOT_LOGGED -> "not logged"
-            },
-        )
+        if (sum == null) DayLook(null, c.muted, "not logged")
+        else if (sum.estimated) DayLook(null, c.muted, "estimated", dashed = true)
+        else if (plain) DayLook(c.track, c.ink, "logged")
+        else {
+            // The number stays ink on every colour (board SoftSteps).
+            val tone = DayTone.of(sum, LocalDate.now().toEpochDay(), minKcal)
+            val fill = when (tone) {
+                DayTone.ON_TARGET -> StatusColors.soft(DayStatus.ON_TARGET, c)
+                DayTone.OVER -> StatusColors.red(sum.over, c).fill
+                DayTone.UNDER -> StatusColors.blue(UnderSteps.of(sum.kcal, sum.goal), c).fill
+                DayTone.LITTLE, DayTone.OPEN -> null
+            }
+            DayLook(fill, c.ink, toneSays(tone, sum.kcal, sum.goal), outline = tone == DayTone.LITTLE)
+        }
     }
 }
 
 /** "360 over your goal": on a day card, and read out for a day on the calendar. */
-private fun overSays(kcal: Float, goal: Int): String = "%,d over your goal".format(kcal.roundToInt() - goal)
+private fun toneSays(tone: DayTone, kcal: Float, goal: Int): String = (kcal.roundToInt() - goal).let { diff ->
+    when (tone) {
+        DayTone.ON_TARGET -> "on target"
+        DayTone.OVER -> "%,d over your goal".format(diff)
+        DayTone.UNDER -> "%,d under your goal".format(-diff)
+        DayTone.LITTLE -> "very little logged"
+        DayTone.OPEN -> "%,d left".format(-diff)
+    }
+}
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** What the colours mean: one bar from a lot under to a lot over, as wide as the month (board SoftSteps). */
 @Composable
 internal fun StatusKey(modifier: Modifier = Modifier, plain: Boolean = false) {
     val c = Plate.colors
-    androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (plain) Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).clip(CircleShape).background(c.track).border(1.dp, c.muted, CircleShape))
-            Text(" Logged", style = MaterialTheme.typography.labelSmall, color = c.muted)
-        } else {
-            listOf(DayStatus.ON_TARGET to "On target", DayStatus.UNDER to "Under").forEach { (s, l) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(StatusColors.strong(s, c)))
-                    Text(" $l", style = MaterialTheme.typography.labelSmall, color = c.muted)
-                }
-            }
-            Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("A bit over", style = MaterialTheme.typography.labelSmall, color = c.muted)
-                Row(Modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, c.line, RoundedCornerShape(6.dp))) {
-                    (1..4).forEach { Box(Modifier.width(17.dp).height(11.dp).background(StatusColors.red(it, c).fill)) }
-                }
-                Text("A lot", style = MaterialTheme.typography.labelSmall, color = c.muted)
-            }
+    val small = MaterialTheme.typography.labelSmall
+    if (plain) Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(c.track).border(1.dp, c.muted, CircleShape))
+        Text(" Logged", style = small, color = c.muted)
+    } else Column(modifier.padding(horizontal = 6.dp)) {
+        @Composable fun Part(colors: List<Color>, width: Modifier) = Row(width.height(10.dp).clip(RoundedCornerShape(5.dp))) {
+            colors.forEach { Box(Modifier.weight(1f).fillMaxHeight().background(it)) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Part((4 downTo 1).map { StatusColors.blue(it, c).fill }, Modifier.weight(1f))
+            Part(listOf(StatusColors.soft(DayStatus.ON_TARGET, c)), Modifier.width(64.dp))
+            Part((1..4).map { StatusColors.red(it, c).fill }, Modifier.weight(1f))
+        }
+        Row(Modifier.padding(top = 6.dp)) {
+            Text("Under", Modifier.weight(1f), style = small, color = c.ink)
+            Text("On target", Modifier.weight(1f), textAlign = TextAlign.Center, style = small, color = c.ink)
+            Text("Over", Modifier.weight(1f), textAlign = TextAlign.End, style = small, color = c.ink)
+        }
+        // Always there, so the card keeps its height from month to month.
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Box(Modifier.size(13.dp).border(1.5.dp, c.muted, CircleShape))
+            Text("Very little logged", style = small, color = c.muted)
         }
     }
 }
@@ -425,20 +444,24 @@ internal class SelfieThumb(val version: Int, val shown: Boolean, val onTap: () -
 /** One day: eaten vs target, hit or missed, what was eaten, and the rest of the day's numbers. No [target]: the foods first, on a plain card. */
 @Composable
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-private fun DayCard(day: DaySummary, target: Int?, onOpen: () -> Unit, modifier: Modifier, selfie: SelfieThumb? = null) {
+private fun DayCard(day: DaySummary, target: Int?, onOpen: () -> Unit, modifier: Modifier, minKcal: Float = 0f, selfie: SelfieThumb? = null) {
     // A broken number (not a number, or infinite) must never close the app: show it as 0.
     fun ok(v: Float) = if (v.isNaN() || v.isInfinite()) 0f else v
     val d = day.copy(kcal = ok(day.kcal), protein = ok(day.protein), carbs = ok(day.carbs), fat = ok(day.fat), foods = day.foods.map { it.first to ok(it.second) })
     val c = Plate.colors
     val u = LocalUnits.current
-    val red = if (target != null && d.status == DayStatus.OVER) StatusColors.red(d.over, c) else null
-    val strong = if (target == null) c.ink else red?.bar ?: StatusColors.strong(d.status, c)
+    val tone = if (target == null || d.status == DayStatus.NOT_LOGGED) null else DayTone.of(d, LocalDate.now().toEpochDay(), minKcal)
+    val step = when (tone) {
+        DayTone.OVER -> StatusColors.red(d.over, c)
+        DayTone.UNDER -> StatusColors.blue(UnderSteps.of(d.kcal, target ?: 0), c)
+        else -> null
+    }
     val diff = (d.kcal - (target ?: 0)).roundToInt()
-    val badge = if (target == null) "${d.foods.size} food${if (d.foods.size == 1) "" else "s"}" else when (d.status) {
-        DayStatus.ON_TARGET -> "✓ On target"
-        DayStatus.OVER -> "%,d over your goal".format(diff)
-        DayStatus.UNDER -> "▼ Under by %,d".format(-diff)
-        DayStatus.NOT_LOGGED -> "Not logged"
+    val bar = step?.bar ?: when (tone) { DayTone.ON_TARGET -> c.good; DayTone.OPEN -> c.accent; else -> c.muted }
+    val badge = if (target == null) "${d.foods.size} food${if (d.foods.size == 1) "" else "s"}" else when (tone) {
+        DayTone.ON_TARGET -> "✓ On target"
+        null -> "Not logged"
+        else -> toneSays(tone, d.kcal, target).replaceFirstChar(Char::uppercase)
     }
     val date = LocalDate.ofEpochDay(d.day)
     val title = when (d.day) {
@@ -447,13 +470,13 @@ private fun DayCard(day: DaySummary, target: Int?, onOpen: () -> Unit, modifier:
         else -> date.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
     }
     // The whole card takes the day's colour, lightly; the badge and bar carry it strong.
-    PlateCard(modifier.clickable(onClick = onOpen), padding = 16.dp, color = if (target == null) c.card else red?.card ?: StatusColors.soft(d.status, c)) {
+    PlateCard(modifier.clickable(onClick = onOpen), padding = 16.dp, color = step?.card ?: if (tone == DayTone.ON_TARGET) StatusColors.soft(DayStatus.ON_TARGET, c) else c.card) {
         // With large text the badge goes under the day, so "Yesterday" never breaks in two.
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
             Text(
-                badge, style = MaterialTheme.typography.labelLarge, color = if (red != null) c.ink else strong,
-                modifier = Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(50)).background(if (target == null || d.status == DayStatus.NOT_LOGGED) c.track else c.card)
+                badge, style = MaterialTheme.typography.labelLarge, color = if (tone == DayTone.ON_TARGET) c.good else c.ink,
+                modifier = Modifier.align(Alignment.CenterVertically).clip(RoundedCornerShape(50)).background(if (step != null || tone == DayTone.ON_TARGET) c.card else c.track)
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
@@ -489,8 +512,8 @@ private fun DayCard(day: DaySummary, target: Int?, onOpen: () -> Unit, modifier:
             }
             Spacer(Modifier.height(6.dp))
             // Bar: filled to eaten / target, capped at 125% with the target marked.
-            Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(c.card.copy(alpha = 0.7f))) {
-                Box(Modifier.fillMaxWidth((d.kcal / (target * 1.25f)).coerceIn(0f, 1f)).height(10.dp).clip(CircleShape).background(strong))
+            Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(if (step != null || tone == DayTone.ON_TARGET) c.card.copy(alpha = 0.7f) else c.track)) {
+                Box(Modifier.fillMaxWidth((d.kcal / (target * 1.25f)).coerceIn(0f, 1f)).height(10.dp).clip(CircleShape).background(bar))
                 Box(Modifier.fillMaxWidth(0.8f).height(10.dp)) {
                     Box(Modifier.align(Alignment.CenterEnd).width(2.dp).height(10.dp).background(c.ink.copy(alpha = 0.6f)))
                 }

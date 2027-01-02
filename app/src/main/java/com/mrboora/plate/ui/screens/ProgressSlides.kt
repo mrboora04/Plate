@@ -83,7 +83,7 @@ class ProgressNutrients(
  */
 @Composable
 internal fun ProgressSlides(
-    p: ProgressNutrients, byDay: Map<Long, DaySummary>, profile: Profile, currentKg: Float, startKg: Float,
+    p: ProgressNutrients, byDay: Map<Long, DaySummary>, profile: Profile, currentKg: Float, startKg: Float, minKcal: Float,
     onOpenDay: (Long) -> Unit, modifier: Modifier = Modifier,
 ) {
     val c = Plate.colors
@@ -121,7 +121,7 @@ internal fun ProgressSlides(
         HorizontalPager(pager, beyondViewportPageCount = 2, verticalAlignment = Alignment.Top) { page ->
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
                 when (page) {
-                    0 -> CalorieSlide(p, days, byDay, profile, currentKg, startKg, ym, ::pickMonth, onOpenDay, top)
+                    0 -> CalorieSlide(p, days, byDay, profile, currentKg, startKg, minKcal, ym, ::pickMonth, onOpenDay, top)
                     1 -> NutrientSlide(p.goals, days, nutrient, { nutrient = it }, ym, ::pickMonth, chosen, { chosen = it }, onOpenDay, { go(2) }, top)
                     else -> WeekSlide(p.goals, week, today) { go(1) }
                 }
@@ -138,7 +138,7 @@ internal fun ProgressSlides(
 
 @Composable
 private fun ColumnScope.CalorieSlide(
-    p: ProgressNutrients, days: Map<Long, NutrientsDay.DayInfo>, byDay: Map<Long, DaySummary>, profile: Profile, currentKg: Float, startKg: Float,
+    p: ProgressNutrients, days: Map<Long, NutrientsDay.DayInfo>, byDay: Map<Long, DaySummary>, profile: Profile, currentKg: Float, startKg: Float, minKcal: Float,
     ym: YearMonth, onMonth: (YearMonth) -> Unit, onOpenDay: (Long) -> Unit, top: Modifier,
 ) {
     val c = Plate.colors
@@ -178,8 +178,8 @@ private fun ColumnScope.CalorieSlide(
     }
     }
     MonthHeader(ym, monthLine(ym, byDay), headerLines(), onMonth)
-    CalorieGrid(ym, byDay, onOpenDay, sixRows = true, plain = plain)
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    CalorieGrid(ym, byDay, onOpenDay, minKcal, sixRows = true, plain = plain)
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         StatusKey(Modifier.weight(1f), plain)
     }
 }

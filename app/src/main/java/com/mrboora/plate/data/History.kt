@@ -24,6 +24,36 @@ object OverSteps {
     fun of(eaten: Float, t: Targets): Int = of(eaten, t.kcal, t.tdee)
 }
 
+/**
+ * How far under the goal a finished day is, in four steps (board SoftSteps; nutrition's limits, Jan 2): under
+ * 70% of the goal, 62.5%, 55% and 47.5%.
+ */
+object UnderSteps {
+    /** 0 while it's on target (or over), 1 a bit under, 4 a lot. */
+    fun of(eaten: Float, goal: Int): Int =
+        if (goal <= 0 || eaten.isNaN() || eaten <= 0f) 0 else listOf(700, 625, 550, 475).count { eaten * 1000f < goal.toFloat() * it }
+}
+
+/** How a logged day is coloured on Progress. */
+enum class DayTone {
+    ON_TARGET, OVER, UNDER,
+    /** Under half of resting energy: almost always half-logged, so it says nothing about the day's food. */
+    LITTLE,
+    /** Today while it's still under: the day isn't over. */
+    OPEN;
+
+    companion object {
+        /** [minKcal] is [Forecast.halfLoggedBelow], or 0 when the person chose to count those days. */
+        fun of(d: DaySummary, today: Long, minKcal: Float): DayTone = when {
+            d.status == DayStatus.OVER -> OVER
+            d.status == DayStatus.ON_TARGET -> ON_TARGET
+            d.day >= today -> OPEN
+            d.kcal < minKcal -> LITTLE
+            else -> UNDER
+        }
+    }
+}
+
 /** One day of the diary, summarised for the Progress screen. */
 data class DaySummary(
     val day: Long,

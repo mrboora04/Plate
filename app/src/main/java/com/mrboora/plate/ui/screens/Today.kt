@@ -360,7 +360,7 @@ private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: M
     // whole card red (board RedLine). Under isn't shown here: the day isn't over yet.
     val step = com.mrboora.plate.data.OverSteps.of(eaten, t)
     val lot = step == 4
-    val fill = if (lot) com.mrboora.plate.ui.components.StatusColors.soft(com.mrboora.plate.data.DayStatus.OVER, c) else c.card
+    val fill = if (lot) com.mrboora.plate.ui.components.StatusColors.red(4, c).card else c.card
     HeroCard(fill, modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ProgressRing(
@@ -370,7 +370,7 @@ private fun Hero(eaten: Float, t: Targets, entries: List<FoodEntry>, modifier: M
                         color = if (step > 0) com.mrboora.plate.ui.components.StatusColors.red(step, c).bar else c.accent,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("%,d".format(abs(left)), style = PosterType.title.merge(tab), color = if (lot) c.over else c.ink)
+                            Text("%,d".format(abs(left)), style = PosterType.title.merge(tab), color = c.ink)
                             Text(if (lot) "kcal over" else if (over) "over your goal" else "kcal left", style = MaterialTheme.typography.labelMedium, color = c.muted)
                         }
                     }
