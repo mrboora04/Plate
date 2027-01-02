@@ -122,7 +122,7 @@ class AnnapurnaTest {
         assertTrue("Sugar" in labels("chai"))
         // Her chai has sugar in it, so beside other foods it's a cup Plate makes.
         rows("2 cup chai without sugar, 2 roti").let { l ->
-            val cup = l[0].rows.single(); assertEquals("Chai without sugar", cup.food.name); assertEquals(2f, cup.amount, 0f); assertEquals(59f, cup.food.kcal100, 3f)
+            val cup = l[0].rows.single(); assertEquals("Chai without sugar", cup.food.name); assertEquals(2f, cup.amount, 0f); assertEquals("2 cups", cup.label); assertEquals(59f, cup.food.kcal100, 3f)
             assertTrue(l[1].rows[0].label.startsWith("2 "))
         }
         assertEquals("Chai without sugar", rows("chai without sugar").single().rows.single().food.name)
@@ -349,14 +349,16 @@ class AnnapurnaTest {
         assertEquals(500f, logged.single().second, 0.5f) }
     @Test fun separateFoodsDark() { type(line, dark = true); waitFor("2 slices · 100 g"); shot("several_dark") }
     @Test fun separateFoodsLargeText() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); type(line); waitFor("2 slices · 100 g"); shot("several_large_text") }
-    @Test fun whatCouldBeAShakeKeepsItsBuilder() { type("1 banana, 40 g oats, 300 ml milk, 2 zorbix"); waitFor("zorbix"); shot("several_blend")
+    @Test fun whatCouldBeAShakeKeepsItsBuilder() { type("1 banana, 40 g oats, 300 ml milk, 2 zorbix"); waitFor("1 medium banana"); waitFor("“zorbix”"); shot("several_blend")
         rule.onAllNodesWithText("Make it yourself").fetchSemanticsNodes().let { assertEquals(1, it.size) }
         rule.onNodeWithText("Make it yourself").performScrollTo().performClick(); waitFor("HOW I READ IT"); shot("several_builder")
         // The reading follows what's changed below it.
         assertEquals(1, count("Banana: 1 × medium")); rule.onNodeWithText("Large").performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(0, count("Banana: 1 × medium")); assertEquals(1, count("Banana: 136 g")); shot("several_builder_changed") }
 
-    @Test fun weighedRows() { type("2 roti, 200g paneer bhurji, chai without sugar"); waitFor("200 g"); waitFor("Chai without sugar"); shot("ann_weighed") }
+    @Test fun weighedRows() { type("2 roti, 200g paneer bhurji, chai without sugar"); waitFor("200 g"); waitFor("Chai without sugar"); waitFor("1 cup"); shot("ann_weighed") }
+
+    @Test fun unsweetenedChai() { type("chai without sugar"); waitFor("Chai without sugar"); waitFor("1 cup"); shot("ann_unsweetened"); assertEquals(0, count("Matched by")) }
 
     @Test fun theSameFoodTwice() {
         val r = read("2 roti, dal tadka, 1 roti")

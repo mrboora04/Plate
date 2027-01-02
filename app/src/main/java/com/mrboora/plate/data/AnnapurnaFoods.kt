@@ -121,7 +121,7 @@ object AnnapurnaFoods {
             }
             if (kind != null) return@mapIndexed Line(f.typed, kind, if (kind == Kind.SURE || kind == Kind.LIKE) here.take(1) else here)
             cups[f]?.let { cup ->
-                return@mapIndexed Line(f.typed, Kind.SURE, listOf(Row(cup, f.count, Yours.said(cup, f.count), typed = f.unit != null)))
+                return@mapIndexed Line(f.typed, Kind.SURE, listOf(Row(cup, f.count, cupsText(f.count), typed = f.unit != null)))
             }
             val rest = whole(f.search, other).take(3).map { o -> weighed(o, f) ?: counted(o, f) ?: Portions.usual(o).let { (label, amount) -> Row(o, amount, label, ask = f.weight != null) } }
             when {
@@ -148,6 +148,8 @@ object AnnapurnaFoods {
             }
         }
     }
+
+    private fun cupsText(n: Float): String = (if (n == 0.5f) "½" else if (n % 1f == 0.5f) "${n.toInt()}½" else if (n % 1f == 0f) "${n.toInt()}" else "%.1f".format(java.util.Locale.US, n)) + if (n > 1f) " cups" else " cup"
 
     private fun cup(d: MixParser.Draft): FoodItem? {
         if (d.template !== Templates.CHAI || d.unknown.isNotEmpty() || d.items.isEmpty()) return null
