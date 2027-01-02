@@ -1,11 +1,11 @@
 {
-  "versionCode": 93,
-  "versionName": "2.16.19",
+  "versionCode": 94,
+  "versionName": "2.16.20",
   "notes": [
-    "When did you eat? Change the meal or the time after adding, and open any day from the line on Today",
-    "Homemade dishes count the oil, and a workout can go into an irregular day",
-    "Red now comes in four steps, Progress shows the days you logged, and search says \"Usually has dairy\" if you don't eat it"
+    "Softer reds, and blue now has four steps too: the calendar, the ring and the widget",
+    "The goal date waits for 3 full days, and asks \"Was that all you ate?\" about a low one",
+    "\"Add the rest\" of a day in one typed line, like \"2 roti dal chai\""
   ],
   "apk": "https://raw.githubusercontent.com/mrboora04/ICE3/testing/release/Plate-test.apk",
-  "sha256": "32704f171a3e7a05bf3dfee66d9a4aa78376297a387a2229cacaf0c7afd239b1"
+  "sha256": "0296ffb742bfba9b9c59e2ce6ec6176fbf292f72abe7d3b3faaa127462f63548"
 }
