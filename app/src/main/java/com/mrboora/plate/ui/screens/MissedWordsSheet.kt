@@ -54,7 +54,7 @@ class MissedList(
     val onSay: (text: String, undo: List<Word>?) -> Unit,
 )
 
-private enum class Step { LIST, SEND, SENDING, SENT }
+private enum class MissedStep { LIST, SEND, SENDING, SENT }
 
 private fun whenSaid(w: Word, today: LocalDate): String {
     val day = Instant.ofEpochMilli(w.at).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -68,7 +68,7 @@ private fun whenSaid(w: Word, today: LocalDate): String {
 
 @Composable
 internal fun MissedWordsSheet(list: MissedList, onClose: () -> Unit) {
-    var step by rememberSaveable { mutableStateOf(Step.LIST) }
+    var step by rememberSaveable { mutableStateOf(MissedStep.LIST) }
     var undo by remember { mutableStateOf<Pair<String, List<Word>>?>(null) }
     val words = list.words
     fun change(now: List<Word>, said: String) {
@@ -79,11 +79,11 @@ internal fun MissedWordsSheet(list: MissedList, onClose: () -> Unit) {
     // Back from the email app: ask whether it went.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
-        val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME && step == Step.SENDING) step = Step.SENT }
+        val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME && step == MissedStep.SENDING) step = MissedStep.SENT }
         lifecycle.addObserver(watch); onDispose { lifecycle.removeObserver(watch) }
     }
     when (step) {
-        Step.LIST -> ProfileSheet("Words Plate missed", onClose) {
+        MissedStep.LIST -> ProfileSheet("Words Plate missed", onClose) {
             Sub("Foods you typed that Plate couldn’t find. They stay on this phone unless you send them.")
             Box {
                 val today = LocalDate.now()
@@ -108,20 +108,20 @@ internal fun MissedWordsSheet(list: MissedList, onClose: () -> Unit) {
                     TextButton({ undo = null; list.onChange(before) }) { Text("Undo", color = Plate.colors.good) }
                 }
             }
-            Main(if (words.size == 1) "Send this word" else "Send these ${words.size}") { step = Step.SEND }
+            Main(if (words.size == 1) "Send this word" else "Send these ${words.size}") { step = MissedStep.SEND }
             Second("Clear the list") { change(emptyList(), "List cleared") }
         }
-        Step.SEND, Step.SENDING -> ProfileSheet("Send to improve Plate", onClose) {
+        MissedStep.SEND, MissedStep.SENDING -> ProfileSheet("Send to improve Plate", onClose) {
             Sub("Only these words go. No diary, weight or name. It goes by email, so your email name and address may show.")
             Box { words.forEach { Text(it.typed, Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyLarge) } }
-            Main("Write the email") { step = Step.SENDING; if (!list.onEmail(words)) { step = Step.LIST; onClose(); list.onSay("No email app found. Your list is kept.", null) } }
-            Second("Back to the list") { step = Step.LIST }
+            Main("Write the email") { step = MissedStep.SENDING; if (!list.onEmail(words)) { step = MissedStep.LIST; onClose(); list.onSay("No email app found. Your list is kept.", null) } }
+            Second("Back to the list") { step = MissedStep.LIST }
         }
-        Step.SENT -> ProfileSheet("Did you send it?", onClose) {
+        MissedStep.SENT -> ProfileSheet("Did you send it?", onClose) {
             Sub("Plate can’t see your email app. If you sent it, these words leave your list.")
             androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 14.dp))
             Main("Yes, I sent it") { onClose(); list.onChange(emptyList()); list.onSay("Thank you. The list is empty.", null) }
-            Second("Not yet, keep them") { step = Step.LIST }
+            Second("Not yet, keep them") { step = MissedStep.LIST }
         }
     }
 }
