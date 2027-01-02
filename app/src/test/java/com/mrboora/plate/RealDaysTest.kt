@@ -81,7 +81,7 @@ class RealDaysTest {
             "diet coke" to (0..10), "coke can" to (140..165), "chicken breast 200g" to (300..360), "4 egg whites" to (50..80),
             "whey protein" to (90..130), "2 peg whisky" to (120..140), "1 shot vodka" to (90..110), "red wine glass" to (95..130),
             "double double" to (120..140), "100g oats" to (360..400), "2 rum and coke" to (190..215), "mango shake no sugar" to (180..260),
-            "2 busch" to (330..350), "6 golgappe" to (180..230), "1 apple" to (80..105), "dark chocolate 2 pieces" to (100..140),
+            "2 busch" to (330..350), "100g soya chunks" to (350..360), "50g ragi flour" to (155..165), "6 golgappe" to (180..230), "1 apple" to (80..105), "dark chocolate 2 pieces" to (100..140),
         ).forEach { (typed, range) ->
             val first = offered(vm, typed).first()
             val got = Regex("(\\d+) kcal").find(first)?.groupValues?.get(1)?.toInt()
