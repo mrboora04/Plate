@@ -338,7 +338,7 @@ internal fun CalorieGrid(ym: YearMonth, byDay: Map<Long, DaySummary>, onOpenDay:
 }
 
 /** "360 over your goal": on a day card, and read out for a day on the calendar. */
-private fun toneSays(tone: DayTone, kcal: Float, goal: Int): String = (kcal.roundToInt() - goal).let { diff ->
+private fun toneSays(tone: DayTone, kcal: Float, goal: Int): String = ((if (kcal.isFinite()) kcal.roundToInt() else 0) - goal).let { diff ->
     when (tone) {
         DayTone.ON_TARGET -> "on target"
         DayTone.OVER -> "%,d over your goal".format(diff)
