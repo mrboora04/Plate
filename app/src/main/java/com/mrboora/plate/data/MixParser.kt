@@ -43,7 +43,7 @@ object MixParser {
     )
 
     /** A dish such as a pizza: its size, and how many slices it's cut into. */
-    data class Dish(val size: Mix.Size, val crust: Mix.Crust = Mix.CRUSTS.first())
+    data class Dish(val size: Mix.Size, val crust: Mix.Crust = Mix.CRUSTS.first(), val ate: Int = 1)
 
     data class Draft(
         val items: List<Item>,
@@ -142,6 +142,7 @@ object MixParser {
     private val WITH_UNIT = Regex("""(?<![\w.])$NUM\s*$SIZE$UNIT\b""")
     private val BARE = Regex("""(?<![\w.%])$NUM\b(?!\s*%)""")
     private val FAT = Regex("""(\d+(?:[.,]\d+)?)\s*%|\b3\s25\b""")
+    private val SLICES = Regex("""$NUM\s+slices?\b""")
     private val PIZZA = Regex("""\bpizzas?\b""")
     private val INCH = Regex("""(\d{1,2})\s*(?:"|inch(?:es)?\b|in\b)""")
 
@@ -337,7 +338,7 @@ object MixParser {
     private fun really(food: FoodItem, name: String): Boolean {
         if (Spelling.words(name).all { it in MENU_WORDS }) return false
         val hay = food.name.lowercase()
-        return Spelling.words(name).all { w -> Spelling.containsTerm(hay, w.removeSuffix("s")) || (w.length >= 6 && Spelling.words(hay).any { Spelling.close(w, it) }) }
+        return Spelling.words(name).all { w -> Spelling.startsWord(hay, w.removeSuffix("s")) || (w.length >= 6 && Spelling.words(hay).any { Spelling.close(w, it) }) }
     }
 
     /**
@@ -360,7 +361,7 @@ object MixParser {
     }
 
     /** True when [text] is exactly a food this reader has a name for ("banana", not "banana chips"). */
-    fun knows(text: String): Boolean = foodWords(text).let { name -> ALIASES.any { it.first == name } }
+    fun knows(text: String): Boolean = foodWords(text).let { name -> name == "protein" || ALIASES.any { it.first == name } }
 
     /** What was left out on purpose ("chai without sugar", "no milk", "bina cheeni ki chai"), and the text without those words. */
     private fun leftOut(text: String, aliases: List<Pair<String, String>>): Pair<Set<String>, String> {
@@ -414,6 +415,7 @@ object MixParser {
         val labels = (Mix.ALL_FRUITS + Mix.EXTRAS + Mix.ALL_BASES + Mix.TOPPINGS + Mix.TYPED).toMap() + (tpl?.chips?.toMap() ?: emptyMap())
         val tplAliases = tpl?.aliases.orEmpty().sortedByDescending { it.first.length }
         val crust = pizzaCrust(text)
+        val eaten = SLICES.find(clean(text))?.let { number(it.groupValues[1]) }?.toInt()?.takeIf { pizza != null && it in 1..16 }
         val toppingLabels = Mix.TOPPINGS.map { it.first }.toSet()
         val baseLabels = Mix.ALL_BASES.map { it.first }.toSet()
         val items = mutableListOf<Item>()
@@ -423,6 +425,7 @@ object MixParser {
         val lassi = drink && Regex("""\blassis?\b""").containsMatchIn(low)
         // "2 glasses mango lassi": that many of the drink, not of the mango.
         var glasses = 1f
+        var cups = 1f
         val unknown = mutableListOf<String>()
 
         // "aloo gajar ki sabji", "carrot potato stew": the vegetables are separate items; the dish word is just the dish.
@@ -456,7 +459,8 @@ object MixParser {
             if (pizza != null && PIZZA.containsMatchIn(piece)) {
                 val food = foods[crust.food] ?: foods[Mix.PIZZA]
                 if (food == null) { unknown += raw.trim(); continue }
-                val n = (count ?: qty)?.takeIf { it in 1f..10f } ?: 1f
+                // "2 slices of pizza" are two slices of one pizza.
+                val n = if (eaten != null) 1f else (count ?: qty)?.takeIf { it in 1f..10f } ?: 1f
                 val grams = pizza.grams * crust.weight
                 items += Item(
                     "Pizza", food, grams * n, null, false,
@@ -488,13 +492,19 @@ object MixParser {
             }
             // Just the dish's own word ("sabji", "chai" when it isn't an ingredient): nothing to add.
             if (tpl != null && (tpl.triggers.any { name == it || name == it + "s" } || words.all { w -> tpl.triggers.any { w == it || w == it + "s" } }) &&
+                // "3 egg omelette": three eggs, one omelette.
+                !(tpl === Templates.EGGS && count != null && words.first() == "egg") &&
                 tplAliases.none { (a, _) -> a == name }) continue
 
             // Which food.
             val nut = NUT_BUTTER.find(name)?.value
             val matched = tplAliases.firstOrNull { (alias, l) -> !(nut != null && l == "Butter") && Regex("""\b${Regex.escape(alias)}\b""").containsMatchIn(name) }
                 ?: ALIASES.firstOrNull { (alias, _) -> Regex("""\b$alias\b""").containsMatchIn(name) }
+            // "2 chai": two cups of the usual one, milk and sugar too.
+            if (tpl?.hasBase == true && count != null && count!! in 2f..10f && matched?.second in tpl.main && "glass" !in piece) { cups = count!!; count = null }
             var label = when {
+                // Egg whites are their own food, not whole eggs.
+                tpl === Templates.EGGS && Regex("""\bwhites?\b""").containsMatchIn(name) -> null
                 // Whatever its flavour, a scoop of protein is protein powder.
                 matched?.second == "Soy protein" -> "Soy protein"
                 Regex("""\bprotein\b""").containsMatchIn(name) && (unit.startsWith("scoop") || (drink && name.endsWith("protein"))) -> "Whey protein"
@@ -674,7 +684,8 @@ object MixParser {
                 sized = sized.filter { !it.isBase && (it.label != "Sugar" || typed(it)) }
             }
         }
+        if (cups != 1f) sized = sized.map { if (typed(it)) it else it.copy(grams = it.grams * cups, ml = it.ml?.times(cups), how = it.how + " × ${fmt(cups)} cups") }
         if (without.isNotEmpty()) sized = sized.filter { it.label !in without && !("Milk" in without && it.label.startsWith("Milk")) }
-        return Draft(sized, unknown, pizza?.let { Dish(it, crust) }, tpl, sizeLabel, tpl?.let { Templates.wordIn(text, it) })
+        return Draft(sized, unknown, pizza?.let { Dish(it, crust, eaten ?: 1) }, tpl, sizeLabel, tpl?.let { Templates.wordIn(text, it) })
     }
 }

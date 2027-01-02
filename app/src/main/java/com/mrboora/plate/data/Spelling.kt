@@ -68,6 +68,16 @@ object Spelling {
     fun containsTerm(hay: String, term: String): Boolean =
         if (term.first().isDigit()) Regex("""(?<![\d.])${Regex.escape(term)}(?![\d])""").containsMatchIn(hay) else hay.contains(term)
 
+    /** [term] starts a word of [hay]: "rum" is in "Alcohol, rum", never in "Crumpets". */
+    fun startsWord(hay: String, term: String): Boolean = Regex("""(?<![\p{L}\p{N}])${Regex.escape(term)}""").containsMatchIn(hay)
+
+    /** What a food is listed as, when nobody calls it that. */
+    fun listedAs(query: String): String? = plantMilk(query) ?: COLA[query.trim().lowercase()]
+    private val COLA = mapOf(
+        "coke" to "carbonated drinks cola", "cola" to "carbonated drinks cola", "pepsi" to "carbonated drinks cola",
+        "diet coke" to "carbonated drinks cola aspartame", "coke zero" to "carbonated drinks cola aspartame", "zero coke" to "carbonated drinks cola aspartame",
+    )
+
     /**
      * How many of the search words a food's name has: found inside it ("capp" in "cappuccino"),
      * or a word of it typed a little wrong ("crueller" for "cruller").

@@ -137,7 +137,7 @@ fun ShakeBuilder(
     var cupSize by remember { mutableStateOf(draft?.sizeLabel ?: "Regular") }
     var size by remember { mutableStateOf(draft?.dish?.size ?: Mix.PIZZA_DEFAULT) }
     var slices by remember { mutableStateOf(draft?.dish?.size?.slices ?: 8) }
-    var ate by remember { mutableStateOf(1) }
+    var ate by remember { mutableStateOf((draft?.dish?.ate ?: 1).coerceIn(1, draft?.dish?.size?.slices ?: 8)) }
     var crust by remember { mutableStateOf(draft?.dish?.crust ?: Mix.CRUSTS.first()) }
     // Pizza toppings are a rough amount by size; the exact grams stay tucked away unless asked for.
     var showAmounts by remember { mutableStateOf(false) }

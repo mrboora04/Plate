@@ -354,6 +354,7 @@ object Portions {
         if (Regex("""\b(tbsp|tsp|tablespoons?|teaspoons?)\b""").containsMatchIn(food.servingLabel.lowercase())) return true
         // Only when the food *is* a spread or a topping: "Butter, salted", "Olive oil", "Maple syrup",
         // never "Butter chicken" or "Apple, stewed, added sugar".
+        if (food.name.lowercase().startsWith("cheese, cream cheese")) return true
         val h = head(food.name)
         return SPOON_WORDS.any { w -> h == w || h.endsWith(" $w") || h.endsWith(" ${w}s") || h == "${w}s" }
     }
