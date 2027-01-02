@@ -264,7 +264,7 @@
 > 200g paneer
     CHOOSE [paneer] Paneer, 200 g, 624 kcal / Matar paneer, 200 g, 328 kcal / Paneer butter masala, 200 g, 399 kcal
 > 100g soya chunks
-    SURE [soya chunks] Soya chunks, 100 g, 109 kcal
+    SURE [soya chunks] Soya chunks, dry, 100 g, 354 kcal
 > whey protein
     SURE [whey protein] Beverage, protein powder, whey based, powder, 30 g, 106 kcal
 > 1 scoop whey
