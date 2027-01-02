@@ -22,6 +22,7 @@ import com.mrboora.plate.data.DayTone
 import com.mrboora.plate.data.UnderSteps
 import com.mrboora.plate.data.Forecast
 import org.junit.Assert.assertFalse
+import androidx.compose.ui.test.performClick
 import com.mrboora.plate.data.FoodEntry
 import com.mrboora.plate.data.Goal
 import com.mrboora.plate.data.History
@@ -122,6 +123,8 @@ class RedLineTest {
         // Today says what's left, never that it's under.
         if (under) { assertTrue(says("1,190 left")); assertFalse(says("1,190 under your goal")) } else assertTrue(says("150 over your goal"))
         shot(name)
+        // A whole month with every colour, whatever today's date is.
+        if (under) { rule.onNode(hasContentDescription("Previous month")).performClick(); shot("${name}_month") }
     }
     @Test @Config(sdk = [34], qualifiers = "w411dp-h1700dp-xxhdpi") fun progressLight() = progress("red_progress", false)
     @Test @Config(sdk = [34], qualifiers = "w411dp-h1700dp-xxhdpi") fun progressDark() = progress("red_progress_dark", true)

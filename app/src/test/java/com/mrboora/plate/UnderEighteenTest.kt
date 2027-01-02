@@ -119,7 +119,7 @@ class UnderEighteenTest {
         assertTrue(has("LOGGED")); assertTrue(has("Tap a day to see its food")); assertTrue(has("3 foods")); assertFalse(has("Your log vs your scale"))
         shot("teen_progress")
     }
-    @Test fun progressWithNutrients() { progress(entries, slides = true, dark = true); noTarget(); assertFalse(has("Not at this rate")); assertTrue(has("What you ate, day by day")); shot("teen_progress_slides_dark") }
+    @Test fun progressWithNutrients() { progress(entries.map { it.copy(micros = "") }, slides = true, dark = true); noTarget(); assertFalse(has("Not at this rate")); assertTrue(has("What you ate, day by day")); shot("teen_progress_slides_dark") }
     /** The strip above the month is as tall as on the Nutrients side, so the month doesn't jump (board TeenGaps). */
     @Test fun theMonthsFoodWasGoodIn() {
         progress(entries.map { it.copy(micros = "fibre=9;iron=3;folate=60;sodium=700") }, slides = true); noTarget()
