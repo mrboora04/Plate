@@ -297,6 +297,7 @@ class PacksTest {
         val all = Packs.state.value.foods.associateBy { it.id }
         assertEquals("½ bowl", all.getValue("sarson_saag").amountText(0.5f))
         assertEquals("1½ bowls", all.getValue("sarson_saag").amountText(1.5f))
+        assertEquals("¼ bowl", all.getValue("sarson_saag").amountText(0.25f)); assertEquals("1.7 bowls", all.getValue("sarson_saag").amountText(1.7f))
         assertEquals("2 rotis", all.getValue("bajra_roti").amountText(2f))
         assertEquals("2 glasses", all.getValue("lassi").amountText(2f))
         assertEquals("3 pieces", all.getValue("golgappa").amountText(0.5f))

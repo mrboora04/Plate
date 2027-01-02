@@ -359,6 +359,26 @@ object MixParser {
         return ALIASES.any { (a, _) -> Regex("""\b$a\b""").containsMatchIn(name) }
     }
 
+    /** True when [text] is exactly a food this reader has a name for ("banana", not "banana chips"). */
+    fun knows(text: String): Boolean = foodWords(text).let { name -> ALIASES.any { it.first == name } }
+
+    /** What was left out on purpose ("chai without sugar", "no milk", "bina cheeni ki chai"), and the text without those words. */
+    private fun leftOut(text: String, aliases: List<Pair<String, String>>): Pair<Set<String>, String> {
+        val names = (aliases + LEFT_OUT).sortedByDescending { it.first.length }
+        val any = names.joinToString("|") { Regex.escape(it.first) }
+        val re = Regex("""\b(?:without|no|bina)\s+(?:any\s+|added\s+)?((?:$any)(?:\s+(?:or|and|aur)\s+(?:$any))*)\b(?:\s+(?:ki|ke|ka)\b)?|\b($any)\s+(?:free|nahin?|nhi)\b""")
+        val out = HashSet<String>()
+        val rest = re.replace(clean(text)) { m ->
+            (m.groupValues[1] + m.groupValues[2]).split(Regex("""\s+(?:or|and|aur)\s+""")).forEach { w -> names.firstOrNull { it.first == w }?.let { out += it.second } }
+            " "
+        }
+        return out to rest.replace(Regex("""\s+"""), " ").trim()
+    }
+
+    /** "Chai without sugar", "no sugar coffee". */
+    fun unsweetened(text: String): Boolean = "Sugar" in leftOut(text, Templates.CHAI.aliases).first
+    private val LEFT_OUT = listOf("milk" to "Milk", "doodh" to "Milk", "dudh" to "Milk", "dairy" to "Milk", "sugar" to "Sugar", "cheeni" to "Sugar", "chini" to "Sugar", "shakkar" to "Sugar", "oil" to "Oil")
+
     /** True when [text] is, or names, the pizza or shake itself. */
     fun namesPizzaOrShake(text: String): Boolean = Mix.isShake(text) || PIZZA.containsMatchIn(clean(text))
 
@@ -385,10 +405,12 @@ object MixParser {
         usual: Map<String, String> = emptyMap(),
     ): Draft {
         // "٢ roti" or "२ roti" (a Hindi or Arabic keyboard's digits) reads as "2 roti".
-        val text = Numbers.ascii(typed)
-        val pizza = pizzaSize(text)
+        val whole = Numbers.ascii(typed)
+        val pizza = pizzaSize(whole)
         // A template (chai, roti meal, sandwich, eggs, rice bowl) brings its own words and amounts.
-        val tpl = if (pizza == null && !Mix.isShake(text)) Templates.forText(text) ?: Templates.MEAL.takeIf { namesDish(text) } else null
+        val tpl = if (pizza == null && !Mix.isShake(whole)) Templates.forText(whole) ?: Templates.MEAL.takeIf { namesDish(whole) } else null
+        // "Chai without sugar" is a usual chai, less its sugar.
+        val (without, text) = if (tpl == null) emptySet<String>() to whole else leftOut(whole, tpl.aliases)
         val labels = (Mix.ALL_FRUITS + Mix.EXTRAS + Mix.ALL_BASES + Mix.TOPPINGS + Mix.TYPED).toMap() + (tpl?.chips?.toMap() ?: emptyMap())
         val tplAliases = tpl?.aliases.orEmpty().sortedByDescending { it.first.length }
         val crust = pizzaCrust(text)
@@ -652,6 +674,7 @@ object MixParser {
                 sized = sized.filter { !it.isBase && (it.label != "Sugar" || typed(it)) }
             }
         }
+        if (without.isNotEmpty()) sized = sized.filter { it.label !in without && !("Milk" in without && it.label.startsWith("Milk")) }
         return Draft(sized, unknown, pizza?.let { Dish(it, crust) }, tpl, sizeLabel, tpl?.let { Templates.wordIn(text, it) })
     }
 }

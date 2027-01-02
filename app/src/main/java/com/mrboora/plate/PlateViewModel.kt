@@ -184,7 +184,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         if (found.isNotEmpty()) setMissedWords(_missedWords.value.filter { it.typed !in found })
     }
     private suspend fun findsNow(typed: String): Boolean {
-        val read = com.mrboora.plate.data.AnnapurnaFoods.read(getApplication(), typed, packs.value.foods, ::searchLocal).lines
+        val read = com.mrboora.plate.data.AnnapurnaFoods.read(getApplication(), typed, packs.value.foods, other = ::searchLocal).lines
         if (read.isNotEmpty() && read.all { it.kind.found }) return true
         return com.mrboora.plate.data.MissedWords.isFound(typed, searchLocal(typed))
     }
@@ -548,7 +548,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun readRest(text: String, meal: Meal): List<com.mrboora.plate.data.RestFoods.Line> =
-        com.mrboora.plate.data.RestFoods.read(getApplication(), text, packs.value.foods, usualAmounts(meal), ::searchLocal)
+        com.mrboora.plate.data.RestFoods.read(getApplication(), text, packs.value.foods, usualAmounts(meal), ::parseMix, ::searchLocal)
 
     fun addRest(day: Long, meal: Meal, foods: List<com.mrboora.plate.data.RestFoods.Pick>, usual: com.mrboora.plate.data.UsualMeal.Estimate?) = viewModelScope.launch {
         // At the time that meal is usually eaten, not now: it's for a past day.

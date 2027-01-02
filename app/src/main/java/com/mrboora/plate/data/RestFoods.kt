@@ -24,13 +24,13 @@ object RestFoods {
 
     internal fun pieces(text: String): List<String> = text.split(BETWEEN).map { it.trim() }.filter { it.isNotEmpty() }
 
-    suspend fun read(context: Context, text: String, foods: List<PackFood>, usual: UsualAmount, search: suspend (String) -> List<FoodItem>): List<Line> {
+    suspend fun read(context: Context, text: String, foods: List<PackFood>, usual: UsualAmount, plate: suspend (String) -> MixParser.Draft? = { null }, search: suspend (String) -> List<FoodItem>): List<Line> {
         val seen = HashMap<String, Int>()
-        return lines(context, text, foods, usual, search).map { l -> l.nth(seen[l.typed] ?: 0).also { seen[l.typed] = (seen[l.typed] ?: 0) + 1 } }
+        return lines(context, text, foods, usual, plate, search).map { l -> l.nth(seen[l.typed] ?: 0).also { seen[l.typed] = (seen[l.typed] ?: 0) + 1 } }
     }
 
-    private suspend fun lines(context: Context, text: String, foods: List<PackFood>, usual: UsualAmount, search: suspend (String) -> List<FoodItem>): List<Line> {
-        suspend fun hers(t: String) = AnnapurnaFoods.read(context, t, foods, search).lines.map { of(it, usual) }
+    private suspend fun lines(context: Context, text: String, foods: List<PackFood>, usual: UsualAmount, plate: suspend (String) -> MixParser.Draft?, search: suspend (String) -> List<FoodItem>): List<Line> {
+        suspend fun hers(t: String) = AnnapurnaFoods.read(context, t, foods, plate, search).lines.map { of(it, usual) }
         val all = hers(text)
         if (all.isNotEmpty()) return all
         val pieces = pieces(text)

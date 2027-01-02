@@ -72,11 +72,19 @@ data class PackFood(
             else -> unit + "s"
         }
         val whole = q.toInt()
-        val half = q - whole >= 0.5f
-        return (if (whole == 0 && half) "½" else if (half) "$whole½" else "$whole") + " " + word
+        val part = PARTS.minBy { kotlin.math.abs(it.first - (q - whole)) }.takeIf { kotlin.math.abs(it.first - (q - whole)) < 0.02f }
+        return when {
+            part == null -> "%.1f".format(java.util.Locale.US, q)
+            part.first == 1f -> "${whole + 1}"
+            whole == 0 && part.second.isNotEmpty() -> part.second
+            else -> "$whole${part.second}"
+        } + " " + word
     }
 
-    private companion object { val UNCOUNTED = setOf("tsp", "tbsp", "medium") }
+    private companion object {
+        val UNCOUNTED = setOf("tsp", "tbsp", "medium")
+        val PARTS = listOf(0f to "", 0.25f to "¼", 0.33f to "⅓", 0.5f to "½", 0.67f to "⅔", 0.75f to "¾", 1f to "")
+    }
 }
 
 /**

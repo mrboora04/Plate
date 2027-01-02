@@ -12,7 +12,7 @@ import kotlin.math.pow
  * It only names foods by their pack id. It never gives a number, never logs anything and never uses
  * the internet; calories come from Plate's own food table.
  *
- * A straight port of annapurna.py v8 (handoff: annapurna/for-builder/HANDOFF.md). AnnapurnaTest holds
+ * A straight port of annapurna.py v10.1 (handoff: annapurna/for-builder/HANDOFF.md). AnnapurnaTest holds
  * it to the Python's answer on every line of parity.json, so change the two together.
  *
  * [read] gives the text of a file in assets/annapurna.
@@ -38,6 +38,8 @@ class Annapurna(private val read: (String) -> String) {
         internal val counted: Boolean = false,
         /** The word after the typed number: "" for "2 roti", "spoon" for "2 spoon ghee". Null when no number was typed. */
         val unit: String? = null,
+        /** A typed weight, for each of [count]: "g" or "ml" and how much. */
+        val weight: Pair<String, Float>? = null,
     )
 
     /** What this person picked before, by typed words: food id to times picked, latest last. */
@@ -62,6 +64,10 @@ class Annapurna(private val read: (String) -> String) {
     }
     private data class Word(val word: String, val sound: String, val bones: String)
 
+    /** Names as they're written, for "X and Y" that is one food. */
+    private val written = rows("names.csv").mapTo(HashSet()) { it["name"].orEmpty().lowercase() }
+    /** Hindi letters to the same word in Latin ones. */
+    private val hindi = rows("hindi_words.csv").associate { plain(it["hindi"].orEmpty()) to it["latin"].orEmpty() }
     private val nameRows = rows("names.csv").map { it["food_id"].orEmpty() to plain(it["name"].orEmpty()) }
     /** Words that mean one thing ("curd|dahi"): each becomes the first of its line. */
     private val same = LinkedHashMap<String, String>().apply {
@@ -398,6 +404,35 @@ class Annapurna(private val read: (String) -> String) {
      * A meal typed with no commas: "roti dal chai". Every part must be a food's own name. Each next part must be a drink
      * or side, follow a roti, or join two everyday foods, and only one part may be anything else: "aloo naan" stays one dish.
      */
+    /** Hindi letters to the same words in Latin ones, when it isn't one of Plate's Hindi names and every word is known. */
+    private fun latin(q: String): String {
+        if (ascii(q) || q in exact) return q
+        val all = words(q).map { w -> if (ascii(w)) w else hindi[w].orEmpty() }
+        return if (all.all { it.isNotEmpty() }) all.joinToString(" ") else q
+    }
+
+    /** Leaves out what wasn't eaten: "chai without sugar", "no roti only dal", "roti nahi khayi". */
+    private fun less(raw: List<String>): List<String> {
+        if (raw.none { it in LESS || it in NOT } || raw.joinToString(" ") in exact) return raw
+        val out = ArrayList<String>(); val left = HashSet<String>()
+        var k = 0
+        while (k < raw.size) {
+            val w = raw[k]; val next = raw.getOrNull(k + 1)
+            if (w in LESS && next != null && !(w == "no" && next.last() == 'o')) { // "makai no chevdo" is Gujarati for "of"
+                val n = listOf(3, 2).firstOrNull { k + it < raw.size && known(raw.subList(k + 1, k + 1 + it).joinToString(" ")) != null } ?: 1
+                left += raw.subList(k + 1, k + 1 + n)
+                k += 1 + n
+                if (raw.getOrNull(k) in setOf("ke", "ka", "ki")) k++
+            } else if (w in NOT) {
+                val n = listOf(3, 2).firstOrNull { out.size >= it && known(out.takeLast(it).joinToString(" ")) != null } ?: 1
+                repeat(min(n, out.size)) { left += out.removeAt(out.size - 1) }
+                k++
+            } else { out += w; k++ }
+        }
+        val drink = out.firstOrNull { it == "chai" || it == "tea" || it == "coffee" }
+        return if (drink != null && left.any { it == "milk" || it == "doodh" || it == "dudh" }) listOf("black", drink) else out // "chai bina doodh ki"
+    }
+
     private fun listed(raw: List<String>): List<Said>? {
         if (raw.size !in 2..8 || raw.any { it in FILLER || it in talk || it in WALA || it == "bina" || it == "nahi" }) return null
         val best = HashMap<Int, List<Said>>().apply { put(0, emptyList()) }
@@ -416,19 +451,23 @@ class Annapurna(private val read: (String) -> String) {
         return got.takeIf {
             got.size > 1 && said.count { it !in STAPLES } <= 1 && said.zipWithNext().all { (a, b) ->
                 b in SIDES || a in BREADS || b == "chutney" && a in DIPPED || a in STAPLES && b in STAPLES
-            }
+            } ||
+                // "samosa jalebi", "dal makhani butter naan": dishes that are never part of another dish's name.
+                got.size > 1 && got.all { it.name in COMPLETE || it.name in BREADS || it.name in SIDES } && got.drop(1).none { it.name == "samosa" }
         }
     }
 
     /** Reads a line written the way people talk: "biryani chicken wali raita ke sath" is chicken biryani and raita. */
     private fun sentence(line: String, sideBySide: Boolean): List<Said> {
         var beside = sideBySide || BESIDE in line
-        val raw = words(plain(line))
+        val typed = plain(line)
+        val raw = less(words(latin(typed)))
         val item = raw.joinToString(" ")
-        val whole = listOf(Said(item, item, true))
+        val whole = listOf(Said(typed, item, true))
         fun said(n: Pair<String, Boolean>) = listOf(Said(item, n.first, n.second))
         if (raw.size == 2 && raw[1] in WALA) return emptyList() // "ghee wale" belongs to the food before it
-        if (raw.isEmpty() || item in apart || mine(item).isNotEmpty() || known(item) != null || pick(item).answer == Answer.SURE) return whole
+        if (raw.isEmpty()) return emptyList() // "roti nahi khayi"
+        if (item in apart || mine(item).isNotEmpty() || known(item) != null || pick(item).answer == Answer.SURE) return whole
         food(raw.filter { it !in WALA })?.let { if (it.second) return said(it) }
         if (!beside) listed(raw)?.let { return it }
         beside = beside || raw.any { it in PUT_ON }
@@ -494,6 +533,9 @@ class Annapurna(private val read: (String) -> String) {
     /** The foods in a typed line, with how many of each. Slow the first time; call it off the main thread. */
     @Synchronized
     fun meal(text: String): List<Found> {
+        val line = plain(text)
+        // A food's whole name, even with "and" or "with" in it.
+        if (line in exact && line !in apart && (text.none { it in ",+&/.;\n" } || text.trim().lowercase() in written)) return listOf(pick(text).copy(typed = line))
         val out = ArrayList<Found>()
         val beside = SIDE.containsMatchIn(text.lowercase())
         fun last(n: Float) { out[out.size - 1] = out.last().copy(count = n, unit = "") }
@@ -501,7 +543,15 @@ class Annapurna(private val read: (String) -> String) {
         for (piece in pieces(text)) {
             val n = piece.count?.takeIf { it > 0f }
             val new = answers(sentence(piece.words, beside)).toMutableList()
+            val said = words(latin(plain(piece.words)))
+            if (said.zipWithNext().any { (a, b) -> a in LESS && b in SUGAR || a in SUGAR && b in NOT }) new.indices.forEach { i ->
+                // Plate's chai and coffee have sugar in them, so "chai without sugar" is a food it doesn't have.
+                val x = new[i]
+                if (x.answer != Answer.MISSING && x.foods.firstOrNull()?.let { it.endsWith("_chai") || it.endsWith("_coffee") } == true)
+                    new[i] = x.copy(answer = Answer.MISSING, why = "", note = "", build = emptyList(), search = plain(piece.words))
+            }
             if (new.isEmpty()) { if (n != null && piece.loose && out.isNotEmpty()) last(n); continue } // "amrood 2 kate hue"
+            piece.weight?.let { new[0] = new[0].copy(weight = it) }
             val many = new.indices.filter { pieces(new[it]) }
             if (n != null && piece.loose && many.isEmpty() && out.isNotEmpty() && !out.last().counted && pieces(out.last())) last(n) // "aloo ke paranthe 2 dahi ke sath": two paranthe
             else if (n != null) {
@@ -509,19 +559,52 @@ class Annapurna(private val read: (String) -> String) {
                 (if (new[0].why == SPLIT) new.indices.toList() else listOf(many.firstOrNull() ?: 0)).forEach { new[it] = new[it].copy(count = n, unit = piece.unit) }
                 new[0] = new[0].copy(counted = true)
             }
+            piece.last?.let { l ->
+                if (new.size > 1) new[new.size - 1] = new.last().copy(count = l.n, unit = l.unit)
+                else if (l.pieces) new[0] = new[0].copy(count = l.n, unit = l.unit) // "aadhi katori gulab jamun 3 piece": three
+            }
             out += new
         }
-        val q = plain(text)
-        return if (q.isEmpty() || out.isNotEmpty()) out else listOf(pick(text).copy(typed = q))
+        return if (line.isEmpty() || out.isNotEmpty()) out else listOf(pick(text).copy(typed = line))
     }
 
-    private class Piece(val count: Float?, /** The number stood alone, as in "2 roti", not "2 katori dal". */ val loose: Boolean, val words: String, val unit: String = "")
+    /** A second number at the end, for the last food: "2 roti dal 1 katori". [pieces]: it counts pieces. */
+    private class Last(val n: Float, val unit: String, val pieces: Boolean)
+    private class Piece(
+        val count: Float?, /** The number stood alone, as in "2 roti", not "2 katori dal". */ val loose: Boolean, val words: String, val unit: String = "",
+        val weight: Pair<String, Float>? = null, val last: Last? = null,
+    )
+
+    /** The many ways to write an amount or a list, in one form: "roti x2" is "roti 2 ,", "1/2" is "0.5", "samosa/jalebi" is "samosa , jalebi". The order matters. */
+    private fun tidy(typed: String): String {
+        fun num(x: Double) = java.math.BigDecimal(x).round(java.math.MathContext(6)).stripTrailingZeros().toPlainString()
+        fun cents(x: Double) = Math.round(x * 100) / 100.0
+        fun of(w: String) = NUMBER[w]?.toDouble() ?: w.toDouble()
+        var text = typed.lowercase().map { if (it in '\u0966'..'\u096f') '0' + (it - '\u0966') else it }.joinToString("")
+        text = text.replace("।", " , ").replace(",", " , ").split(" ").joinToString(" ") { HINDI[it] ?: it }.replace("के sath", "ke sath")
+        // Names with a number in them stay in one piece.
+        text = text.let { t -> NAMED.replace(t) { m -> if (m.groupValues[2] != "65" || t.substring(0, m.range.first + 1).endsWith("chicken")) m.value.replace(' ', '\u0003') else m.value } }
+        text = PART.replace(text) { m -> " " + num((m.groupValues[1].toDoubleOrNull() ?: 0.0) + PARTS.getValue(m.groupValues[2])) + " " }
+        text = FRACTION.replace(text) { m -> num((m.groupValues[1].toDoubleOrNull() ?: 0.0) + cents(m.groupValues[2].toDouble() / m.groupValues[3].toDouble())) + " " }
+        text = COMMA.replace(text, "$1.$2") // "1,5 katori"
+        text = AND_HALF.replace(text) { m -> num(of(m.groupValues[1]) + .5) }
+        text = DOZEN.replace(text) { m -> num(12 * if (m.groupValues[1] == "half") .5 else m.groupValues[1].toDouble()) }
+        text = RANGE.replace(text) { m -> val (a, b) = m.destructured; if (a.toDouble() < b.toDouble()) num((a.toDouble() + b.toDouble()) / 2) else m.value } // "2-3 roti": the middle
+        text = TWO_WORDS.replace(text) { m -> num((of(m.groupValues[1]) + of(m.groupValues[2])) / 2) } // "do teen roti"
+        text = TIMES.replace(text) { m -> "${m.groupValues[1]} ${m.groupValues[2].ifEmpty { m.groupValues[3] }} , " } // "roti x2", "roti (2)"
+        text = TIMES_FIRST.replace(text, "$1") // "2x roti"
+        text = DASH.replace(text, "$1 $2 , ") // "roti-2, sabji-1"
+        text = WITH.replace(text, " with ")
+        text = LIST.replace(text, " , ")
+        text = TOAST.replace(text, "peanut butter toast")
+        return THEN.replace(text, " , ")
+    }
 
     private fun pieces(typed: String): List<Piece> {
-        var text = typed.lowercase()
+        var text = tidy(typed)
         for ((from, to) in READING) text = from.replace(text, to)
         val out = ArrayList<Piece>()
-        class Item(var n: Float?, var loose: Boolean, var unit: String = "") { val words = ArrayList<String>() }
+        class Item(var n: Float?, var loose: Boolean, var unit: String = "") { val words = ArrayList<String>(); var weight: Pair<String, Float>? = null; var last: Last? = null }
         for (piece in text.split(',')) {
             var all = words(piece)
             if ("i" in all || "it" in all) all = withoutPlace(all)
@@ -533,11 +616,24 @@ class Annapurna(private val read: (String) -> String) {
                 val n = if (DIGITS.matches(w)) w.toFloat() else NUMBER[w]
                 val alone = next == null || next !in UNITS
                 val unit = if (alone) "" else next.orEmpty()
+                val weighed = if (n != null) WEIGHT[next] else null
+                if (w in WEIGHT && k > 0 && DIGITS.matches(all[k - 1])) continue
                 when {
+                    n != null && weighed != null -> { // "200 g paneer": a weight, not 200 of them
+                        if (now.words.isNotEmpty() && all.size > k + 2 && all.drop(k + 2).any { it !in TALK }) { now = Item(null, false); items += now }
+                        now.weight = weighed.first to Math.round(n * weighed.second * 10) / 10f
+                    }
                     n == null -> if (w !in UNITS) now.words += w
                     now.words.isEmpty() -> { now.n = n; now.loose = alone; now.unit = unit }
                     next in UNITS && all.getOrNull(k + 2) == "it" -> { now.n = n; now.unit = unit } // "pizza ... 8 piece it has paneer": still the pizza
-                    all.drop(k + 1).all { it in UNITS } -> { now.n = n; now.unit = unit } // "chole bhature half plate"
+                    all.drop(k + 1).all { it in UNITS } -> when {
+                        items.size > 1 && items[0].n == null && items[0].words.isNotEmpty() && now.n != null -> { // "idli 4 sambar 1": every number came after its food
+                            items.zipWithNext { one, after -> one.n = after.n; one.loose = true; one.unit = after.unit }
+                            now.n = n; now.unit = unit
+                        }
+                        now.n != null && now.words.size > 1 -> now.last = Last(n, unit, alone || next in PIECE) // "2 roti dal 1 katori": the last number is the dal's
+                        else -> { now.n = n; now.unit = unit } // "chole bhature half plate"
+                    }
                     w == "ek" || w == "one" -> if (next != null && next !in UNITS && next !in BIG) now.words += BESIDE.toString() // "sabji khayi ek roti"
                     n >= 1f -> { now = Item(n, alone, unit); items += now }
                     else -> { now.n = n; now.loose = alone; now.unit = unit }
@@ -545,8 +641,8 @@ class Annapurna(private val read: (String) -> String) {
             }
             for (i in items) {
                 val n = i.n
-                if (i.words.any { it != BESIDE.toString() }) out += Piece(n, i.loose, i.words.joinToString(" "), i.unit)
-                else if (n != null && n > 0f && out.isNotEmpty()) out[out.size - 1] = Piece(n, true, out.last().words, i.unit) // "til ke ladoo 2 khaye"
+                if (i.words.any { it != BESIDE.toString() }) out += Piece(n, i.loose, i.words.joinToString(" "), i.unit, i.weight, i.last)
+                else if (n != null && n > 0f && out.isNotEmpty()) out[out.size - 1] = out.last().let { Piece(n, true, it.words, i.unit, it.weight, it.last) } // "til ke ladoo 2 khaye"
             }
         }
         return out
@@ -598,7 +694,51 @@ class Annapurna(private val read: (String) -> String) {
         private val NUMBER = mapOf(
             "ek" to 1f, "do" to 2f, "teen" to 3f, "char" to 4f, "chaar" to 4f, "paanch" to 5f, "one" to 1f, "two" to 2f, "three" to 3f, "four" to 4f,
             "half" to .5f, "aadha" to .5f, "adha" to .5f, "aadhi" to .5f,
+            "dedh" to 1.5f, "ded" to 1.5f, "dhai" to 2.5f, "adhai" to 2.5f, "cheh" to 6f, "chhe" to 6f, "che" to 6f, "saat" to 7f, "aath" to 8f, "ath" to 8f, "nau" to 9f, "das" to 10f,
+            "six" to 6f, "seven" to 7f, "eight" to 8f, "nine" to 9f, "ten" to 10f, "eleven" to 11f, "twelve" to 12f, "couple" to 2f, "quarter" to .25f, "dozen" to 12f, "darjan" to 12f,
         )
+        private val HINDI = mapOf(
+            "एक" to "1", "दो" to "2", "तीन" to "3", "चार" to "4", "पांच" to "5", "पाँच" to "5", "छह" to "6", "छः" to "6", "सात" to "7", "आठ" to "8", "नौ" to "9", "दस" to "10",
+            "आधा" to "0.5", "आधी" to "0.5", "डेढ़" to "1.5", "ढाई" to "2.5",
+            "और" to ",", "व" to ",", "साथ" to "sath", "में" to "me", "कटोरी" to "katori", "गिलास" to "glass", "प्लेट" to "plate", "कप" to "cup", "चम्मच" to "chammach", "ग्राम" to "g", "किलो" to "kg",
+        )
+        private val PARTS = mapOf("½" to .5, "¼" to .25, "¾" to .75, "⅓" to .33, "⅔" to .67)
+        private val WEIGHT: Map<String?, Pair<String, Float>> = mapOf(
+            "g" to ("g" to 1f), "gm" to ("g" to 1f), "gms" to ("g" to 1f), "gram" to ("g" to 1f), "grams" to ("g" to 1f), "kg" to ("g" to 1000f), "oz" to ("g" to 28.35f),
+            "ml" to ("ml" to 1f), "l" to ("ml" to 1000f), "ltr" to ("ml" to 1000f), "litre" to ("ml" to 1000f), "liter" to ("ml" to 1000f),
+        )
+        private val SUGAR = setOf("sugar", "cheeni", "chini", "shakkar")
+        private val PIECE: Set<String?> = setOf("piece", "pieces", "pc", "pcs", "tukda", "tukde")
+        private val LESS = setOf("bina", "without", "no")
+        private val NOT = setOf("nahi", "nahin", "nhi")
+        /** Dishes that are never part of another dish's name. */
+        private val COMPLETE = setOf(
+            "samosa", "jalebi", "gulab jamun", "rasgulla", "vada pav", "pav bhaji", "masala dosa", "dal makhani", "dal fry", "dal tadka", "jeera rice", "naan", "butter naan", "garlic naan",
+            "veg biryani", "chicken biryani", "butter chicken", "chicken curry", "mutton curry", "palak paneer", "matar paneer", "shahi paneer", "kadhai paneer", "paneer butter masala", "aloo gobhi",
+            "aloo paratha", "paneer paratha", "gobhi paratha", "boondi raita", "masala chai", "masala omelette", "anda bhurji", "poha", "rajma", "chole", "kadhi", "golgappa", "golgappe",
+            "chole bhature", "dal chawal", "rajma chawal", "kadhi chawal", "suji halwa", "gajar halwa", "besan ladoo",
+        )
+
+        // For [tidy]. The edges of a word are spelled out: \b treats Hindi vowel signs one way on a phone and another on a computer.
+        private const val A = """(?<![\p{L}\p{N}_])"""
+        private const val Z = """(?![\p{L}\p{N}_])"""
+        private const val LETTER = """a-z\u0900-\u097f"""
+        private const val DEC = """\d+(?:\.\d+)?"""
+        private val NAMED = Regex("""([\p{L}\p{N}_]) +(do pyaza|65)(?![0-9a-z])""")
+        private val PART = Regex("""(\d*) *([½¼¾⅓⅔])""")
+        private val FRACTION = Regex("""(?:(\d+) +)?$A([1-9])/([2-9])$Z(?!/)""")
+        private val COMMA = Regex("""(\d) , (5|25|75)(?= )(?! *,)""")
+        private val AND_HALF = Regex("""$A(\d+|one|two|three|four|five) and (?:a )?half$Z""")
+        private val DOZEN = Regex("""$A(half|\d+)(?: a)? (?:dozen|darjan)$Z""")
+        private val RANGE = Regex("""$A(\d+) ?(?:-|to|se) ?(\d+)$Z(?! *(?:%|/))""")
+        private val TWO_WORDS = Regex("""$A(ek|do|teen|char|chaar)[ -](do|teen|char|chaar|paanch)$Z""")
+        private val TIMES = Regex("""([$LETTER)]) *(?:[x×*] *($DEC)|\( *[x×]? *($DEC) *\))(?![\d.]*[a-z])""")
+        private val TIMES_FIRST = Regex("""$A($DEC) *[x×](?= )""")
+        private val DASH = Regex("""([$LETTER]) *- *($DEC)(?= *(?:$|[,;\n+&]))""")
+        private val WITH = Regex("""${A}w/ ?""")
+        private val LIST = Regex("""(?<=[$LETTER]) *(?:/|\||\.(?= )| - ) *(?=[${LETTER}0-9])""")
+        private val TOAST = Regex("""${A}toast (?:with|and|on) peanut butter$Z|${A}peanut butter on toast$Z""")
+        private val THEN = Regex(""" (then|phir|bhi|n) """)
         private val UNITS: Set<String?> = (
             "plate plates katori bowl bowls glass glas cup cups piece pieces pcs pc serving servings gilas gillas glasses catori katora katoris chammach " +
                 "chamac chamach chamch chamcha chamche chamchi spoon spoons tbsp tsp tablespoon tablespoons teaspoon teaspoons mutthi muthi guccha can scoop scoops tukda tukde"

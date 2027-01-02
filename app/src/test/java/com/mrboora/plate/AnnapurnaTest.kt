@@ -78,15 +78,54 @@ class AnnapurnaTest {
         val wrong = (0 until rows.length()).mapNotNull { i ->
             val r = rows.getJSONObject(i)
             val want = r.getJSONArray("output").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.map {
-                listOf(it.getString("answer"), it.optJSONArray("foods").list(), it.getDouble("count"), it.has("question"), it.optJSONArray("build").list())
+                listOf(it.getString("answer"), it.optJSONArray("foods").list(), it.getDouble("count"), it.has("question"), it.optJSONArray("build").list(), it.optJSONArray("weight")?.let { w -> w.getString(0) to w.getDouble(1).toFloat() })
             }
             val got = model.meal(r.getString("input")).map {
                 val answer = when (it.answer) { Annapurna.Answer.SURE -> "sure"; Annapurna.Answer.CHOOSE -> "choose"; Annapurna.Answer.MISSING -> "not in the list" }
-                listOf(answer, it.foods, it.count.toDouble(), it.isItLike, it.build)
+                listOf(answer, it.foods, it.count.toDouble(), it.isItLike, it.build, it.weight)
             }
             "${r.getString("input")}: $want, got $got".takeIf { want != got }
         }
         assertEquals(wrong.take(5).joinToString("\n"), 0, wrong.size)
+    }
+
+    private fun rows(text: String) = runBlocking { AnnapurnaFoods.read(app, text, Packs.state.value.foods, { draft(it) }) { q -> cnf.search(q, 5) } }.lines
+
+    /** "200g paneer bhurji" is that much of it, in any line (the Annapurna audit, Jan 2). */
+    @Test fun weighedFood() {
+        fun row(text: String, i: Int = 0) = rows(text)[i].rows.first()
+        row("2 roti, 200g paneer bhurji").let { assertTrue(it.label, it.label.startsWith("2 ")) }
+        row("2 roti, 200g paneer bhurji", 1).let { assertEquals("Paneer bhurji", it.food.name); assertEquals(200f, it.amount, 0.1f); assertEquals("200 g", it.label); assertTrue(it.typed && !it.ask) }
+        row("paneer bhurji 200g").let { assertEquals(200f, it.amount, 0.1f) }
+        row("200ml chaach").let { assertEquals("200 ml", it.label); assertEquals(200f, it.amount, 0.1f); assertTrue(!it.ask) }
+        row("2 20g biscuit").let { assertEquals(40f, it.amount, 0.1f) }
+        // Nobody pours paneer: the amount is asked.
+        row("200 ml paneer bhurji").let { assertTrue(it.ask) }
+        // Something she doesn't have keeps its weight, and the roti stays.
+        rows("2 roti, 30 g berries").let { assertEquals(2, it.size); assertEquals(30f, it[1].rows.first().amount, 0.1f); assertEquals("30 g", it[1].rows.first().label) }
+        assertTrue(rows("100 g sushi").isEmpty())
+    }
+
+    @Test fun halvesAndNegations() {
+        fun label(text: String) = rows(text).single().rows.first().label
+        assertTrue(label("1/2 roti"), label("1/2 roti").startsWith("½ ")); assertTrue(label("2-3 roti"), label("2-3 roti").startsWith("2½ "))
+        assertTrue(label("roti x2"), label("roti x2").startsWith("2 ")); assertTrue(label("quarter plate poha"), label("quarter plate poha").startsWith("¼ "))
+        assertEquals(1, rows("no roti only dal makhani").size)
+    }
+
+    @Test fun withoutSugarAddsNone() {
+        fun labels(t: String) = draft(t).items.map { it.label }
+        listOf("chai without sugar", "masala chai without sugar", "no sugar chai", "sugar free chai", "bina cheeni ki chai", "coffee without sugar", "chai, no sugar")
+            .forEach { t -> assertTrue("$t: ${labels(t)}", "Sugar" !in labels(t) && labels(t).any { it == "Tea" || it == "Coffee" } && labels(t).any { it.startsWith("Milk") }) }
+        listOf("chai without milk", "coffee no milk", "bina doodh ki chai").forEach { t -> assertTrue("$t: ${labels(t)}", labels(t).none { it.startsWith("Milk") }) }
+        labels("coffee without milk or sugar").let { assertEquals(listOf("Coffee"), it) }
+        assertTrue("Sugar" in labels("chai"))
+        // Her chai has sugar in it, so beside other foods it's a cup Plate makes.
+        rows("2 cup chai without sugar, 2 roti").let { l ->
+            val cup = l[0].rows.single(); assertEquals("Chai without sugar", cup.food.name); assertEquals(2f, cup.amount, 0f); assertEquals(59f, cup.food.kcal100, 3f)
+            assertTrue(l[1].rows[0].label.startsWith("2 "))
+        }
+        assertEquals("Chai without sugar", rows("chai without sugar").single().rows.single().food.name)
     }
 
     private fun read(text: String, other: suspend (String) -> List<FoodItem> = { emptyList() }) =
@@ -133,8 +172,11 @@ class AnnapurnaTest {
         assertTrue(read("badam milk").lines.single().rows.single().food.name.contains("Badam"))
     }
 
-    @Test fun weighedFoodAndNoPackAreLeftAlone() {
-        assertTrue(read("1 banana with 30 g berries and 400 ml milk").lines.isEmpty())
+    @Test fun everydayFoodsAndNoPackAreLeftAlone() {
+        // Plate's own reader has all of it, so what she lacks hides nothing.
+        rows("1 banana with 30 g berries and 400 ml milk").let { l ->
+            assertEquals(listOf("118 g", "30 g", "400 ml"), l.map { it.rows.single().let { r -> "%.0f".format(r.amount) + if (Portions.isDrink(r.food)) " ml" else " g" } })
+        }
         assertTrue(runBlocking { AnnapurnaFoods.read(app, "khadai paneer", emptyList()) { emptyList() } }.lines.isEmpty())
     }
 
@@ -313,6 +355,8 @@ class AnnapurnaTest {
         // The reading follows what's changed below it.
         assertEquals(1, count("Banana: 1 × medium")); rule.onNodeWithText("Large").performScrollTo().performClick(); rule.waitForIdle()
         assertEquals(0, count("Banana: 1 × medium")); assertEquals(1, count("Banana: 136 g")); shot("several_builder_changed") }
+
+    @Test fun weighedRows() { type("2 roti, 200g paneer bhurji, chai without sugar"); waitFor("200 g"); waitFor("Chai without sugar"); shot("ann_weighed") }
 
     @Test fun theSameFoodTwice() {
         val r = read("2 roti, dal tadka, 1 roti")

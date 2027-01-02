@@ -64,7 +64,8 @@ internal fun AnnapurnaCard(reading: AnnapurnaFoods.Reading, makeWith: String?, f
     val lines = reading.lines
     val one = lines.size == 1
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (one && lines[0].kind == Kind.SURE) MatchedBy()
+        val hers = lines.any { l -> l.rows.any { it.food.origin == Sources.PACK } }
+        if (hers && one && lines[0].kind == Kind.SURE) MatchedBy()
         // Foods she's sure of share a card; a question gets its own, in the order they were typed.
         var i = 0
         while (i < lines.size) {
@@ -102,7 +103,6 @@ internal fun AnnapurnaCard(reading: AnnapurnaFoods.Reading, makeWith: String?, f
             }
             i++
         }
-        val hers = lines.any { l -> l.rows.any { it.food.origin == Sources.PACK } }
         if (hers && !(one && lines[0].kind == Kind.SURE)) MatchedBy()
     }
 }
@@ -146,7 +146,8 @@ private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: An
             val kcal = food.kcalFor(Portions.weight(food, added?.amount ?: row.amount)).roundToInt()
             MenuLine(
                 food.name, (if (food.isEstimate) "≈" else "") + "%,d".format(kcal), unit = "KCAL",
-                numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp), maxLines = 2,
+                numberStyle = PosterType.number.copy(fontSize = 24.sp, lineHeight = 24.sp),
+                maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 3 else 2, // the end of a name is often the word that was typed
             )
             val hindi = remember(food.key) { Packs.find(food.key)?.hindi.orEmpty() }
             Row(verticalAlignment = Alignment.CenterVertically) {

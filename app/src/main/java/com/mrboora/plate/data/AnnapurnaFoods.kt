@@ -77,13 +77,15 @@ object AnnapurnaFoods {
     /** Loads the model ahead of the first word typed. */
     suspend fun warm(context: Context) = withContext(Dispatchers.Default) { model(context).let { m -> synchronized(m) { m.meal("dal") } }; Unit }
 
-    /** "30 g berries", "400 ml milk": weighed food is read by [MixParser], which counts it exactly. */
-    private val WEIGHED = Regex("""\d\s*(g|gm|gms|gram|grams|kg|ml|l|oz|lb)\b""")
-
-    /** The foods in [query], from [foods]. [other] looks in the rest of Plate's lists. */
-    suspend fun read(context: Context, query: String, foods: List<PackFood>, other: suspend (String) -> List<FoodItem>): Reading {
+    /**
+     * The foods in [query], from [foods]. [other] looks in the rest of Plate's lists; [plate] is Plate's own
+     * reader, which takes a line of everyday foods she doesn't have ("1 banana, 30 g berries, 400 ml milk").
+     */
+    suspend fun read(
+        context: Context, query: String, foods: List<PackFood>, plate: suspend (String) -> MixParser.Draft? = { null }, other: suspend (String) -> List<FoodItem>,
+    ): Reading {
         val none = Reading(query, emptyList())
-        if (query.trim().length < 3 || !ready(foods) || WEIGHED.containsMatchIn(query.lowercase())) return none
+        if (query.trim().length < 3 || !ready(foods)) return none
         val (found, rows) = withContext(Dispatchers.Default) {
             val m = model(context)
             val before = picks(context)
@@ -98,6 +100,14 @@ object AnnapurnaFoods {
             }
             found to found.map { f -> f.foods.map { id -> pack(id)?.let { row(it, f) } } }
         }
+        val (hers, notHers) = found.partition { it.answer != Annapurna.Answer.MISSING }
+        if (found.size > 1 && notHers.isNotEmpty() && hers.all { MixParser.knows(it.typed) }) {
+            plate(query)?.takeIf { MixParser.separateFoods(query, it) && it.unknown.size < notHers.size }?.let { return of(query, it) }
+        }
+        // Her chai has sugar in it, so Plate's reader makes the one without, as one row.
+        val cups = found.filter { it.answer == Annapurna.Answer.MISSING && MixParser.unsweetened(it.search) }.mapNotNull { f -> plate(f.search)?.let(::cup)?.let { f to it } }.toMap()
+        // None of it is hers, and some is weighed: the normal search reads amounts itself.
+        if (hers.isEmpty() && found.any { it.weight != null }) return none
         val lines = found.mapIndexed { i, f ->
             val here = rows[i].filterNotNull().distinctBy { it.food.key }
             val kind = when {
@@ -110,7 +120,10 @@ object AnnapurnaFoods {
                 else -> Kind.SURE
             }
             if (kind != null) return@mapIndexed Line(f.typed, kind, if (kind == Kind.SURE || kind == Kind.LIKE) here.take(1) else here)
-            val rest = whole(f.search, other).take(3).map { o -> Portions.usual(o).let { (label, amount) -> Row(o, amount, label) } }
+            cups[f]?.let { cup ->
+                return@mapIndexed Line(f.typed, Kind.SURE, listOf(Row(cup, f.count, Yours.said(cup, f.count), typed = f.unit != null)))
+            }
+            val rest = whole(f.search, other).take(3).map { o -> weighed(o, f) ?: counted(o, f) ?: Portions.usual(o).let { (label, amount) -> Row(o, amount, label, ask = f.weight != null) } }
             when {
                 rest.isNotEmpty() -> Line(f.typed, Kind.OTHER, rest)
                 f.build.isNotEmpty() -> Line(f.typed, Kind.MAKE, here)
@@ -136,7 +149,33 @@ object AnnapurnaFoods {
         }
     }
 
+    private fun cup(d: MixParser.Draft): FoodItem? {
+        if (d.template !== Templates.CHAI || d.unknown.isNotEmpty() || d.items.isEmpty()) return null
+        val name = if (d.items.any { it.label == "Coffee" }) "Coffee" else "Chai"
+        return Mix.build("$name without sugar", d.items.map { Mix.Part(it.food, it.grams) }, 1, d.template.unit)
+    }
+
+    /** "200 g paneer bhurji", "2 20 g biscuits": the weight itself. Null for "200 ml" of something that isn't poured. */
+    private fun weighed(food: FoodItem, f: Annapurna.Found): Row? {
+        val (unit, each) = f.weight ?: return null
+        val typed = each * f.count
+        val drink = Portions.isDrink(food)
+        if (typed <= 0f || food.perItem || unit == "ml" && !drink) return null
+        // A drink is logged in ml.
+        val amount = if (unit == "g" && drink) typed / Portions.gramsPerMl(food) else typed
+        return Row(food, amount, (if (typed % 1f == 0f) "%.0f" else "%.1f").format(java.util.Locale.US, typed) + " " + unit, typed = true)
+    }
+
+    /** "3 eggs" beside her foods: that many, for a food that is counted in pieces. */
+    private fun counted(food: FoodItem, f: Annapurna.Found): Row? {
+        if (f.weight != null || f.unit != "" || f.count > MOST || !food.perItem && (food.servingG <= 0f || Portions.countUnit(food) == null)) return null
+        val amount = if (food.perItem) f.count else f.count * food.servingG
+        return Row(food, amount, Yours.said(food, amount), typed = true)
+    }
+
     private fun row(p: PackFood, f: Annapurna.Found): Row {
+        weighed(p.food, f)?.let { return it }
+        if (f.weight != null) return Row(p.food, p.food.servingG, p.serving.ifBlank { p.food.servingLabel }, ask = true)
         val n = servings(p.serving, p.servingG, f.count.takeIf { f.unit != null }, f.unit.orEmpty())
         return Row(p.food, p.food.servingG * n, if (n == 1f) p.serving.ifBlank { p.food.servingLabel } else p.amountText(n), ask = f.unit == null && p.id in SPOONED, typed = f.unit != null)
     }

@@ -541,7 +541,7 @@ private fun AddFoodBody(
             annapurna = read
             herAnswerTo = query
         }
-        val hers = async { com.mrboora.plate.data.AnnapurnaFoods.read(context, query, packs.foods, searchLocal) }
+        val hers = async { com.mrboora.plate.data.AnnapurnaFoods.read(context, query, packs.foods, parseMix, searchLocal) }
         // Several foods in one line: only she reads those, so they don't wait for the searches.
         launch { hers.await().takeIf { it.lines.size > 1 }?.let { show(it) } }
         mine = if (query.isBlank()) emptyList() else searchMine(query)
