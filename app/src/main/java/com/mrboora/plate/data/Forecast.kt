@@ -122,7 +122,7 @@ object Forecast {
      */
     fun week(p: Profile, currentKg: Float, eaten: Float, today: Long, levelFor: (Long) -> Float): Result {
         val avg = (0L until 7L).map { levelFor(today + it) }.average().toFloat()
-        return runDays(p, currentKg, eaten, today, levelFor(today)) { w, d -> Nutrition.bmr(p.sex, w, p.heightCm, p.age) * levelFor(d) }
+        return runDays(p, currentKg, eaten, today, avg) { w, d -> Nutrition.bmr(p.sex, w, p.heightCm, p.age) * levelFor(d) }
             .copy(settlesKg = settlingKgAt(p, eaten, avg))
     }
 
@@ -133,8 +133,8 @@ object Forecast {
     }
 
     /** [run] with a burn that can change by day. */
-    private fun runDays(p: Profile, currentKg: Float, intake: Float, today: Long, levelToday: Float, burnOf: (Float, Long) -> Float): Result {
-        val burnNow = Nutrition.bmr(p.sex, currentKg, p.heightCm, p.age) * levelToday
+    private fun runDays(p: Profile, currentKg: Float, intake: Float, today: Long, /** The week's average, so the daily and weekly lines agree with the curve. */ levelNow: Float, burnOf: (Float, Long) -> Float): Result {
+        val burnNow = Nutrition.bmr(p.sex, currentKg, p.heightCm, p.age) * levelNow
         var w = currentKg
         val curve = mutableListOf(w)
         var goalDay: Long? = null

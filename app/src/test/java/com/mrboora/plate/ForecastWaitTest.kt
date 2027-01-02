@@ -128,6 +128,14 @@ class ForecastWaitTest {
         assertEquals(State.TOO_LITTLE, at(1199f, p.copy(sex = Sex.FEMALE)))
     }
 
+    /** "Difference a day", "That is, a week" and the curve tell one story when weekend days burn more. */
+    @Test fun theLinesAgreeWhateverDayItIs() {
+        for (start in today until today + 7) {
+            val r = Forecast.week(p, 84f, 1900f, start) { d -> if (d % 7 >= 5) 1.6f else 1.2f }
+            assertEquals(r.balance * 7f / 7700f, r.kgPerWeek, 0.03f)
+        }
+    }
+
     @Test fun weightsStopAtTheGoal() {
         val close = p.copy(goalWeightKg = 82f)
         val r = Forecast.week(close, 84f, 1900f, today) { 1.375f }
