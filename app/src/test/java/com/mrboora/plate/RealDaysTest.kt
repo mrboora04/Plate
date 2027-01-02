@@ -37,6 +37,7 @@ class RealDaysTest {
     }
     @Before fun start() {
         clear(); Packs.fetch = ::served
+        com.mrboora.plate.data.Country.set(app, "CA")
         Packs.add(app, "IN-HR"); runBlocking { Packs.sync(app) }; Packs.seen()
         com.mrboora.plate.data.Premium.on.value = true
     }
@@ -48,11 +49,13 @@ class RealDaysTest {
     private suspend fun offered(vm: PlateViewModel, typed: String): List<String> {
         val read = AnnapurnaFoods.read(app, typed, Packs.state.value.foods, vm::parseMix, vm::searchLocal)
         val out = ArrayList<String>()
+        // One food found by the normal search is shown there, in its own rows.
+        val listed = read.lines.size == 1 && read.lines[0].kind.let { it == AnnapurnaFoods.Kind.OTHER || it == AnnapurnaFoods.Kind.REQUEST }
         read.lines.forEach { l -> out += "${l.kind} [${l.typed}] " + l.rows.joinToString(" / ") { "${it.food.name}, ${it.label}, ${kcal(it.food, it.amount)} kcal${if (it.ask) " (asks)" else ""}" } }
         val mix = vm.parseMix(typed)
         if (mix.items.isNotEmpty() && (mix.template != null || mix.dish != null || MixParser.looksLikeMix(typed)))
             out += "MAKE ${mix.template?.id ?: mix.dish?.size?.label ?: "-"}: " + mix.items.joinToString { "${it.label} ${it.grams.roundToInt()} g" } + " = ${mix.items.sumOf { it.food.kcalFor(it.grams).toDouble() }.roundToInt()} kcal, unknown ${mix.unknown}"
-        if (read.lines.isEmpty()) {
+        if (read.lines.isEmpty() || listed) {
             val words = if (MixParser.hasAmount(typed)) MixParser.foodWords(typed) else typed
             vm.searchLocal(words).take(3).forEach { f ->
                 val a = MixParser.amountFor(typed, f)?.first ?: Portions.usual(f).second
@@ -67,7 +70,7 @@ class RealDaysTest {
         "A work day in Canada" to listOf("double double", "large double double", "2 eggs and toast", "2 eggs 2 toast butter", "3 egg omelette with cheese", "bagel with cream cheese", "subway 6 inch turkey", "mcchicken", "mcdouble no cheese", "big mac and fries", "banana", "banana and peanut butter", "protein shake with milk", "1 scoop protein 300 ml milk", "chicken breast 200g", "200g chicken breast and 150g rice", "chicken rice bowl", "2 slice pizza", "1 beer", "2 busch", "coke can", "timbits", "3 timbits", "granola bar", "instant noodles", "maggi"),
         "Typed in a hurry" to listOf("2roti dal", "roti 2 dal 1", "chiken curry rice", "panner tikka", "chole bhture", "2 rotis + dal + rice", "coffee w milk", "tea", "bread butter", "bread jam", "omlet", "chai x2", "2 chai", "one and a half roti", "aadhi roti", "handful almonds", "10 almonds", "5-6 almonds", "peanuts 50g", "samosa 2 chai 1", "left over dal and rice", "had 2 roti with paneer", "i ate 3 roti and sabji", "some rice and chicken", "ice cream", "dark chocolate 2 pieces", "chips packet"),
         "Gym" to listOf("100g oats", "50g oats 250ml milk 1 banana", "oats with milk and banana", "4 boiled eggs", "4 egg whites", "200g paneer", "100g soya chunks", "whey protein", "1 scoop whey", "greek yogurt 200g", "peanut butter 2 tbsp", "2 tbsp peanut butter 2 brown bread", "sweet potato 200g", "250 ml milk", "moong dal cheela 2", "sprouts 1 bowl", "black coffee", "cold coffee", "banana shake", "mango shake no sugar"),
-        "Weekend" to listOf("pani puri 1 plate", "6 golgappe", "butter chicken and 2 naan", "butter chicken 2 garlic naan rice", "chicken biryani", "1 plate biryani and raita", "momos 8", "2 peg whisky", "2 rum and coke", "red wine glass", "popcorn", "gulab jamun 2", "2 samosa with chutney", "pav bhaji", "masala dosa", "poutine", "burger and fries", "dhaba thali", "paneer pizza 3 slices"),
+        "Weekend" to listOf("pani puri 1 plate", "6 golgappe", "butter chicken and 2 naan", "butter chicken 2 garlic naan rice", "chicken biryani", "1 plate biryani and raita", "momos 8", "2 peg whisky", "2 rum and coke", "red wine glass", "popcorn", "gulab jamun 2", "2 samosa with chutney", "pav bhaji", "masala dosa", "poutine", "burger and fries", "dhaba thali", "paneer pizza 3 slices", "1 shot vodka", "diet coke", "cashew 5", "3 egg omelette", "2 cups coffee", "chips"),
     )
 
     @Test fun realDays() = runBlocking {

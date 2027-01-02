@@ -338,7 +338,7 @@ object MixParser {
     private fun really(food: FoodItem, name: String): Boolean {
         if (Spelling.words(name).all { it in MENU_WORDS }) return false
         val hay = food.name.lowercase()
-        return Spelling.words(name).all { w -> Spelling.startsWord(hay, w.removeSuffix("s")) || (w.length >= 6 && Spelling.words(hay).any { Spelling.close(w, it) }) }
+        return Spelling.words(name).all { w -> (if (w.length >= 5) Spelling.containsTerm(hay, w.removeSuffix("s")) else Spelling.startsWord(hay, w.removeSuffix("s"))) || (w.length >= 6 && Spelling.words(hay).any { Spelling.close(w, it) }) }
     }
 
     /**

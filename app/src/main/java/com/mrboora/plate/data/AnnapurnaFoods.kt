@@ -85,7 +85,8 @@ object AnnapurnaFoods {
         context: Context, query: String, foods: List<PackFood>, plate: suspend (String) -> MixParser.Draft? = { null }, other: suspend (String) -> List<FoodItem>,
     ): Reading {
         val none = Reading(query, emptyList())
-        if (query.trim().length < 3 || !ready(foods)) return none
+        // "Subway 6 inch turkey": the 6 doesn't count anything.
+        if (query.trim().length < 3 || !ready(foods) || INCH.containsMatchIn(query)) return none
         val (found, rows) = withContext(Dispatchers.Default) {
             val m = model(context)
             val before = picks(context)
@@ -116,21 +117,26 @@ object AnnapurnaFoods {
         val lines = found.mapIndexed { i, f ->
             val here = rows[i].filterNotNull().distinctBy { it.food.key }
             dry[f]?.let { food -> weighed(food, f)?.let { return@mapIndexed Line(f.typed, Kind.SURE, listOf(it)) } }
+            if (kindOf(f) == null || f.typed in PLATES_OWN) plates(f, plate)?.let { return@mapIndexed it }
             val kind = when {
                 // The food she's sure of isn't in this pack: normal search has the better answer.
                 f.answer != Annapurna.Answer.MISSING && rows[i].firstOrNull() == null -> return none
-                f.answer == Annapurna.Answer.MISSING -> null
-                f.isItLike -> Kind.LIKE
-                f.answer == Annapurna.Answer.CHOOSE -> Kind.CHOOSE
-                f.why == Annapurna.PICKED -> Kind.PICKED
-                else -> Kind.SURE
+                // "Is it like chicken curry?" only when Plate has no chicken breast itself.
+                f.isItLike && whole(f.typed, other, strict = true).isNotEmpty() -> null
+                else -> kindOf(f)
             }
             if (kind != null) return@mapIndexed Line(f.typed, kind, if (kind == Kind.SURE || kind == Kind.LIKE) here.take(1) else here)
             cups[f]?.let { cup ->
                 return@mapIndexed Line(f.typed, Kind.SURE, listOf(Row(cup, f.count, cupsText(f.count), typed = f.unit != null)))
             }
-            val rest = whole(f.search, other).take(3).map { o -> weighed(o, f) ?: counted(o, f) ?: Portions.usual(o).let { (label, amount) -> Row(o, amount, label, ask = f.weight != null) } }
+            val wanted = f.search.ifBlank { f.typed }
+            val inside = CONTAINER.find(wanted)?.value
+            val asked = CONTAINER.replace(wanted, " ").trim().replace(Regex(" +"), " ").ifBlank { wanted }
+            val rest = whole(asked, other, strict = f.isItLike).let { all -> all.firstOrNull { Packs.plain(it.name) == Packs.plain(asked) }?.let(::listOf) ?: all }
+                .take(3).map { o -> weighed(o, f) ?: poured(o, f, inside) ?: counted(o, f) ?: Portions.usual(o).let { (label, amount) -> Row(o, amount, label, ask = f.weight != null) } }
             when {
+                // Its very name is that food: nothing to ask.
+                rest.size == 1 && Packs.plain(rest[0].food.name) == Packs.plain(asked) -> Line(f.typed, Kind.SURE, rest)
                 rest.isNotEmpty() -> Line(f.typed, Kind.OTHER, rest)
                 f.build.isNotEmpty() -> Line(f.typed, Kind.MAKE, here)
                 else -> Line(f.typed, Kind.REQUEST, emptyList())
@@ -143,9 +149,12 @@ object AnnapurnaFoods {
      * Foods from [other] that match every word of [typed]: "ghiya ke copte" isn't raw gourd. Each word
      * may be under another name in the list (ghiya is gourd), so a word counts when it finds the food too.
      */
-    private suspend fun whole(typed: String, other: suspend (String) -> List<FoodItem>): List<FoodItem> {
+    private suspend fun whole(typed: String, other: suspend (String) -> List<FoodItem>, strict: Boolean = false): List<FoodItem> {
         val found = other(typed)
-        val words = Spelling.words(typed)
+        val words = Spelling.words(Spelling.listedAs(typed) ?: typed)
+        // Names with those very words, before near misses: "timbits" aren't tomato tidbits, nor is beer roast beef.
+        val exact = found.filter { f -> words.isNotEmpty() && words.all { Spelling.startsWord("${f.brand} ${f.name}".lowercase(), it.removeSuffix("s")) } }
+        if (exact.isNotEmpty() || strict) return exact
         if (found.isEmpty() || words.size < 2) return found
         val byWord = HashMap<String, Set<String>>()
         return found.filter { f ->
@@ -174,6 +183,39 @@ object AnnapurnaFoods {
         return Row(food, amount, (if (typed % 1f == 0f) "%.0f" else "%.1f").format(java.util.Locale.US, typed) + " " + unit, typed = true)
     }
 
+    private val INCH = Regex("""\d\s*(?:inch(?:es)?\b|")""", RegexOption.IGNORE_CASE)
+    private val CONTAINER = Regex("""\b(?:pegs?|shots?|cans?|tins?|bottles?|packets?|glass)\b""")
+    /** Everyday foods she only guesses at, which Plate has. */
+    private val PLATES_OWN = setOf("protein", "whey", "whey protein", "protein powder", "greek yogurt", "greek yoghurt")
+
+    private fun kindOf(f: Annapurna.Found): Kind? = when {
+        f.answer == Annapurna.Answer.MISSING -> null
+        f.isItLike -> Kind.LIKE
+        f.answer == Annapurna.Answer.CHOOSE -> Kind.CHOOSE
+        f.why == Annapurna.PICKED -> Kind.PICKED
+        else -> Kind.SURE
+    }
+
+    /** One food of the line in Plate's own words, with its amount ("1 scoop protein", "200 g greek yogurt"). */
+    private suspend fun plates(f: Annapurna.Found, plate: suspend (String) -> MixParser.Draft?): Line? {
+        if (!MixParser.knows(f.typed)) return null
+        val amount = f.weight?.let { (unit, each) -> "${each * f.count} $unit" } ?: f.unit?.let { "${f.count} $it" }.orEmpty()
+        val d = plate("$amount ${f.typed}".trim()) ?: return null
+        val only = d.takeIf { it.template == null && it.unknown.isEmpty() }?.items?.firstOrNull() ?: return null
+        return of(f.typed, d.copy(items = listOf(only))).lines.single().copy(typed = f.typed)
+    }
+
+    /** "2 pegs of whisky", "1 can coke": that much of a drink. */
+    private fun poured(food: FoodItem, f: Annapurna.Found, container: String?): Row? {
+        val ml = when (container?.removeSuffix("s")) { "peg" -> 30f; "shot" -> 45f; "can" -> 355f; else -> return null }
+        if (!Portions.isDrink(food) || food.perItem) return null
+        val amount = ml * f.count
+        return Row(food, amount, "%.0f ml".format(java.util.Locale.US, amount), typed = true)
+    }
+
+    /** "10 almonds" are ten almonds, not ten handfuls. */
+    private val NUT_G = mapOf("badam" to 1.2f, "kaju" to 1.6f, "akhrot" to 4f, "moongfali" to 1f, "kishmish" to 0.5f)
+
     /** "3 eggs" beside her foods: that many, for a food that is counted in pieces. */
     private fun counted(food: FoodItem, f: Annapurna.Found): Row? {
         if (f.weight != null || f.unit != "" || f.count > MOST || !food.perItem && (food.servingG <= 0f || Portions.countUnit(food) == null)) return null
@@ -184,6 +226,9 @@ object AnnapurnaFoods {
     private fun row(p: PackFood, f: Annapurna.Found): Row {
         weighed(p.food, f)?.let { return it }
         if (f.weight != null) return Row(p.food, p.food.servingG, p.serving.ifBlank { p.food.servingLabel }, ask = true)
+        NUT_G[p.id]?.takeIf { f.unit != null && (f.unit == "" || f.unit in PIECES) }?.let { each ->
+            return Row(p.food, f.count * each, "%.0f × %s".format(java.util.Locale.US, f.count, p.food.name.lowercase()), typed = true)
+        }
         val n = servings(p.serving, p.servingG, f.count.takeIf { f.unit != null }, f.unit.orEmpty())
         return Row(p.food, p.food.servingG * n, if (n == 1f) p.serving.ifBlank { p.food.servingLabel } else p.amountText(n), ask = f.unit == null && p.id in SPOONED, typed = f.unit != null)
     }

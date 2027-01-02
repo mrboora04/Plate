@@ -861,11 +861,19 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
                 .ifEmpty { listOfNotNull(chip?.copy(name = "$label, raw")) }
         }
 
+    /** One food for a word in a typed line: a name with that very word before one that only has its letters ("rum" in "Crumpets"). */
+    private fun mixFood(name: String): FoodItem? {
+        val S = com.mrboora.plate.data.Spelling
+        val q = S.listedAs(name) ?: name
+        val found = canadian.search(q, 12)
+        return found.firstOrNull { f -> S.words(q).all { S.startsWord(f.name.lowercase(), it.removeSuffix("s")) } } ?: found.firstOrNull()
+    }
+
     /** Reads a homemade mix typed in plain English ("1 banana with 30 g berries and 400 ml milk"). */
     suspend fun parseMix(text: String): com.mrboora.plate.data.MixParser.Draft {
         val foods = mixIngredients()
         return withContext(Dispatchers.Default) {
-            com.mrboora.plate.data.MixParser.parse(text, foods, { name -> canadian.search(name, 1).firstOrNull() }, com.mrboora.plate.data.UserAliases.load(getApplication()))
+            com.mrboora.plate.data.MixParser.parse(text, foods, ::mixFood, com.mrboora.plate.data.UserAliases.load(getApplication()))
         }
     }
 
@@ -948,7 +956,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun searchLocal(query: String): List<FoodItem> {
         val q = com.mrboora.plate.data.Numbers.ascii(query).trim()
         if (q.isEmpty()) return emptyList()
-        val variants = listOfNotNull(com.mrboora.plate.data.Spelling.plantMilk(q)) + com.mrboora.plate.data.Spelling.twins(q, twinGroups)
+        val variants = listOfNotNull(com.mrboora.plate.data.Spelling.listedAs(q)) + com.mrboora.plate.data.Spelling.twins(q, twinGroups)
         val seen = HashSet<String>()
         // Your place's own foods first; one that only has the word in its English name comes a little lower.
         val local = withContext(Dispatchers.Default) { variants.map { v -> com.mrboora.plate.data.Packs.search(v, abroad = _country.value != "IN") } }
@@ -1290,7 +1298,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val foods = mixIngredients()
         val aliases = com.mrboora.plate.data.UserAliases.load(getApplication())
         val same = com.mrboora.plate.data.MyFoods.sameMeal(query, own) { text ->
-            com.mrboora.plate.data.MixParser.parse(text, foods, { name -> canadian.search(name, 1).firstOrNull() }, aliases)
+            com.mrboora.plate.data.MixParser.parse(text, foods, ::mixFood, aliases)
         }
         (same + com.mrboora.plate.data.MyFoods.search(query, own)).distinct().map(::current)
     }
