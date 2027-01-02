@@ -36,6 +36,9 @@ object FoodCatalog {
         hc("Tofu, firm", 78f, 9f, 2.9f, 4.2f, 100f, "1/4 block", "calcium=140;fibre=0.9;folate=19;iron=1.61;magnesium=37;potassium=148;satfat=0.793;sodium=12;sugars=0.6;vitA=0;vitB12=0;vitB6=0.071;vitC=0.2;vitD=0;vitE=0.01;zinc=0.83"), // Tofu, regular, firm or extra firm (prepared with magnesium chloride and calcium sulphate or calcium chloride)
         // Vitamins and minerals: UK CoFID 2021, 12-495 (nutrition, Dec 28). The licence asks for a line: [Sources.credit].
         // D, K, B6 and B12 weren't measured, so they stay unknown.
+        // Estimates (nutrition, Jan 2): soya from Nutrela's label on Open Food Facts (8906032018919); ragi grain from IFCT 2017, quoted on nnwa.in.
+        f("Soya chunks, dry", 354, 53.2f, 33.5f, 0.8f, 30f, "1 handful", "sodium=8;sugars=7.2").copy(estimated = "k"),
+        f("Ragi flour", 321, 7.2f, 66.8f, 1.9f, 30f, "1 serving", "calcium=364;fibre=11.2;iron=4.6").copy(estimated = "k"),
         f("Paneer", 296, 18f, 6f, 22f, 50f, "5 cubes", "calcium=480;fibre=0;folate=25;iron=0;magnesium=23;potassium=69;satfat=14.4;sodium=24;sugars=0.9;vitA=254;vitC=0;vitE=0.41;zinc=3.2"),
         f("Dal (lentil curry)", 116, 7f, 15f, 3f, 200f, "1 bowl", "calcium=25.4;fibre=4.93;folate=118;iron=1.83;magnesium=34.8;potassium=307;satfat=1.28;sodium=236;vitB12=0;vitB6=0.106;vitC=4.11;vitD=0;zinc=0.824"),
         f("Chana masala", 140, 6f, 18f, 5f, 200f, "1 bowl", "calcium=34.6;fibre=3.3;folate=104;iron=1.99;magnesium=32;potassium=246;satfat=0.58;sodium=239;sugars=4;vitA=10.6;vitB12=0;vitB6=0.121;vitC=6.28;vitD=0;vitE=0.754;zinc=0.957"),

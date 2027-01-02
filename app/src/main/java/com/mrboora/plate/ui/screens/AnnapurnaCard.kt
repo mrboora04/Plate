@@ -93,18 +93,25 @@ internal fun AnnapurnaCard(reading: AnnapurnaFoods.Reading, makeWith: String?, f
                 Kind.MAKE -> {
                     NotInPlate(line.typed.takeIf { !one }, "Make it once and Plate adds up the calories.")
                     MakeItRow(makeWith.takeIf { one }, act.onMake)
-                    if (one && line.rows.isNotEmpty()) {
-                        Text("Close ones", style = MaterialTheme.typography.titleSmall, color = c.muted, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
-                        Rows(line.rows.map { line to it }, act)
-                    }
+                    CloseOnes(line, line.close.ifEmpty { if (one) line.rows else emptyList() }, act)
                 }
-                Kind.REQUEST -> NotInPlate(line.typed.takeIf { !one }, "Plate has nothing close enough to suggest.", act.onRequest)
+                Kind.REQUEST -> {
+                    NotInPlate(line.typed.takeIf { !one }, if (line.close.isEmpty()) "Plate has nothing close enough to suggest." else "Add a close one, or ask for it.", act.onRequest)
+                    CloseOnes(line, line.close, act)
+                }
                 Kind.SURE -> Unit
             }
             i++
         }
         if (hers && !(one && lines[0].kind == Kind.SURE)) MatchedBy()
     }
+}
+
+@Composable
+private fun CloseOnes(line: AnnapurnaFoods.Line, rows: List<AnnapurnaFoods.Row>, act: AnnapurnaActions) {
+    if (rows.isEmpty()) return
+    Text("Close ones", style = MaterialTheme.typography.titleSmall, color = Plate.colors.muted, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+    Rows(rows.map { line to it }, act)
 }
 
 @Composable

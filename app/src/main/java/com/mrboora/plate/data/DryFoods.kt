@@ -14,9 +14,13 @@ object DryFoods {
     private const val OATS = "Cereal, hot, oats (oatmeal), instant: regular, dry"
     private const val MAIDA = "Grains, wheat flour, white, all purpose, bleached"
 
+    private const val SOYA = "Soya chunks, dry"
+    private const val RAGI = "Ragi flour"
+
     /** Always dry. */
     private val ALWAYS = mapOf(
         "oats" to OATS, "oat" to OATS, "oatmeal" to OATS, "atta" to "Grains, wheat flour, whole wheat", "besan" to "Chickpea flour (besan)", "maida" to MAIDA,
+        "soya chunks" to SOYA, "soya chunk" to SOYA, "soy chunks" to SOYA, "soya bari" to SOYA, "nutrela" to SOYA, "ragi flour" to RAGI, "ragi atta" to RAGI, "ragi ka atta" to RAGI,
     )
     private val WHEN_SAID = ALWAYS + mapOf(
         "rice" to WHITE_RICE, "chawal" to WHITE_RICE, "white rice" to WHITE_RICE, "basmati rice" to WHITE_RICE, "brown rice" to BROWN_RICE,

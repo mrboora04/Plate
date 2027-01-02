@@ -285,6 +285,20 @@ class ForecastWaitTest {
         assertTrue(has("Which dal?")); assertTrue(has("Not counted yet"))
         shot("${name}_typed")
     }
+    /** Boora's line, Jan 2: both said "Not counted" with nothing to tap. */
+    @Test fun anUnknownRotiOffersTheCloseOnes() { closeOnes(false, "rest_close") }
+    @Test fun anUnknownRotiOffersTheCloseOnesDark() { closeOnes(true, "rest_close_dark") }
+    private fun closeOnes(dark: Boolean, name: String) {
+        india(); show(oneDay, dark = dark)
+        tap("See how ›"); tap("No, add the rest")
+        rule.onNode(hasSetTextAction()).performTextInput("mittar ki roti with daal ki khadai"); settle(); settle()
+        assertTrue(has("Mittar ki roti")); assertTrue(has("Not counted yet")); assertTrue(has("Gehu ki roti")); assertTrue(has("Arhar dal"))
+        rule.onNodeWithText("Add").assertExists() // nothing counts yet
+        shot(name)
+        tap("Gehu ki roti"); assertTrue(has("Add 122 kcal")); assertTrue(has("Change mittar ki roti"))
+        shot("${name}_picked")
+    }
+
     @Test fun addTheRest() {
         addRest(false, "rest")
         val sure = rule.onAllNodesWithText("Add ", substring = true).fetchSemanticsNodes().size

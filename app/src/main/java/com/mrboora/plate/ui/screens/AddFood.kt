@@ -575,7 +575,9 @@ private fun AddFoodBody(
         // Not found in the packs but found by normal search: the list below already has it. A dish the
         // list has only a part of ("ghiya ke copte" found raw gourd) can still be made.
         val listed = read.lines.size == 1 && local.isNotEmpty() && when (read.lines[0].kind) {
-            com.mrboora.plate.data.AnnapurnaFoods.Kind.OTHER, com.mrboora.plate.data.AnnapurnaFoods.Kind.REQUEST -> true
+            com.mrboora.plate.data.AnnapurnaFoods.Kind.OTHER -> true
+            // The closest rotis beat a list that only shares a word with what was typed.
+            com.mrboora.plate.data.AnnapurnaFoods.Kind.REQUEST -> read.lines[0].close.isEmpty() || com.mrboora.plate.data.Spelling.foundAll(query, local.map { "${it.brand} ${it.name}" })
             com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE -> isTemplate || com.mrboora.plate.data.Spelling.foundAll(query, local.map { "${it.brand} ${it.name}" })
             else -> false
         }
@@ -956,7 +958,7 @@ private fun AddFoodBody(
                 // "banana, oats, 300 ml milk" may be a shake all the same: the builder, filled in, stays a tap away.
                 val blend = several != null && hers?.lines.orEmpty().none { l -> l.rows.any { it.food.origin == com.mrboora.plate.data.Sources.PACK } } && com.mrboora.plate.data.MixParser.couldBlend(several)
                 if (blend) item(key = "blend") { MakeItRow(null) { useDraft = true; showShake = true } }
-                val onHerCard = hers?.lines.orEmpty().flatMap { l -> l.rows.map { it.food.key } }.toSet()
+                val onHerCard = hers?.lines.orEmpty().flatMap { l -> (l.rows + l.close).map { it.food.key } }.toSet()
                 // Until "None of these", her question stands alone.
                 val asking = hers?.lines?.singleOrNull()?.kind in setOf(com.mrboora.plate.data.AnnapurnaFoods.Kind.CHOOSE, com.mrboora.plate.data.AnnapurnaFoods.Kind.LIKE)
                 // Typed a food with an amount ("peanut butter two spoon", "4 eggs"): add it in one tap.

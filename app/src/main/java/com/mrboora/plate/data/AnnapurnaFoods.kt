@@ -34,7 +34,10 @@ object AnnapurnaFoods {
     }
 
     /** [again]: how often each of its foods was already in an earlier line ("2 roti, dal, 1 roti"). */
-    data class Line(val typed: String, val kind: Kind, val rows: List<Row>, val again: Map<String, Int> = emptyMap()) {
+    data class Line(
+        val typed: String, val kind: Kind, val rows: List<Row>, /** For a dish Plate doesn't have: the everyday ones of its kind, to tap. */ val close: List<Row> = emptyList(),
+        val again: Map<String, Int> = emptyMap(),
+    ) {
         /** Names this line's row, so the same food typed twice is added twice and taken back one by one. */
         fun key(food: FoodItem): String = food.key + (again[food.key]?.let { "#$it" } ?: "")
     }
@@ -51,7 +54,7 @@ object AnnapurnaFoods {
     private fun told(lines: List<Line>): List<Line> {
         val seen = HashMap<String, Int>()
         return lines.map { l ->
-            val keys = l.rows.map { it.food.key }.toSet()
+            val keys = (l.rows + l.close).map { it.food.key }.toSet()
             l.copy(again = keys.filter { it in seen }.associateWith { seen.getValue(it) }).also { keys.forEach { k -> seen[k] = (seen[k] ?: 0) + 1 } }
         }
     }
@@ -86,6 +89,7 @@ object AnnapurnaFoods {
     ): Reading {
         val none = Reading(query, emptyList())
         if (query.trim().length < 3 || !ready(foods)) return none
+        var close = emptyList<List<Row>>()
         val (found, rows) = withContext(Dispatchers.Default) {
             val m = model(context)
             val before = picks(context)
@@ -98,6 +102,7 @@ object AnnapurnaFoods {
                 m.memory = object : Annapurna.Memory { override fun picks(typed: String) = before[typed].orEmpty() }
                 m.meal(query)
             }
+            close = found.map { f -> f.close.mapNotNull { id -> pack(id)?.let { row(it, f) } }.distinctBy { it.food.key } }
             found to found.map { f -> f.foods.map { id -> pack(id)?.let { row(it, f) } } }
         }
         val (hers, notHers) = found.partition { it.answer != Annapurna.Answer.MISSING }
@@ -137,8 +142,8 @@ object AnnapurnaFoods {
                 // Its very name is that food: nothing to ask.
                 rest.size == 1 && Packs.plain(rest[0].food.name) == Packs.plain(asked) -> Line(f.typed, Kind.SURE, rest)
                 rest.isNotEmpty() -> Line(f.typed, Kind.OTHER, rest)
-                f.build.isNotEmpty() -> Line(f.typed, Kind.MAKE, here)
-                else -> Line(f.typed, Kind.REQUEST, emptyList())
+                f.build.isNotEmpty() -> Line(f.typed, Kind.MAKE, here, close[i])
+                else -> Line(f.typed, Kind.REQUEST, emptyList(), close[i])
             }
         }
         return Reading(query, told(lines))

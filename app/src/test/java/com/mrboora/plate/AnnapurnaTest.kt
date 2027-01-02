@@ -78,11 +78,11 @@ class AnnapurnaTest {
         val wrong = (0 until rows.length()).mapNotNull { i ->
             val r = rows.getJSONObject(i)
             val want = r.getJSONArray("output").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.map {
-                listOf(it.getString("answer"), it.optJSONArray("foods").list(), it.getDouble("count"), it.has("question"), it.optJSONArray("build").list(), it.optJSONArray("weight")?.let { w -> w.getString(0) to w.getDouble(1).toFloat() }, it.optDouble("eggs", 0.0).toFloat())
+                listOf(it.getString("answer"), it.optJSONArray("foods").list(), it.getDouble("count"), it.has("question"), it.optJSONArray("build").list(), it.optJSONArray("weight")?.let { w -> w.getString(0) to w.getDouble(1).toFloat() }, it.optDouble("eggs", 0.0).toFloat(), it.optJSONArray("close")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty())
             }
             val got = model.meal(r.getString("input")).map {
                 val answer = when (it.answer) { Annapurna.Answer.SURE -> "sure"; Annapurna.Answer.CHOOSE -> "choose"; Annapurna.Answer.MISSING -> "not in the list" }
-                listOf(answer, it.foods, it.count.toDouble(), it.isItLike, it.build, it.weight, it.eggs)
+                listOf(answer, it.foods, it.count.toDouble(), it.isItLike, it.build, it.weight, it.eggs, it.close)
             }
             "${r.getString("input")}: $want, got $got".takeIf { want != got }
         }
@@ -125,6 +125,7 @@ class AnnapurnaTest {
         assertTrue(mix("3 egg omelette") > 1.4f * mix("2 egg omelette") - 30f)
         rows("2 peg whisky").single().rows.first().let { assertEquals(60f, it.amount, 1f) }
         rows("1 shot vodka").single().rows.first().let { assertTrue(it.food.name, it.food.name.startsWith("Alcohol, vodka")); assertEquals(45f, it.amount, 1f) }
+        assertEquals(354f, kcal("100g soya chunks"), 1f); assertEquals(161f, kcal("50g ragi flour"), 1f)
         rows("2 samosa, mango shake no sugar").last().rows.single().food.let { assertTrue(it.name, it.name.endsWith("without sugar")); assertTrue(it.kcal100 < 260f) }
     }
 
@@ -289,6 +290,11 @@ class AnnapurnaTest {
         // Its pop-up is the old one; a blinking cursor in it never lets a test settle.
         rule.onNodeWithText("Request it").assertExists()
         rule.onNodeWithText("Packaged food").assertExists(); assertEquals("one way to ask is enough", 0, count("Ask us to add it"))
+    }
+
+    /** An unknown roti offers the everyday ones (Boora, Jan 2). */
+    @Test fun closeOnes() {
+        type("mittar ki roti with daal ki khadai"); waitFor("Close ones"); assertTrue(count("Arhar dal") > 0); shot("ann_8_close")
     }
 
     @Test fun state7PickedBefore() {

@@ -13,7 +13,7 @@ object RestFoods {
      * One food as typed. [sure]: the one in [picks] that counts already; null asks "Which dal?". [change]: it was
      * picked before, so the others stay a tap away. No [picks]: Plate doesn't know it.
      */
-    data class Line(val typed: String, val picks: List<Pick>, val sure: Int? = null, val change: Boolean = false, private val nth: Int = 0) {
+    data class Line(val typed: String, val picks: List<Pick>, val sure: Int? = null, val change: Boolean = false, /** Plate doesn't know it: [picks] are the closest ones, never counted without a tap. */ val close: Boolean = false, private val nth: Int = 0) {
         /** "2 roti, dal, 1 roti": each roti is its own line. */
         val id: String get() = if (nth == 0) typed else "$typed#$nth"
         internal fun nth(n: Int) = copy(nth = n)
@@ -44,7 +44,7 @@ object RestFoods {
             AnnapurnaFoods.Kind.PICKED -> Line(l.typed, picks, 0, change = picks.size > 1)
             AnnapurnaFoods.Kind.CHOOSE, AnnapurnaFoods.Kind.LIKE -> Line(l.typed, picks)
             AnnapurnaFoods.Kind.OTHER -> clear(l.typed, l.typed, picks, usual)
-            AnnapurnaFoods.Kind.MAKE, AnnapurnaFoods.Kind.REQUEST -> Line(l.typed, emptyList())
+            AnnapurnaFoods.Kind.MAKE, AnnapurnaFoods.Kind.REQUEST -> Line(l.typed, l.close.map { it.at(usual).let { r -> Pick(r.food, r.amount) } }, close = l.close.isNotEmpty())
         }
     }
 

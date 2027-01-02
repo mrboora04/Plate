@@ -186,7 +186,7 @@ internal fun AddRestSheet(day: Long, soFar: Float, act: RestActions, onClose: ()
                     Text("Not counted", style = MaterialTheme.typography.bodySmall, color = c.muted)
                 } else Column(Modifier.padding(top = 10.dp, bottom = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Which ${l.typed.lowercase()}?", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text(if (l.close) l.typed.replaceFirstChar(Char::uppercase) else "Which ${l.typed.lowercase()}?", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         Text("Not counted yet", style = MaterialTheme.typography.bodySmall, color = c.muted)
                     }
                     FlowRow(Modifier.padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -12,7 +12,7 @@ import kotlin.math.pow
  * It only names foods by their pack id. It never gives a number, never logs anything and never uses
  * the internet; calories come from Plate's own food table.
  *
- * A straight port of annapurna.py v11 (handoff: annapurna/for-builder/HANDOFF.md). AnnapurnaTest holds
+ * A straight port of annapurna.py v12 (handoff: annapurna/for-builder/HANDOFF.md). AnnapurnaTest holds
  * it to the Python's answer on every line of parity.json, so change the two together.
  *
  * [read] gives the text of a file in assets/annapurna.
@@ -42,6 +42,8 @@ class Annapurna(private val read: (String) -> String) {
         val weight: Pair<String, Float>? = null,
         /** "3 egg omelette": one omelette of three eggs. 0 when no eggs were counted. */
         val eggs: Float = 0f,
+        /** For a missing roti, dal and the like: the everyday ones, to pick from. None of them is counted without a tap. */
+        val close: List<String> = emptyList(),
     )
 
     /** What this person picked before, by typed words: food id to times picked, latest last. */
@@ -68,6 +70,8 @@ class Annapurna(private val read: (String) -> String) {
 
     /** Names as they're written, for "X and Y" that is one food. */
     private val written = rows("names.csv").mapTo(HashSet()) { it["name"].orEmpty().lowercase() }
+    /** "roti", "daal": the everyday foods of that kind. */
+    private val family: Map<String, List<String>> = rows("family_words.csv").flatMap { r -> r.list("words").map { it to r.list("foods") } }.toMap()
     /** Hindi letters to the same word in Latin ones. */
     private val hindi = rows("hindi_words.csv").associate { plain(it["hindi"].orEmpty()) to it["latin"].orEmpty() }
     private val nameRows = rows("names.csv").map { it["food_id"].orEmpty() to plain(it["name"].orEmpty()) }
@@ -496,6 +500,8 @@ class Annapurna(private val read: (String) -> String) {
             if (w == "bina" || at(k + 1) == "nahi") { k += 2; continue } // "bina ghee ke", "poha nahi"
             if (w in other && listOf(k - 1, k).none { a -> a >= 0 && a < raw.size - 1 && raw.subList(a, a + 2).let { two -> two.any { it !in other } && food(two) != null } }) {
                 missing += all.size // stays in one piece: "methi ki roti", "paratha methi wala"
+                val head = listOf(k + 1, k + 2).firstOrNull { at(it) in family }
+                if (head != null && raw.subList(k + 1, head).none { it in JOINS }) { all += raw.subList(k, head + 1).joinToString(" "); k = head + 1; continue } // "methi paratha", "methi aloo sabji"
                 if (at(k + 1) in setOf("ki", "ka", "ke") && at(k + 2) != null) { all += raw.subList(k, k + 3).joinToString(" "); k += 3; continue }
                 if (at(k + 1) in WALA && all.isNotEmpty()) { missing -= all.size; all[all.size - 1] += " $w"; missing += all.size - 1; k += 2; continue }
                 all += w; k++; continue
@@ -506,6 +512,8 @@ class Annapurna(private val read: (String) -> String) {
         }
         if (all.isEmpty() || (all.size == 1 && extra.size == 1)) return emptyList()
         if (all == raw && !beside) return whole
+        // "daal roti sabji thi": the story words are gone, now it may be a plain list.
+        if (!beside && missing.isEmpty() && raw.none { it in JOINS } && raw.all { it in all || it in talk || it in FILLER }) listed(all)?.let { return it }
         if (missing.isEmpty()) food(all)?.let { return said(it) }
         if (beside) {
             val best = HashMap<Int, Pair<Double, List<Said>>>().apply { put(0, 0.0 to emptyList()) }
@@ -529,6 +537,12 @@ class Annapurna(private val read: (String) -> String) {
         return if (raw.filterTo(HashSet()) { it !in FILLER } != all.toSet()) listOf(Said(item, all.joinToString(" "), true)) else whole
     }
 
+    /** The everyday foods of the kinds named in an unknown dish, the last kind first: "daal ki khadai" is kadhi, then dal. */
+    private fun close(item: String): List<String> {
+        val kinds = words(plain(item)).asReversed().mapNotNull { family[it] }
+        return (0 until (kinds.maxOfOrNull { it.size } ?: 0)).flatMap { k -> kinds.mapNotNull { it.getOrNull(k) } }.distinct().take(CHOICES)
+    }
+
     private fun answers(found: List<Said>): List<Found> = found.flatMap { s -> apart(s.name).map { Said(if (s.name == it) s.typed else it, it, s.safe) } }.flatMap { s ->
         // "butter naan" is naan plus butter, two lines.
         apart[plain(s.name)]?.map { Found(s.name, Answer.SURE, listOf(it), why = SPLIT) } ?: run {
@@ -538,7 +552,7 @@ class Annapurna(private val read: (String) -> String) {
             listOf(when (x.answer) {
                 Answer.SURE -> x
                 Answer.CHOOSE -> x.copy(build = build.takeIf { it.size > 1 }.orEmpty())
-                Answer.MISSING -> plain(s.typed).let { t -> x.copy(build = build, search = words(t).filter { it !in talk && it !in FILLER }.joinToString(" ").ifEmpty { t }) }
+                Answer.MISSING -> plain(s.typed).let { t -> x.copy(build = build, close = close(s.name), search = words(t).filter { it !in talk && it !in FILLER }.joinToString(" ").ifEmpty { t }) }
             })
         }
     }
@@ -563,7 +577,7 @@ class Annapurna(private val read: (String) -> String) {
                 val left = x.foods.filter { it !in sweet }
                 if (x.answer == Answer.CHOOSE && x.note.isNotEmpty() && left.isNotEmpty() && left.size < x.foods.size) new[i] = x.copy(foods = left) // "lassi without sugar": chaach or the salty one
                 else if (x.answer != Answer.MISSING && x.foods.firstOrNull() in sweet)
-                    new[i] = x.copy(answer = Answer.MISSING, why = "", note = "", build = emptyList(), search = plain(piece.words))
+                    new[i] = x.copy(answer = Answer.MISSING, why = "", note = "", build = emptyList(), close = emptyList(), search = plain(piece.words))
             }
             if (new.isEmpty()) { if (n != null && piece.loose && out.isNotEmpty()) last(n); continue } // "amrood 2 kate hue"
             piece.weight?.let { new[0] = new[0].copy(weight = it) }
@@ -620,6 +634,8 @@ class Annapurna(private val read: (String) -> String) {
         text = LEFTOVER.replace(text, " ")
         text = INCHES.replace(text, " ") // "subway 6 inch turkey": a size, not a count
         text = JAM_AFTER.replace(JAM.replace(text, "$1$2 , jam"), "$1 , jam")
+        text = ADDED_TO.replace(text, "$1 dala") // "gur dal ke doodh": added to it, it isn't dal
+        text = KI_AND.replace(text, "ki ")
         return THEN.replace(text, " , ")
     }
 
@@ -737,13 +753,14 @@ class Annapurna(private val read: (String) -> String) {
         private val SUGAR = setOf("sugar", "cheeni", "chini", "shakkar")
         private val PIECE: Set<String?> = setOf("piece", "pieces", "pc", "pcs", "tukda", "tukde")
         private val LESS = setOf("bina", "without", "no")
+        private val JOINS = setOf("ki", "ka", "ke", "wala", "wali", "wale")
         private val NOT = setOf("nahi", "nahin", "nhi")
         /** Dishes that are never part of another dish's name. */
         private val COMPLETE = setOf(
             "samosa", "jalebi", "gulab jamun", "rasgulla", "vada pav", "pav bhaji", "masala dosa", "dal makhani", "dal fry", "dal tadka", "jeera rice", "naan", "butter naan", "garlic naan",
             "veg biryani", "chicken biryani", "butter chicken", "chicken curry", "mutton curry", "palak paneer", "matar paneer", "shahi paneer", "kadhai paneer", "paneer butter masala", "aloo gobhi",
             "aloo paratha", "paneer paratha", "gobhi paratha", "boondi raita", "masala chai", "masala omelette", "anda bhurji", "poha", "rajma", "chole", "kadhi", "golgappa", "golgappe",
-            "chole bhature", "dal chawal", "rajma chawal", "kadhi chawal", "suji halwa", "gajar halwa", "besan ladoo",
+            "chole bhature", "dal chawal", "sarson sag", "sarson ka saag", "makki roti", "makki ki roti", "rajma chawal", "kadhi chawal", "suji halwa", "gajar halwa", "besan ladoo",
         )
 
         // For [tidy]. The edges of a word are spelled out: \b treats Hindi vowel signs one way on a phone and another on a computer.
@@ -765,6 +782,8 @@ class Annapurna(private val read: (String) -> String) {
         private val WITH = Regex("""${A}w/ ?""")
         private val LIST = Regex("""(?<=[$LETTER]) *(?:/|\||\.(?= )| - ) *(?=[${LETTER}0-9])""")
         private val TOAST = Regex("""${A}toast (?:with|and|on) peanut butter$Z|${A}peanut butter on toast$Z""")
+        private val ADDED_TO = Regex("""${A}(ghee|gur|cheeni|chini|shakkar|namak|makhan|malai|haldi) (?:dal|daal) ke$Z""")
+        private val KI_AND = Regex("""${A}ki and (?=roti$Z)""")
         private val LEFTOVER = Regex("""${A}left ?-?overs?$Z""")
         private val INCHES = Regex("""$A\d+(?:\.\d+)? *-?(?:inch|inches)$Z""")
         private val JAM = Regex("""$A(bread|toast)( butter)? jam$Z""")
@@ -792,6 +811,7 @@ class Annapurna(private val read: (String) -> String) {
             Regex("""(\d)([a-z])""") to "$1 $2",
             Regex("""\b(desi|cow|buffalo|gaay? ka|bhains ka|ghar ka) (?=ghee\b)""") to "", // where the ghee came from doesn't change the numbers
             Regex("""\bshakkar (wali|wala) ((ghee )?roti)\b""") to "$2 , shakkar ,",
+            Regex("""\broti shakkar (wali|wala)\b""") to "roti , shakkar ,",
             Regex("""(\bchole bhature\b.*?)\b(\d+|do|teen|char) bhature (the|thi|tha)\b""") to "$1", // says what was on the plate
             Regex("""\b((namak|namkeen|dahi) (wala|wale) ghee)\b""") to ", $1",
         )
