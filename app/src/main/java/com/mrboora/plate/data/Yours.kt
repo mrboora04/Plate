@@ -42,6 +42,11 @@ object Yours {
     private fun isDish(food: FoodItem) = food.brand == "Homemade"
 
     /** An amount in kitchen words: "540 g" of a dish, "1 cup · 250 ml", "2 roti", "¾ bowl · 150 g". */
+    /** "1 bowl · 200 g": with the weight, so an estimate can be checked. */
+    fun said(f: FoodItem, a: Float): String = say(f, a).let {
+        if (f.perItem || Regex("""\d (g|ml)\b""").containsMatchIn(it)) it else "$it · ${a.roundToInt()} ${if (Portions.isDrink(f)) "ml" else "g"}"
+    }
+
     fun say(food: FoodItem, amount: Float): String {
         val (label, usual) = Portions.usual(food)
         return when {

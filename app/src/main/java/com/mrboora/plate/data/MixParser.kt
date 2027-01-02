@@ -90,6 +90,7 @@ object MixParser {
         "whey protein" to "Whey protein", "whey powder" to "Whey protein", "whey" to "Whey protein", "protein powder" to "Whey protein",
         "soy protein" to "Soy protein", "soya protein" to "Soy protein", "vegan protein" to "Soy protein", "plant protein" to "Soy protein",
         "orange juice" to "Orange juice",
+        "sourdough bread" to "Sourdough bread", "sourdough" to "Sourdough bread", "sour dough" to "Sourdough bread",
         // Toppings.
         "paneer" to "Paneer", "cottage cheese" to "Paneer",
         "onions" to "Onion", "onion" to "Onion",
@@ -114,7 +115,7 @@ object MixParser {
     /** How the drink is, or its ice: alone, "sweet" was searched and found a sweet potato (nutrition, Dec 30). */
     private val DESCRIBE = setOf("sweet", "sweetened", "meethi", "meetha", "salted", "salty", "namkeen", "thick", "thin", "chilled", "iced", "ice", "cube", "cubes", "special")
     /** Bread by itself, typed any way: the everyday loaf, never a bread stick (nutrition, Dec 31). */
-    private val BREAD = Regex("""^(?:(brown|white|whole ?wheat) )?(?:toasts?|breads?)$""")
+    private val BREAD = Regex("""^(?:toasted )?(?:(?:(brown|white|whole ?wheat|sour ?dough) )?(?:toasts?|breads?)|(sour ?dough)(?: loaf)?)$""")
     /** "Peanut butter" isn't butter. */
     private val NUT_BUTTER = Regex("""\b(?:peanut|almond|cashew|nut|seed|sunflower|badam) butter\b""")
     private const val NUT_BUTTER_G = 16f
@@ -132,7 +133,8 @@ object MixParser {
         "½" to 0.5f, "¼" to 0.25f, "¾" to 0.75f,
     )
 
-    private val SPLIT = Regex("""\s*(?:,|\+|&|;|\bwith\b|\band\b|\baur\b|\bor\b|\bover\b|\bplus\b|\bthen\b|\btopped\b)\s*""")
+    /** "on two sourdough" is a second food; "on the side", "on top" and "corn on the cob" aren't. */
+    private val SPLIT = Regex("""\s*(?:,|\+|&|;|\bon\b(?! (?:the )?(?:side|top|cob)\b)|\bwith\b|\band\b|\baur\b|\bor\b|\bover\b|\bplus\b|\bthen\b|\btopped\b)\s*""")
     private const val NUM = """(\d+(?:[.,]\d+)?|½|¼|¾|half|an|a|one|two|three|four|five|six|seven|eight|nine|ten)"""
     private const val SIZE = """(?:(small|little|regular|normal|medium|big|large|heaped|heaping|level|full)\s+)?"""
     private const val UNIT =
@@ -338,6 +340,28 @@ object MixParser {
         return Spelling.words(name).all { w -> Spelling.containsTerm(hay, w.removeSuffix("s")) || (w.length >= 6 && Spelling.words(hay).any { Spelling.close(w, it) }) }
     }
 
+    /**
+     * Foods typed side by side ("peanut butter on two sourdough with one banana and 500 ml milk"), not one thing
+     * made of them: no dish, pizza or shake was named. They're added one by one (design, Jan 2).
+     */
+    fun separateFoods(text: String, d: Draft): Boolean =
+        d.template == null && d.dish == null && !Mix.isShake(text) && d.items.size + d.unknown.size >= 2
+
+    /** ... and some of them could still be blended: something to pour, and no bread. */
+    fun couldBlend(d: Draft): Boolean = d.items.any { it.isBase } && d.items.none { "bread" in it.label.lowercase() }
+
+    /** No amount was typed for it. */
+    fun guessed(i: Item): Boolean = i.how.removePrefix("your usual · ").startsWith("no amount given")
+
+    /** True for a word the shake and pizza builders use: a fruit, milk, a topping. */
+    fun isIngredient(text: String): Boolean {
+        val name = foodWords(text)
+        return ALIASES.any { (a, _) -> Regex("""\b$a\b""").containsMatchIn(name) }
+    }
+
+    /** True when [text] is, or names, the pizza or shake itself. */
+    fun namesPizzaOrShake(text: String): Boolean = Mix.isShake(text) || PIZZA.containsMatchIn(clean(text))
+
     private fun clean(text: String): String {
         var t = text.lowercase().replace('-', ' ').replace(Regex("""\s+"""), " ").trim()
         TYPOS.forEach { (k, v) -> t = t.replace(Regex("""\b$k\b"""), v) }
@@ -429,11 +453,12 @@ object MixParser {
             val bread = if (pizza != null || Mix.isShake(text)) null else BREAD.find(name)?.takeIf { count != null || !(tpl === Templates.SANDWICH && name.startsWith("toast")) }
             if (bread != null && qty == null && tplAliases.none { (a, l) -> a == name && l !in Templates.SANDWICH.main }) {
                 val white = bread.groupValues[1] == "white"
-                val food = foods[if (white) "Bread, white" else "Bread, whole wheat"]
+                val sour = bread.groupValues[1].startsWith("sour") || bread.groupValues[2].isNotEmpty()
+                val food = if (sour) foods[Mix.SOURDOUGH]?.let(Mix::sourdough) else foods[if (white) "Bread, white" else "Bread, whole wheat"]
                 if (food != null) {
                     val n = (count ?: 2f)
                     items += Item(
-                        if (white) "White bread" else "Brown bread", food, n * food.servingG, null, false,
+                        if (sour) "Sourdough bread" else if (white) "White bread" else "Brown bread", food, n * food.servingG, null, false,
                         if (count != null) "${fmt(n)} × slice (${fmt(food.servingG)} g each) = ${fmt(n * food.servingG)} g" else "no amount given, so 2 slices = ${fmt(n * food.servingG)} g", "bread",
                     )
                     continue

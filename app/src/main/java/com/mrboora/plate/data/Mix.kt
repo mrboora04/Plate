@@ -217,7 +217,25 @@ object Mix {
         "Whey protein" to "Beverage, protein powder, whey based, powder",
         "Soy protein" to "Plant-based beverage, protein powder, soy based, powder",
         "Orange juice" to "Orange juice, chilled, includes from concentrate",
+        "Sourdough bread" to SOURDOUGH,
     )
+
+    /** Health Canada's row for sourdough, untoasted also for toast (nutrition, Jan 2). */
+    const val SOURDOUGH = "Bread, French or Vienna (also sourdough)"
+    /** A usual slice of a loaf (nutrition's estimate); the row's own 32 g is a small baguette-style slice. */
+    private const val SOURDOUGH_SLICE_G = 50f
+    fun sourdough(row: FoodItem): FoodItem = row.copy(servingG = SOURDOUGH_SLICE_G, servingLabel = "1 slice")
+    private val SAYS_SOURDOUGH = Regex("""\bsour ?dough\b""", RegexOption.IGNORE_CASE)
+    private val MUFFIN = Regex("""\bmuffins?\b""", RegexOption.IGNORE_CASE)
+
+    /** A search for sourdough finds the bread by its usual slice, never an English muffin unless that was typed. */
+    fun sourdoughFirst(query: String, found: List<FoodItem>, row: () -> FoodItem?): List<FoodItem> {
+        if (!SAYS_SOURDOUGH.containsMatchIn(query) || MUFFIN.containsMatchIn(query)) return found
+        val bread = row() ?: return found
+        fun same(f: FoodItem) = f.brand.isBlank() && "sourdough" in f.name && (f.name.startsWith("Bread, French") || f.name.startsWith("English muffin"))
+        val at = found.indexOfFirst(::same).coerceAtLeast(0)
+        return found.filterNot(::same).toMutableList().apply { add(at.coerceAtMost(size), sourdough(bread)) }
+    }
 
     /** Base chips: label → exact Health Canada name (water is built in: zero everything). */
     val BASES = listOf(

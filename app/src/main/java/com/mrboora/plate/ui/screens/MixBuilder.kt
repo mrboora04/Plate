@@ -336,11 +336,17 @@ fun ShakeBuilder(
                     Eyebrow("How I read it · tap a line to change it")
                     Spacer(Modifier.height(6.dp))
                     draft.items.forEachIndexed { idx, i ->
+                        // An amount changed below is the one that counts, so the line says that one.
+                        val label = readLabels.getOrElse(idx) { i.label }
+                        val now = if (i === draft.base && Mix.ALL_BASES.any { it.first == i.label }) ml?.takeIf { it.roundToInt() != (i.ml ?: 250f).roundToInt() }?.let { "${shown(it)} ml" }
+                            else rows.firstOrNull { it.label == label }.let { r ->
+                                if (r == null) "not in it now" else r.value?.takeIf { g(it) != g(i.grams) }?.let { Mix.shownAmount(label, it) }
+                            }
                         Text(
                             "${readLabels.getOrElse(idx) { i.label }.let { l ->
                                 // In the user's own word, with the food it means: "Aloo (potato)".
                                 if (i.said.isNotBlank() && l == i.label && !i.said.equals(l, true) && tpl?.nameFromParts == true) "${i.said.replaceFirstChar { it.uppercase() }} (${l.lowercase()})" else l
-                            }}: ${i.how}",
+                            }}: ${now ?: i.how}",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Change ${i.label}") { fixing = idx }.padding(vertical = 4.dp),
                         )

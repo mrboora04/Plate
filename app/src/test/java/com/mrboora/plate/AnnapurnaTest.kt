@@ -273,6 +273,58 @@ class AnnapurnaTest {
         }
     }
 
+    // ---- Foods typed side by side, read by Plate's own reader (Boora's yes, Jan 2) ----
+
+    private val line = "peanut butter on two sourdough with one banana and 500ml milk"
+    private fun draft(text: String) = MixParser.parse(text, foods, search = { q -> cnf.search(q, 1).firstOrNull() })
+
+    @Test fun separateFoodsAreRead() {
+        val d = draft(line)
+        assertEquals(listOf("Peanut butter", "Sourdough bread", "Banana", "Milk 2%"), d.items.map { it.label })
+        assertTrue(d.unknown.isEmpty()); assertTrue(MixParser.separateFoods(line, d)); assertTrue(!MixParser.couldBlend(d))
+        d.items[1].let { assertEquals(100f, it.grams, 0.1f); assertEquals(272, it.food.kcalFor(it.grams).toInt()); assertEquals(Mix.SOURDOUGH, it.food.name) }
+        val rows = AnnapurnaFoods.of(line, d).lines.map { it.rows.single() }
+        assertEquals("2 slices · 100 g", rows[1].label); assertEquals("500 ml", rows[3].label); assertEquals(500f, rows[3].amount, 0.5f)
+        // One thing made of them stays one thing.
+        listOf("banana shake with milk and oats", "pizza with onion and corn", "rice with chicken and aloo", "2 egg omelette with cheese and toast")
+            .forEach { assertTrue(it, !MixParser.separateFoods(it, draft(it))) }
+        val oats = "1 banana, 40 g oats, 300 ml milk"
+        assertTrue(MixParser.separateFoods(oats, draft(oats)) && MixParser.couldBlend(draft(oats)))
+    }
+
+    @Test fun sourdoughIsBread() {
+        fun grams(t: String) = draft("$t, 1 banana").items.first().let { assertEquals(t, "Sourdough bread", it.label); it.grams }
+        assertEquals(100f, grams("two sourdough"), 0.1f); assertEquals(100f, grams("2 slices sourdough toast"), 0.1f)
+        assertEquals(50f, grams("1 slice sourdough"), 0.1f); assertEquals(100f, grams("sourdough"), 0.1f); assertEquals(80f, grams("80 g sourdough"), 0.1f)
+        fun first(q: String) = Mix.sourdoughFirst(q, cnf.search(q, 20)) { cnf.byName(Mix.SOURDOUGH) }
+        assertEquals(Mix.SOURDOUGH, first("sourdough").first().name); assertTrue(first("sourdough").none { it.name.startsWith("English muffin") })
+        assertEquals(50f, first("sourdough").first().servingG, 0f)
+        assertTrue(first("sourdough english muffin").any { it.name.startsWith("English muffin") })
+    }
+
+    @Test fun separateFoodsRows() { type(line); waitFor("2 slices · 100 g"); shot("several_light"); assertEquals(0, count("I read")); assertEquals(0, count("Matched by"))
+        rule.onNodeWithContentDescription("Add Milk", substring = true).performScrollTo().performClick(); rule.waitForIdle()
+        assertEquals(500f, logged.single().second, 0.5f) }
+    @Test fun separateFoodsDark() { type(line, dark = true); waitFor("2 slices · 100 g"); shot("several_dark") }
+    @Test fun separateFoodsLargeText() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); type(line); waitFor("2 slices · 100 g"); shot("several_large_text") }
+    @Test fun whatCouldBeAShakeKeepsItsBuilder() { type("1 banana, 40 g oats, 300 ml milk, 2 zorbix"); waitFor("zorbix"); shot("several_blend")
+        rule.onAllNodesWithText("Make it yourself").fetchSemanticsNodes().let { assertEquals(1, it.size) }
+        rule.onNodeWithText("Make it yourself").performScrollTo().performClick(); waitFor("How I read it"); shot("several_builder") }
+
+    @Test fun theSameFoodTwice() {
+        val r = read("2 roti, dal tadka, 1 roti")
+        val (a, b) = r.lines.first() to r.lines.last()
+        assertEquals(a.rows[0].food.key, b.rows[0].food.key)
+        assertTrue(a.key(a.rows[0].food) != b.key(b.rows[0].food)); assertEquals(a.rows[0].food.key, a.key(a.rows[0].food))
+        val rest = runBlocking { com.mrboora.plate.data.RestFoods.read(app, "1 roti, dal tadka, 1 roti", Packs.state.value.foods, com.mrboora.plate.data.UsualAmount(emptyList(), Meal.LUNCH)) { Packs.search(it, abroad = true).foods } }
+        assertEquals(3, rest.map { it.id }.distinct().size)
+    }
+
+    @Test fun aPizzaDoesntHideTheRest() {
+        assertTrue(read("2 roti, dal tadka, 1 slice pizza").besides)
+        assertTrue(!read("pizza with paneer and onion").besides); assertTrue(!read("mango shake with milk").besides)
+    }
+
     @Test fun plusOnAChoiceIsRemembered() {
         type("burger"); waitFor("Which burger?")
         val first = read("burger").lines.single().rows[0].food

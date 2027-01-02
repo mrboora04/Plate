@@ -13,14 +13,23 @@ object RestFoods {
      * One food as typed. [sure]: the one in [picks] that counts already; null asks "Which dal?". [change]: it was
      * picked before, so the others stay a tap away. No [picks]: Plate doesn't know it.
      */
-    data class Line(val typed: String, val picks: List<Pick>, val sure: Int? = null, val change: Boolean = false)
+    data class Line(val typed: String, val picks: List<Pick>, val sure: Int? = null, val change: Boolean = false, private val nth: Int = 0) {
+        /** "2 roti, dal, 1 roti": each roti is its own line. */
+        val id: String get() = if (nth == 0) typed else "$typed#$nth"
+        internal fun nth(n: Int) = copy(nth = n)
+    }
 
-    private val BETWEEN = Regex("""\s*(?:[,;\n+&]|\band\b|\baur\b)\s*""", RegexOption.IGNORE_CASE)
+    private val BETWEEN = Regex("""\s*(?:[,;\n+&]|\band\b|\baur\b|\bon\b(?! (?:the )?(?:side|top|cob)\b))\s*""", RegexOption.IGNORE_CASE)
     private const val CHOICES = 4
 
     internal fun pieces(text: String): List<String> = text.split(BETWEEN).map { it.trim() }.filter { it.isNotEmpty() }
 
     suspend fun read(context: Context, text: String, foods: List<PackFood>, usual: UsualAmount, search: suspend (String) -> List<FoodItem>): List<Line> {
+        val seen = HashMap<String, Int>()
+        return lines(context, text, foods, usual, search).map { l -> l.nth(seen[l.typed] ?: 0).also { seen[l.typed] = (seen[l.typed] ?: 0) + 1 } }
+    }
+
+    private suspend fun lines(context: Context, text: String, foods: List<PackFood>, usual: UsualAmount, search: suspend (String) -> List<FoodItem>): List<Line> {
         suspend fun hers(t: String) = AnnapurnaFoods.read(context, t, foods, search).lines.map { of(it, usual) }
         val all = hers(text)
         if (all.isNotEmpty()) return all

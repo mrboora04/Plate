@@ -60,11 +60,6 @@ class RestActions(
     val add: (Long, Meal, List<RestFoods.Pick>, UsualMeal.Estimate?) -> Unit,
 )
 
-/** "1 bowl · 200 g": with the weight, so an estimate can be checked. */
-private fun said(f: FoodItem, a: Float): String = Yours.say(f, a).let {
-    if (f.perItem || Regex("""\d (g|ml)\b""").containsMatchIn(it)) it else "$it · ${a.roundToInt()} ${if (Portions.isDrink(f)) "ml" else "g"}"
-}
-
 private fun kcalText(v: Float) = "%,d".format(v.roundToInt())
 
 /**
@@ -127,7 +122,7 @@ internal fun AddRestSheet(day: Long, soFar: Float, act: RestActions, onClose: ()
     var useUsual by rememberSaveable(day, meal) { mutableStateOf(false) }
     var text by rememberSaveable(day) { mutableStateOf("") }
     var lines by remember(day) { mutableStateOf(emptyList<RestFoods.Line>()) }
-    /** What was changed by hand: the food picked for a typed word ("" asks again), and amounts. */
+    /** What was changed by hand, by line: the food picked for a typed word ("" asks again), and amounts. */
     var which by rememberSaveable(day) { mutableStateOf(HashMap<String, String>()) }
     var amounts by rememberSaveable(day) { mutableStateOf(HashMap<String, Float>()) }
     var done by remember { mutableStateOf(false) }
@@ -136,11 +131,11 @@ internal fun AddRestSheet(day: Long, soFar: Float, act: RestActions, onClose: ()
         delay(300)
         lines = act.read(text.trim(), meal)
     }
-    fun chosen(l: RestFoods.Line): RestFoods.Pick? = when (val w = which[l.typed]) {
+    fun chosen(l: RestFoods.Line): RestFoods.Pick? = when (val w = which[l.id]) {
         null -> l.sure?.let { l.picks.getOrNull(it) }
         else -> l.picks.firstOrNull { it.food.key == w }
     }
-    fun key(l: RestFoods.Line, p: RestFoods.Pick) = l.typed + "|" + p.food.key
+    fun key(l: RestFoods.Line, p: RestFoods.Pick) = l.id + "|" + p.food.key
     fun amount(l: RestFoods.Line, p: RestFoods.Pick) = amounts[key(l, p)] ?: p.amount
     fun kcal(f: FoodItem, a: Float) = f.kcalFor(Portions.weight(f, a))
     val adding = lines.mapNotNull { l -> chosen(l)?.let { p -> Triple(l, p, amount(l, p)) } }.filter { it.third > 0f }
@@ -177,9 +172,9 @@ internal fun AddRestSheet(day: Long, soFar: Float, act: RestActions, onClose: ()
                     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(p.food.name, style = MaterialTheme.typography.titleMedium)
-                            Text(said(p.food, a), style = MaterialTheme.typography.bodySmall, color = c.muted)
-                            if (l.change || l.typed in which) TextButton(
-                                { which = HashMap(which).apply { put(l.typed, "") } }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                            Text(Yours.said(p.food, a), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                            if (l.change || l.id in which) TextButton(
+                                { which = HashMap(which).apply { put(l.id, "") } }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                             ) { Text("Change ${l.typed.lowercase()}") }
                         }
                         Text("≈${kcalText(kcal(p.food, a))}", style = PosterType.number.copy(fontSize = 20.sp, lineHeight = 20.sp))
@@ -195,7 +190,7 @@ internal fun AddRestSheet(day: Long, soFar: Float, act: RestActions, onClose: ()
                         Text("Not counted yet", style = MaterialTheme.typography.bodySmall, color = c.muted)
                     }
                     FlowRow(Modifier.padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        l.picks.forEach { o -> RaisedChip(false, { which = HashMap(which).apply { put(l.typed, o.food.key) } }, { Text(o.food.name) }, role = androidx.compose.ui.semantics.Role.Button) }
+                        l.picks.forEach { o -> RaisedChip(false, { which = HashMap(which).apply { put(l.id, o.food.key) } }, { Text(o.food.name) }, role = androidx.compose.ui.semantics.Role.Button) }
                     }
                 }
             }

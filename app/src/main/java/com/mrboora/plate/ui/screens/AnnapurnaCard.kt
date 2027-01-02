@@ -137,7 +137,7 @@ private fun Rows(rows: List<Pair<AnnapurnaFoods.Line, AnnapurnaFoods.Row>>, act:
 private fun FoodLine(line: AnnapurnaFoods.Line, row: AnnapurnaFoods.Row, act: AnnapurnaActions, below: (@Composable () -> Unit)? = null) {
     val c = Plate.colors
     val food = row.food
-    val added = LocalAddedRows.current?.get(food.key)
+    val added = LocalAddedRows.current?.get(line.key(food))
     Row(
         Modifier.fillMaxWidth().clickable { act.onOpen(line, row) }.padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -212,7 +212,7 @@ private fun NotInPlate(typed: String?, sub: String, onRequest: (() -> Unit)? = n
 }
 
 @Composable
-private fun MakeItRow(with: String?, onClick: () -> Unit) {
+internal fun MakeItRow(with: String?, onClick: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     Row(
         Modifier.fillMaxWidth().raised(false, RoundedCornerShape(16.dp), touch).clickable(touch, null, role = Role.Button, onClick = onClick)

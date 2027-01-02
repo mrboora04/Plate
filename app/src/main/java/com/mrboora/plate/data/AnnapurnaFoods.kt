@@ -30,11 +30,36 @@ object AnnapurnaFoods {
         /** Not in Plate, and nothing close. */ REQUEST,
     }
 
-    data class Line(val typed: String, val kind: Kind, val rows: List<Row>)
+    /** [again]: how often each of its foods was already in an earlier line ("2 roti, dal, 1 roti"). */
+    data class Line(val typed: String, val kind: Kind, val rows: List<Row>, val again: Map<String, Int> = emptyMap()) {
+        /** Names this line's row, so the same food typed twice is added twice and taken back one by one. */
+        fun key(food: FoodItem): String = food.key + (again[food.key]?.let { "#$it" } ?: "")
+    }
     data class Reading(val query: String, val lines: List<Line>) {
         /** Some of it isn't in Plate at all. */
         val missing: Boolean get() = lines.any { it.kind == Kind.MAKE || it.kind == Kind.REQUEST }
+
+        /** Foods she knows beside a pizza or a shake ("2 roti, dal, 1 slice pizza"), not what goes in one. */
+        val besides: Boolean get() = lines.size > 1 && lines.any { l ->
+            l.rows.firstOrNull()?.food?.origin == Sources.PACK && !MixParser.namesPizzaOrShake(l.typed) && !MixParser.isIngredient(l.typed)
+        }
     }
+
+    private fun told(lines: List<Line>): List<Line> {
+        val seen = HashMap<String, Int>()
+        return lines.map { l ->
+            val keys = l.rows.map { it.food.key }.toSet()
+            l.copy(again = keys.filter { it in seen }.associateWith { seen.getValue(it) }).also { keys.forEach { k -> seen[k] = (seen[k] ?: 0) + 1 } }
+        }
+    }
+
+    /** Several foods [MixParser] read, as the same rows: each with the amount typed, and what Plate doesn't know said. */
+    fun of(query: String, d: MixParser.Draft): Reading = Reading(query, told(
+        d.items.map { i ->
+            val amount = i.grams / Portions.gramsPerMl(i.food)
+            Line(i.said.ifBlank { i.label.lowercase() }, Kind.SURE, listOf(Row(i.food, amount, Yours.said(i.food, amount), typed = !MixParser.guessed(i))))
+        } + d.unknown.map { Line(it, Kind.REQUEST, emptyList()) },
+    ))
 
     @Volatile private var model: Annapurna? = null
     private fun model(context: Context): Annapurna = model ?: synchronized(this) {
@@ -87,7 +112,7 @@ object AnnapurnaFoods {
                 else -> Line(f.typed, Kind.REQUEST, emptyList())
             }
         }
-        return Reading(query, lines)
+        return Reading(query, told(lines))
     }
 
     /**

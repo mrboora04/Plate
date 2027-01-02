@@ -937,6 +937,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         val common = com.mrboora.plate.data.Spelling.fullNameOnly(searchCommon(q, variants, seen), q)
         val rest = com.mrboora.plate.data.Packs.withoutTwins(common, top + lower)
         return com.mrboora.plate.data.Packs.plainFirst(q, top, top + rest.take(PACK_AFTER) + lower + rest.drop(PACK_AFTER))
+            .let { found -> com.mrboora.plate.data.Mix.sourdoughFirst(q, found) { canadian.byName(com.mrboora.plate.data.Mix.SOURDOUGH) } }
     }
 
     private suspend fun searchCommon(q: String, variants: List<String>, seen: HashSet<String>): List<FoodItem> {

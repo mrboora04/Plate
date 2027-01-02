@@ -598,14 +598,14 @@ private fun AddFoodBody(
     val mealNow by androidx.compose.runtime.rememberUpdatedState(meal)
     val usualNow by androidx.compose.runtime.rememberUpdatedState(usual)
     /** Logs the usual serving straight away: one item, or the food's serving size in grams. */
-    fun quickAdd(food: FoodItem, amount: Float) {
+    fun quickAdd(food: FoodItem, amount: Float, row: String = food.key) {
         val since = System.currentTimeMillis()
-        val before = plussed.remove(food.key)
+        val before = plussed.remove(row)
         when {
             flow == null -> { onAdd(food, amount); onBack() }
             // Its ✓ again: take back the one just added.
             before != null -> flow.takeBack(food, before.since)
-            else -> { flow.add(food, amount, mealNow); plussed[food.key] = Plussed(since, mealNow, amount) }
+            else -> { flow.add(food, amount, mealNow); plussed[row] = Plussed(since, mealNow, amount) }
         }
     }
     /** Exactly what the row shows: your usual amount, else a tablespoon of peanut butter, one roti, 100 g of cake. */
@@ -632,16 +632,16 @@ private fun AddFoodBody(
     val annapurnaActions = AnnapurnaActions(
         onOpen = { line, row ->
             pickedFrom = if (line.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.SURE) null else ANN + line.typed
-            pickedAmount = row.amount.takeIf { row.had || row.food.origin == com.mrboora.plate.data.Sources.PACK && it != row.food.servingG }
+            pickedAmount = row.amount.takeIf { row.had || row.typed || row.food.origin == com.mrboora.plate.data.Sources.PACK && it != row.food.servingG }
             picked = row.food
         },
         onPlus = { line, row ->
             val sure = line.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.SURE
-            if (row.ask && row.food.key !in plussed) { pickedFrom = if (sure) null else ANN + line.typed; pickedAmount = null; picked = row.food }
+            if (row.ask && line.key(row.food) !in plussed) { pickedFrom = if (sure) null else ANN + line.typed; pickedAmount = null; picked = row.food }
             else {
-                if (!sure) if (row.food.key in plussed) com.mrboora.plate.data.AnnapurnaFoods.unlearn(context, line.typed, row.food)
+                if (!sure) if (line.key(row.food) in plussed) com.mrboora.plate.data.AnnapurnaFoods.unlearn(context, line.typed, row.food)
                     else com.mrboora.plate.data.AnnapurnaFoods.learn(context, line.typed, row.food)
-                quickAdd(row.food, row.amount)
+                quickAdd(row.food, row.amount, line.key(row.food))
             }
         },
         onForget = { line -> com.mrboora.plate.data.AnnapurnaFoods.forget(context, line.typed); forgotten = line.typed; forgets++ },
@@ -918,9 +918,15 @@ private fun AddFoodBody(
                     item { Eyebrow("Made by you", Modifier.padding(top = 4.dp)) }
                     item(key = "mine") { MealCards(mineTop, onOpen = { openAt(it, "m" + it.key) }, onQuickAdd = ::quickAdd) }
                 }
-                // Annapurna's reading (board Annapurna), unless a chain's item, a pizza or a shake was typed.
-                val hers = readNow?.let { r -> if (usual == null) r else r.copy(lines = r.lines.map { l -> l.copy(rows = l.rows.map { it.at(usual) }) }) }?.takeIf { reading == null && !menuHit && !isPizza && !com.mrboora.plate.data.Mix.isShake(query) && !isPlateWord(query) }
+                // Foods typed side by side that she didn't read: the same rows, from Plate's own reader.
+                val several = mixDraft?.takeIf { !waiting && reading == null && !menuHit && !isPlateWord(query) && com.mrboora.plate.data.MixParser.separateFoods(query, it) }
+                // Annapurna's reading (board Annapurna), unless a chain's item, or only a pizza or a shake, was typed.
+                val typedFoods = readNow?.takeIf { it.besides || !isPizza && !com.mrboora.plate.data.Mix.isShake(query) } ?: several?.let { com.mrboora.plate.data.AnnapurnaFoods.of(query, it) }
+                val hers = typedFoods?.let { r -> if (usual == null) r else r.copy(lines = r.lines.map { l -> l.copy(rows = l.rows.map { it.at(usual) }) }) }?.takeIf { reading == null && !menuHit && !isPlateWord(query) }
                 if (hers != null) item(key = "annapurna") { AnnapurnaCard(hers, makeWith, forgotten, annapurnaActions) }
+                // "banana, oats, 300 ml milk" may be a shake all the same: the builder, filled in, stays a tap away.
+                val blend = several != null && hers?.lines.orEmpty().none { l -> l.rows.any { it.food.origin == com.mrboora.plate.data.Sources.PACK } } && com.mrboora.plate.data.MixParser.couldBlend(several)
+                if (blend) item(key = "blend") { MakeItRow(null) { useDraft = true; showShake = true } }
                 val onHerCard = hers?.lines.orEmpty().flatMap { l -> l.rows.map { it.food.key } }.toSet()
                 // Until "None of these", her question stands alone.
                 val asking = hers?.lines?.singleOrNull()?.kind in setOf(com.mrboora.plate.data.AnnapurnaFoods.Kind.CHOOSE, com.mrboora.plate.data.AnnapurnaFoods.Kind.LIKE)
@@ -1048,7 +1054,7 @@ private fun AddFoodBody(
                     Column {
                         if (!(nothing && waiting)) ThreeWaysCard(
                             title = when { checklist != null || plateWord || hers?.missing == true -> null; nothing -> packs.waiting?.let { "${it.name} foods are on the way. Yours may be in there." } ?: "Not in Plate yet"; else -> "Not what you ate?" },
-                            onHome = if (checklist != null || plateWord || hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE } == true) null else ({ buildHomemade(query) }),
+                            onHome = if (checklist != null || plateWord || blend || hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.MAKE } == true) null else ({ buildHomemade(query) }),
                             onLabel = ::label,
                             onRequest = if (hers?.lines?.any { it.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.REQUEST } == true) null else ({ showRequest = true }),
                         )
