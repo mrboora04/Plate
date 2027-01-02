@@ -539,7 +539,7 @@ object MixParser {
             }
             val isBase = label in baseLabels && !splash
             val powder = label == "Whey protein" || label == "Soy protein"
-            val juice = drink && !isBase && Portions.isDrink(food)
+            val juice = drink && !isBase && Portions.isDrink(food) && !Portions.isSpirit(food)
 
             // Amount → grams, with the reasoning written out.
             val density = if (label == "Water") 1f else Mix.mlToGrams(food, 1f)

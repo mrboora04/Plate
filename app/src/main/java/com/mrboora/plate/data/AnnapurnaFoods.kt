@@ -213,7 +213,10 @@ object AnnapurnaFoods {
 
     /** "2 pegs of whisky", "1 can coke": that much of a drink. */
     private fun poured(food: FoodItem, f: Annapurna.Found, container: String?): Row? {
-        val ml = when (container?.removeSuffix("s")) { "peg" -> 30f; "shot" -> 45f; "can" -> 355f; else -> return null }
+        val ml = when ((f.unit?.takeIf { it.isNotBlank() } ?: container)?.removeSuffix("s")) {
+            "peg" -> 30f; "shot" -> 45f; "can" -> 355f
+            else -> if (f.unit == "" && Portions.isSpirit(food)) 45f else return null // "2 rum": two shots
+        }
         if (!Portions.isDrink(food) || food.perItem) return null
         val amount = ml * f.count
         return Row(food, amount, "%.0f ml".format(java.util.Locale.US, amount), typed = true)

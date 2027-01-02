@@ -74,10 +74,13 @@ object Spelling {
         Regex("""(?<![\p{L}\p{N}])${Regex.escape(term)}""" + if (term.length <= 4) """(?:e?s)?(?![\p{L}\p{N}])""" else "").containsMatchIn(hay)
 
     /** What a food is listed as, when nobody calls it that. */
-    fun listedAs(query: String): String? = plantMilk(query) ?: LISTED[query.trim().lowercase()]
+    fun listedAs(query: String): String? = plantMilk(query) ?: LISTED[SERVED.replace(query.lowercase(), " ").trim()]
         ?: query.lowercase().takeIf { q -> DOUBLES.containsMatchIn(q) && "coffee" !in q }?.let { DOUBLES.replace(it, "$0 coffee") }
     private val DOUBLES = Regex("""\b(?:double double|triple triple)\b""")
+    /** "red wine glass", "shot of vodka": how it came isn't its name. */
+    private val SERVED = Regex("""\b(?:glass|shots?|pegs?)(?: of)?\b""")
     private val LISTED = mapOf(
+        "rum" to "alcohol rum", "whisky" to "alcohol whisky", "whiskey" to "alcohol whisky", "vodka" to "alcohol vodka", "gin" to "alcohol gin",
         "red wine" to "table wine red", "white wine" to "table wine white", "wine" to "table wine",
         "coke" to "carbonated drinks cola", "cola" to "carbonated drinks cola", "pepsi" to "carbonated drinks cola",
         "diet coke" to "carbonated drinks cola aspartame", "coke zero" to "carbonated drinks cola aspartame", "zero coke" to "carbonated drinks cola aspartame",
