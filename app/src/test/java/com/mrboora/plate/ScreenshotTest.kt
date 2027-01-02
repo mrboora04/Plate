@@ -269,7 +269,11 @@ class ScreenshotTest {
 
     private val weekLevels: (Long) -> Float = { d -> if (java.time.LocalDate.ofEpochDay(d).dayOfWeek.value >= 6) 1.4f else 1.2f }
     private fun forecastInput(workouts: List<com.mrboora.plate.data.Workout> = emptyList(), levelFor: ((Long) -> Float)? = null) =
-        com.mrboora.plate.ui.screens.ForecastInput(entries, 1250, workouts, weights, today, levelFor = levelFor)
+        com.mrboora.plate.ui.screens.ForecastInput(
+            entries, 1250, workouts, weights, today, levelFor = levelFor,
+            // Three full days, or there's no forecast to draw (board ForecastWait).
+            history = (1L..4L).map { com.mrboora.plate.data.DaySummary(today - it, 2000f, 0f, 0f, 0f, 0, null, emptyList(), com.mrboora.plate.data.DayStatus.ON_TARGET) },
+        )
 
     @Test @Config(qualifiers = "w411dp-h2400dp-xxhdpi") fun profileForecast() = shot("profile_forecast") {
         ProfileScreen(

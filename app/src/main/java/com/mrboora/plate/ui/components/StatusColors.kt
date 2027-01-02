@@ -8,8 +8,8 @@ import com.mrboora.plate.ui.theme.PlateColors
 
 /**
  * A day's colours, the same everywhere (day cards, the month calendar, Today): green on target,
- * red over, blue under. [strong] is for bars, badges and text; [soft] fills a whole card with a
- * light wash of it, mixed into the card colour so it works in light and dark mode.
+ * red over, blue under. Over and under come in four steps ([red], [blue]). [soft] is a light wash of
+ * [strong] in the card colour: days on target, and the nutrient months.
  */
 object StatusColors {
     /** How much of the strong colour goes into a card: light enough to read on. */
@@ -25,18 +25,26 @@ object StatusColors {
     fun soft(s: DayStatus, c: PlateColors): Color =
         if (s == DayStatus.NOT_LOGGED) c.card else lerp(c.card, strong(s, c), WASH)
 
-    /** One of the four reds ([com.mrboora.plate.data.OverSteps], board RedLine): the calendar's day and its number, a bar or ring, a whole card. */
-    class Red(val fill: Color, val text: Color, val bar: Color, val card: Color)
+    /** One step of red or blue (board SoftSteps): the calendar's day, a bar or ring, a whole card. Numbers on them stay ink. */
+    class Step(val fill: Color, val bar: Color, val card: Color)
 
-    fun red(step: Int, c: PlateColors): Red = (if (c.ground.luminance() < 0.5f) DARK else LIGHT)[(step - 1).coerceIn(0, 3)].let { Red(it[0], if (it[1] == INK) c.ink else it[1], it[2], it[3]) }
+    /** [step] 1 to 4 over the goal ([com.mrboora.plate.data.OverSteps]). */
+    fun red(step: Int, c: PlateColors): Step = (if (dark(c)) RED_DARK else RED)[(step - 1).coerceIn(0, 3)]
+    /** [step] 1 to 4 under the goal ([com.mrboora.plate.data.UnderSteps]). */
+    fun blue(step: Int, c: PlateColors): Step = (if (dark(c)) BLUE_DARK else BLUE)[(step - 1).coerceIn(0, 3)]
 
-    private val INK = Color.Unspecified
-    private val LIGHT = listOf(
-        listOf(Color(0xFFFBE3DD), INK, Color(0xFFE98F83), Color(0xFFFCEBE7)), listOf(Color(0xFFF3B9AE), INK, Color(0xFFDC6458), Color(0xFFF9DCD5)),
-        listOf(Color(0xFFE27F73), INK, Color(0xFFC93C33), Color(0xFFF6CEC5)), listOf(Color(0xFFB3261E), Color.White, Color(0xFFB3261E), Color(0xFFF1B8AD)),
+    private fun dark(c: PlateColors) = c.ground.luminance() < 0.5f
+    private fun steps(vararg s: Triple<Long, Long, Long>) = s.map { (fill, bar, card) -> Step(Color(fill), Color(bar), Color(card)) }
+    private val RED = steps(
+        Triple(0xFFFBE7E1, 0xFFEBA79C, 0xFFFDF1ED), Triple(0xFFF6D0C7, 0xFFDF877A, 0xFFFBE5DF), Triple(0xFFEEB3A7, 0xFFD06B5F, 0xFFF7D8D0), Triple(0xFFE29285, 0xFFBF5348, 0xFFF2C8BE),
     )
-    private val DARK = listOf(
-        listOf(Color(0xFF4B3331), INK, Color(0xFFA8605A), Color(0xFF3D2F2F)), listOf(Color(0xFF743B36), INK, Color(0xFFCB6A62), Color(0xFF4A3331)),
-        listOf(Color(0xFFA0423A), Color.White, Color(0xFFE9776E), Color(0xFF573430)), listOf(Color(0xFFD0443A), Color.White, Color(0xFFFF8A80), Color(0xFF6B342F)),
+    private val RED_DARK = steps(
+        Triple(0xFF4D3C3C, 0xFFB0756E, 0xFF3B3233), Triple(0xFF5F4644, 0xFFC88079, 0xFF453738), Triple(0xFF7A534F, 0xFFDE8F87, 0xFF503D3C), Triple(0xFF96625C, 0xFFF0A59D, 0xFF5D4543),
+    )
+    private val BLUE = steps(
+        Triple(0xFFECF0FC, 0xFFB7C4EE, 0xFFF4F6FD), Triple(0xFFDAE2F8, 0xFFA3B3E8, 0xFFECF0FB), Triple(0xFFC5D0F3, 0xFF8FA2E0, 0xFFE3E9F9), Triple(0xFFAFBDEC, 0xFF7A90D8, 0xFFDAE2F7),
+    )
+    private val BLUE_DARK = steps(
+        Triple(0xFF3A4158, 0xFF7E8CC0, 0xFF33353F), Triple(0xFF424C6A, 0xFF93A2D6, 0xFF383C4D), Triple(0xFF4B577D, 0xFFA8B7E8, 0xFF3F455D), Triple(0xFF566493, 0xFFBFCBF6, 0xFF474F6E),
     )
 }

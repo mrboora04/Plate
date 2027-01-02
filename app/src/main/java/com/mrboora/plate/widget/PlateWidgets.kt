@@ -283,7 +283,7 @@ class WaterWidgetReceiver : GlanceAppWidgetReceiver() {
 
 /** The ring's colour, redder in the same four steps as in the app. */
 private val RING = listOf(
-    0xFFE0578A to 0xFFE0578A, 0xFFE98F83 to 0xFFA8605A, 0xFFDC6458 to 0xFFCB6A62, 0xFFC93C33 to 0xFFE9776E, 0xFFB3261E to 0xFFFF8A80,
+    0xFFE0578A to 0xFFE0578A, 0xFFEBA79C to 0xFFB0756E, 0xFFDF877A to 0xFFC88079, 0xFFD06B5F to 0xFFDE8F87, 0xFFBF5348 to 0xFFF0A59D,
 ).map { (day, night) -> ColorProvider(day = Color(day), night = Color(night)) }
 
 /** The kcal ring as two pictures, the track and what's eaten: widgets can't draw shapes. The second is tinted, so it follows light and dark. */

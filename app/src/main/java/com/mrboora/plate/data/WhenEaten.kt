@@ -30,6 +30,16 @@ object WhenEaten {
     fun snap(minute: Float, last: Int): Int =
         if (minute > last - STEP / 2f - 0.5f) last else ((minute / STEP).roundToInt() * STEP).coerceIn(0, last)
 
+    /**
+     * What "When did you eat?" opens on: the time it was logged, or for food only [justAdded], or with no known time,
+     * the meal's [usual] when that is more than an hour away. Null: neither is known.
+     */
+    fun opensOn(logged: Int?, usual: Int?, justAdded: Boolean): Int? = when {
+        logged == null -> usual
+        usual == null || !justAdded || kotlin.math.abs(usual - logged) <= 60 -> logged
+        else -> usual
+    }
+
     /** The usual time of [meal]: the middle one of the first food of that meal on each day. */
     fun usual(entries: List<FoodEntry>, meal: Meal, zone: ZoneId = ZoneId.systemDefault()): Int? {
         val times = entries.filter { it.meal == meal && it.unit != MissedDays.UNIT }.groupBy { it.day }

@@ -128,6 +128,9 @@ class AnnapurnaTest {
         val sushi = FoodItem("Sushi", "", kcal100 = 150f, protein100 = 5f, carbs100 = 30f, fat100 = 1f)
         assertEquals(Kind.REQUEST, read("sushi").lines.single().kind)
         assertEquals(Kind.OTHER, read("sushi") { listOf(sushi) }.lines.single().kind)
+        // Almond milk is the plant drink; badam milk is still the Indian one.
+        assertEquals(Kind.OTHER, read("almond milk") { listOf(sushi.copy(name = "Almond beverage")) }.lines.single().kind)
+        assertTrue(read("badam milk").lines.single().rows.single().food.name.contains("Badam"))
     }
 
     @Test fun weighedFoodAndNoPackAreLeftAlone() {

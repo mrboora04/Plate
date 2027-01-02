@@ -6,6 +6,14 @@ import kotlin.math.min
 /** Offline "Did you mean…?" for food and restaurant searches. */
 object Spelling {
     /**
+     * Health Canada files almond, soy, rice and cashew milk as "almond beverage". A search for the milk alone
+     * looks there first: the milk chocolate with almonds and the Indian badam milk aren't it (phone test of 2.16.19).
+     */
+    fun plantMilk(query: String): String? = PLANT_MILK.matchEntire(query.trim().lowercase())
+        ?.let { m -> m.groupValues[1] + (if (m.groupValues[2] == "soya") "soy" else m.groupValues[2]) + " beverage" }
+    private val PLANT_MILK = Regex("(unsweetened |vanilla |chocolate )?(almond|soya?|rice|cashew) milk")
+
+    /**
      * Words spelled more than one way (assets/spelling_twins.txt): "daal" also searches "dal".
      * Each variant of [query], the query itself first, at most [max].
      */

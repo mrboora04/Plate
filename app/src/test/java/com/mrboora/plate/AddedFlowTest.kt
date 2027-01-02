@@ -252,7 +252,7 @@ class AddedFlowTest {
         assertTrue(has("1:00 PM")); assertTrue(has("About 4 hours ago")); assertTrue(has("I just ate it"))
         shot("ate_at$name")
         rule.onNodeWithText("Dinner").performClick(); rule.waitForIdle()
-        assertTrue(has("1:00 PM")) // another meal doesn't move the time
+        assertTrue(has("5:02 PM")); assertTrue(!has("1:00 PM")) // no usual dinner time yet: back to when it was logged
         val slider = rule.onNodeWithContentDescription("Time you ate")
         slider.performTouchInput { down(center); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(6f * rule.density.density, 0f)) }; up() }
         rule.waitForIdle()
@@ -287,6 +287,10 @@ class AddedFlowTest {
         assertEquals(780, W.usual(listOf(e(1, 700), e(2, 780), e(2, 900), e(3, 1_020), e(3, 500, Meal.BREAKFAST)), Meal.LUNCH, zone))
         assertEquals("Just now", W.ago(0)); assertEquals("25 min ago", W.ago(25)); assertEquals("About 1 hour ago", W.ago(62)); assertEquals("About 1\u00bd hours ago", W.ago(88)); assertEquals("About 4 hours ago", W.ago(242))
         assertEquals("12:05 AM", W.text(5))
+        assertEquals(780, W.opensOn(1_022, 780, true)) // lunch logged at 5:02 PM, usually 1:00 PM
+        assertEquals(800, W.opensOn(800, 780, true)) // logged at 1:20 PM: within the hour, so it stays
+        assertEquals(1_022, W.opensOn(1_022, null, true)); assertEquals(1_022, W.opensOn(1_022, 780, false))
+        assertEquals(780, W.opensOn(null, 780, false)); assertEquals(null, W.opensOn(null, null, true))
     }
 
     /** For the design review: a logged food being changed, with "Move to another meal" open. */

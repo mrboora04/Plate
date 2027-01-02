@@ -97,6 +97,8 @@ class CanadianFoods(private val context: Context) {
                 .map { (f, n, score) -> (f to n) to score }
                 .sortedWith(
                     compareByDescending<Pair<Pair<FoodItem, String>, Int>> { it.second }
+                        // "Almond beverage" before "almond and coconut beverage".
+                        .thenBy { if (terms.last() != "beverage" || terms.joinToString(" ") in it.first.second) 0 else 1 }
                         // "Milk, fluid…" before "Milkshake…": the first word itself, then a name that starts with it.
                         .thenBy { val n = it.first.second; if (Spelling.words(n).firstOrNull() == terms[0]) 0 else if (n.startsWith(terms[0])) 1 else 2 }
                         // Everyday versions before sheep, goat, breast milk or powders (2.16.5 test: "milk").

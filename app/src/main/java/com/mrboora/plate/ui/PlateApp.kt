@@ -216,7 +216,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
     val units by vm.units.collectAsStateWithLifecycle()
     val requests by vm.requests.collectAsStateWithLifecycle()
     val todayMeals by vm.todayEntries.collectAsStateWithLifecycle()
-    val workoutsByDay by vm.workoutsByDay.collectAsStateWithLifecycle()
     val todayWater by vm.todayWaterMl.collectAsStateWithLifecycle()
     val todayWorkouts by vm.todayWorkouts.collectAsStateWithLifecycle()
     val selfieDays by vm.selfieDays.collectAsStateWithLifecycle()
@@ -478,8 +477,6 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         }
     }
 
-    // "Count them" on the forecast: kept here, so Profile and Progress always say the same date.
-    var forecastLow by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val forecast = @Composable {
         val weekSetup by vm.weekBurn.collectAsStateWithLifecycle()
         val stepsRead by vm.steps.collectAsStateWithLifecycle()
@@ -488,8 +485,8 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         val levelFor = remember(weekSetup, stepsRead == null, stepsRead?.usual, profile, premiumOn, applied) { vm.forecastLevels() }
         com.mrboora.plate.ui.screens.ForecastInput(
             todayMeals, todayWater, todayWorkouts, weights, PlateViewModel.today(),
-            history = history, workoutsByDay = workoutsByDay, levelFor = levelFor,
-            includeLow = forecastLow, onIncludeLow = { forecastLow = it },
+            history = history, levelFor = levelFor, onAnswer = vm::answerDay,
+            rest = remember { com.mrboora.plate.ui.screens.RestActions(vm::mealsOn, vm::usualMeal, vm::readRest) { d, m, f, e -> vm.addRest(d, m, f, e) } },
         )
     }
 

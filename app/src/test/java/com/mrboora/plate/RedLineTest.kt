@@ -18,6 +18,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.mrboora.plate.data.Activity
 import com.mrboora.plate.data.DayStatus
+import com.mrboora.plate.data.DayTone
+import com.mrboora.plate.data.UnderSteps
+import com.mrboora.plate.data.Forecast
+import org.junit.Assert.assertFalse
+import androidx.compose.ui.test.performClick
 import com.mrboora.plate.data.FoodEntry
 import com.mrboora.plate.data.Goal
 import com.mrboora.plate.data.History
@@ -60,6 +65,23 @@ class RedLineTest {
         assertEquals(0, OverSteps.of(4000f, 0, 0)); assertEquals(0, OverSteps.of(Float.NaN, 2000, 2000))
     }
 
+    /** Board SoftSteps: 70, 62.5, 55 and 47.5% of that day's goal. */
+    @Test fun fourBlues() {
+        listOf(1400 to 0, 1399 to 1, 1250 to 1, 1249 to 2, 1100 to 2, 1099 to 3, 950 to 3, 949 to 4, 0 to 0)
+            .forEach { (kcal, step) -> assertEquals("$kcal", step, UnderSteps.of(kcal.toFloat(), 2000)) }
+        assertEquals(0, UnderSteps.of(900f, 0)); assertEquals(0, UnderSteps.of(Float.NaN, 2000))
+    }
+
+    @Test fun todayAndHalfLoggedDaysAreNeverBlue() {
+        val half = Forecast.halfLoggedBelow(me, me.weightKg)
+        fun tone(day: Long, kcal: Float, min: Float = half) = DayTone.of(History.summarise(listOf(e(day, kcal)), emptyList(), emptyList(), t.kcal, { t.tdee }).single(), today, min)
+        assertEquals(DayTone.OPEN, tone(today, 300f)); assertEquals(DayTone.OPEN, tone(today, 1100f))
+        assertEquals(DayTone.ON_TARGET, tone(today, 1700f)); assertEquals(DayTone.OVER, tone(today, 2510f))
+        assertEquals(DayTone.LITTLE, tone(today - 1, half - 1)); assertEquals(DayTone.UNDER, tone(today - 1, half + 1))
+        // "Count them" in the forecast.
+        assertEquals(DayTone.UNDER, tone(today - 1, 300f, 0f))
+    }
+
     private val today = LocalDate.now().toEpochDay()
     private fun e(day: Long, kcal: Float, name: String = "Rajma chawal") = FoodEntry(day = day, meal = Meal.LUNCH, name = name, brand = "", grams = 350f, kcal = kcal, protein = 20f, carbs = 60f, fat = 12f)
 
@@ -89,19 +111,26 @@ class RedLineTest {
         File(dir, "$name.png").outputStream().use { captureWithPopups(rule.activity).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun progress(name: String, dark: Boolean, scale: Float = 1f) {
+    private fun progress(name: String, dark: Boolean, scale: Float = 1f, under: Boolean = false) {
         // Every kind of day, newest first.
-        val kcals = listOf(1940f, 2150f, 2510f, 1700f, 2300f, 1100f) + List(20) { listOf(1750f, 1820f, 1650f, 1150f, 1950f)[it % 5] }
+        val kcals = (if (under) listOf(600f, 1200f, 1100f, 900f, 800f, 500f) else listOf(1940f, 2150f, 2510f, 1700f, 2300f, 1100f)) + List(20) { listOf(1750f, 2450f, 1200f, 2300f, 1050f, 2150f, 900f, 1940f, 790f, 400f)[it % 10] }
         val history = History.summarise(kcals.mapIndexed { i, k -> e(today - i, k) }, emptyList(), emptyList(), t.kcal, { t.tdee })
         show(dark, scale) { ProgressScreen(me, t, emptyList(), history, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}) }
         assertEquals(0, rule.onAllNodesWithText("target to start", substring = true).fetchSemanticsNodes().size)
         rule.onNodeWithText("This month.", substring = true).assertExists()
-        assertTrue(rule.onAllNodes(hasContentDescription("150 over your goal", substring = true)).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(rule.onAllNodesWithText("Very little logged", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        fun says(words: String) = rule.onAllNodes(hasContentDescription(words, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        // Today says what's left, never that it's under.
+        if (under) { assertTrue(says("1,190 left")); assertFalse(says("1,190 under your goal")) } else assertTrue(says("150 over your goal"))
         shot(name)
+        // A whole month with every colour, whatever today's date is.
+        if (under) { rule.onNode(hasContentDescription("Previous month")).performClick(); shot("${name}_month") }
     }
     @Test @Config(sdk = [34], qualifiers = "w411dp-h1700dp-xxhdpi") fun progressLight() = progress("red_progress", false)
     @Test @Config(sdk = [34], qualifiers = "w411dp-h1700dp-xxhdpi") fun progressDark() = progress("red_progress_dark", true)
     @Test @Config(sdk = [34], qualifiers = "w411dp-h1700dp-xxhdpi") fun progressLarge() = progress("red_progress_large", false, 2f)
+    @Test @Config(sdk = [34], qualifiers = "w411dp-h1700dp-xxhdpi") fun underLight() = progress("blue_progress", false, under = true)
+    @Test @Config(sdk = [34], qualifiers = "w411dp-h1700dp-xxhdpi") fun underDark() = progress("blue_progress_dark", true, under = true)
 
     private fun todayAt(kcal: Float, name: String, dark: Boolean, words: String) {
         show(dark) { TodayScreen(me, t, today, listOf(e(today, kcal)), 1250, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {}, {}, {}, {}) }

@@ -254,8 +254,12 @@ fun ProfileScreen(
     val close = { sheet = null }
     when (sheet) {
         null -> {}
-        Popup.FORECAST -> if (forecast != null) ProfileSheet("Forecast", close) {
-            ForecastBody(profile, currentKg, targets.kcal, forecast)
+        // "Add the rest" takes the pop-up's place, and closing it comes back to the forecast.
+        Popup.FORECAST -> if (forecast != null) {
+            var filling by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
+            val day = filling
+            if (day != null && forecast.rest != null) AddRestSheet(day, forecast.history.firstOrNull { it.day == day }?.kcal ?: 0f, forecast.rest) { filling = null }
+            else ProfileSheet("Forecast", close) { ForecastBody(profile, currentKg, targets.kcal, forecast) { filling = it } }
         }
         Popup.TARGET -> ProfileSheet("Daily target", close) { TargetBody(profile, targets, burnFactor, onUndoBurn, u, regular?.state?.levelName ?: profile.activity.label) }
         Popup.FOODS -> ProfileSheet("Your foods", close) {
@@ -338,16 +342,19 @@ internal fun goalRing(profile: Profile, startKg: Float, currentKg: Float, u: Uni
 internal fun goalWords(profile: Profile, currentKg: Float, now: ForecastNow?, today: Long, u: Units.Prefs): Pair<String, String> {
     val goalKg = u.weight(profile.goalWeightKg)
     val weeks = Nutrition.weeksToGoal(profile, currentKg)
-    val day = now?.takeIf { !it.empty }?.result?.goalDay
+    val day = now?.result?.goalDay
     return when {
         profile.goal == Goal.MAINTAIN -> "Stay at $goalKg" to (currentKg - profile.goalWeightKg).let { off ->
             if (abs(off) <= 1f) "Holding steady around here" else "${u.weight(abs(off))} ${if (off > 0) "above" else "below"} it now"
         }
         weeks == 0 -> goalKg to "You've reached it"
-        day != null -> "$goalKg by ${goalDate(day, today)}" to "at what you eat now"
         now == null -> goalKg to (if (weeks != null) "About $weeks week${if (weeks == 1) "" else "s"} at your pace" else "")
-        now.empty -> goalKg to "Log a meal to see your date"
-        else -> goalKg to "Not at this rate, going by what you eat now"
+        // No date or coming weights from a day or two, nor from an average too low or too fast (board ForecastWait).
+        now.state == com.mrboora.plate.data.Forecast.State.WAIT ->
+            goalKg to "Log every meal for ${now.daysLeft} more day${if (now.daysLeft == 1) "" else "s"} to see your estimated date"
+        !now.ready -> goalKg to "No date yet. Any meals missing?"
+        day != null -> "$goalKg by ${goalDate(day, today)}" to "At this pace: ${aheadWords(profile, currentKg, now.result, u)}"
+        else -> goalKg to "Not at this rate: ${aheadWords(profile, currentKg, now.result, u)}"
     }
 }
 
@@ -370,18 +377,9 @@ private fun GoalCard(
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = PosterType.number)
-                val pace = now?.takeIf { !it.empty }?.let { actualPace(profile, currentKg, it.result.goalDay, today, u) }
-                if (pace != null && line.startsWith("at ")) Text(
-                    androidx.compose.ui.text.buildAnnotatedString {
-                        append("That’s about ")
-                        pushStyle(androidx.compose.ui.text.SpanStyle(color = c.ink, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)); append(pace); pop()
-                        append("\n$line")
-                    },
-                    style = MaterialTheme.typography.bodySmall, color = c.muted,
-                )
-                else if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = c.muted)
                 // The same warning as the pop-up, short, where it can't be missed.
-                if (now != null && !now.empty && Nutrition.bmi(now.result.in12Weeks, profile.heightCm) < 18.5f)
+                if (now != null && now.ready && Nutrition.bmi(now.result.in12Weeks, profile.heightCm) < 18.5f)
                     Text("This would take you below a healthy weight", style = MaterialTheme.typography.bodySmall, color = c.over)
                 if (now != null) Text("See how ›", style = MaterialTheme.typography.labelLarge, color = c.accent)
             }
@@ -420,13 +418,6 @@ private fun TargetBody(profile: Profile, targets: Targets, burnFactor: Float, on
 internal fun goalLine(p: Profile, u: Units.Prefs): String = when (p.goal) {
     Goal.MAINTAIN -> "Your goal: stay at ${u.weight(p.goalWeightKg)}"
     else -> "Your goal: ${p.goal.label.lowercase()} ${num2(u.weightRaw(p.paceKgPerWeek))} ${u.weight.label} a week"
-}
-
-/** "0.3 kg a week": how fast the goal card's date means, or null when there's no date to go by. */
-internal fun actualPace(profile: Profile, currentKg: Float, goalDay: Long?, today: Long, u: Units.Prefs): String? {
-    if (profile.goal == Goal.MAINTAIN || goalDay == null || goalDay - today < 7) return null
-    val v = u.weightRaw(abs(currentKg - profile.goalWeightKg) * 7f / (goalDay - today))
-    return if (v < 0.05f) null else "%.1f".format(v) + " ${u.weight.label} a week"
 }
 
 /** Up to two decimals: 0.5 kg, 1.1 lb, 0.25 kg. */
