@@ -73,6 +73,22 @@ class RealDaysTest {
         "Weekend" to listOf("pani puri 1 plate", "6 golgappe", "butter chicken and 2 naan", "butter chicken 2 garlic naan rice", "chicken biryani", "1 plate biryani and raita", "momos 8", "2 peg whisky", "2 rum and coke", "red wine glass", "popcorn", "gulab jamun 2", "2 samosa with chutney", "pav bhaji", "masala dosa", "poutine", "burger and fries", "dhaba thali", "paneer pizza 3 slices", "1 shot vodka", "diet coke", "cashew 5", "3 egg omelette", "2 cups coffee", "chips"),
     )
 
+    /** The first thing offered, for lines that were badly wrong on Jan 2. Kcal in words people would trust. */
+    @Test fun firstAnswersAreRight() = runBlocking {
+        val vm = PlateViewModel(app)
+        mapOf(
+            "10 almonds" to (60..85), "cashew 5" to (35..55), "3 egg omelette" to (340..375), "subway 6 inch turkey" to (380..480),
+            "diet coke" to (0..10), "coke can" to (140..165), "chicken breast 200g" to (300..360), "4 egg whites" to (50..80),
+            "whey protein" to (90..130), "2 peg whisky" to (120..140), "1 shot vodka" to (90..110), "red wine glass" to (95..130),
+            "double double" to (120..140), "100g oats" to (360..400), "2 rum and coke" to (190..215), "mango shake no sugar" to (180..260),
+            "2 busch" to (330..350), "6 golgappe" to (180..230), "1 apple" to (80..105), "dark chocolate 2 pieces" to (100..140),
+        ).forEach { (typed, range) ->
+            val first = offered(vm, typed).first()
+            val got = Regex("(\\d+) kcal").find(first)?.groupValues?.get(1)?.toInt()
+            org.junit.Assert.assertTrue("$typed: $first", got != null && got in range)
+        }
+    }
+
     @Test fun realDays() = runBlocking {
         val vm = PlateViewModel(app)
         val out = StringBuilder()

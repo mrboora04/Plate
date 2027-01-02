@@ -123,7 +123,6 @@ class AnnapurnaTest {
         assertEquals(1, draft("2 slice pizza").dish!!.let { if (it.ate == 2) 1 else 0 }); assertEquals(mix("pizza"), mix("2 slice pizza"), 1f); assertEquals(2 * mix("pizza"), mix("2 pizza"), 1f)
         assertEquals(2 * mix("chai"), mix("2 chai"), 2f)
         assertTrue(mix("3 egg omelette") > 1.4f * mix("2 egg omelette") - 30f)
-        draft("2 rum and coke").items.first().let { assertTrue(it.food.name, it.food.name.startsWith("Alcohol, rum")) }
         rows("2 peg whisky").single().rows.first().let { assertEquals(60f, it.amount, 1f) }
         rows("1 shot vodka").single().rows.first().let { assertTrue(it.food.name, it.food.name.startsWith("Alcohol, vodka")); assertEquals(45f, it.amount, 1f) }
         rows("2 samosa, mango shake no sugar").last().rows.single().food.let { assertTrue(it.name, it.name.endsWith("without sugar")); assertTrue(it.kcal100 < 260f) }

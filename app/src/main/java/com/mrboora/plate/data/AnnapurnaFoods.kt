@@ -227,6 +227,11 @@ object AnnapurnaFoods {
 
     /** "3 eggs" beside her foods: that many, for a food that is counted in pieces. */
     private fun counted(food: FoodItem, f: Annapurna.Found): Row? {
+        // "2 busch" are two cans, "2 red wine" two glasses.
+        if (f.weight == null && f.unit == "" && f.count <= MOST && !food.perItem && Portions.isDrink(food)) {
+            val amount = Portions.usual(food).second * f.count
+            return Row(food, amount, Yours.said(food, amount), typed = true)
+        }
         if (f.weight != null || f.unit != "" || f.count > MOST || !food.perItem && (food.servingG <= 0f || Portions.countUnit(food) == null)) return null
         val amount = if (food.perItem) f.count else f.count * food.servingG
         return Row(food, amount, Yours.said(food, amount), typed = true)

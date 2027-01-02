@@ -228,6 +228,11 @@ object MixParser {
         val b = Regex("""(?<![\w.%])(\d+(?:[.,]\d+)?|½|¼|¾|half|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s*%)""").find(t) ?: return null
         val count = number(b.groupValues[1]) ?: return null
         if (food.perItem) return count to "${fmt(count)} ×"
+        if (Portions.isSpirit(food)) {
+            val peg = Regex("""\bpegs?\b""").containsMatchIn(t)
+            val g = count * Portions.shot(food) * if (peg) 30f / 45f else 1f
+            return g to "${fmt(count)} × ${if (peg) "peg (30 ml)" else "shot (45 ml)"} = ${fmt(g.roundToInt().toFloat())} g"
+        }
         if (food.servingG <= 0f) return null
         val unit = Portions.countUnit(food) ?: food.servingLabel.removePrefix("1 ").ifBlank { "serving" }
         val g = count * food.servingG
