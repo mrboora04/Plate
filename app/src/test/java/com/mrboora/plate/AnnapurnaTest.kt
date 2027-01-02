@@ -284,7 +284,7 @@ class AnnapurnaTest {
         assertTrue(d.unknown.isEmpty()); assertTrue(MixParser.separateFoods(line, d)); assertTrue(!MixParser.couldBlend(d))
         d.items[1].let { assertEquals(100f, it.grams, 0.1f); assertEquals(272, it.food.kcalFor(it.grams).toInt()); assertEquals(Mix.SOURDOUGH, it.food.name) }
         val rows = AnnapurnaFoods.of(line, d).lines.map { it.rows.single() }
-        assertEquals("2 slices · 100 g", rows[1].label); assertEquals("500 ml", rows[3].label); assertEquals(500f, rows[3].amount, 0.5f)
+        assertEquals("2 slices · 100 g", rows[1].label); assertEquals(16f, rows[0].amount, 1f); assertEquals("500 ml", rows[3].label); assertEquals(500f, rows[3].amount, 0.5f)
         // One thing made of them stays one thing.
         listOf("banana shake with milk and oats", "pizza with onion and corn", "rice with chicken and aloo", "2 egg omelette with cheese and toast")
             .forEach { assertTrue(it, !MixParser.separateFoods(it, draft(it))) }
@@ -309,7 +309,10 @@ class AnnapurnaTest {
     @Test fun separateFoodsLargeText() { org.robolectric.RuntimeEnvironment.setFontScale(1.5f); type(line); waitFor("2 slices · 100 g"); shot("several_large_text") }
     @Test fun whatCouldBeAShakeKeepsItsBuilder() { type("1 banana, 40 g oats, 300 ml milk, 2 zorbix"); waitFor("zorbix"); shot("several_blend")
         rule.onAllNodesWithText("Make it yourself").fetchSemanticsNodes().let { assertEquals(1, it.size) }
-        rule.onNodeWithText("Make it yourself").performScrollTo().performClick(); waitFor("How I read it"); shot("several_builder") }
+        rule.onNodeWithText("Make it yourself").performScrollTo().performClick(); waitFor("HOW I READ IT"); shot("several_builder")
+        // The reading follows what's changed below it.
+        assertEquals(1, count("Banana: 1 × medium")); rule.onNodeWithText("Large").performScrollTo().performClick(); rule.waitForIdle()
+        assertEquals(0, count("Banana: 1 × medium")); assertEquals(1, count("Banana: 136 g")); shot("several_builder_changed") }
 
     @Test fun theSameFoodTwice() {
         val r = read("2 roti, dal tadka, 1 roti")

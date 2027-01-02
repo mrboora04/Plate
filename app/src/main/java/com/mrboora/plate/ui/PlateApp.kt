@@ -477,6 +477,17 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
         }
     }
 
+    /** The words Plate missed, in an email the person sends. False: no email app. */
+    fun emailMissed(words: List<com.mrboora.plate.data.MissedWords.Word>): Boolean = try {
+        context.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+                .putExtra(android.content.Intent.EXTRA_EMAIL, arrayOf(com.mrboora.plate.data.Requests.EMAIL))
+                .putExtra(android.content.Intent.EXTRA_SUBJECT, "Words Plate missed")
+                .putExtra(android.content.Intent.EXTRA_TEXT, com.mrboora.plate.data.MissedWords.email(words)),
+        )
+        true
+    } catch (e: android.content.ActivityNotFoundException) { false }
+
     val forecast = @Composable {
         val weekSetup by vm.weekBurn.collectAsStateWithLifecycle()
         val stepsRead by vm.steps.collectAsStateWithLifecycle()
@@ -791,6 +802,12 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     phoneCountry = remember { com.mrboora.plate.data.Country.detect(context) },
                     extraCountry = com.mrboora.plate.ui.screens.LocalExtraCountry.current, onExtraCountry = vm::setExtraCountry,
                     packs = packs, onAddPlace = vm::addPlace, onRemovePlace = vm::removePlace,
+                    missed = com.mrboora.plate.ui.screens.MissedList(vm.missedWords.collectAsStateWithLifecycle().value, vm::setMissedWords, ::emailMissed) { text, undo ->
+                        scope.launch {
+                            val tapped = snackbar.showSnackbar(text, if (undo != null) "Undo" else null, duration = androidx.compose.material3.SnackbarDuration.Short)
+                            if (undo != null && tapped == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.setMissedWords(undo)
+                        }
+                    },
                     requests = requests, requestFood = vm::requestFood, onLogRequest = { r, f -> vm.logRequest(r, f) }, onCheckRequests = { vm.checkRequests() }, onDeleteRequest = vm::deleteRequest, onResendRequest = { r -> resending = r.id; sendRequest(r.restaurant, r.item, r.details) },
                     burnFactor = burnFactor, onUndoBurn = vm::clearBurnFactor,
                     avoid = if (com.mrboora.plate.data.Premium.on.value) nutrientSettings.avoid else null, onAvoid = vm::setAvoid,
@@ -861,6 +878,7 @@ private fun Main(vm: PlateViewModel, profile: Profile) {
                     foodTypes = vm::foodTypes,
                     didYouMean = vm::didYouMean,
                     onRequest = { restaurant, item, details -> sendRequest(restaurant, item, details) },
+                    onMissed = vm::noteMissed,
                     onCreate = { vm.createFood(it) },
                     onForget = { vm.forgetFood(it) },
                     onAdd = { food, g -> vm.addEntry(meal, food, g) },

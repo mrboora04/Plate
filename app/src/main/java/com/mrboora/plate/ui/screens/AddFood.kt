@@ -214,6 +214,8 @@ fun AddFoodScreen(
     usualAmounts: (suspend (Meal) -> com.mrboora.plate.data.UsualAmount)? = null,
     /** What the person doesn't eat, said quietly under a food. */
     avoids: com.mrboora.plate.data.FoodsIDontEat.Avoids? = null,
+    /** Words Plate couldn't find, told on leaving; or at once, when "None of these" was tapped for them. */
+    onMissed: (words: List<String>, none: Boolean) -> Unit = { _, _ -> },
 ) {
     val none = remember(meal) { com.mrboora.plate.data.UsualAmount(emptyList(), meal) }
     val usual = produceState(none, meal) { value = usualAmounts?.invoke(meal) ?: none }.value
@@ -225,6 +227,7 @@ fun AddFoodScreen(
         LocalLastAmount provides lastAmount,
         LocalUsual provides usual,
         LocalAvoids provides avoids,
+        LocalMissed provides onMissed,
         LocalTopMeal provides MealPick(meal, mealWhy, onMeal),
         LocalRebuild provides remember(searchIngredients, onCreate) { Rebuild(searchIngredients, onCreate) },
         LocalMilkKinds provides milkKinds,
@@ -242,6 +245,8 @@ fun AddFoodScreen(
 
 /** One more country the person added: its menus aren't foreign either. */
 val LocalExtraCountry = androidx.compose.runtime.compositionLocalOf { "" }
+
+private val LocalMissed = androidx.compose.runtime.compositionLocalOf<(List<String>, Boolean) -> Unit> { { _, _ -> } }
 
 private val LocalCountry = androidx.compose.runtime.staticCompositionLocalOf { "" }
 
@@ -629,6 +634,7 @@ private fun AddFoodBody(
         val food = picked ?: return
         pickedFrom?.takeIf { it.startsWith(ANN) }?.let { com.mrboora.plate.data.AnnapurnaFoods.learn(context, it.removePrefix(ANN), food) }
     }
+    val missed by androidx.compose.runtime.rememberUpdatedState(LocalMissed.current)
     val annapurnaActions = AnnapurnaActions(
         onOpen = { line, row ->
             pickedFrom = if (line.kind == com.mrboora.plate.data.AnnapurnaFoods.Kind.SURE) null else ANN + line.typed
@@ -645,10 +651,33 @@ private fun AddFoodBody(
             }
         },
         onForget = { line -> com.mrboora.plate.data.AnnapurnaFoods.forget(context, line.typed); forgotten = line.typed; forgets++ },
-        onNone = { noneOfThese = true },
+        onNone = { noneOfThese = true; annapurna?.lines?.singleOrNull()?.let { missed(listOf(it.typed), true) } },
         onMake = { buildHomemade(query) },
         onRequest = { showRequest = true },
     )
+
+    // What isn't in Plate is noted on leaving, never while it's being typed: the words must have stood a moment.
+    // [whole]: nothing of what was typed was found, so adding any food means it was found after all.
+    class Miss(val words: List<String>, val whole: Boolean)
+    var miss by remember { mutableStateOf<Miss?>(null) }
+    LaunchedEffect(query, annapurna, herAnswerTo, local, mine, mixDraft, browsing) {
+        miss = null
+        if (browsing || query.isBlank() || herAnswerTo != query) return@LaunchedEffect
+        delay(1500)
+        val lines = annapurna?.takeIf { it.query == query }?.lines.orEmpty()
+        val words = com.mrboora.plate.data.MixParser.foodWords(query)
+        miss = when {
+            lines.isNotEmpty() -> Miss(lines.filter { !it.kind.found }.map { it.typed }, false)
+            mixDraft != null -> Miss(mixDraft.unknown.map { com.mrboora.plate.data.MixParser.foodWords(it) }, false)
+            com.mrboora.plate.data.MissedWords.isFound(words, mine + local) || com.mrboora.plate.data.YourWay.read(query, dishes) != null -> null
+            else -> Miss(listOf(words), true)
+        }
+    }
+    val missNow by androidx.compose.runtime.rememberUpdatedState(miss)
+    val added by androidx.compose.runtime.rememberUpdatedState(plussed.isNotEmpty() || picked != null || online.isNotEmpty())
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { missNow?.takeIf { it.words.isNotEmpty() && !(it.whole && added) }?.let { missed(it.words, false) } }
+    }
 
     // An order row that isn't on the menu goes straight to its builder.
     LaunchedEffect(Unit) { if (startBuild) buildHomemade(startQuery) }

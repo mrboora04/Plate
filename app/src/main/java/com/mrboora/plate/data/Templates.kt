@@ -150,7 +150,7 @@ object Templates {
         ),
         starts = listOf("Brown bread" to 64f, "Butter" to 5f),
         usual = mapOf("Butter" to 5f, "Cheese" to 28f, "Ham" to 30f, "Egg" to 50f, "Chicken" to 60f, "Peanut butter" to 16f, "Mayo" to 15f, "Lettuce" to 10f, "Tomato" to 30f),
-        unit = "sandwich", dishName = "Sandwich", main = setOf("Brown bread", "White bread"),
+        unit = "sandwich", dishName = "Sandwich", main = setOf("Brown bread", "White bread", "Sourdough bread"),
     )
 
     val EGGS = Template(

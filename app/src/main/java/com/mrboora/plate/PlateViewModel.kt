@@ -133,6 +133,8 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
                     .forEach { dao.saveFood(it) }
             }
         }
+        // On opening, and whenever a pack changes (the wait lets a new pack or menu settle).
+        viewModelScope.launch { packs.map { it.foods }.distinctUntilChanged().collect { kotlinx.coroutines.delay(2000); recheckMissed() } }
         // Opening the app checks waiting requests too: Android may run the hourly check late.
         viewModelScope.launch {
             val app = getApplication<Application>()
@@ -168,6 +170,24 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     private val _requests = MutableStateFlow(com.mrboora.plate.data.Requests.all(app).sortedByDescending { it.createdAt })
     val requests: StateFlow<List<com.mrboora.plate.data.FoodRequest>> = _requests
     fun reloadRequests() { _requests.value = com.mrboora.plate.data.Requests.all(getApplication()).sortedByDescending { it.createdAt } }
+
+    private val _missedWords = MutableStateFlow(com.mrboora.plate.data.MissedWords.load(app))
+    /** What was typed on Add food and isn't in Plate, newest first. */
+    val missedWords: StateFlow<List<com.mrboora.plate.data.MissedWords.Word>> = _missedWords
+    fun setMissedWords(words: List<com.mrboora.plate.data.MissedWords.Word>) { com.mrboora.plate.data.MissedWords.save(getApplication(), words); _missedWords.value = words }
+    fun noteMissed(typed: List<String>, none: Boolean) =
+        setMissedWords(com.mrboora.plate.data.MissedWords.with(_missedWords.value, typed, none, System.currentTimeMillis()))
+
+    /** Words Plate finds now leave the list. One "None of these" was tapped for stays: Plate had foods for it then too. */
+    private suspend fun recheckMissed() {
+        val found = _missedWords.value.filter { !it.none && findsNow(it.typed) }.map { it.typed }.toSet()
+        if (found.isNotEmpty()) setMissedWords(_missedWords.value.filter { it.typed !in found })
+    }
+    private suspend fun findsNow(typed: String): Boolean {
+        val read = com.mrboora.plate.data.AnnapurnaFoods.read(getApplication(), typed, packs.value.foods, ::searchLocal).lines
+        if (read.isNotEmpty() && read.all { it.kind.found }) return true
+        return com.mrboora.plate.data.MissedWords.isFound(typed, searchLocal(typed))
+    }
 
     /** The food an added request became, with its real numbers (null while waiting, or for a homemade dish). */
     suspend fun requestFood(r: com.mrboora.plate.data.FoodRequest): FoodItem? = withContext(Dispatchers.Default) {
@@ -1334,7 +1354,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             com.mrboora.plate.data.Selfies.setReminder(getApplication(), false)
             com.mrboora.plate.data.StartWeight.clear(getApplication())
             // Also what's about the person but kept outside the diary (audit, Dec 28).
-            listOf("plate_week_burn", "plate_burn", "plate_counted", "plate_nutrients", "plate_annapurna",
+            listOf("plate_week_burn", "plate_burn", "plate_counted", "plate_nutrients", "plate_annapurna", com.mrboora.plate.data.MissedWords.PREFS,
                 // Pots, favourites, requests, scanned barcodes, typed menu calories, skipped days, remembered words.
                 "plate_leftovers", "plate_favourites", "plate_requests", "plate_barcodes", "eat_out_menu", "plate_missed_days", com.mrboora.plate.data.DayAnswers.PREFS, "dhaba_had", "plate_aliases").forEach {
                 getApplication<Application>().getSharedPreferences(it, android.content.Context.MODE_PRIVATE).edit().clear().commit()
@@ -1345,6 +1365,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         _dayAims.value = emptyMap()
         _skippedDays.value = emptySet()
         _dayAnswers.value = emptyMap()
+        _missedWords.value = emptyList()
         reloadRequests()
         _steps.value = null
         _offer.value = null

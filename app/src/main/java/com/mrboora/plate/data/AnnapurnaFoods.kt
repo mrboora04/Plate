@@ -27,7 +27,10 @@ object AnnapurnaFoods {
         /** Not in Plate, but like a plain curry that is. */ LIKE,
         /** Not in the packs; Plate's other foods have it. */ OTHER,
         /** Not in Plate, and there is something to start making it with. */ MAKE,
-        /** Not in Plate, and nothing close. */ REQUEST,
+        /** Not in Plate, and nothing close. */ REQUEST;
+
+        /** The food itself is in Plate, not a stand-in for it. */
+        val found: Boolean get() = this != LIKE && this != MAKE && this != REQUEST
     }
 
     /** [again]: how often each of its foods was already in an earlier line ("2 roti, dal, 1 roti"). */
@@ -56,9 +59,11 @@ object AnnapurnaFoods {
     /** Several foods [MixParser] read, as the same rows: each with the amount typed, and what Plate doesn't know said. */
     fun of(query: String, d: MixParser.Draft): Reading = Reading(query, told(
         d.items.map { i ->
-            val amount = i.grams / Portions.gramsPerMl(i.food)
-            Line(i.said.ifBlank { i.label.lowercase() }, Kind.SURE, listOf(Row(i.food, amount, Yours.said(i.food, amount), typed = !MixParser.guessed(i))))
-        } + d.unknown.map { Line(it, Kind.REQUEST, emptyList()) },
+            val guessed = MixParser.guessed(i)
+            // No amount typed: what + adds for that food anywhere else (a tablespoon of peanut butter, not a teaspoon).
+            val amount = if (guessed && i.said != "bread") Portions.usual(i.food).second else i.grams / Portions.gramsPerMl(i.food)
+            Line(i.said.ifBlank { i.label.lowercase() }, Kind.SURE, listOf(Row(i.food, amount, Yours.said(i.food, amount), typed = !guessed)))
+        } + d.unknown.map { Line(MixParser.foodWords(it).ifBlank { it }, Kind.REQUEST, emptyList()) },
     ))
 
     @Volatile private var model: Annapurna? = null

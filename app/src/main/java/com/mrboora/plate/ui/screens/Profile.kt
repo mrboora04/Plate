@@ -114,6 +114,8 @@ fun ProfileScreen(
     onLogRequest: (com.mrboora.plate.data.FoodRequest, com.mrboora.plate.data.FoodItem) -> Unit = { _, _ -> },
     onCheckRequests: suspend () -> Unit = {},
     onDeleteRequest: (Long) -> Unit = {},
+    /** What Plate couldn't find (board WordsMissed); its row shows only when there is something. */
+    missed: MissedList? = null,
     onResendRequest: (com.mrboora.plate.data.FoodRequest) -> Unit = {},
     /** Daily-burn adjustment applied from "your log vs your scale" (1 = none), and its undo. */
     burnFactor: Float = 1f,
@@ -204,6 +206,7 @@ fun ProfileScreen(
                     val ready = requests.count { it.done && !it.logged }
                     add(Triple("Food requests", if (ready > 0) "$ready ready to log" else "${requests.size} sent", Popup.REQUESTS))
                 }
+                if (missed?.words?.isNotEmpty() == true) add(Triple("Words Plate missed", "${missed.words.size}", Popup.MISSED))
             }
             // The row just changed in its pop-up shows its new value on the same green as "just added" on Today.
             var before by remember { mutableStateOf<Pair<Popup, String>?>(null) }
@@ -289,6 +292,7 @@ fun ProfileScreen(
         Popup.REQUESTS -> if (requests.isNotEmpty()) ProfileSheet("Food requests", close) {
             RequestsList(requests, requestFood, onLogRequest, onCheckRequests, onDeleteRequest, onResendRequest)
         }
+        Popup.MISSED -> if (missed?.words?.isNotEmpty() == true) MissedWordsSheet(missed, close)
         Popup.MORE -> ProfileSheet("Share, tidy up or erase", close) {
             PlateCard(padding = 0.dp) {
                 OpenRow("Share Plate with a friend") { close(); shareApp(context) }
@@ -316,7 +320,7 @@ fun ProfileScreen(
 }
 
 /** Profile's pop-ups, one open at a time. */
-private enum class Popup { FORECAST, TARGET, FOODS, AVOID, REGULAR, EXPLAIN, SELFIES, UNITS, NUMBERS, REQUESTS, MORE, DATA }
+private enum class Popup { FORECAST, TARGET, FOODS, AVOID, REGULAR, EXPLAIN, SELFIES, UNITS, NUMBERS, REQUESTS, MISSED, MORE, DATA }
 
 /** How long a changed row stays lit. */
 private const val WASH_MS = 1_400L
