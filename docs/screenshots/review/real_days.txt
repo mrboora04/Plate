@@ -131,7 +131,7 @@
 > 1 beer
     SURE [beer] Beer, 1 can · 355 ml, 153 kcal
 > 2 busch
-    OTHER [busch] Busch Ice, 1 can · 355 ml, 171 kcal / Busch Lager, 1 can · 355 ml, 133 kcal / Busch Light, 1 can · 355 ml, 99 kcal
+    OTHER [busch] Busch Ice, 710 ml, 342 kcal / Busch Lager, 710 ml, 266 kcal / Busch Light, 710 ml, 198 kcal
     SEARCH Busch Busch Ice, 710 ml, 342 kcal
     SEARCH Busch Busch Lager, 710 ml, 266 kcal
     SEARCH Busch Busch Light, 710 ml, 198 kcal
@@ -317,9 +317,9 @@
     CHOOSE [momos] Veg momos, 8 momos, 388 kcal / Chicken momos, 8 momos, 506 kcal / Paneer momos, 8 momos, 665 kcal
 > 2 peg whisky
     OTHER [whisky] Alcohol, whisky (40% alcohol by volume), 60 ml, 130 kcal / Alcohol, whisky (43% alcohol by volume), 60 ml, 147 kcal / Alcohol, whisky (47% alcohol by volume), 60 ml, 162 kcal
-    SEARCH Alcohol, whisky (40% alcohol by volume), 188 ml, 408 kcal
-    SEARCH Alcohol, whisky (43% alcohol by volume), 196 ml, 479 kcal
-    SEARCH Alcohol, whisky (47% alcohol by volume), 196 ml, 527 kcal
+    SEARCH Alcohol, whisky (40% alcohol by volume), 56 ml, 122 kcal
+    SEARCH Alcohol, whisky (43% alcohol by volume), 59 ml, 144 kcal
+    SEARCH Alcohol, whisky (47% alcohol by volume), 59 ml, 158 kcal
 > 2 rum and coke
     SURE [rum] Alcohol, rum (40% alcohol by volume), 90 ml, 204 kcal
     SURE [coke] Carbonated drinks, cola, 1 can · 355 ml, 155 kcal
@@ -355,7 +355,7 @@
     MAKE Medium: Pizza 627 g = 1636 kcal, unknown []
 > 1 shot vodka
     OTHER [shot vodka] Alcohol, vodka (40% alcohol by volume), 45 ml, 102 kcal
-    SEARCH Alcohol, vodka (40% alcohol by volume), 98 ml, 221 kcal
+    SEARCH Alcohol, vodka (40% alcohol by volume), 44 ml, 100 kcal
 > diet coke
     OTHER [diet coke] Carbonated drinks, cola with aspartame, 1 can · 355 ml, 7 kcal / Carbonated drinks, non cola with aspartame, 1 can · 355 ml, 0 kcal / Carbonated drinks, cola with aspartame, decaffeinated, 1 can · 355 ml, 4 kcal
     SEARCH Carbonated drinks, cola with aspartame, 1 can · 355 ml, 7 kcal
