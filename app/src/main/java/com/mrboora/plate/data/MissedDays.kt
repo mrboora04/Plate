@@ -46,7 +46,7 @@ object MissedDays {
 
     /** Real, fully logged days before [day] (estimates and half-logged days left out). */
     private fun realDays(history: List<DaySummary>, day: Long, minKcal: Float) =
-        history.filter { it.day < day && !it.estimated && it.kcal >= minKcal }.sortedByDescending { it.day }
+        history.filter { it.day < day && !it.estimated && !it.partly && it.kcal >= minKcal }.sortedByDescending { it.day }
 
     /**
      * Days before [today] with nothing logged, newest first, from the last [ASK_BACK] days and

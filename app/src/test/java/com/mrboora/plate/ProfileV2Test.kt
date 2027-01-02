@@ -84,7 +84,7 @@ class ProfileV2Test {
         rule.setContent {
             var unlocked by androidx.compose.runtime.remember { mutableStateOf(false) }
             var extra by androidx.compose.runtime.remember { mutableStateOf("") }
-            var low by androidx.compose.runtime.remember { mutableStateOf(false) }
+            var said by androidx.compose.runtime.remember { mutableStateOf(mapOf<Long, com.mrboora.plate.data.DayAnswers.Answer>()) }
             var avoid by androidx.compose.runtime.remember { mutableStateOf(setOf<String>()) }
             PlateTheme(dark = dark) {
                 Box(Modifier.fillMaxSize().background(Plate.colors.ground)) {
@@ -92,7 +92,7 @@ class ProfileV2Test {
                         p, Nutrition.targets(p), now, 110.4f, PaddingValues(top = 24.dp, bottom = 16.dp), {}, {},
                         photos = ProfilePhotos(days, 0, unlocked, false) { unlocks++; unlocked = true },
                         selfieSettings = { SelfieSettings(days.size, false, true, false, 9, {}, { _, _ -> }, {}) },
-                        forecast = ForecastInput(emptyList(), 0, emptyList(), weights, today, history = history, includeLow = low, onIncludeLow = { low = it }),
+                        forecast = ForecastInput(emptyList(), 0, emptyList(), weights, today, history = history.map { it.copy(answer = said[it.day]) }, onAnswer = { d, a -> said = said + (d to a) }),
                         country = home, phoneCountry = home, extraCountry = extra, onExtraCountry = { extra = it },
                         avoid = avoid, onAvoid = { avoid = it }, onCleanInstallers = {},
                         requests = listOf(FoodRequest(1, "Osmow's", "mango lassi", 2, false)),
@@ -149,9 +149,11 @@ class ProfileV2Test {
         save("profile_v2_forecast")
         rule.onNodeWithText("Show the math").performScrollTo().performClick()
         settle()
-        rule.onNodeWithText("Count it").performScrollTo().performClick()
+        rule.onNodeWithText("The average of 12 days", substring = true).assertExists()
+        rule.onNodeWithText("Yes, that’s all").performScrollTo().performClick()
         settle()
-        rule.onNodeWithText("Leave them out").assertExists()
+        rule.onNodeWithText("The average of 13 days", substring = true).assertExists()
+        rule.onNodeWithText("is counted.", substring = true).assertExists()
         save("profile_v2_forecast_math")
     }
 

@@ -64,7 +64,7 @@ fun MissedDaysSheet(
     val c = Plate.colors
     val days = missed.sorted()
     val one = days.size == 1
-    val realDays = history.count { !it.estimated && it.kcal >= minKcal }
+    val realDays = history.count { !it.estimated && !it.partly && it.kcal >= minKcal }
     val early = realDays < MissedDays.MIN_REAL_DAYS
     ModalBottomSheet(onLater, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.card, contentColor = c.ink) {
         Column(

@@ -169,9 +169,9 @@ private fun ColumnScope.CalorieSlide(
         Column {
             Text(title, style = PosterType.number.copy(fontSize = 22.sp, lineHeight = 24.sp))
             // Both forecasts and the date, in one place.
-            val ahead = if (now.empty) "" else "${u.weight(now.result.in4Weeks)} in 4 weeks, ${u.weight(now.result.in12Weeks)} in 12 weeks"
             Text(
-                if (ahead.isEmpty() || line.isEmpty()) ahead + line else if (line.startsWith("at ")) "$ahead, $line" else "$ahead. $line",
+                // Staying put has no date, so its line has only how it's going; the weights come with it here.
+                if (profile.goal == com.mrboora.plate.data.Goal.MAINTAIN && now.ready) "At this pace: ${aheadWords(profile, currentKg, now.result, u)}. $line" else line,
                 style = MaterialTheme.typography.bodySmall, color = c.muted,
             )
         }

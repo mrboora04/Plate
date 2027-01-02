@@ -140,8 +140,8 @@ fun ProgressScreen(
     val current = weights.lastOrNull()?.kg ?: profile.weightKg
     val start = com.mrboora.plate.data.StartWeight.get(androidx.compose.ui.platform.LocalContext.current) ?: weights.firstOrNull()?.kg ?: profile.weightKg
     // Day cards whose selfie was tapped open. They blur again when Plate leaves the screen.
-    // A day under half of resting energy is almost always half-logged, unless they chose to count those.
-    val minKcal = if (slides?.forecast?.includeLow == true) 0f else com.mrboora.plate.data.Forecast.halfLoggedBelow(profile, current)
+    // A day under half of resting energy is almost always half-logged, unless they said that was all.
+    val minKcal = com.mrboora.plate.data.Forecast.halfLoggedBelow(profile, current)
     val openSelfies = remember { androidx.compose.runtime.mutableStateListOf<Long>().apply { addAll(selfiesOpen) } }
     com.mrboora.plate.ui.components.SecureWhile(selfiesUnlocked && openSelfies.isNotEmpty())
 

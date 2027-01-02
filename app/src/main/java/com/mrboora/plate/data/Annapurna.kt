@@ -394,6 +394,32 @@ class Annapurna(private val read: (String) -> String) {
         return null
     }
 
+    /**
+     * A meal typed with no commas: "roti dal chai". Every part must be a food's own name. Each next part must be a drink
+     * or side, follow a roti, or join two everyday foods, and only one part may be anything else: "aloo naan" stays one dish.
+     */
+    private fun listed(raw: List<String>): List<Said>? {
+        if (raw.size !in 2..8 || raw.any { it in FILLER || it in talk || it in WALA || it == "bina" || it == "nahi" }) return null
+        val best = HashMap<Int, List<Said>>().apply { put(0, emptyList()) }
+        for (k in raw.indices) {
+            val so = best[k] ?: continue
+            for (e in k + 1..min(k + 3, raw.size)) {
+                val typed = raw.subList(k, e).joinToString(" ")
+                val (fixed, safe) = fix(typed)
+                val name = if (known(typed) != null) typed else if (safe && known(fixed) != null) fixed else continue
+                // As many parts: the longer food comes last.
+                if (best[e].let { it == null || so.size + 1 <= it.size }) best[e] = so + Said(typed, name, true)
+            }
+        }
+        val got = best[raw.size].orEmpty()
+        val said = got.map { key(it.name) }
+        return got.takeIf {
+            got.size > 1 && said.count { it !in STAPLES } <= 1 && said.zipWithNext().all { (a, b) ->
+                b in SIDES || a in BREADS || b == "chutney" && a in DIPPED || a in STAPLES && b in STAPLES
+            }
+        }
+    }
+
     /** Reads a line written the way people talk: "biryani chicken wali raita ke sath" is chicken biryani and raita. */
     private fun sentence(line: String, sideBySide: Boolean): List<Said> {
         var beside = sideBySide || BESIDE in line
@@ -404,6 +430,7 @@ class Annapurna(private val read: (String) -> String) {
         if (raw.size == 2 && raw[1] in WALA) return emptyList() // "ghee wale" belongs to the food before it
         if (raw.isEmpty() || item in apart || mine(item).isNotEmpty() || known(item) != null || pick(item).answer == Answer.SURE) return whole
         food(raw.filter { it !in WALA })?.let { if (it.second) return said(it) }
+        if (!beside) listed(raw)?.let { return it }
         beside = beside || raw.any { it in PUT_ON }
         if ("namak wal" in item) food(raw.filter { it != "namak" && it !in WALA && it !in talk } + "namkeen")?.let { return said(it) } // the salty lassi
         val all = ArrayList<String>()
@@ -556,6 +583,12 @@ class Annapurna(private val read: (String) -> String) {
 
         private val FILLER = setOf("ki", "ka", "ke", "wala", "wali", "wale", "da", "di", "de", "the", "a", "of")
         private val WALA: Set<String?> = setOf("wala", "wali", "wale")
+        private val BREADS = setOf("roti", "phulka", "phulke", "chapati")
+        /** Drinks and sides that no dish name ends in. */
+        private val SIDES = setOf("chai", "tea", "coffee", "dahi", "raita", "lassi", "chaach", "doodh", "salad", "papad", "sambar")
+        /** "idli sambar chutney" is chutney on the side; "amrood chutney" is one dish. */
+        private val DIPPED = setOf("idli", "idli sambar", "sambar", "dosa", "samosa", "pakora", "pakoda", "dhokla")
+        private val STAPLES = BREADS + SIDES + setOf("paratha", "chawal", "dal", "sabji", "idli", "chutney", "achar")
         private val PUT_ON = setOf("dala", "dali", "daali", "laga", "me", "mein")
         /** Aloo keema and soya keema have no meat in them. */
         private val NOT_MEAT = setOf("aloo", "gobhi", "soya", "mushroom")

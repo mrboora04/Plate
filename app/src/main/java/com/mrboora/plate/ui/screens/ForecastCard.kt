@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,38 +59,46 @@ class ForecastInput(
     val today: Long,
     /** Every logged day (newest first): the forecast uses their average, not just today. */
     val history: List<com.mrboora.plate.data.DaySummary> = emptyList(),
-    /** Workout kcal per day, for the same average. */
-    val workoutsByDay: Map<Long, Int> = emptyMap(),
     /**
      * Premium: the regular day's level ([com.mrboora.plate.data.WeekBurn]), by epoch day.
      * Null (free): the activity picked in the profile, the same the goal is made of.
      */
     val levelFor: ((Long) -> Float)? = null,
-    /** "Count them": half-logged days are in the average too. One answer, so every screen says one date. */
-    val includeLow: Boolean = false,
-    val onIncludeLow: (Boolean) -> Unit = {},
+    /** "Was that all you ate?" answered for a day. */
+    val onAnswer: (Long, com.mrboora.plate.data.DayAnswers.Answer) -> Unit = { _, _ -> },
+    /** "No, add the rest"; null hides it. */
+    val rest: RestActions? = null,
 ) {
     fun levelOf(p: Profile): (Long) -> Float = levelFor ?: { p.activity.factor }
 }
 
 /** The forecast itself, worked out once so the goal card and its pop-up always say the same date. */
-internal class ForecastNow(val basis: Forecast.Basis, val result: Forecast.Result, val eatenToday: Float, val minKcal: Float, val empty: Boolean)
+internal class ForecastNow(val basis: Forecast.Basis, val result: Forecast.Result, val eatenToday: Float, val minKcal: Float, val state: Forecast.State) {
+    val ready: Boolean get() = state == Forecast.State.READY
+    /** Full days still to log before there's a date. */
+    val daysLeft: Int get() = (Forecast.MIN_DAYS - basis.full).coerceAtLeast(0)
+}
 
 /**
- * The average of your fully logged days in the last two weeks (half-logged days left out, and said
- * so), against resting energy × how active you usually are. Workouts are in that level already.
+ * The average of your fully logged days in the last two weeks (half-logged days left out, and asked about),
+ * against resting energy × how active you usually are. Workouts are in that level already. No date or coming
+ * weights until there are three such days, nor from an average too low or too fast to promise one on.
  */
 @Composable
 internal fun rememberForecast(profile: Profile, currentKg: Float, d: ForecastInput): ForecastNow {
-    val includeLow = d.includeLow
     val eatenToday = d.meals.sumOf { it.kcal.toDouble() }.toFloat()
-    val workoutToday = d.workouts.sumOf { it.kcal }.toFloat()
     val minKcal = Forecast.halfLoggedBelow(profile, currentKg)
-    return remember(profile, currentKg, d.history, d.workoutsByDay, d.today, eatenToday, workoutToday, d.levelFor, includeLow, d.meals.isEmpty()) {
-        val b = Forecast.basis(d.history, d.workoutsByDay, d.today, eatenToday, workoutToday, minKcal, includeLow)
+    return remember(profile, currentKg, d.history, d.today, eatenToday, d.levelFor) {
+        val b = Forecast.basis(d.history, d.today, minKcal)
         val f = Forecast.week(profile, currentKg, b.intake, d.today, d.levelOf(profile))
-        ForecastNow(b, f, eatenToday, minKcal, b.todayOnly && d.meals.isEmpty())
+        ForecastNow(b, f, eatenToday, minKcal, Forecast.state(profile, b, f))
     }
+}
+
+/** "about 80 kg in 4 weeks, 76.7 kg in 12 weeks", never past the goal. */
+internal fun aheadWords(p: Profile, currentKg: Float, r: Forecast.Result, u: com.mrboora.plate.data.Units.Prefs): String {
+    val (four, twelve) = listOf(r.in4Weeks, r.in12Weeks).map { u.weight(Forecast.toGoal(p, currentKg, it)) }
+    return if (four == twelve) "about $four in 4 weeks" else "about $four in 4 weeks, $twelve in 12 weeks"
 }
 
 /** "Sep 5", with the year once it's far enough away to be unclear. */
@@ -102,8 +109,9 @@ internal fun goalDate(day: Long, today: Long): String =
 @Composable
 internal fun ForecastBody(
     profile: Profile, currentKg: Float, targetKcal: Int, d: ForecastInput,
+    /** "No, add the rest" for a day. */
+    onFill: (Long) -> Unit = {},
 ) {
-    val includeLow = d.includeLow
     val c = Plate.colors
     val u = LocalUnits.current
     fun kg(v: Float) = num1(u.weightValue(v))
@@ -116,82 +124,84 @@ internal fun ForecastBody(
     val scale = remember(d.weights, d.today) { Forecast.scaleTrend(d.weights, d.today) }
     val small = MaterialTheme.typography.bodySmall
 
-    if (now.empty) {
-        Text("Log today's meals and the forecast appears here.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 10.dp))
-    } else {
-        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
-            Text(kg(f.in12Weeks), style = PosterType.hero.copy(fontSize = 56.sp, lineHeight = 52.sp), color = c.accent)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                "$wu on ${date(d.today + 84)}\n${kg(f.in4Weeks)} $wu in 4 weeks",
-                style = small, color = c.muted, modifier = Modifier.padding(bottom = 4.dp),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Curve(f, profile.goalWeightKg, Modifier.fillMaxWidth().height(56.dp))
-        Spacer(Modifier.height(8.dp))
-        SheetLine(if (b.todayOnly) "You ate today" else "You eat, on average", "%,d kcal".format(b.intake.roundToInt()))
-        SheetLine("You burn", "%,d kcal".format((b.intake - f.balance).roundToInt()))
-        SheetLine("Difference a day", signed(f.balance, "%,.0f") + " kcal", if (f.balance < 0) c.good else if (f.balance > 0) c.over else c.ink)
-        if (profile.goal != Goal.MAINTAIN && f.goalDay == null && Nutrition.weeksToGoal(profile, currentKg) != 0)
-            SheetLine("Reaching ${kg(profile.goalWeightKg)} $wu", "Not at this rate")
-        SheetLine("That is, a week", signed(f.balance * 7f / u.kcalPerWeightUnit(), "%.2f") + " $wu")
-        val scaleLine = scale?.let {
-            val log = signed(u.weightRaw(f.kgPerWeek), "%.2f")
-            "Your scale says ${signed(u.weightRaw(it), "%.2f")} $wu a week" + when {
-                // The scale is the truth: a much slower loss than the log predicts means food is missing from the log.
-                !b.todayOnly && f.kgPerWeek - it < -Forecast.SCALE_GAP -> "; the log says $log. Some food may not be logged."
-                !b.todayOnly && f.kgPerWeek - it > Forecast.SCALE_GAP -> "; the log says $log. Check portions or the workouts you've added."
-                else -> ", close to your log."
-            }
-        }
-        val weeks = Nutrition.weeksToGoal(profile, currentKg)
-        // At the lowest goal Plate sets, the real pace is slower than the weeks would promise.
-        val planLine = if (profile.goal != Goal.MAINTAIN && weeks != null && weeks > 0 && targetKcal > Nutrition.lowest(profile))
-            "To reach ${kg(profile.goalWeightKg)} $wu in about $weeks week${if (weeks == 1) "" else "s"}, eat %,d a day.".format(targetKcal) else null
-        listOfNotNull(scaleLine, planLine).joinToString(" ").takeIf { it.isNotEmpty() }?.let {
-            Text(it, style = small, color = c.muted, modifier = Modifier.padding(top = 12.dp))
-        }
-        if (Nutrition.bmi(f.in12Weeks, profile.heightCm) < 18.5f) Text(
-            "Every day like today would take you below a healthy weight (BMI 18.5) within 12 weeks. Eat more, " +
-                "and talk to a doctor before eating this little.",
-            style = small, color = c.over, modifier = Modifier.padding(top = 6.dp),
+    if (!now.ready) {
+        val goal = "${kg(profile.goalWeightKg)} $wu"
+        Text(
+            when (now.state) {
+                Forecast.State.WAIT -> "Log every meal for ${Forecast.MIN_DAYS} days and Plate can estimate " +
+                    (if (profile.goal == Goal.MAINTAIN) "where your weight is heading" else "when you’ll reach $goal") + ". You have ${b.full} so far. Today is added tomorrow."
+                Forecast.State.TOO_LITTLE -> "Your log shows about %,d kcal a day. If meals are missing, add them.".format((b.intake / 10f).roundToInt() * 10)
+                else -> "Your log points to more than ${if (u.weight == com.mrboora.plate.data.Units.Weight.KG) "1 kg" else "2.2 lb"} a week. That’s too fast to give a fair date."
+            },
+            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp),
+        )
+        LowDays(d, now.minKcal, onFill)
+        if (now.state == Forecast.State.TOO_LITTLE) Text(
+            "If that’s all you ate, it’s less than Plate plans for, so there’s no date. If this keeps happening, talk to a doctor.",
+            style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 10.dp),
+        )
+        return
+    }
+    val in4 = Forecast.toGoal(profile, currentKg, f.in4Weeks)
+    val in12 = Forecast.toGoal(profile, currentKg, f.in12Weeks)
+    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+        Text(kg(in12), style = PosterType.hero.copy(fontSize = 56.sp, lineHeight = 52.sp), color = c.accent)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            "$wu on ${date(d.today + 84)}\n${kg(in4)} $wu in 4 weeks",
+            style = small, color = c.muted, modifier = Modifier.padding(bottom = 4.dp),
         )
     }
-    if (b.allLow) Text(
-        "Every recent day is under %,d kcal, which looks half-logged. The forecast may be too fast.".format(now.minKcal.roundToInt()),
+    Spacer(Modifier.height(10.dp))
+    Curve(f.curve.map { Forecast.toGoal(profile, currentKg, it) }, profile.goalWeightKg, Modifier.fillMaxWidth().height(56.dp))
+    Spacer(Modifier.height(8.dp))
+    SheetLine("You eat, on average", "%,d kcal".format(b.intake.roundToInt()))
+    SheetLine("You burn", "%,d kcal".format((b.intake - f.balance).roundToInt()))
+    SheetLine("Difference a day", signed(f.balance, "%,.0f") + " kcal", if (f.balance < 0) c.good else if (f.balance > 0) c.over else c.ink)
+    if (profile.goal != Goal.MAINTAIN && f.goalDay == null && Nutrition.weeksToGoal(profile, currentKg) != 0)
+        SheetLine("Reaching ${kg(profile.goalWeightKg)} $wu", "Not at this rate")
+    SheetLine("That is, a week", signed(f.balance * 7f / u.kcalPerWeightUnit(), "%.2f") + " $wu")
+    val scaleLine = scale?.let {
+        val log = signed(u.weightRaw(f.kgPerWeek), "%.2f")
+        "Your scale says ${signed(u.weightRaw(it), "%.2f")} $wu a week" + when {
+            // The scale is the truth: a much slower loss than the log predicts means food is missing from the log.
+            f.kgPerWeek - it < -Forecast.SCALE_GAP -> "; the log says $log. Some food may not be logged."
+            f.kgPerWeek - it > Forecast.SCALE_GAP -> "; the log says $log. Check portions or the workouts you've added."
+            else -> ", close to your log."
+        }
+    }
+    val weeks = Nutrition.weeksToGoal(profile, currentKg)
+    // At the lowest goal Plate sets, the real pace is slower than the weeks would promise.
+    val planLine = if (profile.goal != Goal.MAINTAIN && weeks != null && weeks > 0 && targetKcal > Nutrition.lowest(profile))
+        "To reach ${kg(profile.goalWeightKg)} $wu in about $weeks week${if (weeks == 1) "" else "s"}, eat %,d a day.".format(targetKcal) else null
+    listOfNotNull(scaleLine, planLine).joinToString(" ").takeIf { it.isNotEmpty() }?.let {
+        Text(it, style = small, color = c.muted, modifier = Modifier.padding(top = 12.dp))
+    }
+    if (Nutrition.bmi(f.in12Weeks, profile.heightCm) < 18.5f) Text(
+        "Every day like today would take you below a healthy weight (BMI 18.5) within 12 weeks. Eat more, " +
+            "and talk to a doctor before eating this little.",
         style = small, color = c.over, modifier = Modifier.padding(top = 6.dp),
     )
+    LowDays(d, now.minKcal, onFill)
     OutlinedButton({ math = !math }, Modifier.fillMaxWidth().padding(top = 14.dp)) { Text(if (math) "Hide the math" else "Show the math") }
     if (!math) return
 
     Spacer(Modifier.height(8.dp))
     Text(
-        if (b.todayOnly) "From today so far. Your average takes over after your first full day."
-        else "The average of ${b.days} ${if (b.allLow || includeLow) "" else "full "}day${if (b.days == 1) "" else "s"} in the last 2 weeks. Today counts once it's over.",
+        "The average of ${b.days} days in the last 2 weeks. Today counts once it’s over." +
+            if (b.skipped > 0) " Left out ${b.skipped} day${if (b.skipped == 1) "" else "s"} with very little logged or skipped." else "",
         style = small, color = c.muted,
     )
-    // Say plainly which days were left out, and let the person count them anyway.
-    if ((b.skipped > 0 || includeLow) && !b.allLow) Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (includeLow) "Counting the half-logged days too."
-            else "Left out ${b.skipped} half-logged day${if (b.skipped == 1) "" else "s"} (under " + "%,d kcal).".format(now.minKcal.roundToInt()),
-            style = small, color = c.muted, modifier = Modifier.weight(1f),
-        )
-        TextButton({ d.onIncludeLow(!includeLow) }) { Text(if (includeLow) "Leave them out" else if (b.skipped == 1) "Count it" else "Count them") }
-    }
-    if (!b.todayOnly) SheetLine("Today so far", "%,d kcal".format(now.eatenToday.roundToInt()))
+    SheetLine("Today so far", "%,d kcal".format(now.eatenToday.roundToInt()))
     SheetLine("Water, no calories", "${u.volumeNumber(d.waterMl)} ${u.volume.label}", c.water)
     Text(
         "Workouts are already counted in how active you usually are, so they aren't added on top.",
         style = small, color = c.muted, modifier = Modifier.padding(vertical = 10.dp),
     )
-    if (!now.empty) {
-        val holdKg = if (profile.goal == Goal.MAINTAIN) currentKg else profile.goalWeightKg
-        val level = d.levelOf(profile).let { l -> (0L until 7L).map { l(d.today + it) }.average().toFloat() }
-        val hold = Nutrition.bmr(profile.sex, holdKg, profile.heightCm, profile.age) * level
-        SheetLine("To stay at ${kg(holdKg)} $wu, eat", "%,d kcal".format((hold / 10f).roundToInt() * 10))
-    }
+    val holdKg = if (profile.goal == Goal.MAINTAIN) currentKg else profile.goalWeightKg
+    val level = d.levelOf(profile).let { l -> (0L until 7L).map { l(d.today + it) }.average().toFloat() }
+    val hold = Nutrition.bmr(profile.sex, holdKg, profile.heightCm, profile.age) * level
+    SheetLine("To stay at ${kg(holdKg)} $wu, eat", "%,d kcal".format((hold / 10f).roundToInt() * 10))
     Text(
         "Burn is your resting energy × how active you usually are" +
             ", at " + "%,d".format(u.kcalPerWeightUnit().roundToInt()) + " kcal per $wu. It slows over time because a lighter body burns a little less.",
@@ -201,9 +211,8 @@ internal fun ForecastBody(
 
 /** 12 weeks of forecast as a line, with the goal weight dashed. */
 @Composable
-private fun Curve(f: Forecast.Result, goalKg: Float, modifier: Modifier) {
+private fun Curve(pts: List<Float>, goalKg: Float, modifier: Modifier) {
     val c = Plate.colors
-    val pts = f.curve
     val lo = minOf(pts.min(), goalKg) - 0.5f
     val hi = maxOf(pts.max(), goalKg) + 0.5f
     Canvas(modifier) {

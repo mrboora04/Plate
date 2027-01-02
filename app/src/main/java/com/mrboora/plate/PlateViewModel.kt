@@ -511,6 +511,34 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         return Nutrition.targets(p.copy(weightKg = currentWeight.value ?: p.weightKg), _burnFactor.value, factor, extra)
     }
 
+    /** What the person said about days with very little logged ([com.mrboora.plate.data.DayAnswers]). */
+    private val _dayAnswers = MutableStateFlow(com.mrboora.plate.data.DayAnswers.load(app))
+
+    fun answerDay(day: Long, a: com.mrboora.plate.data.DayAnswers.Answer) {
+        com.mrboora.plate.data.DayAnswers.save(getApplication(), day, a, today())
+        _dayAnswers.value = com.mrboora.plate.data.DayAnswers.load(getApplication())
+    }
+
+    /** "No, add the rest": what a past day already has, its usual meal, the typed line read, and adding it. */
+    suspend fun mealsOn(day: Long): Set<Meal> = withContext(Dispatchers.Default) { dao.entriesIn(day, day).map { it.meal }.toSet() }
+
+    suspend fun usualMeal(day: Long, meal: Meal): com.mrboora.plate.data.UsualMeal.Estimate? = withContext(Dispatchers.Default) {
+        val t = today()
+        com.mrboora.plate.data.UsualMeal.of(dao.entriesIn(minOf(day, t - com.mrboora.plate.data.UsualMeal.BACK), t), day, meal, t)
+    }
+
+    suspend fun readRest(text: String, meal: Meal): List<com.mrboora.plate.data.RestFoods.Line> =
+        com.mrboora.plate.data.RestFoods.read(getApplication(), text, packs.value.foods, usualAmounts(meal), ::searchLocal)
+
+    fun addRest(day: Long, meal: Meal, foods: List<com.mrboora.plate.data.RestFoods.Pick>, usual: com.mrboora.plate.data.UsualMeal.Estimate?) = viewModelScope.launch {
+        // At the time that meal is usually eaten, not now: it's for a past day.
+        val minute = usualTime(meal) ?: when (meal) { Meal.BREAKFAST -> 8 * 60; Meal.LUNCH -> 13 * 60; Meal.DINNER -> 19 * 60; Meal.SNACK -> 16 * 60 }
+        val at = com.mrboora.plate.data.WhenEaten.millis(day, minute)
+        foods.forEach { dao.addEntry(entryOf(day, meal, it.food, it.amount, at)); rememberFood(it.food) }
+        usual?.let { dao.addEntry(com.mrboora.plate.data.UsualMeal.entry(day, it, at)) }
+        answerDay(day, com.mrboora.plate.data.DayAnswers.Answer.ADDED)
+    }
+
     /** The last 120 days, one summary per logged day, newest first. */
     val history: StateFlow<List<com.mrboora.plate.data.DaySummary>> = _today.flatMapLatest { t ->
         combine(
@@ -521,6 +549,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             _extras,
         ) { e, w, kg, a, _ -> com.mrboora.plate.data.History.summarise(e, w, kg, a?.regular?.kcal ?: 0, { d -> targetsOn(d)?.tdee ?: 0 }) { d -> targetsOn(d)?.kcal ?: 0 } }
     }
+        .combine(_dayAnswers) { h, said -> if (said.isEmpty()) h else h.map { d -> said[d.day]?.let { d.copy(answer = it) } ?: d } }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -656,6 +685,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
     /** [remember]: false for a one-off ("Just this once"), so it isn't kept among your foods. */
     fun addEntry(meal: Meal, food: FoodItem, grams: Float, remember: Boolean = true) = viewModelScope.launch {
         dao.deleteEstimates(_day.value)
+        dao.deleteUsualMeal(_day.value, meal)
         dao.addEntry(entryOf(_day.value, meal, food, grams))
         if (remember) rememberFood(food)
         // Eating from a pot leaves fewer leftovers (per-portion foods only).
@@ -1305,7 +1335,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
             // Also what's about the person but kept outside the diary (audit, Dec 28).
             listOf("plate_week_burn", "plate_burn", "plate_counted", "plate_nutrients", "plate_annapurna",
                 // Pots, favourites, requests, scanned barcodes, typed menu calories, skipped days, remembered words.
-                "plate_leftovers", "plate_favourites", "plate_requests", "plate_barcodes", "eat_out_menu", "plate_missed_days", "dhaba_had", "plate_aliases").forEach {
+                "plate_leftovers", "plate_favourites", "plate_requests", "plate_barcodes", "eat_out_menu", "plate_missed_days", com.mrboora.plate.data.DayAnswers.PREFS, "dhaba_had", "plate_aliases").forEach {
                 getApplication<Application>().getSharedPreferences(it, android.content.Context.MODE_PRIVATE).edit().clear().commit()
             }
         }
@@ -1313,6 +1343,7 @@ class PlateViewModel(app: Application) : AndroidViewModel(app) {
         _extras.value = emptyMap()
         _dayAims.value = emptyMap()
         _skippedDays.value = emptySet()
+        _dayAnswers.value = emptyMap()
         reloadRequests()
         _steps.value = null
         _offer.value = null

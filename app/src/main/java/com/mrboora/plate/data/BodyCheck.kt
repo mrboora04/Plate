@@ -128,7 +128,7 @@ object BodyCheck {
         val avgKg = recentWeights.map { it.kg }.average().toFloat().takeIf { !it.isNaN() } ?: p.weightKg
         val minKcal = Forecast.halfLoggedBelow(p, avgKg)
         // Finished days only (today isn't over), not half-logged ones, and never estimated ones.
-        val logged = history.filter { it.day in from until today && it.kcal >= minKcal && !it.estimated }
+        val logged = history.filter { it.day in from until today && it.kcal >= minKcal && !it.estimated && !it.partly }
         val first = logged.minOfOrNull { it.day }
         val spanDays = if (first == null) 0 else (today - first).toInt()
         val weeks = spanDays / 7

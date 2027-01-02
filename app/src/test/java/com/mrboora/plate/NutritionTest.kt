@@ -313,15 +313,6 @@ class NutritionTest {
         // Eating above burn never reaches a lower goal.
         assertEquals(null, com.mrboora.plate.data.Forecast.run(p, 85f, burn + 200f, today).goalDay)
 
-        // Average skips today and unlogged days, needs 3 days.
-        fun d(day: Long, kcal: Float) = DaySummary(day, kcal, 0f, 0f, 0f, 0, null, emptyList(), DayStatus.ON_TARGET)
-        assertEquals(null, com.mrboora.plate.data.Forecast.averageIntake(listOf(d(today - 1, 2000f), d(today - 2, 1800f)), today))
-        val avg = com.mrboora.plate.data.Forecast.averageIntake(
-            listOf(d(today, 500f), d(today - 1, 2000f), d(today - 2, 1800f), d(today - 3, 0f), d(today - 4, 2200f)), today,
-        )!!
-        assertEquals(2000f, avg.first, 0.01f)
-        assertEquals(3, avg.second)
-
         // Scale trend: −1 kg over 14 days = −0.5 kg/week.
         val trend = com.mrboora.plate.data.Forecast.scaleTrend(
             listOf(WeightEntry(today - 14, 86f), WeightEntry(today - 7, 85.5f), WeightEntry(today, 85f)), today,
@@ -438,14 +429,12 @@ class NutritionTest {
         val today = 20_000L
         fun d(day: Long, kcal: Float) = DaySummary(day, kcal, 0f, 0f, 0f, 0, null, emptyList(), DayStatus.ON_TARGET)
         val hist = listOf(d(today, 233f), d(today - 1, 2000f), d(today - 2, 1600f), d(today - 3, 0f))
-        val b = com.mrboora.plate.data.Forecast.basis(hist, mapOf(today - 1 to 300), today, todayEaten = 233f, todayWorkout = 0f)
+        val b = com.mrboora.plate.data.Forecast.basis(hist, today)
         // Today (unfinished) and the unlogged day aren't counted: (2000 + 1600) / 2.
         assertEquals(1800f, b.intake, 0.01f)
-        assertEquals(150f, b.workout, 0.01f)
-        assertEquals(2, b.days)
-        // First day ever: today so far.
-        val first = com.mrboora.plate.data.Forecast.basis(listOf(d(today, 233f)), emptyMap(), today, 233f, 0f)
-        assertTrue(first.todayOnly); assertEquals(233f, first.intake, 0.01f)
+        assertEquals(2, b.full)
+        // First day ever: nothing to go by yet.
+        assertEquals(0, com.mrboora.plate.data.Forecast.basis(listOf(d(today, 233f)), today).full)
     }
 
     @Test
@@ -661,14 +650,9 @@ class NutritionTest {
         assertEquals(1060f, min, 0.5f)
         // The owner's real days: 1,559 full; 651, 426, 542 half-logged; and an old day from a month ago.
         val hist = listOf(d(today - 1, 1559f), d(today - 2, 651f), d(today - 3, 426f), d(today - 4, 542f), d(today - 5, 2100f), d(today - 30, 3000f))
-        val b = F.basis(hist, emptyMap(), today, 0f, 0f, min)
+        val b = F.basis(hist, today, min)
         assertEquals((1559f + 2100f) / 2, b.intake, 0.5f)       // only the full days of the last 2 weeks
-        assertEquals(3, b.skipped)
-        // Counting them on request.
-        assertEquals((1559f + 651 + 426 + 542 + 2100) / 5, F.basis(hist, emptyMap(), today, 0f, 0f, min, includeLow = true).intake, 0.5f)
-        // Every day low: they're used (nothing else), and flagged.
-        val low = F.basis(listOf(d(today - 1, 600f), d(today - 2, 500f)), emptyMap(), today, 0f, 0f, min)
-        assertTrue(low.allLow && low.days == 2)
+        assertEquals(3, b.skipped); assertEquals(2, b.full)
         // Settling point uses the same burn as the forecast: resting × 1.2 + workouts = intake.
         val f = F.today(p, 110f, 2200f, 300f, today)
         assertEquals(2200f, F.dailyLife(p, f.settlesKg) + 300f, 0.5f)

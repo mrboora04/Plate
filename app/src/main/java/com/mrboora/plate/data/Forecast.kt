@@ -38,13 +38,6 @@ object Forecast {
         val curve: List<Float>,
     )
 
-    /** Average kcal over recent fully logged days before [today], and how many days that was. */
-    fun averageIntake(history: List<DaySummary>, today: Long, window: Int = WINDOW_DAYS): Pair<Float, Int>? {
-        val days = history.filter { it.day in (today - window) until today && it.kcal > 0f }
-        if (days.size < MIN_DAYS) return null
-        return days.map { it.kcal }.average().toFloat() to days.size
-    }
-
     fun burn(p: Profile, kg: Float): Float = Nutrition.bmr(p.sex, kg, p.heightCm, p.age) * p.activity.factor
 
     /** Weight at which burn equals [intake]: solve (10·w + 6.25·h − 5·age + s) × activity = intake. */
@@ -53,14 +46,35 @@ object Forecast {
         return (intake / p.activity.factor - 6.25f * p.heightCm + 5f * p.age - s) / 10f
     }
 
-    /**
-     * What the forecast is based on: average kcal eaten and workout kcal per day, how many days,
-     * and how many half-logged days were left out.
-     */
-    data class Basis(val intake: Float, val workout: Float, val days: Int, val skipped: Int = 0, val allLow: Boolean = false) {
-        /** No finished day logged yet, so it's today so far. */
-        val todayOnly: Boolean get() = days == 0
+    /** Why there's a date, or why not yet (board ForecastWait; nutrition's limits, Jan 2). */
+    enum class State {
+        /** Fewer than [MIN_DAYS] finished days. */ WAIT,
+        /** The average is under the lowest goal Plate sets: meals are missing, or it's too little to promise a date on. */ TOO_LITTLE,
+        /** More than [MAX_KG_A_WEEK]. */ TOO_FAST,
+        READY,
     }
+    /** To one decimal: a goal of 1 kg a week, rounded to 10 kcal, isn't "more than 1 kg". */
+    const val MAX_KG_A_WEEK = 1.05f
+
+    fun state(p: Profile, b: Basis, r: Result): State = when {
+        b.full < MIN_DAYS -> State.WAIT
+        b.intake < Nutrition.lowest(p) -> State.TOO_LITTLE
+        abs(r.kgPerWeek) > MAX_KG_A_WEEK -> State.TOO_FAST
+        else -> State.READY
+    }
+
+    /** A coming weight as it's said: it stops at the goal, where the eating would change. */
+    fun toGoal(p: Profile, currentKg: Float, kg: Float): Float = when {
+        p.goal == Goal.LOSE && p.goalWeightKg < currentKg -> maxOf(kg, p.goalWeightKg)
+        p.goal == Goal.GAIN && p.goalWeightKg > currentKg -> minOf(kg, p.goalWeightKg)
+        else -> kg
+    }
+
+    /**
+     * What the forecast is based on: average kcal eaten, over how many [days], and how many low ones were left out.
+     * [full]: the finished days with real food, which a date needs [MIN_DAYS] of.
+     */
+    data class Basis(val intake: Float, val days: Int, val full: Int, val skipped: Int = 0)
 
     /**
      * A day under half of resting energy is almost always half-logged (one banana, one drink),
@@ -69,28 +83,24 @@ object Forecast {
     fun halfLoggedBelow(p: Profile, kg: Float): Float = Nutrition.bmr(p.sex, kg, p.heightCm, p.age) * 0.5f
 
     /**
-     * The average of the finished days logged in the last [window] days (today isn't counted until
-     * it's over). Days under [minKcal] are left out as half-logged, unless [includeLow] or every day
-     * is that low. With no finished day yet, today so far. If nothing was logged in the window,
-     * the most recent days are used.
+     * The average of the finished days logged in the last [window] days (today isn't counted until it's over). Days
+     * under [minKcal] are left out unless the person said that was all, and so are days they chose to skip. A whole
+     * day filled in with an estimate is in the average, but isn't one of the days a date waits for.
      */
-    fun basis(
-        history: List<DaySummary>, workoutsByDay: Map<Long, Int>, today: Long, todayEaten: Float, todayWorkout: Float,
-        minKcal: Float = 0f, includeLow: Boolean = false, window: Int = WINDOW_DAYS,
-    ): Basis {
-        val logged = history.filter { it.day < today && it.kcal > 0f }.sortedByDescending { it.day }
-        if (logged.isEmpty()) return Basis(todayEaten, todayWorkout, 0)
-        val pool = logged.filter { it.day >= today - window }.ifEmpty { logged.take(window) }
-        val full = pool.filter { it.kcal >= minKcal }
-        val allLow = full.isEmpty()
-        val used = if (includeLow || allLow) pool else full
+    fun basis(history: List<DaySummary>, today: Long, minKcal: Float = 0f, window: Int = WINDOW_DAYS): Basis {
+        val pool = history.filter { it.day in (today - window) until today && it.kcal > 0f }
+        val used = pool.filter { (it.logged || it.estimated) && !it.little(minKcal) && it.answer != DayAnswers.Answer.SKIPPED }
         return Basis(
-            intake = used.map { it.kcal }.average().toFloat(),
-            workout = used.sumOf { workoutsByDay[it.day] ?: 0 }.toFloat() / used.size,
-            days = used.size,
-            skipped = pool.size - used.size,
-            allLow = allLow && minKcal > 0f,
+            intake = if (used.isEmpty()) 0f else used.map { it.kcal }.average().toFloat(),
+            days = used.size, full = used.count { !it.estimated }, skipped = pool.size - used.size,
         )
+    }
+
+    /** The days to ask "Was that all you ate?" about, newest first, and the ones already answered. */
+    fun toAsk(history: List<DaySummary>, today: Long, minKcal: Float, window: Int = WINDOW_DAYS): Pair<List<DaySummary>, List<DaySummary>> {
+        val days = history.filter { it.day in (today - window) until today && it.kcal > 0f }.sortedByDescending { it.day }
+        return days.filter { it.answer == DayAnswers.Answer.AGAIN || it.answer == null && it.logged && it.kcal < minKcal } to
+            days.filter { it.answer != null && it.answer != DayAnswers.Answer.AGAIN }
     }
 
     /** Everyday movement without exercise: resting energy × 1.2. Workouts are added on top from the log. */

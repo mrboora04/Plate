@@ -43,12 +43,12 @@ enum class DayTone {
     OPEN;
 
     companion object {
-        /** [minKcal] is [Forecast.halfLoggedBelow], or 0 when the person chose to count those days. */
+        /** [minKcal] is [Forecast.halfLoggedBelow]. */
         fun of(d: DaySummary, today: Long, minKcal: Float): DayTone = when {
             d.status == DayStatus.OVER -> OVER
             d.status == DayStatus.ON_TARGET -> ON_TARGET
             d.day >= today -> OPEN
-            d.kcal < minKcal -> LITTLE
+            d.little(minKcal) -> LITTLE
             else -> UNDER
         }
     }
@@ -72,7 +72,16 @@ data class DaySummary(
     val over: Int = 0,
     /** That day's own goal, so a day can say how much it was over. */
     val goal: Int = 0,
-)
+    /** One of its meals is a usual one filled in ([UsualMeal]): in the forecast, never in [BodyCheck]. */
+    val partly: Boolean = false,
+    /** Something real was logged, not only estimates. */
+    val logged: Boolean = true,
+    /** What the person said when Plate asked if that was all ([DayAnswers]). */
+    val answer: DayAnswers.Answer? = null,
+) {
+    /** So little that some of it is probably missing, and nobody said that was all. */
+    fun little(minKcal: Float) = kcal < minKcal && answer != DayAnswers.Answer.ALL && answer != DayAnswers.Answer.ADDED
+}
 
 object History {
     /**
@@ -111,7 +120,8 @@ object History {
                 foods = list.groupBy { it.name }.map { (n, es) -> n to es.sumOf { it.kcal.toDouble() }.toFloat() }
                     .sortedByDescending { it.second },
                 status = status(kcal, targetOf(day)),
-                estimated = list.any { it.unit == MissedDays.UNIT },
+                estimated = list.any { it.unit == MissedDays.UNIT && !UsualMeal.isOne(it) },
+                partly = list.any(UsualMeal::isOne), logged = list.any { it.unit != MissedDays.UNIT },
                 over = OverSteps.of(kcal, targetOf(day), burnOf(day)),
                 goal = targetOf(day),
             )

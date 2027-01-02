@@ -281,16 +281,12 @@ class NextBuildTest {
         shot("header_past_day")
     }
 
-    /** Board ProfileTop: the pace that was chosen, and the one the date means. */
+    /** Board ProfileTop: the pace that was chosen. */
     @Test fun goalPaceWords() {
         val u = com.mrboora.plate.data.Units.Prefs()
         val p = profileOf()
         assertEquals("Your goal: lose 0.5 kg a week", com.mrboora.plate.ui.screens.goalLine(p, u))
         assertEquals("Your goal: stay at 75 kg", com.mrboora.plate.ui.screens.goalLine(p.copy(goal = com.mrboora.plate.data.Goal.MAINTAIN), u))
-        // 5 kg in 50 days.
-        assertEquals("0.7 kg a week", com.mrboora.plate.ui.screens.actualPace(p, 80f, 50L, 0L, u))
-        assertEquals("1.0 kg a week", com.mrboora.plate.ui.screens.actualPace(p.copy(goal = com.mrboora.plate.data.Goal.GAIN, goalWeightKg = 90f), 80f, 70L, 0L, u))
-        assertNull(com.mrboora.plate.ui.screens.actualPace(p, 80f, null, 0L, u))
     }
 
     @Test fun picturesOnlyForWhatTheyShow() {
