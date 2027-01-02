@@ -105,7 +105,11 @@ class AnnapurnaTest {
         rows("2 roti, 30 g berries").let { assertEquals(2, it.size); assertEquals(30f, it[1].rows.first().amount, 0.1f); assertEquals("30 g", it[1].rows.first().label) }
         assertTrue(rows("100 g sushi").isEmpty())
         // Oats are weighed dry (about 150 kcal), not as her cooked bowl.
-        listOf(row("40 g oats"), row("2 roti, 40g oats", 1)).forEach { assertEquals(40f, it.amount, 0.1f); assertEquals(152f, it.food.kcalFor(40f), 12f) }
+        listOf(row("40 g oats"), row("2 roti, 40g oats", 1), row("40g dry oats")).forEach { assertEquals(40f, it.amount, 0.1f); assertEquals(152f, it.food.kcalFor(40f), 12f) }
+        // So are flours. Rice and dal are cooked, unless raw or dry was typed.
+        listOf("100g raw rice" to 365f, "100 g kaccha chawal" to 365f, "100 g dry dal" to 352f, "100 g besan" to 387f, "100 g atta" to 369f, "100 g maida" to 364f)
+            .forEach { (t, kcal) -> row(t).let { assertEquals(t, kcal, it.food.kcal100, 1f); assertEquals("100 g", it.label) } }
+        listOf("100g cooked rice", "100 g rice", "100 g dal tadka").forEach { t -> assertTrue(t, row(t).food.kcal100 < 220f) }
     }
 
     @Test fun halvesAndNegations() {

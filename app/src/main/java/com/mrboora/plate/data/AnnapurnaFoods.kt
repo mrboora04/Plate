@@ -109,13 +109,13 @@ object AnnapurnaFoods {
         // Her chai has sugar in it, so Plate's reader makes the one without, as one row.
         val cups = found.filter { it.answer == Annapurna.Answer.MISSING && MixParser.unsweetened(it.search) }.mapNotNull { f -> plate(f.search)?.let(::cup)?.let { f to it } }.toMap()
         // None of it is hers, and some is weighed: the normal search reads amounts itself.
-        if (hers.isEmpty() && anyWeighed) return none
+        val dry = found.filter { it.weight?.first == "g" }.mapNotNull { f ->
+            DryFoods.of(f.typed)?.let { name -> other(name).firstOrNull { it.name == name } }?.let { f to it }
+        }.toMap()
+        if (hers.isEmpty() && anyWeighed && dry.isEmpty()) return none
         val lines = found.mapIndexed { i, f ->
             val here = rows[i].filterNotNull().distinctBy { it.food.key }
-            // Her oats are a cooked bowl, but oats are weighed dry.
-            if (f.weight?.first == "g" && f.typed in OATS) plate("${f.weight.second * f.count} g oats")?.takeIf { it.items.size == 1 }?.let { d ->
-                return@mapIndexed of(f.typed, d).lines[0].copy(typed = f.typed)
-            }
+            dry[f]?.let { food -> weighed(food, f)?.let { return@mapIndexed Line(f.typed, Kind.SURE, listOf(it)) } }
             val kind = when {
                 // The food she's sure of isn't in this pack: normal search has the better answer.
                 f.answer != Annapurna.Answer.MISSING && rows[i].firstOrNull() == null -> return none
@@ -154,8 +154,6 @@ object AnnapurnaFoods {
             }
         }
     }
-
-    private val OATS = setOf("oats", "oat", "oatmeal")
 
     private fun cupsText(n: Float): String = (if (n == 0.5f) "½" else if (n % 1f == 0.5f) "${n.toInt()}½" else if (n % 1f == 0f) "${n.toInt()}" else "%.1f".format(java.util.Locale.US, n)) + if (n > 1f) " cups" else " cup"
 
