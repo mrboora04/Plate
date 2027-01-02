@@ -104,6 +104,8 @@ class AnnapurnaTest {
         // Something she doesn't have keeps its weight, and the roti stays.
         rows("2 roti, 30 g berries").let { assertEquals(2, it.size); assertEquals(30f, it[1].rows.first().amount, 0.1f); assertEquals("30 g", it[1].rows.first().label) }
         assertTrue(rows("100 g sushi").isEmpty())
+        // Oats are weighed dry (about 150 kcal), not as her cooked bowl.
+        listOf(row("40 g oats"), row("2 roti, 40g oats", 1)).forEach { assertEquals(40f, it.amount, 0.1f); assertEquals(152f, it.food.kcalFor(40f), 12f) }
     }
 
     @Test fun halvesAndNegations() {
